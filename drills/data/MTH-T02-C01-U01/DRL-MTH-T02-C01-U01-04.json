@@ -1,0 +1,1300 @@
+{
+  "unitCode": "MTH-T02-C01-U01",
+  "topicTitle": "Complex Numbers",
+  "unitTitle": "Complex Numbers",
+  "subject": "MATH",
+  "problems": [
+    {
+      "id": "Q01",
+      "level": 1,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Evaluate $13i^2-8$.",
+      "givens": {
+        "coefficient": 13,
+        "offset": 8
+      },
+      "constants": {
+        "square": 2,
+        "wrongSquare": 1
+      },
+      "display": "13i^2-8",
+      "plainText": "13*i^2-8",
+      "inputHint": "Enter an exact value.",
+      "checkpointHint": "Check which terms are real after simplifying the power.",
+      "answerSpec": {
+        "type": "number",
+        "value": -21
+      },
+      "answerPlain": "-21",
+      "answerDisplay": "-21",
+      "commonTrapTag": "t02-c01-u01-i-squared-positive-one-trap",
+      "trapDerivation": "13*1-8",
+      "trapGivens": [
+        13,
+        8
+      ],
+      "trapValue": "5",
+      "steps": [
+        {
+          "latex": "13(-1)-8",
+          "explain": "Replace $i^2$ with $-1$.",
+          "eq": [
+            "i^2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "-13-8",
+          "explain": "Multiply $13$ by $-1$."
+        },
+        {
+          "latex": "-21",
+          "explain": "Subtract $8$ from $-13$.",
+          "val": "-21"
+        }
+      ],
+      "verify": {
+        "source": "13*i^2-8",
+        "trapValue": "5"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The direct calculation and its sign-error trap both check out, with a hint that preserves the calculation."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-i-squared-positive-one-trap|direct|#*i^#-#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 3,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-i-squared-positive-one-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 13
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q02",
+      "level": 1,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Evaluate $\\frac{i^2-9}{6}$.",
+      "givens": {
+        "offset": 9,
+        "denominator": 6
+      },
+      "constants": {
+        "square": 2,
+        "wrongSquare": 1
+      },
+      "display": "\\frac{i^2-9}{6}",
+      "plainText": "(i^2-9)/6",
+      "inputHint": "Enter an exact value.",
+      "checkpointHint": "Simplify the numerator before reducing the fraction.",
+      "answerSpec": {
+        "type": "number",
+        "value": "-5/3"
+      },
+      "answerPlain": "-5/3",
+      "answerDisplay": "-\\frac{5}{3}",
+      "commonTrapTag": "t02-c01-u01-i-squared-positive-one-trap",
+      "trapDerivation": "(1-9)/6",
+      "trapGivens": [
+        9,
+        6
+      ],
+      "trapValue": "-4/3",
+      "steps": [
+        {
+          "latex": "\\frac{-1-9}{6}",
+          "explain": "Replace $i^2$ with $-1$.",
+          "eq": [
+            "i^2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "\\frac{-10}{6}",
+          "explain": "Subtract $9$ from $-1$."
+        },
+        {
+          "latex": "-\\frac{5}{3}",
+          "explain": "Reduce the fraction by dividing its numerator and denominator by $2$.",
+          "val": "-5/3"
+        }
+      ],
+      "verify": {
+        "source": "(i^2-9)/6",
+        "trapValue": "-4/3"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The rational expression checks out and differs structurally from the other imaginary-unit item."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-i-squared-positive-one-trap|direct|(i^#-#)/#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 3,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-i-squared-positive-one-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 13
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q03",
+      "level": 1,
+      "form": "choose",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Which option is the principal square root of $-289$?",
+      "givens": {
+        "radicand": -289
+      },
+      "constants": {
+        "rootIndex": 2,
+        "unit": 1
+      },
+      "display": "\\sqrt{-289}",
+      "inputHint": "Select one option.",
+      "checkpointHint": "Check the proposed root by squaring it.",
+      "answerSpec": {
+        "type": "choice",
+        "correct": "B",
+        "options": [
+          {
+            "id": "A",
+            "label": "$17$",
+            "trapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+            "provenance": "289^(1/2)"
+          },
+          {
+            "id": "B",
+            "label": "$17i$"
+          },
+          {
+            "id": "C",
+            "label": "$\\frac{289}{2}i$",
+            "trapTag": "t02-c01-u01-divide-by-two-instead-of-root-trap",
+            "provenance": "289/2*i"
+          }
+        ]
+      },
+      "answerPlain": "B",
+      "answerDisplay": "17i",
+      "commonTrapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+      "trapDerivation": "289^(1/2)",
+      "trapGivens": [
+        289,
+        2
+      ],
+      "trapValue": "17",
+      "steps": [
+        {
+          "latex": "i\\sqrt{289}",
+          "explain": "Extract the imaginary unit from the principal square root of the negative radicand.",
+          "eq": [
+            "sqrt(-289)",
+            "i*sqrt(289)"
+          ]
+        },
+        {
+          "latex": "17i",
+          "explain": "Evaluate $\\sqrt{289}$ as $17$.",
+          "val": "17*i"
+        }
+      ],
+      "verify": {
+        "source": "sqrt(-289)",
+        "trapValue": "17"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The principal-root convention is clear and each distractor follows its named misconception."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-drop-imaginary-unit-trap|choose|Which option is the principal square root of $-#$?",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 2
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 13
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q04",
+      "level": 1,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Simplify the product of $-7$ and $\\sqrt{-73}$.",
+      "givens": {
+        "multiplier": -7,
+        "radicand": -73
+      },
+      "display": "-7\\sqrt{-73}",
+      "plainText": "-7*sqrt(-73)",
+      "inputHint": "Use exact values and standard complex-number notation.",
+      "checkpointHint": "Keep the outside factor separate while simplifying the square root.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "-7*sqrt(73)*i"
+      },
+      "answerPlain": "-7*sqrt(73)*i",
+      "answerDisplay": "-7\\sqrt{73}\\,i",
+      "commonTrapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+      "trapDerivation": "-7*sqrt(73)",
+      "trapGivens": [
+        7,
+        73
+      ],
+      "trapValue": "-7*sqrt(73)",
+      "steps": [
+        {
+          "latex": "-7(i\\sqrt{73})",
+          "explain": "Replace $\\sqrt{-73}$ with $i\\sqrt{73}$ using the principal square root.",
+          "eq": [
+            "sqrt(-73)",
+            "i*sqrt(73)"
+          ]
+        },
+        {
+          "latex": "-7\\sqrt{73}\\,i",
+          "explain": "Write the real coefficient before the imaginary unit.",
+          "val": "-7*sqrt(73)*i"
+        }
+      ],
+      "verify": {
+        "source": "-7*sqrt(-73)",
+        "trapValue": "-7*sqrt(73)"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The exact radical result and its trap are correct, and the format hint keeps the result hidden."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-drop-imaginary-unit-trap|direct|-#*sqrt(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q05",
+      "level": 2,
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-subtracting-complex-numbers",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Let $z_1=18-7i$ and $z_2=-11+5i$. Find the complex number $z$ for which $z_1-z=z_2$.",
+      "givens": {
+        "re1": 18,
+        "im1": -7,
+        "re2": -11,
+        "im2": 5
+      },
+      "constants": {
+        "firstIndex": 1,
+        "secondIndex": 2
+      },
+      "display": "z_1-z=z_2",
+      "inputHint": "Enter a complex number in standard form.",
+      "checkpointHint": "Substitute your result into the original equation to check both components.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "29-12*i"
+      },
+      "answerPlain": "29-12*i",
+      "answerDisplay": "29-12i",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "18-(-11)+(-7+5)*i",
+      "trapGivens": [
+        18,
+        7,
+        11,
+        5
+      ],
+      "trapValue": "29-2*i",
+      "steps": [
+        {
+          "latex": "z_1=z_2+z",
+          "explain": "Add $z$ to both sides."
+        },
+        {
+          "latex": "z_1-z_2=z",
+          "explain": "Subtract $z_2$ from both sides to isolate $z$."
+        },
+        {
+          "latex": "z=(18-7i)-(-11+5i)",
+          "explain": "Substitute the given values of $z_1$ and $z_2$."
+        },
+        {
+          "latex": "z=18-7i+11-5i",
+          "explain": "Distribute the subtraction over the real and imaginary terms of $z_2$."
+        },
+        {
+          "latex": "z=29-7i-5i",
+          "explain": "Combine the real terms."
+        },
+        {
+          "latex": "z=29-12i",
+          "explain": "Combine the imaginary terms.",
+          "val": "29-12*i"
+        }
+      ],
+      "verify": {
+        "source": "(18-7*i)-(-11+5*i)",
+        "trapValue": "29-2*i"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "plainText": "18-7*i-z=-11+5*i",
+      "review": {
+        "verdict": "pass",
+        "note": "The reverse subtraction and sign-error trap check out, and the figure uses only the given values."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "figure": {
+        "kind": "cartesian_graph",
+        "theme": "indigo",
+        "title": "Complex Plane",
+        "xRange": [
+          -25,
+          25
+        ],
+        "yRange": [
+          -25,
+          25
+        ],
+        "grid": true,
+        "axes": true,
+        "axisLabels": [
+          "Re",
+          "Im"
+        ],
+        "plots": [
+          {
+            "type": "segment",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              18.0,
+              -7.0
+            ],
+            "color": "#6366f1",
+            "strokeWidth": 2.2,
+            "arrow": true
+          },
+          {
+            "type": "point",
+            "coord": [
+              18.0,
+              -7.0
+            ],
+            "label": "z_1",
+            "position": "bottom-right",
+            "color": "#6366f1"
+          },
+          {
+            "type": "segment",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              -11.0,
+              5.0
+            ],
+            "color": "#059669",
+            "strokeWidth": 2.2,
+            "arrow": true
+          },
+          {
+            "type": "point",
+            "coord": [
+              -11.0,
+              5.0
+            ],
+            "label": "z_2",
+            "position": "top-left",
+            "color": "#059669"
+          }
+        ]
+      },
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|reverse|#-#*i-z=-#+#*i",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 6,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 19
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q06",
+      "level": 2,
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-multiplying-pure-imaginary",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Find the real number $k$ such that $(ki)(-13i)=-156$.",
+      "givens": {
+        "imaginaryCoefficient": -13,
+        "target": -156
+      },
+      "constants": {
+        "wrongSquare": 1
+      },
+      "display": "(ki)(-13i)=-156",
+      "inputHint": "Enter an exact real number.",
+      "checkpointHint": "Check that the product on the left has the same sign as the target.",
+      "answerSpec": {
+        "type": "number",
+        "value": -12
+      },
+      "answerPlain": "-12",
+      "answerDisplay": "-12",
+      "commonTrapTag": "t02-c01-u01-forgot-i-squared-negative-sign-trap",
+      "trapDerivation": "-156/(-13*1)",
+      "trapGivens": [
+        156,
+        13
+      ],
+      "trapValue": "12",
+      "steps": [
+        {
+          "latex": "-13ki^2=-156",
+          "explain": "Group the real factors and multiply the two imaginary units."
+        },
+        {
+          "latex": "(-13k)(-1)=-156",
+          "explain": "Substitute $-1$ for $i^2$.",
+          "eq": [
+            "i^2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "13k=-156",
+          "explain": "Multiply the two negative factors to simplify the coefficient of $k$."
+        },
+        {
+          "latex": "k=\\frac{-156}{13}",
+          "explain": "Divide both sides by $13$."
+        },
+        {
+          "latex": "k=-12",
+          "explain": "Evaluate the quotient.",
+          "val": "-12"
+        }
+      ],
+      "verify": {
+        "source": "-156/(-13*i^2)",
+        "trapValue": "12"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "plainText": "(k*i)*(-13*i)=-156",
+      "review": {
+        "verdict": "pass",
+        "note": "The real input is uniquely determined and the sign trap matches the archetype."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|reverse|(k*i)*(-#*i)=-#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-forgot-i-squared-negative-sign-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q07",
+      "level": 2,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-powers-of-i-cycle",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Simplify $i^{-(27+16)}$.",
+      "givens": {
+        "firstExponentTerm": 27,
+        "secondExponentTerm": 16
+      },
+      "display": "i^{-(27+16)}",
+      "plainText": "i^(-(27+16))",
+      "inputHint": "Enter an exact value.",
+      "checkpointHint": "Check the sign of the exponent each time you rewrite the power.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "i"
+      },
+      "answerPlain": "i",
+      "answerDisplay": "i",
+      "commonTrapTag": "t02-c01-u01-negative-power-same-as-positive-trap",
+      "trapDerivation": "i^(27+16)",
+      "trapGivens": [
+        27,
+        16
+      ],
+      "trapValue": "-i",
+      "steps": [
+        {
+          "latex": "i^{-43}",
+          "explain": "Evaluate the signed exponent.",
+          "eq": [
+            "-(27+16)",
+            "-43"
+          ]
+        },
+        {
+          "latex": "\\frac{1}{i^{43}}",
+          "explain": "Rewrite the negative power as a reciprocal."
+        },
+        {
+          "latex": "\\frac{1}{i^{4\\cdot 10+3}}",
+          "explain": "Express $43$ as a multiple of $4$ plus its remainder."
+        },
+        {
+          "latex": "\\frac{1}{(i^4)^{10}i^3}",
+          "explain": "Use the exponent laws to separate the complete cycles from the remaining power."
+        },
+        {
+          "latex": "\\frac{1}{i^3}",
+          "explain": "Remove the complete cycles since $i^4=1$."
+        },
+        {
+          "latex": "\\frac{1}{-i}",
+          "explain": "Evaluate $i^3$ as $-i$."
+        },
+        {
+          "latex": "i",
+          "explain": "Take the reciprocal of $-i$.",
+          "val": "i"
+        }
+      ],
+      "verify": {
+        "source": "i^(-(27+16))",
+        "trapValue": "-i"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The structured negative exponent earns the level and the misconception follows from ignoring the exponent sign."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|i^(-(#+#))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 7,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-negative-power-same-as-positive-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 21
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q08",
+      "level": 2,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Solve $7z-4\\bar z=-33+88i$ for $z$, where $\\bar z$ is the complex conjugate of $z$.",
+      "givens": {
+        "coefficient": 7,
+        "conjugateCoefficient": -4,
+        "realPart": -33,
+        "imaginaryPart": 88
+      },
+      "display": "7z-4\\bar z=-33+88i",
+      "inputHint": "Enter a complex number in standard form.",
+      "checkpointHint": "Check that your result satisfies both sides of the equation.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "-11+8*i"
+      },
+      "answerPlain": "-11+8*i",
+      "answerDisplay": "-11+8i",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "(-33+88*i)/(7-4)",
+      "trapGivens": [
+        7,
+        4,
+        33,
+        88
+      ],
+      "trapValue": "-11+88/3*i",
+      "steps": [
+        {
+          "latex": "7(a+bi)-4(a-bi)=-33+88i",
+          "explain": "Write $z=a+bi$ and $\\bar z=a-bi$ for real $a$ and $b$, then substitute."
+        },
+        {
+          "latex": "7a+7bi-4(a-bi)=-33+88i",
+          "explain": "Distribute $7$ over the first parentheses."
+        },
+        {
+          "latex": "7a+7bi-4a+4bi=-33+88i",
+          "explain": "Distribute $-4$ over the second parentheses."
+        },
+        {
+          "latex": "3a+7bi+4bi=-33+88i",
+          "explain": "Combine the real terms."
+        },
+        {
+          "latex": "3a+11bi=-33+88i",
+          "explain": "Combine the imaginary terms."
+        },
+        {
+          "latex": "3a=-33",
+          "explain": "Equate the real parts."
+        },
+        {
+          "latex": "11b=88",
+          "explain": "Equate the imaginary coefficients."
+        },
+        {
+          "latex": "a=-11",
+          "explain": "Divide the real-part equation by $3$.",
+          "eq": [
+            "-33/3",
+            "-11"
+          ]
+        },
+        {
+          "latex": "b=8",
+          "explain": "Divide the imaginary-part equation by $11$.",
+          "eq": [
+            "88/11",
+            "8"
+          ]
+        },
+        {
+          "latex": "z=-11+8i",
+          "explain": "Substitute the two components into $z=a+bi$.",
+          "val": "-11+8*i"
+        }
+      ],
+      "verify": {
+        "source": "-33/(7-4)+88/(7+4)*i",
+        "trapValue": "-11+88/3*i"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "plainText": "7*z-4*conjugate(z)=-33+88*i",
+      "review": {
+        "verdict": "pass",
+        "note": "The equation, trap and step-by-step derivation check out, and the form matches the vault convention."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*z-#*conjugate(z)=-#+#*i",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 10,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 27
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q09",
+      "level": 2,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-power-periodicity",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Simplify $(1-i)^{14}$.",
+      "givens": {
+        "realPart": 1,
+        "exponent": 14
+      },
+      "constants": {
+        "square": 2
+      },
+      "display": "(1-i)^{14}",
+      "plainText": "(1-i)^14",
+      "inputHint": "Enter an exact complex number.",
+      "checkpointHint": "Keep track of the real scale factor separately from the imaginary power.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "128*i"
+      },
+      "answerPlain": "128*i",
+      "answerDisplay": "128i",
+      "commonTrapTag": "t02-c01-u01-drop-scale-after-base-reduction-trap",
+      "trapDerivation": "(-1*i)^(14/2)",
+      "trapGivens": [
+        14,
+        2
+      ],
+      "trapValue": "i",
+      "steps": [
+        {
+          "latex": "((1-i)^2)^7",
+          "explain": "Rewrite the power as the seventh power of the square."
+        },
+        {
+          "latex": "(1-2i+i^2)^7",
+          "explain": "Expand the square of the binomial."
+        },
+        {
+          "latex": "(1-2i-1)^7",
+          "explain": "Replace $i^2$ with $-1$.",
+          "eq": [
+            "i^2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "(-2i)^7",
+          "explain": "Cancel the real terms inside the parentheses."
+        },
+        {
+          "latex": "2^7(-i)^7",
+          "explain": "Separate the power of the real factor from the power of $-i$."
+        },
+        {
+          "latex": "128(-i)^7",
+          "explain": "Evaluate $2^7$."
+        },
+        {
+          "latex": "128(-i)^3",
+          "explain": "Remove one full cycle from $(-i)^7$ since $(-i)^4=1$."
+        },
+        {
+          "latex": "128i",
+          "explain": "Evaluate $(-i)^3$ as $i$.",
+          "val": "128*i"
+        }
+      ],
+      "verify": {
+        "source": "(1-i)^14",
+        "trapValue": "i"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "Both the base reduction and periodic evaluation check out, including the omitted-scale trap."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-drop-scale-after-base-reduction-trap|direct|(#-i)^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 8,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-drop-scale-after-base-reduction-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 23
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q10",
+      "level": 2,
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "category": "Core Skill",
+      "context": "",
+      "prompt": "Simplify $(-8i)(6+11i)+(15-19i)$.",
+      "givens": {
+        "multiplier": -8,
+        "innerReal": 6,
+        "innerImaginary": 11,
+        "outerReal": 15,
+        "outerImaginary": -19
+      },
+      "constants": {
+        "wrongSquare": 1
+      },
+      "display": "(-8i)(6+11i)+(15-19i)",
+      "plainText": "(-8*i)*(6+11*i)+(15-19*i)",
+      "inputHint": "Enter a complex number in standard form.",
+      "checkpointHint": "After each operation, check which terms are real and which are imaginary.",
+      "answerSpec": {
+        "type": "complex",
+        "value": "103-67*i"
+      },
+      "answerPlain": "103-67*i",
+      "answerDisplay": "103-67i",
+      "commonTrapTag": "t02-c01-u01-positive-last-term-trap",
+      "trapDerivation": "(-8)*6*i+(-8)*11*1+15-19*i",
+      "trapGivens": [
+        8,
+        6,
+        11,
+        15,
+        19
+      ],
+      "trapValue": "-73-67*i",
+      "steps": [
+        {
+          "latex": "(-8i)\\cdot 6+(-8i)(11i)+(15-19i)",
+          "explain": "Distribute the imaginary factor over both terms of the binomial."
+        },
+        {
+          "latex": "-48i+(-8i)(11i)+(15-19i)",
+          "explain": "Multiply $-8i$ by $6$."
+        },
+        {
+          "latex": "-48i-88i^2+(15-19i)",
+          "explain": "Multiply the two imaginary factors."
+        },
+        {
+          "latex": "-48i+(-88)(-1)+(15-19i)",
+          "explain": "Substitute $-1$ for $i^2$.",
+          "eq": [
+            "i^2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "-48i+88+(15-19i)",
+          "explain": "Multiply $-88$ by $-1$."
+        },
+        {
+          "latex": "-48i+88+15-19i",
+          "explain": "Remove the parentheses around the addend."
+        },
+        {
+          "latex": "-48i+103-19i",
+          "explain": "Combine the real terms."
+        },
+        {
+          "latex": "103-67i",
+          "explain": "Combine the imaginary terms and write the real part first.",
+          "val": "103-67*i"
+        }
+      ],
+      "verify": {
+        "source": "(-8*i)*(6+11*i)+(15-19*i)",
+        "trapValue": "-73-67*i"
+      },
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "verificationLevel": "partial",
+      "review": {
+        "verdict": "pass",
+        "note": "The operations and sign-error trap check out, and the distribution explanation identifies the correct factor."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|direct|(-#*i)*(#+#*i)+(#-#*i)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 8,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-positive-last-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 23
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    }
+  ],
+  "drillId": "DRL-MTH-T02-C01-U01-04",
+  "title": "Complex Numbers — Verified Math Drill (10 Qs)",
+  "topicCode": "MTH-T02",
+  "chapterCode": "MTH-T02-C01",
+  "schemaVersion": "2.0-math",
+  "createdAt": "2026-11-28 19:56:01",
+  "config": {
+    "questionCount": 10,
+    "difficulty": "ALL",
+    "difficultyMode": "AI Synthesized Reasoning Mode"
+  },
+  "localFilePath": "drills/data/MTH-T02-C01-U01/DRL-MTH-T02-C01-U01-04.json"
+}
