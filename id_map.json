@@ -2336,7 +2336,11 @@
     "id": "4103818f-8ba0-81a9-80f2-dd2f28af9a2c",
     "title": "DNS (Domain Name System)"
   },
-  "DRL-MTH-T02-C01-U01-05": {
+  "DRL-MTH-T02-C01-U01-03": {
+    "id": "4263818f-8ba0-81b8-9ff7-d990649010e4",
+    "title": "Complex Numbers — Verified Math Drill (4 Qs · AI Synthesized Reasoning Mode)"
+  },
+  "DRL-MTH-T02-C01-U01-02": {
     "id": "41e3818f-8ba0-81d1-bb72-d55f8e69c4b9",
     "title": "Complex Numbers — Verified Math Drill (8 Qs · AI Synthesized Reasoning Mode)"
   },
@@ -2552,24 +2556,16 @@
     "id": "4183818f-8ba0-81eb-a376-f5c13e164cad",
     "title": "Fractions — Verified Math Drill (6 Qs · AI Synthesized Reasoning Mode)"
   },
-  "DRL-MTH-T02-C01-U01-04": {
-    "id": "4183818f-8ba0-81d4-b58d-cb98f761e4dd",
-    "title": "Complex Numbers — Verified Math Drill (4 Qs · AI Synthesized Reasoning Mode)"
-  },
   "DRL-MTH-T01-C12-05": {
     "id": "4183818f-8ba0-81dd-b8a8-e2000cb84199",
     "title": "Math Models and Geometry — Verified Math Drill (3 Qs · AI Synthesized Reasoning Mode)"
   },
-  "DRL-MTH-T02-C01-U01-03": {
+  "DRL-MTH-T02-C01-U01-01": {
     "id": "4173818f-8ba0-8111-a44d-eed9b8427717",
     "title": "Complex Numbers — Verified Math Drill (5 Qs · AI Synthesized Reasoning Mode)"
   },
   "DRL-PRG-T00-C03-02": {
     "id": "4153818f-8ba0-81e9-bac2-f9f97bbbe5c5",
     "title": "JavaScript & TypeScript Baseline — Verified Programming Drill (10 Qs · AI Synthesized Engineering Mode)"
-  },
-  "DRL-MTH-T02-C01-U01-06": {
-    "id": "4263818f-8ba0-81b8-9ff7-d990649010e4",
-    "title": "Complex Numbers — Verified Math Drill (4 Qs · AI Synthesized Reasoning Mode)"
   }
 }
