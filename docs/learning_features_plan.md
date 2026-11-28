@@ -29,7 +29,7 @@ math steps include an `explain` line; do not rebuild this capability.
 
 ## Phase 2 — Variant bank and Similar questions (shipped)
 1. **Variant bank** `drills/variants/<UNIT>.json` stores math variants with answer specs, derivations and verification.
-   The [Similar trial](similar_trial.md) sets an initial minimum of one eligible variant per archetype and level.
+   The [Similar trial](similar_trial.md) sets an initial minimum of <!-- rule-fact:similar_min_variants -->1 eligible variant per archetype and level.
    The authoring workflow includes blind solve, review and originality. The trial also permits certified instances of one bounded numbers-only family.
 2. **"Try a similar question" (+)** unlocks after a substantive check or Skip in the current cycle. It
    opens the next variant for the current cycle in bank order (preferring variants never served in earlier

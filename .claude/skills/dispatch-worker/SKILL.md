@@ -19,6 +19,7 @@ Use this skill for Claude's worker delegation. The learner does not need a trigg
 - Cross-cutting: avoid giant generic specs; identify actual models after fallback and keep independent review on a different actual model; check file overlap before dispatch and recheck PR head and CI before merge; a completed checklist is not proof.
 - Route each sub-slice to the lightest capable model in the model table below. Keep complex architecture or cross-cutting work on a capable model; narrow the slice when routing it to a lighter model.
 - Keep the worker prompt concrete and bounded. Name shared files and conflicts to avoid.
+- Cite rule values from the authoritative code or policy at the job's target revision.
 
 ## 2. Create an isolated worktree
 
@@ -50,6 +51,7 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
 - When the worker finishes, report the result to the learner promptly in Thai. Review the complete PR diff and `gh pr checks`; verify scope, tests, zero-leak, and no secrets/progress data. Confirm the branch merged latest `origin/main` and reran clean-env CI-equivalent checks before opening/updating the PR, and verify `gh pr checks` shows CI actually started (GitHub silently skips `pull_request` CI while a PR has merge conflicts).
 - If revisions are needed, continue on the same branch and increase `IDLE_AFTER_PR` as above. Whenever a worker PR needed revisions (review fixes, conflict/CI rework, or a re-run), log a proposal with `.venv/bin/python -m scripts.issues propose --target job:<type> --evidence "PR #<N> (<model>): <what needed fixing>" --proposal "<concrete change>"` (or `--target model:<model>` when model routing or capability was the cause).
 - Merge only according to `rules/00_core.md` §10: drill/lab-only PRs may self-merge; other PRs require the learner's explicit "merge". After merge, run `git pull --ff-only` in the main checkout and remove the worktree and branch, unless the learner asked to keep them.
+- Before any merge, confirm a `SYNCED` or `NO RULE CHANGE` Pipeline Keeper verdict for the current PR head SHA. After a rule-change handoff, tell affected agents before their next job.
 - Stop all servers/background processes started by the job. Once the PR is open and reported, finish; do not wait for anything after opening it.
 
 ## Final documentation check

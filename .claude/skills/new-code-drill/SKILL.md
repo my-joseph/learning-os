@@ -138,7 +138,7 @@ Report to the learner in polite Thai in a few lines, **without prompts, code, or
    .venv/bin/python -m notion_sync.drill_sync drills/data/<UNIT>/<DRILL_ID>.json
    ```
    Report a partial sync with the steps listed in `failedSteps`. A degraded result means registration could not be confirmed.
-2. Create a branch `drill/<DRILL_ID>` (never on `main`), commit **only** the new drill file under `drills/data/<UNIT>/`, its unit/chapter vault file, and `id_map.json`, push, and open a PR (`gh pr create`) with a `Signals used:` line in the PR body (from `scripts.authoring_signals <UNIT>`).
+2. Create a branch `drill/<DRILL_ID>` (never on `main`), commit **only** the new drill file under `drills/data/<UNIT>/`, its unit/chapter vault file, and `id_map.json`, push, and open a PR (`gh pr create`). Include the `Rule change:` declaration required by `rules/00_core.md` §10 and the `Signals used:` line from `scripts.authoring_signals <UNIT>`.
 3. Verify the PR diff and CI result, then follow `rules/00_core.md` §10 for delivery. Do not repeat or expand the policy here.
 
 ## Final documentation check

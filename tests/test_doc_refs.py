@@ -7,9 +7,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from scripts.doc_refs import (
     check_changed_docs,
     check_doc_files,
+    check_rule_facts,
     glob_match,
     has_docs_updated_ack,
     main,
@@ -173,8 +176,30 @@ def test_has_docs_updated_ack_ignores_html_comments() -> None:
     assert has_docs_updated_ack("- **Docs updated:** `CLAUDE.md`")
 
 
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+
+
+def _commit_baseline(root: Path) -> None:
+    _git(root, "init", "-b", "main")
+    _git(root, "config", "user.email", "test@example.com")
+    _git(root, "config", "user.name", "Test")
+    _git(root, "add", ".")
+    _git(root, "commit", "-m", "init")
+    _git(root, "checkout", "-b", "feat/change")
+
+
+def _write_rule_fact(root: Path, value: int = 1, authority: str = "engine:DEFAULT_MIN_VARIANTS") -> None:
+    (root / "docs" / "rule_facts.json").write_text(
+        json.dumps([{"name": "similar_min_variants", "value": value, "authority": authority}]),
+        encoding="utf-8",
+    )
+    (root / "engine.py").write_text("DEFAULT_MIN_VARIANTS: int = 1\nraise RuntimeError('read without importing')\n")
+
+
 def test_changed_mapping_cli_and_pr_body(tmp_path: Path, monkeypatch, capsys) -> None:
     _init_min_repo(tmp_path)
+    _write_rule_fact(tmp_path)
     (tmp_path / "docs" / "doc_map.json").write_text(
         json.dumps(
             {
@@ -188,31 +213,22 @@ def test_changed_mapping_cli_and_pr_body(tmp_path: Path, monkeypatch, capsys) ->
     (tmp_path / "rules" / "01_sample.md").write_text("# Rule\n", encoding="utf-8")
     (tmp_path / "docs" / "studio_design.md").write_text("# Studio\n", encoding="utf-8")
 
-    # Initialize a real git repo with main branch
-    def git(*args: str) -> None:
-        subprocess.run(["git", *args], cwd=str(tmp_path), check=True, capture_output=True, text=True)
-
-    git("init", "-b", "main")
-    git("config", "user.email", "test@example.com")
-    git("config", "user.name", "Test")
-    git("add", ".")
-    git("commit", "-m", "init")
-
-    git("checkout", "-b", "feat/change")
+    _commit_baseline(tmp_path)
     (tmp_path / "scripts" / "sample_cli.py").write_text("# modified\n", encoding="utf-8")
-    git("add", "scripts/sample_cli.py")
-    git("commit", "-m", "feat: touch sample_cli")
+    _git(tmp_path, "add", "scripts/sample_cli.py")
+    _git(tmp_path, "commit", "-m", "feat: touch sample_cli")
 
-    # Fails when no mapped doc updated and PR_BODY has no Docs updated line
-    monkeypatch.setenv("PR_BODY", "## What changed\nUpdated sample_cli")
+    # Fails on the legacy Docs updated check even with a valid rule declaration.
+    monkeypatch.setenv("PR_BODY", "Rule change: none\n\n## What changed\nUpdated sample_cli")
     rc = main(["--changed", "main", "--root", str(tmp_path), "--json"])
     assert rc == 1
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False
+    assert out["rule_change_error"] is None
     assert out["mapped_docs"] == ["CLAUDE.md", "rules/01_sample.md"]
 
     # Passes when PR_BODY has a Docs updated line
-    monkeypatch.setenv("PR_BODY", "## Docs updated\nDocs updated: none needed — internal cleanup")
+    monkeypatch.setenv("PR_BODY", "Rule change: none\n\nDocs updated: none needed — internal cleanup")
     rc = main(["--changed", "main", "--root", str(tmp_path)])
     assert rc == 0
     capsys.readouterr()
@@ -220,8 +236,119 @@ def test_changed_mapping_cli_and_pr_body(tmp_path: Path, monkeypatch, capsys) ->
     # Passes without PR_BODY when one of the mapped docs is updated in the branch
     monkeypatch.delenv("PR_BODY", raising=False)
     (tmp_path / "rules" / "01_sample.md").write_text("# Rule updated\n", encoding="utf-8")
-    git("add", "rules/01_sample.md")
-    git("commit", "-m", "docs: update rule")
+    _git(tmp_path, "add", "rules/01_sample.md")
+    _git(tmp_path, "commit", "-m", "docs: update rule")
     res = check_changed_docs(tmp_path, "main", pr_body="")
     assert res["ok"] is True
     assert res["updated_docs"] == ["rules/01_sample.md"]
+
+
+@pytest.fixture
+def rule_repo(tmp_path: Path) -> Path:
+    _init_min_repo(tmp_path)
+    _write_rule_fact(tmp_path)
+    (tmp_path / "docs" / "doc_map.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "docs" / "trial.md").write_text(
+        "The Similar coverage minimum is three variants per pair.\n",
+        encoding="utf-8",
+    )
+    _commit_baseline(tmp_path)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "pr_body, valid",
+    [
+        ("Docs updated: none needed", False),
+        ("Rule change: none", True),
+        ("```text\nRule change: none\n```", False),
+        ("~~~~\n~~~\nRule change: none\n~~~~", False),
+        ("```\n``` <!-- not a closing fence -->\nRule change: none\n```", False),
+        ("```\n<!-- a literal, unclosed comment\n```\nRule change: none", True),
+        ("    Rule change: none", False),
+        ("<pre>\nRule change: none\n</pre>", False),
+        ("<!--\nRule change: none\n-->", False),
+        ("<!--\nRule change: none", False),
+        ("Rule change:\nDocs updated: rules", False),
+        ("Rule change: 3 → 1", False),
+        ("Rule change: 3 → 1\nPlaces updated: rules", False),
+        ("Rule change: 3 → 1\nTold: lead and reviewers", False),
+        ("Rule change: 3 → 1\nPlaces updated: rules\nTold: <!-- lead -->", False),
+        ("Rule change: → 1\nPlaces updated: rules\nTold: lead and reviewers", False),
+        ("Rule change: 3 → 1\n\nPlaces updated: rules\nTold: lead and reviewers", True),
+    ],
+)
+def test_pr_declaration_without_mapped_paths(rule_repo: Path, monkeypatch, capsys, pr_body: str, valid: bool) -> None:
+    monkeypatch.setenv("PR_BODY", pr_body)
+    assert main(["--changed", "main", "--root", str(rule_repo)]) == (0 if valid else 1)
+    stderr = capsys.readouterr().err
+    if not valid:
+        assert "Rule change: none" in stderr
+        assert "Places updated:" in stderr
+        assert "Told:" in stderr
+        assert "Pipeline Keeper verdict for the current PR head SHA is still required" in stderr
+
+
+def test_fact_marker_mismatch_and_markdown_format(rule_repo: Path, monkeypatch, capsys) -> None:
+    doc = rule_repo / "docs" / "trial.md"
+    doc.write_text("Minimum <!--  rule-fact:   similar_min_variants  -->  **1** eligible Similar.\n", encoding="utf-8")
+    assert check_rule_facts(rule_repo) == ([], [])
+
+    doc.write_text("Minimum <!-- rule-fact:similar_min_variants --> **12** eligible Similar.\n", encoding="utf-8")
+    issues, warnings = check_rule_facts(rule_repo)
+    assert not warnings
+    assert len(issues) == 1
+    assert issues[0].file == "docs/trial.md"
+    assert "marker has 12, docs/rule_facts.json has 1" in issues[0].problem
+    monkeypatch.setenv("PR_BODY", "Rule change: none")
+    assert main(["--changed", "main", "--root", str(rule_repo)]) == 1
+    assert "marker has 12" in capsys.readouterr().err
+
+
+def test_policy_authority_mismatch_names_both_sources(rule_repo: Path) -> None:
+    policy = "docs/trial.md#similar-minimum"
+    _write_rule_fact(rule_repo, authority=policy)
+    (rule_repo / "docs" / "trial.md").write_text(
+        'Minimum <a id="similar-minimum"></a><!-- rule-fact:similar_min_variants --> **1** eligible Similar.\n',
+        encoding="utf-8",
+    )
+    assert check_rule_facts(rule_repo) == ([], [])
+
+    _write_rule_fact(rule_repo, value=3, authority=policy)
+    issues, _ = check_rule_facts(rule_repo)
+    assert any(
+        "docs/rule_facts.json" in issue.format_line()
+        and policy in issue.format_line()
+        and "registry has 3, authority has 1" in issue.problem
+        for issue in issues
+    )
+
+
+def test_code_only_authority_change_fails_pr_check(rule_repo: Path, monkeypatch, capsys) -> None:
+    (rule_repo / "engine.py").write_text("DEFAULT_MIN_VARIANTS = 3\n", encoding="utf-8")
+    _git(rule_repo, "add", "engine.py")
+    _git(rule_repo, "commit", "-m", "test: change the authority only")
+    monkeypatch.setenv("PR_BODY", "Rule change: none")
+    assert main(["--changed", "main", "--root", str(rule_repo)]) == 1
+    stderr = capsys.readouterr().err
+    assert "docs/rule_facts.json" in stderr
+    assert "engine:DEFAULT_MIN_VARIANTS" in stderr
+    assert "registry has 1, authority has 3" in stderr
+
+
+def test_new_unmarked_statement_warns_without_failing(rule_repo: Path, monkeypatch, capsys) -> None:
+    doc = rule_repo / "docs" / "trial.md"
+    with doc.open("a", encoding="utf-8") as f:
+        f.write(
+            "\nSet a minimum of two eligible variants per Similar pair.\n"
+            "The Similar coverage minimum is <!-- rule-fact:similar_min_variants -->1 variant per pair.\n"
+            "\n```\nThe Similar coverage minimum is 9 variants.\n```\n"
+            "\n<!-- The Similar coverage minimum is 8 variants. -->\n"
+        )
+    _git(rule_repo, "add", "docs/trial.md")
+    _git(rule_repo, "commit", "-m", "test: add similar documentation")
+    monkeypatch.setenv("PR_BODY", "Rule change: none")
+    assert main(["--changed", "main", "--root", str(rule_repo)]) == 0
+    assert capsys.readouterr().err.splitlines() == [
+        "WARNING: docs/trial.md:3 | similar_min_variants | possible unmarked rule fact on an added line"
+    ]
