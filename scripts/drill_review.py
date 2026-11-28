@@ -1621,7 +1621,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m scripts.drill_review",
         description="Read-only post-drill review and deterministic next-step recommendations.",
     )
-    ap.add_argument("drill_id", help="Drill ID (e.g. DRL-MTH-T02-C01-U01-03)")
+    ap.add_argument("drill_id", help="Drill ID (e.g. DRL-MTH-T02-C01-U01-01)")
     ap.add_argument("--json", action="store_true", dest="as_json", help="Output structured JSON report")
     ap.add_argument("--data-root", default=None, help="Override drills/data directory")
     ap.add_argument("--progress-dir", default=None, help="Override progress directory")

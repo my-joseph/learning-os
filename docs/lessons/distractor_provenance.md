@@ -4,9 +4,9 @@ The read-only distractor audit found eight failing problems across four legacy d
 
 | Drill / problem | Gate findings |
 |---|---|
-| `DRL-MTH-T02-C01-U01-05` Q05 | Distractor B had no `trapTag`; option C carried `commonTrapTag` but its value (`k = -3` or `k = 2`) did not equal `trapValue` (`2`). |
-| `DRL-MTH-T02-C01-U01-05` Q06 | Distractors A, D, and E had no `trapTag`. |
-| `DRL-MTH-T02-C01-U01-05` Q07 | Distractors A, C, and E had no `trapTag`. |
+| `DRL-MTH-T02-C01-U01-02` Q05 | Distractor B had no `trapTag`; option C carried `commonTrapTag` but its value (`k = -3` or `k = 2`) did not equal `trapValue` (`2`). |
+| `DRL-MTH-T02-C01-U01-02` Q06 | Distractors A, D, and E had no `trapTag`. |
+| `DRL-MTH-T02-C01-U01-02` Q07 | Distractors A, C, and E had no `trapTag`. |
 | `DRL-MTH-T02-C02-U05-01` Q02 | Distractors 4, 5, and 6 had neither provenance nor a `trapTag`. |
 | `DRL-MTH-T02-C03-U03-01` Q01 | Distractors B, C, and D had no `trapTag`; none carried the required `commonTrapTag`. Their prose provenance was unverifiable. |
 | `DRL-MTH-T02-C03-U03-01` Q03 | `trapValue` (`4`) equaled the correct value; distractors A and C lacked `trapTag`; correct option B had a distractor tag; no distractor carried the required common tag. |

@@ -324,6 +324,9 @@ def _historical_deleted_drill_usage(repo_root: str | None = None) -> tuple[dict[
                 "git",
                 "log",
                 "--full-history",
+                # A renumber can both replace an existing path and move its previous drill.
+                "--break-rewrites",
+                "--find-renames",
                 "--diff-filter=D",
                 "--name-only",
                 "--pretty=format:COMMIT:%H",

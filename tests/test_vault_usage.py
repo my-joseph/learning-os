@@ -217,7 +217,7 @@ def test_usage_report_on_real_repo_surfaces_active_and_retired_units() -> None:
     # Active usage grows as drills are added; it never exceeds the vault.
     assert 12 <= rep_u01["activeCount"] <= rep_u01["archetypeCount"]
     chain = next(row for row in rep_u01["rows"] if row["key"] == "t02-c01-u01-mixed-operations-chain")
-    # DRL-MTH-T02-C01-U01-06 serves the chain archetype, so it is active from current drills (history not needed).
+    # DRL-MTH-T02-C01-U01-03 serves the chain archetype, so it is active from current drills (history not needed).
     assert chain["status"] == "active"
     shallow = rep_u01["historyNotice"] == "history unavailable (shallow clone)"
 
@@ -263,3 +263,43 @@ def test_usage_report_reads_every_retirement_of_a_reused_drill_path(tmp_path: Pa
     assert rows["first-retired"]["historicalDrillLevels"] == {1: 1}
     assert rows["second-retired"]["historicalDrillLevels"] == {2: 1}
     assert all(row["status"] == "historical-only" for row in rows.values())
+
+
+def test_history_excludes_drills_renumbered_through_a_reused_path(tmp_path: Path) -> None:
+    _git(tmp_path, "init")
+    _git(tmp_path, "config", "user.email", "test@example.com")
+    _git(tmp_path, "config", "user.name", "Test")
+    unit = "MTH-T99-C01-U01"
+    folder = tmp_path / "drills" / "data" / unit
+    folder.mkdir(parents=True)
+
+    def serve(number: str, key: str) -> Path:
+        drill_id = f"DRL-{unit}-{number}"
+        path = folder / f"{drill_id}.json"
+        document = {
+            "drillId": drill_id,
+            "localFilePath": path.relative_to(tmp_path).as_posix(),
+            "problems": [{"archetypeKey": key, "level": 2, "metadata": [key] * 20}],
+        }
+        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        return path
+
+    retired = serve("01", "retired-at-first-path")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-m", "serve original first drill")
+    retired.unlink()
+    serve("03", "moved-to-first-path")
+    tail = serve("06", "moved-to-third-path")
+    deleted = serve("04", "retired-during-renumber")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "retire original and serve more drills")
+    serve("01", "moved-to-first-path")
+    serve("03", "moved-to-third-path")
+    tail.unlink()
+    deleted.unlink()
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "renumber remaining drills")
+
+    history, notice = vr._historical_deleted_drill_usage(str(tmp_path))
+    assert notice is None
+    assert history == {"retired-at-first-path": {2: 1}, "retired-during-renumber": {2: 1}}

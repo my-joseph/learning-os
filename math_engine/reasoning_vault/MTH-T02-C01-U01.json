@@ -208,7 +208,6 @@
       ],
       "usedContexts": [
         "dsp_fourier_kernel_modulation",
-        "phasor_gain_stage_check",
         "complex_binomial_expansion_check"
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic.",
@@ -237,7 +236,6 @@
       ],
       "usedContexts": [
         "signal_envelope_magnitude",
-        "radar_return_power_estimate",
         "complex_plane_conjugate_reflection"
       ],
       "figureBuilders": [
@@ -283,8 +281,6 @@
       ],
       "usedContexts": [
         "ac_admittance_inversion",
-        "filter_transfer_ratio_check",
-        "antenna_impedance_ratio_check",
         "complex_quotient_simplification"
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic.",

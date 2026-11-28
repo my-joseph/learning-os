@@ -1,5 +1,5 @@
 """Drill -> Notion sync must never report success for a half-built page, and AI ingests must
-carry the hierarchy/level fields the sync needs (gap found when syncing DRL-MTH-T02-C01-U01-03)."""
+carry the hierarchy/level fields the sync needs (gap found when syncing DRL-MTH-T02-C01-U01-01)."""
 
 import json
 

@@ -15,7 +15,7 @@ def question(data, qid):
 
 
 def test_math_hints_are_format_only_and_explain_integer_domain():
-    complex_drill = drill("drills/data/MTH-T02-C01-U01/DRL-MTH-T02-C01-U01-03.json")
+    complex_drill = drill("drills/data/MTH-T02-C01-U01/DRL-MTH-T02-C01-U01-01.json")
     for qid in ("Q01", "Q02", "Q03", "Q04", "Q05"):
         hint = question(complex_drill, qid).get("inputHint", "")
         assert hint
