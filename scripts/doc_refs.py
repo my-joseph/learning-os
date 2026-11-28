@@ -4,7 +4,7 @@
 
 Usage:
     python -m scripts.doc_refs [--json]
-    python -m scripts.doc_refs --changed origin/main [--json]
+    python -m scripts.doc_refs --changed origin/main [--declaration-only] [--json]
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -121,11 +122,17 @@ _DOCS_UPDATED_LINE_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 _FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-_PRE_OPEN_RE = re.compile(r"^ {0,3}<pre(?:[ \t>]|$)", re.IGNORECASE)
-_PRE_CLOSE_RE = re.compile(r"</pre>", re.IGNORECASE)
+_HTML_OPEN_RE = re.compile(r"^ {0,3}<([a-z][a-z0-9]*)(?=[\s/>]|$)", re.IGNORECASE)
+_HTML_BLOCK_CONTAINERS = frozenset(
+    "address article aside blockquote body caption center colgroup dd details dialog dir div dl dt fieldset "
+    "figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header html iframe legend li main menu nav "
+    "noframes ol optgroup option p pre script search section style summary table tbody td textarea tfoot "
+    "th thead title tr ul".split()
+)
+_BLOCKQUOTE_RE = re.compile(r"^ {0,3}>(.*)$")
 _RULE_CHANGE_FIELDS = (
     'Add "Rule change: none" or "Rule change: <old> → <new>" followed by non-empty '
-    '"Places updated:" and "Told:" lines outside code blocks and HTML comments. '
+    '"Places updated:" and "Told:" lines outside quotes, code blocks, HTML blocks and comments. '
     "A Pipeline Keeper verdict for the current PR head SHA is still required."
 )
 _RULE_FACTS_PATH = "docs/rule_facts.json"
@@ -657,13 +664,44 @@ def _git_added_lines(root: Path, base_ref: str, path: str) -> set[int]:
     return added
 
 
-def _visible_markdown_lines(markdown: str) -> dict[int, str]:
-    """Keep prose line numbers while excluding HTML comments and code blocks."""
+class _HTMLBlock(HTMLParser):
+    """Track a Markdown HTML block until its outer container closes."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.active = True
+        self._tags: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_BLOCK_CONTAINERS:
+            self._tags.append(tag)
+            self.active = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._tags:
+            while self._tags.pop() != tag:
+                pass
+            self.active = bool(self._tags)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_BLOCK_CONTAINERS and not self._tags:
+            self.active = False
+
+
+def _visible_markdown_lines(markdown: str, *, top_level_only: bool = False) -> dict[int, str]:
+    """Keep prose line numbers while excluding comments, code and optionally quotes and other HTML blocks."""
     lines: dict[int, str] = {}
     fence = ""
-    in_pre = False
+    html_block: _HTMLBlock | None = None
     comment_open = False
+    in_quote = False
+    html_containers = _HTML_BLOCK_CONTAINERS if top_level_only else {"pre"}
     for lineno, line in enumerate(markdown.splitlines(), 1):
+        if html_block:
+            html_block.feed(line + "\n")
+            if not html_block.active:
+                html_block = None
+            continue
         if comment_open:
             _, close, line = line.partition("-->")
             if not close:
@@ -673,20 +711,33 @@ def _visible_markdown_lines(markdown: str) -> dict[int, str]:
         if fence:
             if delimiter and delimiter[1].startswith(fence) and not delimiter[2].strip():
                 fence = ""
-        elif in_pre or _PRE_OPEN_RE.match(line):
-            in_pre = _PRE_CLOSE_RE.search(line) is None
         elif delimiter and (delimiter[1][0] == "~" or "`" not in delimiter[2]):
             fence = delimiter[1]
+            in_quote = False
         else:
             visible, comment_start, _ = _HTML_COMMENT_RE.sub("", line).partition("<!--")
+            if (opening := _HTML_OPEN_RE.match(visible)) and opening[1].lower() in html_containers:
+                html_block = _HTMLBlock()
+                html_block.feed(line + "\n")
+                if not html_block.active:
+                    html_block = None
+                in_quote = False
+                continue
             comment_open = bool(comment_start)
+            if top_level_only and (quote := _BLOCKQUOTE_RE.match(visible)):
+                in_quote = bool(quote[1].strip())
+                continue
+            # Markdown can continue a quoted paragraph without another `>` marker.
+            if in_quote and visible.strip():
+                continue
+            in_quote = False
             lines[lineno] = visible
     return lines
 
 
 def rule_change_error(pr_body: str) -> str | None:
     """Validate the declaration fields. Pipeline Keeper verifies their substance."""
-    lines = [line for line in _visible_markdown_lines(pr_body).values() if line.strip()]
+    lines = [line for line in _visible_markdown_lines(pr_body, top_level_only=True).values() if line.strip()]
     declarations = [index for index, line in enumerate(lines) if line.startswith("Rule change:")]
     if len(declarations) != 1:
         return _RULE_CHANGE_FIELDS
@@ -886,17 +937,26 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true", help="emit JSON output")
     ap.add_argument("--changed", metavar="BASE_REF", help="check PR_BODY and changed docs against BASE_REF")
+    ap.add_argument(
+        "--declaration-only", action="store_true", help="with --changed, check only the declaration and rule facts"
+    )
     ap.add_argument("--root", type=Path, default=None, help="repository root (defaults to auto-detected repo root)")
     args = ap.parse_args(argv)
+    if args.declaration_only and not args.changed:
+        ap.error("--declaration-only requires --changed BASE_REF")
 
     root = (args.root or default_repo_root()).resolve()
 
     if args.changed:
         pr_body = os.environ.get("PR_BODY", "")
-        result = check_changed_docs(root, args.changed, pr_body=pr_body)
+        result = (
+            {"changed_files": _git_changed_files(root, args.changed)}
+            if args.declaration_only
+            else check_changed_docs(root, args.changed, pr_body=pr_body)
+        )
         declaration_error = rule_change_error(pr_body)
         fact_issues, fact_warnings = check_rule_facts(root, args.changed, result["changed_files"])
-        doc_map_ok = result["ok"]
+        doc_map_ok = result.get("ok", True)
         result["ok"] = doc_map_ok and declaration_error is None and not fact_issues
         if args.json:
             result["rule_change_error"] = declaration_error
@@ -904,7 +964,10 @@ def main(argv: list[str] | None = None) -> int:
             result["rule_fact_warnings"] = [issue.to_dict() for issue in fact_warnings]
             print(json.dumps(result, indent=2))
         else:
-            if not result["mapped_docs"]:
+            if args.declaration_only:
+                if result["ok"]:
+                    print("PR declaration and rule facts passed.")
+            elif not result["mapped_docs"]:
                 print("doc-map: no mapped docs affected by changed files.")
             else:
                 print("doc-map: mapped docs for changed files:")

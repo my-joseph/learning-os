@@ -227,6 +227,12 @@ def test_changed_mapping_cli_and_pr_body(tmp_path: Path, monkeypatch, capsys) ->
     assert out["rule_change_error"] is None
     assert out["mapped_docs"] == ["CLAUDE.md", "rules/01_sample.md"]
 
+    # The edit-triggered check skips the doc map and its acknowledgement.
+    assert main(["--changed", "main", "--declaration-only", "--root", str(tmp_path), "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is True
+    assert "mapped_docs" not in out
+
     # Passes when PR_BODY has a Docs updated line
     monkeypatch.setenv("PR_BODY", "Rule change: none\n\nDocs updated: none needed — internal cleanup")
     rc = main(["--changed", "main", "--root", str(tmp_path)])
@@ -267,6 +273,14 @@ def rule_repo(tmp_path: Path) -> Path:
         ("```\n<!-- a literal, unclosed comment\n```\nRule change: none", True),
         ("    Rule change: none", False),
         ("<pre>\nRule change: none\n</pre>", False),
+        ("<blockquote>\nRule change: none\n</blockquote>", False),
+        ("<details>\n<summary>Example</summary>\n\nRule change: none\n\n</details>", False),
+        ("<div>\n<div>Example</div>\nRule change: none\n</div>", False),
+        ("<details\n open>\nRule change: none\n</details>\n\nRule change: none", True),
+        ("Rule change: none\n\n<blockquote>\nRule change: example\n</blockquote>", True),
+        ("> Rule change: none", False),
+        ("> Example\nRule change: none", False),
+        ("> Rule change: example\n\nRule change: none", True),
         ("<!--\nRule change: none\n-->", False),
         ("<!--\nRule change: none", False),
         ("Rule change:\nDocs updated: rules", False),
@@ -274,13 +288,14 @@ def rule_repo(tmp_path: Path) -> Path:
         ("Rule change: 3 → 1\nPlaces updated: rules", False),
         ("Rule change: 3 → 1\nTold: lead and reviewers", False),
         ("Rule change: 3 → 1\nPlaces updated: rules\nTold: <!-- lead -->", False),
+        ("Rule change: 3 → 1\n<details>\nPlaces updated: rules\nTold: lead\n</details>", False),
         ("Rule change: → 1\nPlaces updated: rules\nTold: lead and reviewers", False),
         ("Rule change: 3 → 1\n\nPlaces updated: rules\nTold: lead and reviewers", True),
     ],
 )
 def test_pr_declaration_without_mapped_paths(rule_repo: Path, monkeypatch, capsys, pr_body: str, valid: bool) -> None:
     monkeypatch.setenv("PR_BODY", pr_body)
-    assert main(["--changed", "main", "--root", str(rule_repo)]) == (0 if valid else 1)
+    assert main(["--changed", "main", "--declaration-only", "--root", str(rule_repo)]) == (0 if valid else 1)
     stderr = capsys.readouterr().err
     if not valid:
         assert "Rule change: none" in stderr
@@ -324,12 +339,13 @@ def test_policy_authority_mismatch_names_both_sources(rule_repo: Path) -> None:
     )
 
 
-def test_code_only_authority_change_fails_pr_check(rule_repo: Path, monkeypatch, capsys) -> None:
+@pytest.mark.parametrize("mode", [[], ["--declaration-only"]])
+def test_code_only_authority_change_fails_pr_check(rule_repo: Path, monkeypatch, capsys, mode: list[str]) -> None:
     (rule_repo / "engine.py").write_text("DEFAULT_MIN_VARIANTS = 3\n", encoding="utf-8")
     _git(rule_repo, "add", "engine.py")
     _git(rule_repo, "commit", "-m", "test: change the authority only")
     monkeypatch.setenv("PR_BODY", "Rule change: none")
-    assert main(["--changed", "main", "--root", str(rule_repo)]) == 1
+    assert main(["--changed", "main", *mode, "--root", str(rule_repo)]) == 1
     stderr = capsys.readouterr().err
     assert "docs/rule_facts.json" in stderr
     assert "engine:DEFAULT_MIN_VARIANTS" in stderr
