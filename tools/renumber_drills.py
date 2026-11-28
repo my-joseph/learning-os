@@ -174,9 +174,8 @@ def plan_notion(
         if new:
             if old in title:
                 title = title.replace(old, new)
-            else:
-                title = f"{title} — {new}" if title else new
-            print(f"Notion: update {page_id} Drill ID {old} -> {new}; title: {title}")
+            title_update = f"; title: {title}" if old in entry.get("title", "") else ""
+            print(f"Notion: update {page_id} Drill ID {old} -> {new}{title_update}")
             print("Notion: update the saved file path and Practice Studio link where present")
         else:
             print(f"Notion: trash {page_id} ({old})")

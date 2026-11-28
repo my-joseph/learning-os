@@ -89,8 +89,21 @@ def test_apply_local_moves_legacy_attempts_and_review_cache(workspace, monkeypat
     }
 
 
-def test_apply_updates_existing_notion_page_and_studio_link_for_prg(workspace, monkeypatch):
+@pytest.mark.parametrize(
+    ("title", "expected_title", "title_is_printed"),
+    [
+        (f"Programming practice ({PRG_OLD})", f"Programming practice ({PRG_NEW})", True),
+        ("Programming practice", "Programming practice", False),
+    ],
+)
+def test_apply_updates_existing_notion_page_and_studio_link_for_prg(
+    workspace, monkeypatch, capsys, title, expected_title, title_is_printed
+):
     monkeypatch.setenv("NOTION_TOKEN", "fake")
+    registry = workspace.parent / "id_map.json"
+    id_map = json.loads(registry.read_text())
+    id_map[PRG_OLD]["title"] = title
+    write_json(registry, id_map)
     write_json(workspace / f"{PRG_OLD}.json", {"drillId": PRG_OLD, "problems": {}})
 
     def prop(kind, content):
@@ -131,7 +144,7 @@ def test_apply_updates_existing_notion_page_and_studio_link_for_prg(workspace, m
     assert [endpoint for endpoint, _ in patches] == ["pages/prg-page", "blocks/studio-link", "pages/deleted-page"]
     properties = patches[0][1]["properties"]
     assert properties["Drill ID"]["rich_text"][0]["text"]["content"] == PRG_NEW
-    assert properties["Drill"]["title"][0]["text"]["content"] == f"Programming practice ({PRG_NEW})"
+    assert properties["Drill"]["title"][0]["text"]["content"] == expected_title
     assert properties["Local File Path"]["rich_text"][0]["text"]["content"].endswith(f"/{PRG_NEW}.json")
     link = patches[1][1]["callout"]["rich_text"][0]
     assert link["text"]["link"]["url"].endswith(f"?drill={PRG_NEW}")
@@ -139,6 +152,8 @@ def test_apply_updates_existing_notion_page_and_studio_link_for_prg(workspace, m
     assert patches[2][1] == {"archived": True}
     assert {method for method, _, _ in requests} == {"GET", "PATCH"}
     assert load_progress(PRG_NEW)["drillId"] == PRG_NEW
+    output = capsys.readouterr().out
+    assert (f"; title: {expected_title}" in output) is title_is_printed
 
 
 @pytest.mark.parametrize(
