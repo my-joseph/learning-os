@@ -127,6 +127,7 @@ Do not skip analysis and immediately generate generic content.
 - **Strict Secrets Invariant:** Never commit `.env`, private tokens, or credential files. Ensure `.gitignore` is always active and verified before staging.
 - **Never commit or push on `main` (every agent, every change, however small).** Start every change on a branch before the first edit, commit, push the branch, and open one PR. The learner reads the PR and says "merge"; only then is it merged on GitHub. The only durable exceptions are PRs changing only a new drill and its unit/chapter vault plus `id_map.json`, or only a new project lab and its reference plus `id_map.json`; those may be merged by the agent. Task-specific instructions may narrow this policy and take precedence for that task.
 - **Guard:** `.githooks/pre-commit` and `.githooks/pre-push` refuse commits on `main` and pushes to `main` (enabled with `git config core.hooksPath .githooks`). If a hook blocks you, create a branch; never bypass it with `--no-verify`.
+- **Rule changes:** Every PR needs a `Rule change:` declaration and a Pipeline Keeper verdict for its current head SHA. Merge requires `SYNCED` or `NO RULE CHANGE` in addition to the applicable approval in this section. Follow [Rule changes and pipeline](../docs/agent_handoff.md#rule-changes-and-pipeline) for updates and handoff.
 - **Semantic commits:** `feat:`, `fix:`, `refactor:`, `docs(rules):`, one logical change per commit.
 
 ### 11. Issue Log (learner studies without interruptions)

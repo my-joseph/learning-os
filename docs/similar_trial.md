@@ -1,6 +1,6 @@
 # Similar trial
 
-The initial target is one eligible Similar at each `(archetypeKey, level)` pair. Check existing reviewed stock first. Active legacy stock still qualifies under the existing bank rules. A shared pair can cover multiple questions. The coverage report measures bank stock by pair. Check same-level and parent availability and look for worked-example exhaustion before promising a specific item. The learner can ask for another near-repeat or a broader scoped drill. Give an availability estimate for the selected authoring workflow.
+The initial target is <!-- rule-fact:similar_min_variants -->1 eligible Similar at each `(archetypeKey, level)` pair. Check existing reviewed stock first. Active legacy stock still qualifies under the existing bank rules. A shared pair can cover multiple questions. The coverage report measures bank stock by pair. Check same-level and parent availability and look for worked-example exhaustion before promising a specific item. The learner can ask for another near-repeat or a broader scoped drill. Give an availability estimate for the selected authoring workflow.
 
 ## Authoring a parameter instance
 

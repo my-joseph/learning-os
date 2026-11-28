@@ -1,3 +1,11 @@
+Rule change:
+Places updated:
+Told:
+
+<!-- Start with Rule change: none for a PR that leaves rules unchanged. Remove the next two fields in that case.
+For a rule change, write Rule change: <old> → <new>, list the dependent places updated, and record who was told at handoff.
+Every PR still needs a Pipeline Keeper verdict for its current head SHA. -->
+
 ## What changed
 
 <!-- Summarize the change. -->

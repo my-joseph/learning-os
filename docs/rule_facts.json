@@ -1,0 +1,22 @@
+[
+  {
+    "name": "similar_min_variants",
+    "value": 1,
+    "authority": "math_engine.variant_bank:DEFAULT_MIN_VARIANTS"
+  },
+  {
+    "name": "max_revision_rounds_per_job",
+    "value": 2,
+    "authority": "docs/agent_handoff.md#max-revision-rounds-per-job"
+  },
+  {
+    "name": "max_concurrent_jobs_per_quota_pool",
+    "value": 3,
+    "authority": "docs/agent_handoff.md#max-concurrent-jobs-per-quota-pool"
+  },
+  {
+    "name": "interim_lead_merge_file_limit",
+    "value": 3,
+    "authority": "docs/agent_handoff.md#interim-lead-merge-file-limit"
+  }
+]

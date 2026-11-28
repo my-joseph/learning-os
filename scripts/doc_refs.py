@@ -4,12 +4,13 @@
 
 Usage:
     python -m scripts.doc_refs [--json]
-    python -m scripts.doc_refs --changed origin/main [--json]
+    python -m scripts.doc_refs --changed origin/main [--declaration-only] [--json]
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import dataclasses
 import fnmatch
 import json
@@ -17,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -119,6 +121,33 @@ _DOCS_UPDATED_LINE_RE = re.compile(
     r"^\s*(?:[-*]\s*)?\*{0,2}docs\s+updated\*{0,2}\s*:\s*\S+",
     re.IGNORECASE | re.MULTILINE,
 )
+_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+_HTML_OPEN_RE = re.compile(r"^ {0,3}<([a-z][a-z0-9]*)(?=[\s/>]|$)", re.IGNORECASE)
+_HTML_BLOCK_CONTAINERS = frozenset(
+    "address article aside blockquote body caption center colgroup dd details dialog dir div dl dt fieldset "
+    "figcaption figure footer form frameset h1 h2 h3 h4 h5 h6 head header html iframe legend li main menu nav "
+    "noframes ol optgroup option p pre script search section style summary table tbody td textarea tfoot "
+    "th thead title tr ul".split()
+)
+_BLOCKQUOTE_RE = re.compile(r"^ {0,3}>(.*)$")
+_RULE_CHANGE_FIELDS = (
+    'Add "Rule change: none" or "Rule change: <old> → <new>" followed by non-empty '
+    '"Places updated:" and "Told:" lines outside quotes, code blocks, HTML blocks and comments. '
+    "A Pipeline Keeper verdict for the current PR head SHA is still required."
+)
+_RULE_FACTS_PATH = "docs/rule_facts.json"
+_FACT_NAME_RE = re.compile(r"[a-z][a-z0-9_]*")
+_FACT_MARKER_RE = re.compile(r"<!--[ \t]*rule-fact:[ \t]*([a-z][a-z0-9_]*)[ \t]*-->")
+_FACT_VALUE_RE = re.compile(r"[ \t]*(\*{1,2}|__)?[ \t]*([0-9]+)(?(1)[ \t]*\1)(?![\w]|[.,][0-9])")
+_FACT_QUANTITY_RE = re.compile(
+    r"\b(?:[0-9]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|unlimited|no limit)\b"
+)
+_FACT_KEYWORDS = {
+    "similar_min_variants": (("similar", "eligible variant"), ("minimum", "at least", "floor", "target", "coverage")),
+    "max_revision_rounds_per_job": (("revision round", "revisions per job"),),
+    "max_concurrent_jobs_per_quota_pool": (("quota pool", "per pool"), ("concurrent job", "parallel job", "worker")),
+    "interim_lead_merge_file_limit": (("merge", "green ci"), ("files",), ("small", "at most", "limit", "up to", "max")),
+}
 
 _OPTIONAL_BINARY_MARKERS = (
     "tesseract",
@@ -143,6 +172,13 @@ class DocIssue:
 
     def format_line(self) -> str:
         return f"{self.file}:{self.line} | {self.reference} | {self.problem}"
+
+
+@dataclasses.dataclass(frozen=True)
+class RuleFact:
+    name: str
+    value: int
+    authority: str
 
 
 def default_repo_root() -> Path:
@@ -597,18 +633,252 @@ def glob_match(path: str, pattern: str) -> bool:
     return bool(re.match("".join(parts), norm_path))
 
 
-def _git_changed_files(root: Path, base_ref: str) -> list[str]:
+def _git_diff(root: Path, base_ref: str, *options: str, paths: tuple[str, ...] = ()) -> str:
     for sep in ("...", ".."):
         proc = subprocess.run(
-            ["git", "diff", "--name-only", f"{base_ref}{sep}HEAD"],
+            ["git", "diff", *options, f"{base_ref}{sep}HEAD", "--", *paths],
             cwd=str(root),
             capture_output=True,
             text=True,
             timeout=15,
         )
         if proc.returncode == 0:
-            return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+            return proc.stdout
     raise RuntimeError(f"git diff against {base_ref!r} failed: {proc.stderr.strip()}")
+
+
+def _git_changed_files(root: Path, base_ref: str) -> list[str]:
+    return [path for path in _git_diff(root, base_ref, "--name-only", "-z").split("\0") if path]
+
+
+def _git_added_lines(root: Path, base_ref: str, path: str) -> set[int]:
+    diff = _git_diff(root, base_ref, "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", paths=(path,))
+    added: set[int] = set()
+    lineno = 0
+    for line in diff.splitlines():
+        if match := re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line):
+            lineno = int(match[1])
+        elif lineno and line.startswith("+"):
+            added.add(lineno)
+            lineno += 1
+    return added
+
+
+class _HTMLBlock(HTMLParser):
+    """Track a Markdown HTML block until its outer container closes."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.active = True
+        self._tags: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_BLOCK_CONTAINERS:
+            self._tags.append(tag)
+            self.active = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._tags:
+            while self._tags.pop() != tag:
+                pass
+            self.active = bool(self._tags)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _HTML_BLOCK_CONTAINERS and not self._tags:
+            self.active = False
+
+
+def _visible_markdown_lines(markdown: str, *, top_level_only: bool = False) -> dict[int, str]:
+    """Keep prose line numbers while excluding comments, code and optionally quotes and other HTML blocks."""
+    lines: dict[int, str] = {}
+    fence = ""
+    html_block: _HTMLBlock | None = None
+    comment_open = False
+    in_quote = False
+    html_containers = _HTML_BLOCK_CONTAINERS if top_level_only else {"pre"}
+    for lineno, line in enumerate(markdown.splitlines(), 1):
+        if html_block:
+            html_block.feed(line + "\n")
+            if not html_block.active:
+                html_block = None
+            continue
+        if comment_open:
+            _, close, line = line.partition("-->")
+            if not close:
+                continue
+            comment_open = False
+        delimiter = _FENCE_RE.match(line)
+        if fence:
+            if delimiter and delimiter[1].startswith(fence) and not delimiter[2].strip():
+                fence = ""
+        elif delimiter and (delimiter[1][0] == "~" or "`" not in delimiter[2]):
+            fence = delimiter[1]
+            in_quote = False
+        else:
+            visible, comment_start, _ = _HTML_COMMENT_RE.sub("", line).partition("<!--")
+            if (opening := _HTML_OPEN_RE.match(visible)) and opening[1].lower() in html_containers:
+                html_block = _HTMLBlock()
+                html_block.feed(line + "\n")
+                if not html_block.active:
+                    html_block = None
+                in_quote = False
+                continue
+            comment_open = bool(comment_start)
+            if top_level_only and (quote := _BLOCKQUOTE_RE.match(visible)):
+                in_quote = bool(quote[1].strip())
+                continue
+            # Markdown can continue a quoted paragraph without another `>` marker.
+            if in_quote and visible.strip():
+                continue
+            in_quote = False
+            lines[lineno] = visible
+    return lines
+
+
+def rule_change_error(pr_body: str) -> str | None:
+    """Validate the declaration fields. Pipeline Keeper verifies their substance."""
+    lines = [line for line in _visible_markdown_lines(pr_body, top_level_only=True).values() if line.strip()]
+    declarations = [index for index, line in enumerate(lines) if line.startswith("Rule change:")]
+    if len(declarations) != 1:
+        return _RULE_CHANGE_FIELDS
+    index = declarations[0]
+    value = lines[index].removeprefix("Rule change:").strip()
+    if value == "none":
+        return None
+    parts = value.split("→")
+    details = lines[index + 1 : index + 3]
+    if (
+        len(parts) == 2
+        and all(part.strip() for part in parts)
+        and len(details) == 2
+        and re.fullmatch(r"Places updated:[ \t]*\S.*", details[0])
+        and re.fullmatch(r"Told:[ \t]*\S.*", details[1])
+    ):
+        return None
+    return _RULE_CHANGE_FIELDS
+
+
+def _load_rule_facts(root: Path) -> dict[str, RuleFact]:
+    entries = json.loads((root / _RULE_FACTS_PATH).read_text(encoding="utf-8"))
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("expected a non-empty list of rule facts")
+    facts: dict[str, RuleFact] = {}
+    for entry in entries:
+        if (
+            not isinstance(entry, dict)
+            or entry.keys() != {"name", "value", "authority"}
+            or not isinstance(entry["name"], str)
+            or not _FACT_NAME_RE.fullmatch(entry["name"])
+            or type(entry["value"]) is not int
+            or entry["value"] < 0
+            or not isinstance(entry["authority"], str)
+        ):
+            raise ValueError(f"invalid rule-fact entry: {entry!r}")
+        fact = RuleFact(**entry)
+        if fact.name in facts:
+            raise ValueError(f"duplicate rule-fact name: {fact.name}")
+        facts[fact.name] = fact
+    return facts
+
+
+def _marker_value(text: str) -> int | None:
+    match = _FACT_VALUE_RE.match(text)
+    return int(match[2]) if match else None
+
+
+def _read_rule_authority(root: Path, fact: RuleFact) -> int:
+    if code := re.fullmatch(r"([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*):([A-Z][A-Z0-9_]*)", fact.authority):
+        module, name = code.groups()
+        path = root / (module.replace(".", "/") + ".py")
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        names = [
+            node.value
+            for node in tree.body
+            if (
+                isinstance(node, ast.Assign)
+                and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+            )
+            or (isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == name)
+        ]
+        if len(names) == 1 and isinstance(names[0], ast.Constant) and type(names[0].value) is int:
+            return names[0].value
+        raise ValueError("expected one top-level integer literal assignment")
+
+    if policy := re.fullmatch(r"(docs/[\w/-]+\.md)#([a-z0-9-]+)", fact.authority):
+        path, anchor = policy.groups()
+        doc = (root / path).read_text(encoding="utf-8")
+        anchor_tag = f'<a id="{anchor}"></a>'
+        if doc.count(anchor_tag) == 1:
+            after_anchor = doc.partition(anchor_tag)[2]
+            after_anchor = after_anchor.lstrip(" \t")
+            marker = _FACT_MARKER_RE.match(after_anchor)
+            if marker and marker[1] == fact.name:
+                value = _marker_value(after_anchor[marker.end() :])
+                if value is not None:
+                    return value
+        raise ValueError(f"expected one {anchor_tag} immediately before the marked policy value")
+
+    raise ValueError("expected module:CONSTANT or docs/file.md#anchor")
+
+
+def check_rule_facts(
+    root: Path, base_ref: str | None = None, changed_files: list[str] | None = None
+) -> tuple[list[DocIssue], list[DocIssue]]:
+    """Check authorities and marked facts. Look for likely omissions on new PR lines."""
+    try:
+        facts = _load_rule_facts(root)
+    except (OSError, ValueError) as exc:
+        return [DocIssue(_RULE_FACTS_PATH, 1, "rule facts", str(exc))], []
+
+    issues: list[DocIssue] = []
+    warnings: list[DocIssue] = []
+    for fact in facts.values():
+        source = f"{fact.name} ({fact.authority})"
+        try:
+            actual = _read_rule_authority(root, fact)
+        except (OSError, SyntaxError, ValueError) as exc:
+            issues.append(DocIssue(_RULE_FACTS_PATH, 1, source, f"cannot read authority: {exc}"))
+        else:
+            if actual != fact.value:
+                issues.append(
+                    DocIssue(_RULE_FACTS_PATH, 1, source, f"registry has {fact.value}, authority has {actual}")
+                )
+
+    changed = {Path(path) for path in changed_files or [] if path.endswith(".md") and (root / path).is_file()}
+    docs = set(discover_doc_files(root)) | {path.relative_to(root) for path in (root / "docs").rglob("*.md")}
+    for path in sorted(docs | changed):
+        rel = path.as_posix()
+        doc = (root / path).read_text(encoding="utf-8")
+        marked: set[tuple[int, str]] = set()
+        for lineno, line in enumerate(doc.splitlines(), 1):
+            for marker in _FACT_MARKER_RE.finditer(line):
+                name = marker[1]
+                marked.add((lineno, name))
+                value = _marker_value(line[marker.end() :])
+                if name not in facts:
+                    issues.append(DocIssue(rel, lineno, name, f"unknown rule fact in {_RULE_FACTS_PATH}"))
+                elif value != facts[name].value:
+                    found = "no integer" if value is None else str(value)
+                    issues.append(
+                        DocIssue(rel, lineno, name, f"marker has {found}, {_RULE_FACTS_PATH} has {facts[name].value}")
+                    )
+
+        if base_ref is None or path not in changed:
+            continue
+        added = _git_added_lines(root, base_ref, rel)
+        for lineno, line in _visible_markdown_lines(doc).items():
+            line = line.lower()
+            if lineno not in added or not _FACT_QUANTITY_RE.search(line):
+                continue
+            for name, keyword_groups in _FACT_KEYWORDS.items():
+                if (
+                    name in facts
+                    and (lineno, name) not in marked
+                    and all(any(word in line for word in group) for group in keyword_groups)
+                ):
+                    warnings.append(DocIssue(rel, lineno, name, "possible unmarked rule fact on an added line"))
+
+    return issues, warnings
 
 
 def has_docs_updated_ack(pr_body: str) -> bool:
@@ -666,36 +936,61 @@ def check_changed_docs(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", action="store_true", help="emit JSON output")
+    ap.add_argument("--changed", metavar="BASE_REF", help="check PR_BODY and changed docs against BASE_REF")
     ap.add_argument(
-        "--changed", metavar="BASE_REF", help="check docs/doc_map.json against files changed since BASE_REF"
+        "--declaration-only", action="store_true", help="with --changed, check only the declaration and rule facts"
     )
     ap.add_argument("--root", type=Path, default=None, help="repository root (defaults to auto-detected repo root)")
     args = ap.parse_args(argv)
+    if args.declaration_only and not args.changed:
+        ap.error("--declaration-only requires --changed BASE_REF")
 
     root = (args.root or default_repo_root()).resolve()
 
     if args.changed:
         pr_body = os.environ.get("PR_BODY", "")
-        result = check_changed_docs(root, args.changed, pr_body=pr_body)
+        result = (
+            {"changed_files": _git_changed_files(root, args.changed)}
+            if args.declaration_only
+            else check_changed_docs(root, args.changed, pr_body=pr_body)
+        )
+        declaration_error = rule_change_error(pr_body)
+        fact_issues, fact_warnings = check_rule_facts(root, args.changed, result["changed_files"])
+        doc_map_ok = result.get("ok", True)
+        result["ok"] = doc_map_ok and declaration_error is None and not fact_issues
         if args.json:
+            result["rule_change_error"] = declaration_error
+            result["rule_fact_issues"] = [issue.to_dict() for issue in fact_issues]
+            result["rule_fact_warnings"] = [issue.to_dict() for issue in fact_warnings]
             print(json.dumps(result, indent=2))
         else:
-            if not result["mapped_docs"]:
+            if args.declaration_only:
+                if result["ok"]:
+                    print("PR declaration and rule facts passed.")
+            elif not result["mapped_docs"]:
                 print("doc-map: no mapped docs affected by changed files.")
             else:
                 print("doc-map: mapped docs for changed files:")
                 for doc in result["mapped_docs"]:
                     mark = "[updated]" if doc in result["updated_docs"] else "[missing]"
                     print(f"  {mark} {doc}")
-                if not result["ok"]:
+                if not doc_map_ok:
                     print(
                         "ERROR: mapped docs changed in code, none of those docs were updated, "
                         'and PR_BODY lacks a "Docs updated:" line.',
                         file=sys.stderr,
                     )
+            if declaration_error:
+                print(f"ERROR: {declaration_error}", file=sys.stderr)
+            for issue in fact_issues:
+                print(f"ERROR: {issue.format_line()}", file=sys.stderr)
+            for warning in fact_warnings:
+                print(f"WARNING: {warning.format_line()}", file=sys.stderr)
         return 0 if result["ok"] else 1
 
     issues = check_doc_files(root)
+    fact_issues, _ = check_rule_facts(root)
+    issues.extend(fact_issues)
     if args.json:
         print(json.dumps({"ok": not issues, "count": len(issues), "issues": [i.to_dict() for i in issues]}, indent=2))
     else:
