@@ -126,10 +126,10 @@ Ingest refuses any problem without `review.verdict: pass`. It assigns the drill 
 .venv/bin/python -m math_engine.variant_bank --coverage drills/data/<UNIT>/<DRILL_ID>.json
 ```
 
-Trial a minimum of <!-- rule-fact:similar_min_variants -->1 eligible, non-quarantined Similar per `(archetypeKey, level)`. Count existing reviewed variants first and include active legacy stock under the bank's compatibility rule. Variants of one parent may share its exact mathematical structure.
+Trial a minimum of <!-- rule-fact:similar_min_variants -->1 eligible, non-quarantined Similar per parent problem at the same archetype and level. Count existing reviewed variants linked to that problem first and include linked active legacy stock under the bank's compatibility rule. Variants of one parent may share its exact mathematical structure.
 
 1. For a tightly specified, validated parameter-only family, keep the parent's wording, mathematical structure and solution path and change only numbers. Use a `parameterInstance` request with the parent and numbers described in [Similar trial](../../../docs/similar_trial.md). Ingest certifies the domain, solution count, distinctness and type, answer form, every candidate and the rejected class, real-step count, trap and distractor provenance, uniqueness, leaks and originality for each instance. The instance has its own provenance record. Leave the parent's blind solve and review records with the parent.
-2. Use the full authoring workflow whenever any invariant or the demand cannot be established mechanically. Obtain an independent blind solve and review for the fallback item. A new or changed context, including a removed story, always requires a fresh independent context check (§4.8) and review and uses the full workflow. The bank resolves the drill parent at the exact `(archetypeKey, level)` pair even when `parentProblem` is omitted. Use `parentProblem` to identify the intended drill problem when several match. Unresolved ambiguity also requires the full context check and review. Keep story text in `context` and follow steps 5–7 for the variant draft.
+2. Use the full authoring workflow whenever any invariant or the demand cannot be established mechanically. Obtain an independent blind solve and review for the fallback item. A new or changed context, including a removed story, always requires a fresh independent context check (§4.8) and review and uses the full workflow. Supply `parentDrillId` and `parentProblemId` for the exact drill problem. With `--add`, you can instead supply `parentProblem: "DRILL/QID"` and ingest writes both fields. Keep story text in `context` and follow steps 5–7 for the variant draft.
 3. Append via `.venv/bin/python -m math_engine.variant_bank --add scratch/drafts/<UNIT>-variants.json` and check originality with `.venv/bin/python -m math_engine.variant_bank --check <UNIT> --originality`. The parameter path requires cached source pages at append time.
 
 For “ขอเพิ่ม”, offer a Similar for a near-repeat and a new scoped drill for broader or different practice. Follow the learner's preference and state expected availability. Additional Similar use this same workflow and take authoring time. The Studio opens available bank items and may run out, including after a worked example uses the available item.
@@ -141,7 +141,7 @@ Run the coverage gate and the **full** test suite before syncing or opening the 
 .venv/bin/python -m pytest -q
 ```
 
-CI blocks math drill PRs with any new uncovered pair. Delete any stale pair flagged in `tests/data/variant_coverage_baseline.json` when closing an existing gap. Adding baseline entries is forbidden.
+CI blocks any uncovered problem on a newly added math drill and warns about shortfalls on existing drills.
 
 Before reporting, log every friction item from the run: anything you had to guess, a gate or tool that misbehaved (including a workaround you used), a rule that was unclear, a vault gap. Use `.venv/bin/python -m scripts.issues add` with the matching kind; listing it in the report is not enough.
 
@@ -149,10 +149,10 @@ Report to the learner in a few lines and **without answers or prompts**: drill I
 
 ## 10. Sync, then ship (in this order)
 
-Once step 9 passes, sync to Notion to add the drill's entry to `id_map.json`. Commit the drill, its vault, `id_map.json`, and any variant bank or baseline changes. Push and open the PR, including the `Rule change:` declaration required by `rules/00_core.md` §10 and a `Signals used:` line in the PR body (copy the `Signals used:` line from `scripts.authoring_signals <UNIT>` and note how the brief used it, or `none` when no prior practice data exists).
+Once step 9 passes, sync to Notion to add the drill's entry to `id_map.json`. Commit the drill, its vault, `id_map.json`, and any variant bank changes. Push and open the PR, including the `Rule change:` declaration required by `rules/00_core.md` §10 and a `Signals used:` line in the PR body (copy the `Signals used:` line from `scripts.authoring_signals <UNIT>` and note how the brief used it, or `none` when no prior practice data exists).
 
 - Follow the canonical branch, PR, and merge policy in `rules/00_core.md` §10; task-specific instructions may narrow it.
-- For a drill-only PR eligible for self-merge under §10, wait for CI to pass the coverage gate and confirm the Pipeline Keeper verdict for the current PR head SHA before merging. A PR that changes a variant bank or the coverage baseline follows the standard review and merge policy.
+- For a drill-only PR eligible for self-merge under §10, wait for CI to pass the coverage gate and confirm the Pipeline Keeper verdict for the current PR head SHA before merging. A PR that changes a variant bank follows the standard review and merge policy.
 - Ingest fills `topicCode`, `chapterCode` and missing `levelLabel`s. Do not patch drill fields by hand to make a sync pass: if the sync reports missing fields, fix the cause (ingest or the draft) and say so.
 - Register the new drill’s pristine overview and Practice Studio link in Notion once the tests pass. Question and solution blocks require saved attempt evidence. Run `.venv/bin/python -m notion_sync.drill_sync drills/data/<UNIT>/<DRILL_ID>.json` from the repo root. A worktree reads the main checkout's `.env` automatically. Report a result with `degraded: true` as pending Notion sync. Report a partial sync with the steps listed in `failedSteps`.
 - Drill files are content only: never add `state` or `sessionSummary` to them (learner progress lives in `progress/`).

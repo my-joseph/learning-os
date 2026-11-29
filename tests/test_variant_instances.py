@@ -65,8 +65,10 @@ def _request(parent, parameters):
     return {"parameterInstance": {"parent": parent, "parameters": parameters}}
 
 
-def _bank_parent():
-    return _add(_reviewed_parent())["variants"][0]["variantId"]
+def _bank_parent(workspace):
+    root_problem = render_radical_problem(PARAMETERS | {"b": 7, "c": 3}) | {"id": "Q01"}
+    _write_drill(workspace, root_problem)
+    return _add(_reviewed_parent() | {"parentProblem": f"{DRILL}/Q01"})["variants"][0]["variantId"]
 
 
 def _write_drill(workspace, *problems):
@@ -105,7 +107,7 @@ def test_add_records_own_certificate_and_rechecks_saved_instance(parent_kind, wo
         _write_drill(workspace, _reviewed_parent() | {"id": "Q01"})
         parent_id = f"{DRILL}/Q01"
     else:
-        parent_id = _bank_parent()
+        parent_id = _bank_parent(workspace)
 
     bank = _add(_request(parent_id, NEW_PARAMETERS))
     saved = variant_bank.load_bank(UNIT)
@@ -118,6 +120,7 @@ def test_add_records_own_certificate_and_rechecks_saved_instance(parent_kind, wo
         "note": f"parameter instance of {parent_id}, invariants certified",
     }
     assert "blindSolve" not in child and "review" not in child
+    assert (child["parentDrillId"], child["parentProblemId"]) == (DRILL, "Q01")
     assert variant_bank.check_variant_bank(saved, check_originality=True, sources_dir=str(cached_sources)) == []
 
     for field, value in (
@@ -158,7 +161,7 @@ def test_add_records_own_certificate_and_rechecks_saved_instance(parent_kind, wo
     ],
 )
 def test_number_changes_rejected_from_cheap_path(workspace, cached_sources, parameters, failed_check):
-    parent = _bank_parent()
+    parent = _bank_parent(workspace)
     before = variant_bank.load_bank(UNIT)
     with pytest.raises(variant_bank.VariantBankError, match=f"{failed_check}.*independent blind solve and review"):
         _add(_request(parent, parameters))
@@ -166,7 +169,7 @@ def test_number_changes_rejected_from_cheap_path(workspace, cached_sources, para
 
 
 def test_requires_originality_to_run_and_pass(workspace, monkeypatch):
-    parent = _bank_parent()
+    parent = _bank_parent(workspace)
     before = variant_bank.load_bank(UNIT)
     with pytest.raises(variant_bank.VariantBankError, match="Originality gate skipped"):
         _add(_request(parent, NEW_PARAMETERS))
@@ -178,7 +181,7 @@ def test_requires_originality_to_run_and_pass(workspace, monkeypatch):
 
 
 def test_context_and_inherited_records_are_ineligible(workspace, cached_sources):
-    parent_id = _bank_parent()
+    parent_id = _bank_parent(workspace)
     with pytest.raises(variant_bank.VariantBankError, match="only its parent and parameters"):
         _add(_request(parent_id, NEW_PARAMETERS) | {"context": "A new story."})
 
@@ -189,18 +192,21 @@ def test_context_and_inherited_records_are_ineligible(workspace, cached_sources)
         _add(_request(parent_id, NEW_PARAMETERS))
 
     variant_bank.save_bank(UNIT, {"variants": []})
-    story_id = _add(_story_parent())["variants"][0]["variantId"]
+    story = _story_parent()
+    story_parent = render_radical_problem(PARAMETERS | {"b": 7, "c": 3}) | {
+        "id": "Q01",
+        "context": story["context"],
+    }
+    _write_drill(workspace, story_parent)
+    story_id = _add(story | {"parentProblem": f"{DRILL}/Q01"})["variants"][0]["variantId"]
     with pytest.raises(variant_bank.VariantBankError, match="independent context check and review"):
         _add(_request(story_id, NEW_PARAMETERS))
 
 
-@pytest.mark.parametrize("explicit_parent", [False, True])
-def test_removed_story_requires_full_context_check_and_review(workspace, explicit_parent):
+def test_removed_story_requires_full_context_check_and_review(workspace):
     story = _story_parent()
     _write_drill(workspace, story)
-    plain = render_radical_problem(NEW_PARAMETERS)
-    if explicit_parent:
-        plain["parentProblem"] = f"{DRILL}/Q01"
+    plain = render_radical_problem(NEW_PARAMETERS) | {"parentDrillId": DRILL, "parentProblemId": "Q01"}
 
     assert any(
         "Changed context has no 'contextCheck'" in e for e in variant_bank.check_variant_bank(_bank_draft(plain))
@@ -222,10 +228,10 @@ def test_removed_story_requires_full_context_check_and_review(workspace, explici
     assert "parameterInstance" not in saved["variants"][-1]
 
 
-def test_changed_story_without_parent_needs_fresh_context_check(workspace):
+def test_changed_story_needs_fresh_context_check(workspace):
     story = _story_parent()
     _write_drill(workspace, story)
-    variant = _reviewed_variant() | {"context": "A different story."}
+    variant = _reviewed_variant() | {"context": "A different story.", "parentDrillId": DRILL, "parentProblemId": "Q01"}
     with pytest.raises(variant_bank.VariantBankError, match="Changed context has no 'contextCheck'"):
         _add(variant)
     variant["contextCheck"] = story["contextCheck"]
@@ -246,26 +252,30 @@ def test_explicit_parent_must_exist_and_match_pair(workspace, parent_qid):
         story | {"id": "Q03", "archetypeKey": "another-archetype"},
     )
     variant = _reviewed_variant() | {"parentProblem": f"{DRILL}/{parent_qid}"}
-    with pytest.raises(variant_bank.VariantBankError, match="'parentProblem'.*same archetype and level"):
+    with pytest.raises(variant_bank.VariantBankError, match="same archetype and level"):
         _add(variant)
 
 
 @pytest.mark.parametrize("with_story", [False, True])
-def test_unchanged_context_allowed_with_implicit_parent(workspace, with_story):
+def test_unchanged_context_allowed_with_explicit_parent(workspace, with_story):
     parent = _story_parent() if with_story else _reviewed_parent() | {"id": "Q01"}
     _write_drill(workspace, parent)
-    variant = _reviewed_variant()
+    variant = _reviewed_variant() | {"parentDrillId": DRILL, "parentProblemId": f"{DRILL}/Q01"}
     if with_story:
         variant.update(context=parent["context"], contextCheck=parent["contextCheck"])
     assert variant_bank.check_variant_bank(_bank_draft(variant)) == []
     assert len(_add(variant)["variants"]) == 1
 
 
-def test_ambiguous_parent_requires_full_context_check(workspace):
+def test_ambiguous_pair_requires_parent_link(workspace, tmp_path, capsys):
     plain_parent = render_radical_problem(PARAMETERS | {"b": 7, "c": 3}) | {"id": "Q02"}
     _write_drill(workspace, _story_parent(), plain_parent)
     variant = _reviewed_variant()
-    with pytest.raises(variant_bank.VariantBankError, match="Changed context has no 'contextCheck'"):
+    draft_path = tmp_path / "draft.json"
+    draft_path.write_text(json.dumps(_bank_draft(variant)), encoding="utf-8")
+    assert variant_bank.main(["--check", str(draft_path), "--no-originality"]) == 1
+    assert "need both 'parentDrillId' and 'parentProblemId'" in capsys.readouterr().out
+    with pytest.raises(variant_bank.VariantBankError, match="need both 'parentDrillId' and 'parentProblemId'"):
         _add(variant)
     assert len(_add(variant | {"parentProblem": f"{DRILL}/Q02"})["variants"]) == 1
 
@@ -277,6 +287,6 @@ def test_stored_legacy_variant_is_grandfathered_but_new_entries_are_checked(work
     assert variant_bank.check_variant_bank(legacy) == []
 
     new = _reviewed_variant() | {"context": "A different story."}
-    with pytest.raises(variant_bank.VariantBankError, match="Changed context has no 'contextCheck'"):
+    with pytest.raises(variant_bank.VariantBankError, match="need both 'parentDrillId' and 'parentProblemId'"):
         _add(new)
     assert variant_bank.load_bank(UNIT) == legacy

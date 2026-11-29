@@ -372,41 +372,6 @@ export function loadVariantBankFromDisk(
   }
 }
 
-/** Locate an unredacted variant by `variantId` across `drills/variants/*.json` on the server. */
-export function loadVariantFromDisk(
-  variantId: string
-): { unitCode: string; variant: Record<string, unknown> } | null {
-  if (!isSafeId(variantId)) return null;
-  const dir = resolveContainedPath(getVariantsDir(), ".", { directory: true });
-  if (!dir) return null;
-
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .sort();
-
-  // Prefer the bank whose unitCode matches the prefix after "VAR-".
-  if (variantId.startsWith("VAR-")) {
-    const tail = variantId.slice(4);
-    files.sort((a, b) => {
-      const aMatch = tail.startsWith(a.slice(0, -5) + "-") ? 0 : 1;
-      const bMatch = tail.startsWith(b.slice(0, -5) + "-") ? 0 : 1;
-      return aMatch - bMatch || a.localeCompare(b);
-    });
-  }
-
-  for (const file of files) {
-    const unitCode = file.slice(0, -5);
-    const bank = loadVariantBankFromDisk(unitCode);
-    if (!bank) continue;
-    const match = bank.variants.find((v) => v.variantId === variantId);
-    if (match) {
-      return { unitCode: bank.unitCode, variant: match };
-    }
-  }
-  return null;
-}
-
 /** Load curriculum code -> title mappings from `id_map.json` at the workspace root. */
 export function loadIdMapTitles(rootDir: string = getWorkspaceRoot()): Map<string, string> {
   const titles = new Map<string, string>();

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isSafeId, loadProblemFromDisk, loadVariantFromDisk } from "@/lib/paths";
+import { isSafeId, loadProblemFromDisk } from "@/lib/paths";
 import {
   addVariantDuration,
   markVariantServed,
@@ -29,6 +29,7 @@ import { hasCheckpointHint } from "@/lib/studioRules";
 import {
   collectSeenVariantIds,
   findVariantsForProblem,
+  loadVariantForProblem,
   pickExampleVariant,
   pickNextVariantForCycle,
   similarStateForVariants,
@@ -54,18 +55,6 @@ function sanitizeVariantAttemptsForClient(attempts?: AttemptRecord[]): AttemptRe
     delete copy.matchedTrap;
     return copy;
   });
-}
-
-function findExistingExampleEntry(
-  state?: ProblemState | null
-): { token: string; record: VariantSessionRecord } | null {
-  if (!state?.variants || typeof state.variants !== "object") return null;
-  for (const [token, rec] of Object.entries(state.variants)) {
-    if (rec && rec.role === "example" && typeof rec.variantId === "string" && rec.variantId) {
-      return { token, record: rec };
-    }
-  }
-  return null;
 }
 
 function openedVariantPayload(
@@ -175,17 +164,17 @@ export async function GET(req: NextRequest) {
   const progress = readProgress(drillId);
   const state = progress?.problems?.[qid] as ProblemState | undefined;
   const unitCode = typeof doc.unitCode === "string" ? doc.unitCode : undefined;
+  const variants = findVariantsForProblem(doc, problem);
 
   if (mode === "list") {
     if (!similarUnlock(state)) {
       return NextResponse.json({ unlocked: false, tabs: [] });
     }
-    const variants = findVariantsForProblem(doc, problem);
     const tabs = deriveTabStatuses(state && similarStateForVariants(state, variants));
     return NextResponse.json({
       unlocked: true,
       tabs,
-      exhausted: !pickNextVariantForCycle(variants, state, { drillId, problemId: qid }),
+      exhausted: !pickNextVariantForCycle(variants, state),
       exampleViewedAt:
         state?.exampleViewedAt && isInCycle(state.exampleViewedAt, state.cycleStartedAt)
           ? state.exampleViewedAt
@@ -207,7 +196,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const variants = findVariantsForProblem(doc, problem);
     const slots = state ? similarStateForVariants(state, variants).similarSlots ?? [] : [];
     const slotIndex = slots.indexOf(token);
     if (slotIndex < 0) {
@@ -233,26 +221,21 @@ export async function GET(req: NextRequest) {
     ));
   }
 
-  // mode === "example" (existing worked-example path kept intact per binding scope change)
-  const existingEx = findExistingExampleEntry(state);
-  const exampleAlreadyViewedInCycle = Boolean(
-    existingEx &&
-      state?.exampleViewedAt &&
-      isInCycle(state.exampleViewedAt, state.cycleStartedAt)
-  );
-
-  if (exampleAlreadyViewedInCycle && existingEx && existingEx.record.variantId) {
-    const loadedEx = loadVariantFromDisk(existingEx.record.variantId);
-    if (loadedEx) {
-      return NextResponse.json({
-        mode: "example",
-        drillId,
-        qid,
-        token: existingEx.token,
-        variant: formatWorkedExampleVariant(loadedEx.variant, existingEx.token),
-        exampleViewedAt: state?.exampleViewedAt || existingEx.record.servedAt,
-      });
-    }
+  const variantsById = new Map(variants.map((variant) => [variant.variantId, variant]));
+  const savedExamples = Object.entries(state?.variants ?? {}).flatMap(([token, record]) => {
+    const variant = record?.role === "example" ? variantsById.get(record.variantId) : undefined;
+    return variant ? [{ token, record, variant }] : [];
+  });
+  const savedExample = savedExamples.find(({ record }) => isInCycle(record.servedAt, state?.cycleStartedAt));
+  if (savedExample && state?.exampleViewedAt && isInCycle(state.exampleViewedAt, state.cycleStartedAt)) {
+    return NextResponse.json({
+      mode: "example",
+      drillId,
+      qid,
+      token: savedExample.token,
+      variant: formatWorkedExampleVariant(savedExample.variant, savedExample.token),
+      exampleViewedAt: state.exampleViewedAt,
+    });
   }
 
   const origWrongs = countCycleOriginalWrongAttempts(state);
@@ -266,33 +249,11 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Idempotent: if a worked example was already served in an earlier cycle, reuse it.
-  if (existingEx && existingEx.record.variantId) {
-    const loadedEx = loadVariantFromDisk(existingEx.record.variantId);
-    if (loadedEx) {
-      const { state: nextState } = registerServedVariant(
-        drillId,
-        unitCode,
-        qid,
-        existingEx.record.variantId,
-        "example"
-      );
-      return NextResponse.json({
-        mode: "example",
-        drillId,
-        qid,
-        token: existingEx.token,
-        variant: formatWorkedExampleVariant(loadedEx.variant, existingEx.token),
-        exampleViewedAt: nextState.exampleViewedAt,
-      });
-    }
-  }
-
-  const variants = findVariantsForProblem(doc, problem, { mode: "example" });
-  const picked = pickExampleVariant(variants, collectSeenVariantIds(state));
+  // Reuse a previously served example only if it still belongs to this problem.
+  const picked = savedExamples[0]?.variant ?? pickExampleVariant(variants, collectSeenVariantIds(state));
   if (!picked) {
     return NextResponse.json(
-      { error: "No variants available for this archetype." },
+      { error: "No worked examples available for this problem.", exhausted: true },
       { status: 404 }
     );
   }
@@ -366,8 +327,7 @@ export async function POST(req: NextRequest) {
 
       const { doc, problem } = loaded;
       const variants = findVariantsForProblem(doc, problem);
-      const parent = { drillId, problemId: qid };
-      const picked = pickNextVariantForCycle(variants, state, parent);
+      const picked = pickNextVariantForCycle(variants, state);
       if (!picked) {
         const tabs = deriveTabStatuses(state && similarStateForVariants(state, variants));
         return NextResponse.json({ exhausted: true, tabs });
@@ -382,7 +342,7 @@ export async function POST(req: NextRequest) {
           picked, served.state, served.state.variants![served.token]
         ),
         tabs,
-        exhausted: !pickNextVariantForCycle(variants, served.state, parent),
+        exhausted: !pickNextVariantForCycle(variants, served.state),
       });
     }
 
@@ -393,7 +353,7 @@ export async function POST(req: NextRequest) {
       );
     }
     const resolved = resolveVariantToken(drillId, qid, variantToken);
-    if (!resolved) {
+    if (!resolved?.record.variantId) {
       return NextResponse.json(
         { ok: false, error: "Variant session not found" },
         { status: 404 }
@@ -409,9 +369,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const loaded = loadProblemFromDisk(drillId, qid);
-    const unitCode =
-      loaded && typeof loaded.doc.unitCode === "string" ? loaded.doc.unitCode : undefined;
+    const loadedVariant = loadVariantForProblem(drillId, qid, resolved.record.variantId);
+    if (!loadedVariant) {
+      return NextResponse.json({ error: "Variant not found" }, { status: 404 });
+    }
+    const { doc, unitCode, variant } = loadedVariant;
 
     const cycleRecAttempts = cycleAttempts(
       resolved.record.attempts,
@@ -436,19 +398,8 @@ export async function POST(req: NextRequest) {
         typeof body.durationMs === "number" && Number.isFinite(body.durationMs)
           ? body.durationMs
           : undefined;
-      const loadedVar = resolved.record.variantId
-        ? loadVariantFromDisk(resolved.record.variantId)
-        : null;
-      const countHint =
-        body.countHint === true &&
-        Boolean(
-          loadedVar &&
-            hasCheckpointHint(
-              typeof loadedVar.variant.checkpointHint === "string"
-                ? loadedVar.variant.checkpointHint
-                : undefined
-            )
-        );
+      const countHint = body.countHint === true &&
+        hasCheckpointHint(typeof variant.checkpointHint === "string" ? variant.checkpointHint : undefined);
       const ts = new Date().toISOString();
       const recorded = recordVariantAttempt(
         drillId,
@@ -506,8 +457,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, token: variantToken, action, selfScore: capped });
     } else if (action === "toggle-mistake") {
       const tag = typeof body.tag === "string" ? body.tag.trim() : "";
-      const drillTags = Array.isArray(loaded?.doc?.mistakeTags)
-        ? (loaded!.doc.mistakeTags as Array<{ id?: string }>)
+      const drillTags = Array.isArray(doc.mistakeTags)
+        ? (doc.mistakeTags as Array<{ id?: string }>)
         : [];
       if (!tag || tag === "concept-gap" || !drillTags.some((t) => t?.id === tag)) {
         return NextResponse.json({ ok: false, error: "Invalid mistake tag" }, { status: 400 });

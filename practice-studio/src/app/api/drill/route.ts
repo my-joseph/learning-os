@@ -89,9 +89,7 @@ export async function GET(req: NextRequest) {
           const drill = doc as unknown as Record<string, unknown>;
           const variants = findVariantsForProblem(drill, problem, { bankCache: variantBankCache });
           prob.hasVariants = variants.length > 0;
-          prob.hasWorkedExamples = prob.hasVariants || findVariantsForProblem(
-            drill, problem, { mode: "example", bankCache: variantBankCache }
-          ).length > 0;
+          prob.hasWorkedExamples = prob.hasVariants;
           if (prob.state?.variants) {
             prob.state = similarStateForVariants(prob.state, variants);
           }

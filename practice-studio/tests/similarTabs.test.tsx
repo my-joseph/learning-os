@@ -935,6 +935,8 @@ async function testV1Migration() {
         variants: [
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-01",
+            parentDrillId: "DRL-MTH-T01-C04-88",
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{88}{165}$.",
@@ -946,6 +948,8 @@ async function testV1Migration() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-02",
+            parentDrillId: "DRL-MTH-T01-C04-88",
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{42}{90}$.",
@@ -957,6 +961,8 @@ async function testV1Migration() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-03",
+            parentDrillId: "DRL-MTH-T01-C04-88",
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{36}{60}$.",
@@ -1142,6 +1148,8 @@ async function testReviewCycleIsolation() {
         variants: [
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-01",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{88}{165}$.",
@@ -1155,6 +1163,8 @@ async function testReviewCycleIsolation() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-02",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{42}{90}$.",
@@ -1168,6 +1178,8 @@ async function testReviewCycleIsolation() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-03",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{36}{60}$.",
@@ -2032,6 +2044,8 @@ async function testSkipParityAndResetCycleWrap() {
         variants: [
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-01",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{88}{165}$.",
@@ -2045,6 +2059,8 @@ async function testSkipParityAndResetCycleWrap() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-02",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{42}{90}$.",
@@ -2058,6 +2074,8 @@ async function testSkipParityAndResetCycleWrap() {
           },
           {
             variantId: "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-03",
+            parentDrillId: drillId,
+            parentProblemId: "Q01",
             archetypeKey: "c04-fraction-simplification-gcf",
             level: 1,
             prompt: "Reduce $\\frac{36}{60}$.",

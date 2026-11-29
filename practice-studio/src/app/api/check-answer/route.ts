@@ -7,10 +7,10 @@ import {
   getWorkspaceRoot,
   isSafeId,
   loadProblemFromDisk,
-  loadVariantFromDisk,
 } from "@/lib/paths";
 import { readProgress, recordVariantAttempt, resolveVariantToken } from "@/lib/progress";
 import { openedSimilarTokens, similarUnlock } from "@/lib/similarTabs";
+import { loadVariantForProblem } from "@/lib/variants";
 import { isSubstantiveVerdict } from "@/lib/reviewGuard";
 import { currentPracticeCycle, practiceDuration, recordOriginalCheck } from "@/lib/practiceEvidence";
 import type { CheckResult, DrillDocument, Problem, ProblemState } from "@/types/drill";
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const loadedVariant = loadVariantFromDisk(resolved.record.variantId);
+      const loadedVariant = loadVariantForProblem(drillId, problemId, resolved.record.variantId);
       if (!loadedVariant) {
         return NextResponse.json(
           {

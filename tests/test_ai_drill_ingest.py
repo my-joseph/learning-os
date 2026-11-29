@@ -521,7 +521,25 @@ def test_characterize_math_review_and_gate_errors(tmp_path, monkeypatch):
     assert list(tmp_path.iterdir()) == []
 
     vid = f"VAR-{unit}-sample-01"
-    bank = {"unitCode": unit, "variants": [{"variantId": vid, "archetypeKey": "sample", "sourceArchetype": "sample"}]}
+    drill_id = f"DRL-{unit}-99"
+    monkeypatch.setattr(
+        variant_bank,
+        "load_scope_drill_problems",
+        lambda *args, **kwargs: [(f"{drill_id}/Q01", {"archetypeKey": "sample", "level": 1})],
+    )
+    bank = {
+        "unitCode": unit,
+        "variants": [
+            {
+                "variantId": vid,
+                "archetypeKey": "sample",
+                "sourceArchetype": "sample",
+                "level": 1,
+                "parentDrillId": drill_id,
+                "parentProblemId": "Q01",
+            }
+        ],
+    }
     assert variant_bank.check_variant_bank(bank, data_root=str(tmp_path)) == [f"[{vid}] Figure gate failed."]
     bank["variants"][0]["review"] = review
     assert variant_bank.check_variant_bank(bank, data_root=str(tmp_path)) == [

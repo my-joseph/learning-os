@@ -24,6 +24,8 @@ TRAP = "t02-c01-u03-kept-extraneous-radical-root-trap"
 PARENT_METADATA = {
     "id",
     "variantId",
+    "parentDrillId",
+    "parentProblemId",
     "sourceArchetype",
     "review",
     "blindSolve",

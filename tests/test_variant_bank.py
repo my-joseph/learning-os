@@ -197,6 +197,9 @@ def test_add_variants_appends_next_id_and_rejects_duplicate(tmp_path: Path, monk
         variants_dir=str(variants_dir),
     )
     assert len(updated["variants"]) == initial_count + 1
+    assert updated["variants"][-1]["parentDrillId"] == "DRL-MTH-T01-C04-01"
+    assert updated["variants"][-1]["parentProblemId"] == "Q01"
+    assert "parentProblem" not in updated["variants"][-1]
     assert updated["variants"][-1]["variantId"].startswith("VAR-MTH-T01-C04-c04-fraction-simplification-gcf-")
 
     # Re-adding the same draft is rejected and leaves the bank untouched.
@@ -254,12 +257,12 @@ def test_coverage_report_and_ingest_warning(
         copy.deepcopy(v) for v in seed_bank["variants"] if v["archetypeKey"] == "c04-fraction-simplification-gcf"
     ][:3]
     for v in simp_l1:
-        v["level"] = 1
+        v.update(level=1, parentDrillId="DRL-MTH-T01-C04-99", parentProblemId="Q01")
     mult_l1 = [
         copy.deepcopy(v) for v in seed_bank["variants"] if v["archetypeKey"] == "c04-fraction-multiplication-product"
     ][:1]
     for v in mult_l1:
-        v["level"] = 1
+        v.update(level=1, parentDrillId="DRL-MTH-T01-C04-99", parentProblemId="Q02")
     (variants_dir / f"{unit}.json").write_text(
         json.dumps({"unitCode": unit, "variants": simp_l1 + mult_l1}),
         encoding="utf-8",
@@ -279,9 +282,9 @@ def test_coverage_report_and_ingest_warning(
 
     # 1. Coverage by unit code and by drill JSON path
     cov_unit = variant_bank.compute_coverage(unit, variants_dir=str(variants_dir), data_root=str(data_root))
-    assert cov_unit["totalPairs"] == 3
-    assert cov_unit["coveredPairs"] == 2
-    uncovered_keys = {(e["archetypeKey"], e["level"]): e["variantCount"] for e in cov_unit["uncoveredPairs"]}
+    assert cov_unit["problemCount"] == 3
+    assert cov_unit["coveredProblems"] == 2
+    uncovered_keys = {(e["archetypeKey"], e["level"]): e["variantCount"] for e in cov_unit["uncoveredProblems"]}
     assert uncovered_keys == {
         ("c04-fraction-division-reciprocal", 2): 0,
     }
@@ -292,18 +295,18 @@ def test_coverage_report_and_ingest_warning(
     rc_unit = variant_bank.main(["--coverage", unit])
     assert rc_unit == 0
     out_unit = capsys.readouterr().out
-    assert "OK   c04-fraction-simplification-gcf @ L1: 3 variant(s)" in out_unit
-    assert "OK   c04-fraction-multiplication-product @ L1: 1 variant(s)" in out_unit
-    assert "LOW  c04-fraction-division-reciprocal @ L2: 0 variant(s) (need 1 more" in out_unit
-    assert "2/3 pair(s) covered (>= 1 variant(s)), 1 uncovered (< 1)." in out_unit
+    assert "OK   DRL-MTH-T01-C04-99/Q01 c04-fraction-simplification-gcf @ L1: 3 variant(s)" in out_unit
+    assert "OK   DRL-MTH-T01-C04-99/Q02 c04-fraction-multiplication-product @ L1: 1 variant(s)" in out_unit
+    assert "LOW  DRL-MTH-T01-C04-99/Q03 c04-fraction-division-reciprocal @ L2: 0 variant(s) (need 1 more" in out_unit
+    assert "2/3 parent problem(s) covered (>= 1 variant(s)), 1 uncovered (< 1)." in out_unit
 
     rc_file = variant_bank.main(["--coverage", str(drill_path), "--json"])
     assert rc_file == 0
     cov_json = json.loads(capsys.readouterr().out)
     assert cov_json["drillCount"] == 1
-    assert len(cov_json["uncoveredPairs"]) == 1
+    assert len(cov_json["uncoveredProblems"]) == 1
 
-    # 2. Non-blocking ingest warning on ai_drill_ingest when drill has uncovered pairs (and silent when covered)
+    # 2. Non-blocking ingest warning on ai_drill_ingest when drill has uncovered parent problems (and silent when covered)
     tpl_path = ROOT / ".claude" / "skills" / "new-math-drill" / "template" / "draft.json"
     tpl_draft = json.loads(tpl_path.read_text(encoding="utf-8"))
     # Keep just the L1 problem (ensure review verdict present) so ingest succeeds cleanly.
@@ -323,11 +326,13 @@ def test_coverage_report_and_ingest_warning(
     rc_ingest = ai_drill_ingest.main(["--unit", single_draft["unitCode"], "--ingest-file", str(draft_file)])
     assert rc_ingest == 0
     ingest_out = capsys.readouterr().out.strip().splitlines()
-    assert ingest_out[-1].startswith("WARNING: Similar variant bank has 1 uncovered pair(s)"), ingest_out
-    assert f"{p1['archetypeKey']}@L{p1['level']} (0/1)" in ingest_out[-1]
+    assert ingest_out[-1].startswith("WARNING: Similar variant bank has 1 uncovered parent problem(s)"), ingest_out
+    assert f"{p1['id']} (0/1)" in ingest_out[-1]
     assert "python -m math_engine.variant_bank --coverage-gate" in ingest_out[-1]
 
-    # One variant at the exact pair satisfies the trial minimum.
+    # One variant linked to the exact parent satisfies the trial minimum.
+    saved_path = next(ingest_data_root.glob("*/*.json"))
+    saved = json.loads(saved_path.read_text(encoding="utf-8"))
     covered_variants = tmp_path / "covered_variants"
     covered_variants.mkdir()
     (covered_variants / f"{single_draft['unitCode']}.json").write_text(
@@ -340,17 +345,15 @@ def test_coverage_report_and_ingest_warning(
                         "archetypeKey": p1["archetypeKey"],
                         "sourceArchetype": p1["archetypeKey"],
                         "level": p1["level"],
+                        "parentDrillId": saved["drillId"],
+                        "parentProblemId": saved["problems"][0]["id"],
                     }
                 ],
             }
         ),
         encoding="utf-8",
     )
-    monkeypatch.setenv("VARIANTS_DIR", str(covered_variants))
-    rc_ingest_ok = ai_drill_ingest.main(["--unit", single_draft["unitCode"], "--ingest-file", str(draft_file)])
-    assert rc_ingest_ok == 0
-    ok_out = capsys.readouterr().out
-    assert "WARNING:" not in ok_out
+    assert variant_bank.format_coverage_warning(saved, variants_dir=str(covered_variants)) is None
 
 
 def test_add_variants_enforces_validate_review(tmp_path: Path) -> None:

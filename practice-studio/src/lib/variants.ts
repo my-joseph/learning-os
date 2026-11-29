@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { isQuarantinedVariant, isSafeId, loadVariantBankFromDisk } from "./paths";
+import { isQuarantinedVariant, isSafeId, loadProblemFromDisk, loadVariantBankFromDisk } from "./paths";
 import { isTimestampInCycle } from "./reviewGuard";
 import { openedSimilarTokens } from "./similarTabs";
 import { ProblemState, VariantSessionRecord } from "@/types/drill";
@@ -76,12 +76,11 @@ function candidateBankCodes(
   return Array.from(seen);
 }
 
-/** Find same-archetype, same-level Similar variants. Worked examples use their existing archetype pool. */
+/** Find eligible variants for the exact drill problem and level. */
 export function findVariantsForProblem(
   doc: Record<string, unknown>,
   problem: Record<string, unknown>,
   options?: {
-    mode?: "similar" | "example";
     bankCache?: Map<string, Array<Record<string, unknown>>>;
   }
 ): Array<Record<string, unknown>> {
@@ -97,12 +96,11 @@ export function findVariantsForProblem(
       : "";
   if (!archetypeKey) return [];
 
-  const sameLevelRequired = options?.mode !== "example";
-  const level = problem.level;
-  if (sameLevelRequired && (typeof level !== "number" || !Number.isInteger(level))) return [];
+  const { drillId } = doc;
+  const { id: problemId, level } = problem;
+  if (!isSafeId(drillId) || !isSafeId(problemId) || !Number.isInteger(level)) return [];
 
   const origPrompt = normPrompt(problem.prompt);
-  const origId = typeof problem.id === "string" ? problem.id : "";
   const seenIds = new Set<string>();
   const matches: Array<Record<string, unknown>> = [];
   const bankCache = options?.bankCache;
@@ -121,14 +119,18 @@ export function findVariantsForProblem(
       if (isQuarantinedVariant(v)) continue;
       const vid = typeof v.variantId === "string" ? v.variantId : "";
       if (!vid || seenIds.has(vid)) continue;
-      if (sameLevelRequired && (v.level !== level || !isSafeId(vid))) continue;
+      if (v.level !== level || !isSafeId(vid) || !matchesParent(v, drillId, problemId)) continue;
+      if ("review" in v) {
+        const review = v.review as Record<string, unknown> | null;
+        if (!review || review.verdict !== "pass" || !String(review.note || "").trim()) continue;
+      }
       const vArch =
         (typeof v.archetypeKey === "string" && v.archetypeKey.trim()) ||
         (typeof v.sourceArchetype === "string" && v.sourceArchetype.trim()) ||
         "";
       if (vArch !== archetypeKey) continue;
       // Defensive guard: never return the learner's own problem.
-      if (vid === origId || (origPrompt && normPrompt(v.prompt) === origPrompt)) {
+      if (vid === problemId || (origPrompt && normPrompt(v.prompt) === origPrompt)) {
         continue;
       }
       seenIds.add(vid);
@@ -155,16 +157,22 @@ export function similarStateForVariants(
 
 function matchesParent(
   variant: Record<string, unknown>,
-  parent: { drillId: string; problemId: string }
+  drillId: string,
+  problemId: string
 ): boolean {
-  const { drillId, problemId } = parent;
-  return [
-    [variant.parentProblemId, variant.parentDrillId],
-    [variant.sourceProblemId, variant.sourceDrillId],
-  ].some(([variantProblemId, variantDrillId]) =>
-    (variantDrillId == null || variantDrillId === drillId) &&
-    (variantProblemId === problemId || variantProblemId === `${drillId}/${problemId}`)
+  return variant.parentDrillId === drillId &&
+    (variant.parentProblemId === problemId || variant.parentProblemId === `${drillId}/${problemId}`);
+}
+
+/** Resolve a saved ID through the same eligibility rules as a new serve. */
+export function loadVariantForProblem(drillId: string, problemId: string, variantId: string) {
+  const loaded = loadProblemFromDisk(drillId, problemId);
+  if (!loaded) return null;
+  const variant = findVariantsForProblem(loaded.doc, loaded.problem).find(
+    (candidate) => candidate.variantId === variantId
   );
+  if (!variant) return null;
+  return { doc: loaded.doc, variant, unitCode: String(loaded.doc.unitCode || "") };
 }
 
 /**
@@ -173,18 +181,13 @@ function matchesParent(
  *   or viewed as a worked example in the current cycle).
  * - Returns `null` when every matching variant has been served in the current cycle
  *   (per-cycle exhaustion).
- * - Uses variants recorded for the parent first while any are available in the cycle.
  * - Within that pool, prefers variants never served before, then wraps in bank order.
  */
 export function pickNextVariantForCycle(
   variants: Array<Record<string, unknown>>,
-  state: ProblemState | null | undefined,
-  parent: { drillId: string; problemId: string }
+  state: ProblemState | null | undefined
 ): Record<string, unknown> | null {
-  const eligible = variants.filter(
-    (v) => !isQuarantinedVariant(v) && typeof v.variantId === "string" && isSafeId(v.variantId)
-  );
-  if (eligible.length === 0) return null;
+  if (variants.length === 0) return null;
 
   const servedInCurrentCycle = new Set<string>();
   const cycleStartedAt = state?.cycleStartedAt ?? null;
@@ -208,32 +211,29 @@ export function pickNextVariantForCycle(
     }
   }
 
-  const availableInCycle = eligible.filter(
+  const availableInCycle = variants.filter(
     (v) => !servedInCurrentCycle.has(String(v.variantId))
   );
   if (availableInCycle.length === 0) return null;
 
-  const parentMatches = availableInCycle.filter((variant) => matchesParent(variant, parent));
-  const candidates = parentMatches.length > 0 ? parentMatches : availableInCycle;
   const servedEver = new Set(collectSeenVariantIds(state));
-  const neverServed = candidates.find(
+  const neverServed = availableInCycle.find(
     (v) => !servedEver.has(String(v.variantId))
   );
-  return neverServed ?? candidates[0];
+  return neverServed ?? availableInCycle[0];
 }
 
 /**
- * Pick one variant for `mode=example` (fully solved), preferring an unseen variant when available.
+ * Pick from the eligible parent variants, preferring an unseen worked example.
  */
 export function pickExampleVariant(
   variants: Array<Record<string, unknown>>,
   variantsSeen: string[]
 ): Record<string, unknown> | null {
-  const active = variants.filter((v) => !isQuarantinedVariant(v));
-  if (active.length === 0) return null;
+  if (variants.length === 0) return null;
   const seenSet = new Set(variantsSeen);
-  const unseen = active.find(
+  const unseen = variants.find(
     (v) => typeof v.variantId === "string" && !seenSet.has(v.variantId)
   );
-  return unseen ?? active[0];
+  return unseen ?? variants[0];
 }
