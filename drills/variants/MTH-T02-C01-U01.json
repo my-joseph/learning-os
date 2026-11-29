@@ -260,7 +260,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|sqrt(-#) = #*i"
+      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|sqrt(-#) = #*i",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-02",
@@ -328,7 +330,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|#*sqrt(-#) = #*i"
+      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|#*sqrt(-#) = #*i",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-03",
@@ -952,7 +956,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c01-u01-subtraction-order-swap-trap|direct|Re((# + #*i) - (# + #*i))"
+      "fingerprint": "t02-c01-u01-subtraction-order-swap-trap|direct|Re((# + #*i) - (# + #*i))",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-02",
@@ -1291,7 +1297,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|direct|(-#*i)*(#*i)"
+      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|direct|(-#*i)*(#*i)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-02",
@@ -1356,7 +1364,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|direct|(#*i)*(-#*i)"
+      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|direct|(#*i)*(-#*i)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-03",
@@ -1421,7 +1431,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|reverse|(#*i)*(k*i) = -#"
+      "fingerprint": "t02-c01-u01-forgot-i-squared-negative-sign-trap|reverse|(#*i)*(k*i) = -#",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-04",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-01",
@@ -2714,7 +2726,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-01",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|I**(-#)"
+      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|I**(-#)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-04",
+      "parentProblemId": "Q07"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3279,7 +3293,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-02",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|reverse|k*(-#+#*I)+#*(-#-#*I)=-#+#*I"
+      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|reverse|k*(-#+#*I)+#*(-#-#*I)=-#+#*I",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q04"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -5340,7 +5356,9 @@
         "note": "Answer, positive-last-term trap, 6 granular steps on pure-imaginary binomial multiplication plus addition, and zero-leak hints all pass."
       },
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u01-positive-last-term-trap|direct|(#-#*I)*(-#*I)+(#+#*I)"
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|direct|(#-#*I)*(-#*I)+(#+#*I)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-04",
+      "parentProblemId": "Q10"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-05",

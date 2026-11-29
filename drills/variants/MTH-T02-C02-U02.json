@@ -2590,7 +2590,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-canceled-factor-before-domain-trap|diagnose|A student computed the sum of all integers in $[-#, #]$ that belong to the domain of $f(x) = \\frac{x - #}{(x - #)(x - #)}$: Line #: $(-#) + # + # + # + # + # + # + #$ Line #: $# + # + # + # + # + #$ Line #: $# + #$ Line #: $#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u02-canceled-factor-before-domain-trap|diagnose|A student computed the sum of all integers in $[-#, #]$ that belong to the domain of $f(x) = \\frac{x - #}{(x - #)(x - #)}$: Line #: $(-#) + # + # + # + # + # + # + #$ Line #: $# + # + # + # + # + #$ Line #: $# + #$ Line #: $#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-02",
@@ -2675,7 +2677,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-03",
@@ -2760,7 +2764,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-01",
@@ -2928,7 +2934,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-02",
@@ -3096,7 +3104,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-03",
@@ -3264,7 +3274,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     }
   ]
 }

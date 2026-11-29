@@ -740,7 +740,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -851,7 +853,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -962,7 +966,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -3229,7 +3235,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-02",
@@ -3354,7 +3362,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_drain = #/# + #/#; T = # / (#/t_pump - r_drain) for t_pump in {#, #, #} with # < T <= #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_drain = #/# + #/#; T = # / (#/t_pump - r_drain) for t_pump in {#, #, #} with # < T <= #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-03",
@@ -3486,7 +3496,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q07"
     }
   ]
 }
