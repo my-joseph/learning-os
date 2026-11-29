@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -228,8 +229,16 @@ def test_ordinary_variant_checks_only_send_active_variants_to_originality(tmp_pa
         variant.update(variantId=f"VAR-{unit}-{key}-01", sourceArchetype=key)
     quarantined["status"] = "quarantined"
     doc = {"unitCode": unit, "variants": [active, quarantined]}
-    bank = tmp_path / f"{unit}.json"
+    monkeypatch.chdir(tmp_path)
+    bank = tmp_path / "drills" / "variants" / f"{unit}.json"
+    bank.parent.mkdir(parents=True)
     bank.write_text(json.dumps(doc), encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "drills"], check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Legacy bank"],
+        check=True,
+    )
 
     seen = []
 
@@ -240,7 +249,7 @@ def test_ordinary_variant_checks_only_send_active_variants_to_originality(tmp_pa
     monkeypatch.setattr(variant_bank, "check_document_originality", originality)
     monkeypatch.setenv("REASONING_VAULT_DIR", str(TEMPLATE_DIR))
     monkeypatch.setenv("DRILLS_DATA_DIR", str(tmp_path / "no-drills"))
-    monkeypatch.setenv("VARIANTS_DIR", str(tmp_path))
+    monkeypatch.setenv("VARIANTS_DIR", str(bank.parent))
     assert variant_bank.check_variant_bank(doc, check_originality=True) == []
     assert variant_bank.main(["--check", str(bank), "--sources-dir", str(tmp_path)]) == 0
     assert "1 checked, 1 quarantined skipped" in capsys.readouterr().out

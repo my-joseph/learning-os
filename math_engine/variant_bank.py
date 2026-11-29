@@ -1405,19 +1405,27 @@ def _git_output(root: Path, *args: str) -> str:
     return result.stdout
 
 
-def _canonical_bank_base_variants(request: str, base_ref: Optional[str]) -> Optional[List[Dict[str, Any]]]:
+def _comparison_tree(root: Path, base_ref: str) -> Optional[str]:
+    if not base_ref.strip("0"):
+        return None
+    return _git_output(root, "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{tree}}").strip()
+
+
+def _canonical_bank_base_variants(request: str, base_ref: Optional[str]) -> List[Dict[str, Any]]:
     root = Path(find_repo_root())
     requested = Path(request)
     path = requested.resolve() if requested.suffix == ".json" else Path(bank_path(request)).resolve()
     if path.parent != root / "drills" / "variants" or not (root / ".git").exists():
-        return None
+        return []
 
     if base_ref is None:
         try:
             base_ref = _git_output(root, "merge-base", "HEAD", "origin/main").strip()
         except ValueError:
             base_ref = "HEAD"
-    tree = _git_output(root, "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{tree}}").strip()
+    tree = _comparison_tree(root, base_ref)
+    if tree is None:
+        return []
     relative = path.relative_to(root).as_posix()
     if not _git_output(root, "ls-tree", "--name-only", tree, "--", relative):
         return []
@@ -1427,9 +1435,13 @@ def _canonical_bank_base_variants(request: str, base_ref: Optional[str]) -> Opti
 def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[str] = None) -> Tuple[bool, str]:
     """Warn for existing math drills and fail for insufficient coverage on newly added drills."""
     root = repo_root or Path(find_repo_root())
-    base = base_ref or _git_output(root, "merge-base", "HEAD", "origin/main").strip()
-    tree = _git_output(root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{tree}}").strip()
-    base_paths = set(_git_output(root, "ls-tree", "-r", "-z", "--name-only", tree, "--", "drills/data/").split("\0"))
+    base = _git_output(root, "merge-base", "HEAD", "origin/main").strip() if base_ref is None else base_ref
+    tree = _comparison_tree(root, base)
+    base_paths = (
+        set(_git_output(root, "ls-tree", "-r", "-z", "--name-only", tree, "--", "drills/data/").split("\0"))
+        if tree
+        else set()
+    )
 
     variants_dir = str(root / "drills" / "variants")
     data_root = root / "drills" / "data"
@@ -1598,7 +1610,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--base-ref",
-        help="Git comparison base for --coverage-gate or canonical --check (default: merge base with origin/main).",
+        help="Git comparison base for --coverage-gate or canonical --check (default: merge base with origin/main; "
+        "pass an empty string or all-zero SHA for an empty base).",
     )
     parser.add_argument("--unit", help="Unit code override (optional with --add).")
     parser.add_argument(

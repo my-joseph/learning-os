@@ -407,7 +407,7 @@ def test_originality_cli_and_ingest_variant_wiring(
     # variant_bank --check: default ON when sources dir exists -> rejects variant copying source prompt
     monkeypatch.delenv("REASONING_VAULT_DIR", raising=False)
     seed_bank = json.loads((ROOT / "drills" / "variants" / "MTH-T01-C04.json").read_text(encoding="utf-8"))
-    first_var = copy.deepcopy(seed_bank["variants"][0])
+    first_var = next(v for v in seed_bank["variants"] if "parentDrillId" in v and "parentProblemId" in v)
     _write_located_cache(
         sources_dir,
         "MTH-T01-C04",

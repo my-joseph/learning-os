@@ -75,6 +75,30 @@ def test_gate_requires_links_for_each_question_in_a_new_drill(synthetic_repo: Pa
     assert variant_bank.check_coverage_gate(synthetic_repo, base_ref="HEAD")[0]
 
 
+def test_coverage_gate_uses_event_base_sha(synthetic_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    pr_base = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    _write_drill(synthetic_repo, UNIT, NEW_DRILL)
+    subprocess.run(["git", "add", "drills"], check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Previous push"],
+        check=True,
+    )
+    push_before = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+
+    assert variant_bank.main(["--coverage-gate", "--base-ref", pr_base]) == 1
+    assert f"FAIL New drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
+    assert variant_bank.main(["--coverage-gate", "--base-ref", push_before]) == 0
+    assert f"WARNING Existing drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("base_ref", ["0" * 40, ""])
+def test_coverage_gate_treats_initial_push_as_empty_base(
+    synthetic_repo: Path, capsys: pytest.CaptureFixture[str], base_ref: str
+) -> None:
+    assert variant_bank.main(["--coverage-gate", "--base-ref", base_ref]) == 1
+    assert f"FAIL New drill: {EXISTING_DRILL}/Q01" in capsys.readouterr().out
+
+
 def test_check_canonical_bank_does_not_treat_new_unlinked_stock_as_legacy(
     synthetic_repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -100,6 +124,26 @@ def test_check_canonical_bank_does_not_treat_new_unlinked_stock_as_legacy(
     outcome = capsys.readouterr().out
     assert f"[{new['variantId']}] New Similar variants need both" in outcome
     assert f"[{legacy['variantId']}] New Similar variants need both" not in outcome
+
+
+@pytest.mark.parametrize("status", [None, "quarantined"])
+def test_check_external_bank_requires_parent_fields(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, status: str | None
+) -> None:
+    monkeypatch.setenv("VARIANTS_DIR", str(tmp_path))
+    monkeypatch.setattr(variant_bank, "_run_problem_gates", lambda *args, **kwargs: None)
+    variant = {
+        "variantId": f"VAR-{UNIT}-{ARCHETYPE}-01",
+        "archetypeKey": ARCHETYPE,
+        "sourceArchetype": ARCHETYPE,
+        "level": 2,
+    }
+    if status is not None:
+        variant["status"] = status
+    _write(tmp_path / f"{UNIT}.json", {"unitCode": UNIT, "variants": [variant]})
+
+    assert variant_bank.main(["--check", UNIT, "--no-originality"]) == 1
+    assert "need both 'parentDrillId' and 'parentProblemId'" in capsys.readouterr().out
 
 
 def test_parent_selector_and_coverage_match_studio_fixture(tmp_path: Path) -> None:
