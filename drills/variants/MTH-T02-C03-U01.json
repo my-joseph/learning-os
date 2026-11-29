@@ -1074,7 +1074,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (# - #) / (# - (-#))"
+      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (# - #) / (# - (-#))",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-02",
@@ -2149,7 +2151,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (-# - #) / (# - (-#))"
+      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (-# - #) / (# - (-#))",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-03",
@@ -3228,7 +3232,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (# - (-#)) / (# - #)"
+      "fingerprint": "t02-c03-u01-reverse-slope-differences-trap|direct|m = (# - (-#)) / (# - #)",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-01",
@@ -3303,7 +3309,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c03-u01-slope-sign-transposition-trap|direct|b = y# - m * x#"
+      "fingerprint": "t02-c03-u01-slope-sign-transposition-trap|direct|b = y# - m * x#",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-02",
@@ -3394,7 +3402,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c03-u01-point-coordinate-sign-trap|reverse|# - # = # * (x - (-#))"
+      "fingerprint": "t02-c03-u01-point-coordinate-sign-trap|reverse|# - # = # * (x - (-#))",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-03",
@@ -3485,7 +3495,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c03-u01-point-coordinate-sign-trap|reverse|# - # = -# * (x - (-#))"
+      "fingerprint": "t02-c03-u01-point-coordinate-sign-trap|reverse|# - # = -# * (x - (-#))",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-01",
@@ -3556,7 +3568,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = # - # * #"
+      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = # - # * #",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-02",
@@ -3628,7 +3642,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = -# - (-#) * #"
+      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = -# - (-#) * #",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-03",
@@ -3699,7 +3715,9 @@
       },
       "id": "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = # - (-#) * (-#)"
+      "fingerprint": "t02-c03-u01-parallel-negative-reciprocal-trap|reverse|b = # - (-#) * (-#)",
+      "parentDrillId": "DRL-MTH-T02-C03-U01-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

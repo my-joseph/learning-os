@@ -534,7 +534,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|Im((# + #*i) + (# + #*i))"
+      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|Im((# + #*i) + (# + #*i))",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-adding-complex-numbers-02",
@@ -672,7 +674,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|Re((# - #*i) + (# + #*i))"
+      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|Re((# - #*i) + (# + #*i))",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-adding-complex-numbers-03",
@@ -810,7 +814,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|(# + #*i) + (# + #*i)"
+      "fingerprint": "t02-c01-u01-add-real-and-imaginary-parts-trap|direct|(# + #*i) + (# + #*i)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-01",
@@ -2939,7 +2945,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-04",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-04",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-structured-exponent-residue-trap|choose|count n in [#,#] where I**n+I**(#*n)+I**(#*n)=-#"
+      "fingerprint": "t02-c01-u01-structured-exponent-residue-trap|choose|count n in [#,#] where I**n+I**(#*n)+I**(#*n)=-#",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q07"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3022,7 +3030,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-05",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-05",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-structured-exponent-residue-trap|choose|count n in [#,#] where I**n+I**(#*n) is positive real"
+      "fingerprint": "t02-c01-u01-structured-exponent-residue-trap|choose|count n in [#,#] where I**n+I**(#*n) is positive real",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q07"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3105,7 +3115,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-06",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-06",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-power-of-i-remainder-trap|choose|count n in {#,#,#,#,#,#} where I**n+I**(#*n)+I**(#*n) is real and negative"
+      "fingerprint": "t02-c01-u01-power-of-i-remainder-trap|choose|count n in {#,#,#,#,#,#} where I**n+I**(#*n)+I**(#*n) is real and negative",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q07"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3453,7 +3465,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-04",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-04",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#+#*I"
+      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#+#*I",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q08"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3554,7 +3568,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-05",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-05",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#-#*I"
+      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#-#*I",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q08"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3655,7 +3671,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-06",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-06",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#+#*I"
+      "fingerprint": "t02-c01-u01-keep-rejected-root-trap|choose|z*conjugate(z)+#*z=#+#*I",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q08"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3753,7 +3771,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-01",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real k: (k**#-#*k+#)+(k**#-#*k+#)*I is purely imaginary"
+      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real k: (k**#-#*k+#)+(k**#-#*k+#)*I is purely imaginary",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q05"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3850,7 +3870,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-02",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real t: (t**#+t-#)+(t**#-#*t+#)*I is purely imaginary"
+      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real t: (t**#+t-#)+(t**#-#*t+#)*I is purely imaginary",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q05"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -3947,7 +3969,9 @@
       "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-03",
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real x: (x**#-#*x+#)+(x**#-x-#)*I is purely imaginary"
+      "fingerprint": "t02-c01-u01-missing-nonzero-check-trap|choose|real x: (x**#-#*x+#)+(x**#-x-#)*I is purely imaginary",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-02",
+      "parentProblemId": "Q05"
     },
     {
       "unitCode": "MTH-T02-C01-U01",
@@ -4340,7 +4364,9 @@
         "note": "Answer, scalar-impedance trap, resistor-voltage Ohm's-law variant structure, rms/ohm conventions, and zero-leak hints all pass."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)"
+      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q01"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-02",
@@ -4510,7 +4536,9 @@
         "note": "Exact radical answer, scalar-impedance trap, power-relation setup with irrational branch rejection, rms/ohm conventions, and zero-leak hints all pass."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)"
+      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q01"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-03",
@@ -4663,7 +4691,9 @@
         "note": "Answer, scalar-impedance trap, direct-resistance series-branch variant structure, rms/ohm conventions, and zero-leak hints all pass."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)"
+      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q01"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-02",
@@ -4823,7 +4853,9 @@
         "note": "Answer, modulus-not-squared trap, shifted-square constant-term derivation with discriminant rejection, and zero-leak hints all pass."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-modulus-not-squared-trap|reverse|x^# + (k - #)*x + (k - #)^# - # = #"
+      "fingerprint": "t02-c01-u01-modulus-not-squared-trap|reverse|x^# + (k - #)*x + (k - #)^# - # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q02"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-01",
@@ -5043,7 +5075,9 @@
         "verdict": "pass",
         "note": "Answer, conjugate-denominator sign trap, scalar-cancellation plus conjugate-common-denominator steps, and non-leaking strategy hint all pass."
       },
-      "levelLabel": "Level 3 - Trap & Diagnostic"
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q03"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-03",
@@ -5203,7 +5237,9 @@
         "verdict": "pass",
         "note": "Answer, cross-term-omission trap, scalar-factor power cancellation steps, and non-leaking strategy hint all pass."
       },
-      "levelLabel": "Level 3 - Trap & Diagnostic"
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q03"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-04",
@@ -5771,7 +5807,9 @@
         "verdict": "pass",
         "note": "Answer, power-of-i remainder trap, 19 granular steps using the 2 + i = i(1 - 2i) rotation identity, and non-leaking strategy hint all pass (attach blindSolve from blind-replacement.json before variant_bank --add)."
       },
-      "levelLabel": "Level 3 - Trap & Diagnostic"
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q03"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-14",
@@ -5971,7 +6009,9 @@
         "note": "Answer and solution still check; commonTrapTag now names sign-under-radical, matching the deliberate +25 instead of −25 under the square root in trapDerivation; evaluation matches trapValue. Blind-solve tags present and consistent. Relative to prior reviewed version, only the intended tag update and blindSolve addition are visible."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-sign-under-radical-trap|reverse|(x-h)^#+(#/#)^#"
+      "fingerprint": "t02-c01-u01-sign-under-radical-trap|reverse|(x-h)^#+(#/#)^#",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q02"
     },
     {
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-15",
@@ -6153,7 +6193,9 @@
         "note": "Answer and solution still check; trapDerivation evaluates to trapValue 22 and uses the positive discriminant under the normalized square root to select the wrong sign branch, matching the sign-under-radical/discriminant-sign trap. Blind-solve tags present and consistent. Relative to prior reviewed version, only the intended derivation update and blindSolve addition are visible."
       },
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u01-sign-under-radical-trap|reverse|#*x^#+b*x+c"
+      "fingerprint": "t02-c01-u01-sign-under-radical-trap|reverse|#*x^#+b*x+c",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-03",
+      "parentProblemId": "Q02"
     }
   ]
 }

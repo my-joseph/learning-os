@@ -1078,7 +1078,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#)."
+      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#).",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-02",
@@ -2157,7 +2159,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#)."
+      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#).",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-03",
@@ -3236,7 +3240,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#)."
+      "fingerprint": "t02-c02-u06-vertex-shift-sign-trap|direct|Let g(x)=#|x-#|+#. Find g(#).",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-01",
@@ -3311,7 +3317,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x+#|+#=# over the real numbers."
+      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x+#|+#=# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-02",
@@ -3386,7 +3394,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x-#|+#=# over the real numbers."
+      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x-#|+#=# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-03",
@@ -3461,7 +3471,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x+#|+#=# over the real numbers."
+      "fingerprint": "t02-c02-u06-single-branch-trap|direct|Solve |#x+#|+#=# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-01",
@@ -3550,7 +3562,9 @@
       "trapKind": "selection",
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x+# over the real numbers."
+      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x+# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-02",
@@ -3639,7 +3653,9 @@
       "trapKind": "selection",
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x-# over the real numbers."
+      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x-# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-03",
@@ -3728,7 +3744,9 @@
       "trapKind": "selection",
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x+# over the real numbers."
+      "fingerprint": "t02-c02-u06-accept-negative-right-side-branch-trap|direct|Solve |x-#|=#x+# over the real numbers.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-01",
@@ -3793,7 +3811,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x-#|<=#. Give the solution in interval notation."
+      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x-#|<=#. Give the solution in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-02",
@@ -3858,7 +3878,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x+#|<=#. Give the solution in interval notation."
+      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x+#|<=#. Give the solution in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-03",
@@ -3923,7 +3945,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x-#|<#. Give the solution in interval notation."
+      "fingerprint": "t02-c02-u06-open-closed-endpoint-trap|direct|Solve |#x-#|<#. Give the solution in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U06-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

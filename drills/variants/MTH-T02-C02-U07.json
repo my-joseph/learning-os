@@ -70,7 +70,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x+# and g(x)=(x-#)/#. Evaluate g(f(#))."
+      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x+# and g(x)=(x-#)/#. Evaluate g(f(#)).",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-02",
@@ -141,7 +143,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x-# and g(x)=(x+#)/#. Evaluate g(f(#))."
+      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x-# and g(x)=(x+#)/#. Evaluate g(f(#)).",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-03",
@@ -212,7 +216,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x+# and g(x)=(x-#)/#. Evaluate g(f(#))."
+      "fingerprint": "t02-c02-u07-inverse-means-reciprocal-trap|direct|Let f(x)=#x+# and g(x)=(x-#)/#. Evaluate g(f(#)).",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-01",
@@ -279,7 +285,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x-#. Write a simplified expression in x."
+      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x-#. Write a simplified expression in x.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-02",
@@ -346,7 +354,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x+#. Write a simplified expression in x."
+      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x+#. Write a simplified expression in x.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-03",
@@ -413,7 +423,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x-#. Write a simplified expression in x."
+      "fingerprint": "t02-c02-u07-swap-without-solving-trap|reverse|Find the inverse function of f(x)=#x-#. Write a simplified expression in x.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-01",
@@ -1484,7 +1496,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain [#,#] and range [#,#). Give the domain of f inverse as an interval."
+      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain [#,#] and range [#,#). Give the domain of f inverse as an interval.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-02",
@@ -2555,7 +2569,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain (#,#] and range [#,#]. Give the domain of f inverse as an interval."
+      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain (#,#] and range [#,#]. Give the domain of f inverse as an interval.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-03",
@@ -3626,7 +3642,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain [#,#) and range (#,#]. Give the domain of f inverse as an interval."
+      "fingerprint": "t02-c02-u07-domain-range-not-swapped-trap|direct|A one-to-one function f has domain [#,#) and range (#,#]. Give the domain of f inverse as an interval.",
+      "parentDrillId": "DRL-MTH-T02-C02-U07-01",
+      "parentProblemId": "Q03"
     }
   ]
 }

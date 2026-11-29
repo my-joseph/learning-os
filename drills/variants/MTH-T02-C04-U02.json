@@ -57,7 +57,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|g(x) = #*x^(#/#)"
+      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|g(x) = #*x^(#/#)",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-02",
@@ -115,7 +117,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|h(x) = -#*x^(#/#)"
+      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|h(x) = -#*x^(#/#)",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-03",
@@ -173,7 +177,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|p(x) = #*x^(-#/#)"
+      "fingerprint": "t02-c04-u02-confuse-coefficient-and-exponent-trap|direct|p(x) = #*x^(-#/#)",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-01",
@@ -235,7 +241,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|f(x) = -#*x^# as x -> -oo"
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|f(x) = -#*x^# as x -> -oo",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-02",
@@ -323,7 +331,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $g(x) = -#x^#$?"
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $g(x) = -#x^#$?",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
@@ -411,7 +421,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $h(x) = -#x^#$?"
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $h(x) = -#x^#$?",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-01",
@@ -484,7 +496,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|p(x) = #*x^#*(#*x^#) - #*x^# + #"
+      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|p(x) = #*x^#*(#*x^#) - #*x^# + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-02",
@@ -558,7 +572,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|q(x) = -#*x^#*(#*x^# - x^#) + #*x^# - #"
+      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|q(x) = -#*x^#*(#*x^# - x^#) + #*x^# - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-03",
@@ -632,7 +648,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|r(x) = (x^# + #)*(#*x^# - #*x) + #*x^# - #"
+      "fingerprint": "t02-c04-u02-unsimplified-degree-trap|reverse|r(x) = (x^# + #)*(#*x^# - #*x) + #*x^# - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U02-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

@@ -70,7 +70,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u04-reverse-composition-order-trap|direct|Let f(x)=#x-# and g(x)=x^#. Find (f o g)(#)."
+      "fingerprint": "t02-c02-u04-reverse-composition-order-trap|direct|Let f(x)=#x-# and g(x)=x^#. Find (f o g)(#).",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-02",
@@ -151,7 +153,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u04-stop-at-inner-output-trap|reverse|Let f(x)=#x+# and g(x)=x+#. Find x if (f o g)(x)=#."
+      "fingerprint": "t02-c02-u04-stop-at-inner-output-trap|reverse|Let f(x)=#x+# and g(x)=x+#. Find x if (f o g)(x)=#.",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-03",
@@ -232,7 +236,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u04-stop-at-inner-output-trap|reverse|Let f(x)=#x-# and g(x)=x+#. Find x if (f o g)(x)=#."
+      "fingerprint": "t02-c02-u04-stop-at-inner-output-trap|reverse|Let f(x)=#x-# and g(x)=x+#. Find x if (f o g)(x)=#.",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-01",
@@ -310,7 +316,9 @@
       },
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#x-#). Give the domain of (f o g)(x) in interval notation."
+      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#x-#). Give the domain of (f o g)(x) in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-02",
@@ -388,7 +396,9 @@
       },
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#x-#). Give the domain of (f o g)(x) in interval notation."
+      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#x-#). Give the domain of (f o g)(x) in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-03",
@@ -466,7 +476,9 @@
       },
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#-#x). Give the domain of (f o g)(x) in interval notation."
+      "fingerprint": "t02-c02-u04-include-composite-zero-endpoint-trap|direct|Let f(u)=#/sqrt(u) and g(x)=sqrt(#-#x). Give the domain of (f o g)(x) in interval notation.",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-01",
@@ -539,7 +551,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#+# and g(x)=#x-#. Find and simplify (f o g)(x)."
+      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#+# and g(x)=#x-#. Find and simplify (f o g)(x).",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-02",
@@ -612,7 +626,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#-# and g(x)=#x+#. Find and simplify (f o g)(x)."
+      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#-# and g(x)=#x+#. Find and simplify (f o g)(x).",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-03",
@@ -685,7 +701,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#+# and g(x)=#x-#. Find and simplify (f o g)(x)."
+      "fingerprint": "t02-c02-u04-partial-substitution-trap|direct|Let f(x)=x^#+# and g(x)=#x-#. Find and simplify (f o g)(x).",
+      "parentDrillId": "DRL-MTH-T02-C02-U04-02",
+      "parentProblemId": "Q04"
     }
   ]
 }

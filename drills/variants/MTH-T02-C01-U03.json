@@ -80,7 +80,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u03-omitted-pm-even-numerator-trap|direct|(x - #)^(#/#) = #"
+      "fingerprint": "t02-c01-u03-omitted-pm-even-numerator-trap|direct|(x - #)^(#/#) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-02",
@@ -162,7 +164,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u03-omitted-pm-even-numerator-trap|direct|(x + #)^(#/#) = #"
+      "fingerprint": "t02-c01-u03-omitted-pm-even-numerator-trap|direct|(x + #)^(#/#) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-03",
@@ -277,7 +281,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u03-reciprocal-exponent-inverted-trap|diagnose|A student solved $(#x + #)^{#/#} = #$ over $\\mathbb{R}$ step by step: Line #: $(#x + #)^{#/#} = #$ Line #: $#x + # = #^{#/#}$ Line #: $#x + # = #$ Line #: $#x = #$ Line #: $x = #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c01-u03-reciprocal-exponent-inverted-trap|diagnose|A student solved $(#x + #)^{#/#} = #$ over $\\mathbb{R}$ step by step: Line #: $(#x + #)^{#/#} = #$ Line #: $#x + # = #^{#/#}$ Line #: $#x + # = #$ Line #: $#x = #$ Line #: $x = #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-01",
@@ -354,7 +360,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|x^# - #*x = #"
+      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|x^# - #*x = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-02",
@@ -425,7 +433,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|#*x^# - #*x^# = #"
+      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|#*x^# - #*x^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-03",
@@ -498,7 +508,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|#*x^# + #*x^# = #"
+      "fingerprint": "t02-c01-u03-divided-by-variable-lost-zero-trap|direct|#*x^# + #*x^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-01",
@@ -581,7 +593,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct||#*x - #| + # = #"
+      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct||#*x - #| + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-02",
@@ -664,7 +678,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct||#*x + #| - # = #"
+      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct||#*x + #| - # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-03",
@@ -747,7 +763,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct|#*|x - #| + # = #"
+      "fingerprint": "t02-c01-u03-single-branch-absolute-value-trap|direct|#*|x - #| + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-01",
@@ -832,7 +850,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|reverse|(x^# - k)^# - #*(x^# - k) + # = #"
+      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|reverse|(x^# - k)^# - #*(x^# - k) + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-02",
@@ -913,7 +933,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|direct|(x + #)^# - #*(x + #) + # = #"
+      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|direct|(x + #)^# - #*(x + #) + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-03",
@@ -998,7 +1020,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|reverse|(x^# + k)^# - #*(x^# + k) + # = #"
+      "fingerprint": "t02-c01-u03-stopped-at-u-substitution-trap|reverse|(x^# + k)^# - #*(x^# + k) + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-01",
@@ -1089,7 +1113,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u03-kept-domain-excluded-root-trap|direct|x/(x - #) + #/(x + #) = #/(x^# - #)"
+      "fingerprint": "t02-c01-u03-kept-domain-excluded-root-trap|direct|x/(x - #) + #/(x + #) = #/(x^# - #)",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-02",
@@ -1179,7 +1205,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u03-kept-domain-excluded-root-trap|direct|x/(x - #) + #/(x + #) = #/(x^# - #)"
+      "fingerprint": "t02-c01-u03-kept-domain-excluded-root-trap|direct|x/(x - #) + #/(x + #) = #/(x^# - #)",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-03",
@@ -1280,7 +1308,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u03-partial-lcd-multiplication-trap|direct|#/(v - #) + #/(v + #) = #"
+      "fingerprint": "t02-c01-u03-partial-lcd-multiplication-trap|direct|#/(v - #) + #/(v + #) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-01",
@@ -1389,7 +1419,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #"
+      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-02",
@@ -1498,7 +1530,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #"
+      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-03",
@@ -1607,7 +1641,9 @@
       },
       "id": "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #"
+      "fingerprint": "t02-c01-u03-kept-extraneous-radical-root-trap|direct|sqrt(#*d/#) + d/# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U03-01",
+      "parentProblemId": "Q08"
     }
   ]
 }

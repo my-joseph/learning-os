@@ -73,7 +73,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# - #*x = #"
+      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# - #*x = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-02",
@@ -147,7 +149,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# + #*x = #"
+      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# + #*x = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-03",
@@ -225,7 +229,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# = #*x"
+      "fingerprint": "t02-c01-u02-omitted-zero-factor-trap|direct|#*x^# = #*x",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-01",
@@ -299,7 +305,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|(x - #)^# = #"
+      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|(x - #)^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-02",
@@ -373,7 +381,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|(x + #)^# + # = #"
+      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|(x + #)^# + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-03",
@@ -453,7 +463,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|#*(x + #)^# = #"
+      "fingerprint": "t02-c01-u02-omitted-negative-square-root-trap|direct|#*(x + #)^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01",
@@ -531,7 +543,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(x - #)*(x + #) = #"
+      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(x - #)*(x + #) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02",
@@ -609,7 +623,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(x - #)*(x + #) = #"
+      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(x - #)*(x + #) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03",
@@ -689,7 +705,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(#*x - #)*(x + #) = #"
+      "fingerprint": "t02-c01-u02-zero-product-nonzero-rhs-trap|direct|(#*x - #)*(x + #) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-01",
@@ -759,7 +777,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|reverse|x^# - #*x + k = #"
+      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|reverse|x^# - #*x + k = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-02",
@@ -831,7 +851,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|reverse|#*x^# - #*x + k = #"
+      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|reverse|#*x^# - #*x + k = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-03",
@@ -905,7 +927,9 @@
       ],
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|direct|(-#)^# - #*#*(-#)"
+      "fingerprint": "t02-c01-u02-forgot-square-negative-b-trap|direct|(-#)^# - #*#*(-#)",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-01",
@@ -1032,7 +1056,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-02",
@@ -1155,7 +1181,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-03",
@@ -1283,7 +1311,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c01-u02-quadratic-formula-denominator-2-trap|diagnose|A student computed the larger root of $#x^# - #x - # = #$ using the quadratic formula: Line #: $x_+ = \\frac{-(-#) + \\sqrt{(-#)^# - #(#)(-#)}}{#(#)}$ Line #: $= \\frac{# + \\sqrt{# + #}}{#}$ Line #: $= \\frac{# + \\sqrt{#}}{#}$ Line #: $= \\frac{# + #}{#}$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-01",
@@ -1378,7 +1408,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k - #)*x + # = #"
+      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k - #)*x + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-02",
@@ -1473,7 +1505,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k + #)*x + # = #"
+      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k + #)*x + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-03",
@@ -1567,7 +1601,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k - #)*x + # = #"
+      "fingerprint": "t02-c01-u02-quadratic-formula-sign-of-b-trap|choose|x^# + (k - #)*x + # = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-01",
@@ -1678,7 +1714,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #"
+      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-02",
@@ -1789,7 +1827,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #"
+      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-03",
@@ -1900,7 +1940,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #"
+      "fingerprint": "t02-c01-u02-double-border-width-missed-trap|choose|#*(L + W) = #, L*W = #, (L + #*w)*(W + #*w) = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01",
@@ -2004,7 +2046,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# - k*x + k + # = #, alpha^# + beta^# = #"
+      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# - k*x + k + # = #, alpha^# + beta^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02",
@@ -2109,7 +2153,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# - k*x + #*k + # = #, alpha^# + beta^# = #"
+      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# - k*x + #*k + # = #, alpha^# + beta^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03",
@@ -2213,7 +2259,9 @@
       },
       "id": "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# + k*x + #*k + # = #, alpha^# + beta^# = #"
+      "fingerprint": "t02-c01-u02-ignored-discriminant-feasibility-trap|reverse|x^# + k*x + #*k + # = #, alpha^# + beta^# = #",
+      "parentDrillId": "DRL-MTH-T02-C01-U02-01",
+      "parentProblemId": "Q08"
     }
   ]
 }
