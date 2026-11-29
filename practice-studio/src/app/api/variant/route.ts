@@ -28,11 +28,11 @@ import {
 import { hasCheckpointHint } from "@/lib/studioRules";
 import {
   collectSeenVariantIds,
+  findServedVariant,
   findVariantsForProblem,
-  loadVariantForProblem,
+  loadServedVariant,
   pickExampleVariant,
   pickNextVariantForCycle,
-  similarStateForVariants,
 } from "@/lib/variants";
 import { AttemptRecord, Problem, ProblemState, VariantSessionRecord } from "@/types/drill";
 
@@ -164,13 +164,12 @@ export async function GET(req: NextRequest) {
   const progress = readProgress(drillId);
   const state = progress?.problems?.[qid] as ProblemState | undefined;
   const unitCode = typeof doc.unitCode === "string" ? doc.unitCode : undefined;
-  const variants = findVariantsForProblem(doc, problem);
-
   if (mode === "list") {
     if (!similarUnlock(state)) {
       return NextResponse.json({ unlocked: false, tabs: [] });
     }
-    const tabs = deriveTabStatuses(state && similarStateForVariants(state, variants));
+    const variants = findVariantsForProblem(doc, problem);
+    const tabs = deriveTabStatuses(state);
     return NextResponse.json({
       unlocked: true,
       tabs,
@@ -196,7 +195,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const slots = state ? similarStateForVariants(state, variants).similarSlots ?? [] : [];
+    const slots = openedSimilarTokens(state);
     const slotIndex = slots.indexOf(token);
     if (slotIndex < 0) {
       return NextResponse.json(
@@ -206,7 +205,7 @@ export async function GET(req: NextRequest) {
     }
 
     const variantId = state?.variants?.[token]?.variantId;
-    const variant = variants.find((candidate) => candidate.variantId === variantId);
+    const variant = variantId ? findServedVariant(doc, problem, variantId) : undefined;
     if (!variant) {
       return NextResponse.json({ error: "Variant not found" }, { status: 404 });
     }
@@ -221,6 +220,7 @@ export async function GET(req: NextRequest) {
     ));
   }
 
+  const variants = findVariantsForProblem(doc, problem);
   const variantsById = new Map(variants.map((variant) => [variant.variantId, variant]));
   const savedExamples = Object.entries(state?.variants ?? {}).flatMap(([token, record]) => {
     const variant = record?.role === "example" ? variantsById.get(record.variantId) : undefined;
@@ -329,13 +329,13 @@ export async function POST(req: NextRequest) {
       const variants = findVariantsForProblem(doc, problem);
       const picked = pickNextVariantForCycle(variants, state);
       if (!picked) {
-        const tabs = deriveTabStatuses(state && similarStateForVariants(state, variants));
+        const tabs = deriveTabStatuses(state);
         return NextResponse.json({ exhausted: true, tabs });
       }
 
       const unitCode = typeof doc.unitCode === "string" ? doc.unitCode : undefined;
       const served = registerServedVariant(drillId, unitCode, qid, String(picked.variantId), "try");
-      const tabs = deriveTabStatuses(similarStateForVariants(served.state, variants));
+      const tabs = deriveTabStatuses(served.state);
       return NextResponse.json({
         ...openedVariantPayload(
           drillId, qid, served.token, tabs.length, tabs.length,
@@ -369,7 +369,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const loadedVariant = loadVariantForProblem(drillId, qid, resolved.record.variantId);
+    const loadedVariant = loadServedVariant(drillId, qid, resolved.record.variantId);
     if (!loadedVariant) {
       return NextResponse.json({ error: "Variant not found" }, { status: 404 });
     }

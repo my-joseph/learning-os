@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import React from "react";
+import { JSDOM } from "jsdom";
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { GET as drillGET } from "../src/app/api/drill/route";
@@ -30,6 +32,7 @@ import {
   executeSimilarStepsReveal,
   getSimilarListRetryDelayMs,
   shouldPersistVariantStepsReveal,
+  useSimilarTabs,
 } from "../src/hooks/useSimilarTabs";
 import {
   applyCheckResult,
@@ -2246,10 +2249,80 @@ async function testSkipParityAndResetCycleWrap() {
   }
 }
 
+async function testFailedCheckKeepsAttemptsUnchanged() {
+  const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost/?tab=s1" });
+  const previousFetch = globalThis.fetch;
+  const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+  const descriptors = Object.fromEntries(Object.keys(globals).map((key) =>
+    [key, Object.getOwnPropertyDescriptor(globalThis, key)]
+  ));
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { value, configurable: true });
+  }
+
+  const token = "vsaved";
+  const ts = "2026-11-27T10:00:00Z";
+  const attempts = [{ input: "2", ts, verdict: "incorrect", kind: "variant" }];
+  const tabs = [{ token, slot: 1, status: "wrong" }];
+  const problem = makeProblem({ state: baseState({ attempts: [{ input: "3", ts, verdict: "incorrect" }] }) });
+  let syncs = 0;
+  let hook: ReturnType<typeof useSimilarTabs>;
+  function Harness() {
+    hook = useSimilarTabs({
+      drillId: "DRL-MTH-T01-C04-99", problem, questionNumber: 2,
+      onSimilarProgressSync: () => { syncs += 1; },
+    });
+    return null;
+  }
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input), dom.window.location.origin);
+    if (url.pathname === "/api/check-answer") {
+      return Response.json({ verdict: "invalid input", message: "Variant not found" }, { status: 404 });
+    }
+    if (url.searchParams.get("mode") === "list") return Response.json({ unlocked: true, tabs });
+    if (url.searchParams.get("mode") === "open") {
+      return Response.json({
+        token, slot: 1, total: 1,
+        variant: { token, prompt: "Synthetic variant", level: 1, answerSpec: { type: "number" } },
+        session: { attempts, durationMs: 0, servedAt: ts },
+      });
+    }
+    return Response.json({ ok: true });
+  };
+
+  const root = createRoot(dom.window.document.getElementById("root")!);
+  try {
+    await act(async () => { root.render(<Harness />); });
+    assert.equal(hook!.activeSimilarToken, token);
+    const before = hook!.activeSimilarProblem?.state;
+    assert.ok(before);
+    assert.deepEqual(before.attempts, attempts);
+    const syncsBefore = syncs;
+
+    await act(async () => { await hook!.handleSimilarCheckAnswer("4"); });
+    const after = hook!.activeSimilarProblem?.state;
+    assert.equal(after?.lastCheck?.message, "Variant not found");
+    assert.deepEqual(after?.attempts, before.attempts);
+    assert.equal(after?.score, before.score);
+    assert.equal(after?.durationMs, before.durationMs);
+    assert.equal(syncs, syncsBefore);
+    assert.deepEqual(hook!.tabs, tabs);
+  } finally {
+    await act(async () => { root.unmount(); });
+    globalThis.fetch = previousFetch;
+    dom.window.close();
+    for (const [key, descriptor] of Object.entries(descriptors)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
 testV1Migration()
   .then(() => testReviewCycleIsolation())
   .then(() => testExecuteSimilarStepsReveal())
   .then(() => testSkipParityAndResetCycleWrap())
+  .then(() => testFailedCheckKeepsAttemptsUnchanged())
   .then(() => {
     console.log("PASS: similarTabs.test.tsx (state model, cycle rule, migration, ARIA, copy, deep link, Review & Sync, Skip parity, reset wrap)");
   })

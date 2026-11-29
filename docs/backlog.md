@@ -14,7 +14,7 @@ Fix each one when the topic it belongs to is actually started, not before. Sourc
 
 ### Quarantined legacy variant banks (retired in PR #338)
 
-- `drills/variants/MTH-T02-C02-U05.json` (**6** variants), `MTH-T02-C03-U03.json` (**12** variants), and `MTH-T02-C04-U05.json` (**15** variants) — **33** variants total — were written before the distractor-provenance gate (parent drills retired in PR #338) and are marked `"status": "quarantined"` (`since: 2026-11-27`). Studio and all Python selectors skip them, and `--coverage-gate` does not count them. When starting or re-drilling these units, run `python -m math_engine.variant_bank --reverify <UNIT>` (with `--apply` only for variants that pass every current gate) or author fresh Similar variants to replace them.
+- `drills/variants/MTH-T02-C02-U05.json` (**6** variants), `MTH-T02-C03-U03.json` (**12** variants), and `MTH-T02-C04-U05.json` (**15** variants) — **33** variants total — were written before the distractor-provenance gate (parent drills retired in PR #338) and are marked `"status": "quarantined"` (`since: 2026-11-27`). Studio skips quarantined entries for new Similar tabs and Worked Example picks. Previously opened Similar tabs remain available in their saved cycles. Python selectors and `--coverage-gate` exclude quarantined stock by default. When starting or re-drilling these units, run `python -m math_engine.variant_bank --reverify <UNIT>` (with `--apply` only for variants that pass every current gate) or author fresh Similar variants to replace them.
 
 ### Before T02-C06 to C09 (trigonometry)
 

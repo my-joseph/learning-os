@@ -35,7 +35,7 @@ math steps include an `explain` line; do not rebuild this capability.
    opens the next same-parent, same-level variant for the current cycle in bank order, preferring variants
    never served in earlier cycles and then wrapping from the first.
    Opened tabs are scoped to the current cycle (Reset preserves history while clearing the strip until
-   **+** is pressed again), and exhaustion resets per cycle. Similar tabs offer full action parity
+   **+** is pressed again), and exhaustion resets per cycle. An opened tab remains available in the current cycle by its saved progress token after a parent link or quarantine status changes. Similar tabs offer full action parity
    (including Skip, self-score, mistake tags, diverged-step flag, and notes) while remaining isolated
    from the original problem score and per-item review schedule.
 3. **Worked example of a similar question** after two wrong attempts: shows one eligible variant of that parent and level fully solved before the learner retries their own problem.

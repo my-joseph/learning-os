@@ -22,6 +22,7 @@ import { GET as revealGET } from "../src/app/api/reveal/route";
 import { readProgress, writeProgress } from "../src/lib/progress";
 import { applyCheckResult } from "../src/lib/applyCheckResult";
 import { buildScheduleFromProgress } from "../src/lib/reviewItems";
+import { scoreVariant } from "../src/lib/scoring";
 import { findVariantsForProblem } from "../src/lib/variants";
 import { MathWorkspace } from "../src/components/math/MathWorkspace";
 import type { Problem, ProblemState, WorkedExampleVariant } from "../src/types/drill";
@@ -290,6 +291,14 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   const { drill, bank, eligible } = fixture;
   const { unitCode, drillId } = drill;
   const legacyId = bank.variants[1].variantId;
+  Object.assign(drill.problems[0], { answerSpec: { type: "number", value: "12" } });
+  Object.assign(bank.variants[1], {
+    answerSpec: { type: "number", value: "17" },
+    answerPlain: "17",
+    steps: [{ latex: "17", explain: "Synthetic step." }],
+  });
+  const quarantined = bank.variants[6];
+  Object.assign(quarantined, { answerSpec: { type: "number", value: "18" } });
   fs.mkdirSync(path.join(drillsDir, unitCode));
   fs.writeFileSync(path.join(drillsDir, unitCode, `${drillId}.json`), JSON.stringify(drill));
   fs.writeFileSync(path.join(variantsDir, `${unitCode}.json`), JSON.stringify(bank));
@@ -309,36 +318,41 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
       input: "0", ts: `2026-11-27T${time}:00Z`, verdict: "incorrect" as const,
     })),
   };
-  writeProgress({
+  // Persist the old on-disk shape, before similarSlots and cycleStartedAt were present.
+  fs.writeFileSync(path.join(process.env.PROGRESS_DIR!, `${drillId}.json`), JSON.stringify({
     drillId, unitCode,
-    problems: [
-      {
-        id: "Q01",
-        state: {
-          ...attempted,
-          variantsSeen: [eligible[0][0]],
-          similarSlots: ["vold123"],
-          variants: {
-            vold123: { role: "try", variantId: legacyId, servedAt: "2026-11-27T10:06:00Z", attempts: [] },
+    problems: {
+      Q01: {
+        ...attempted,
+        variantsSeen: [eligible[0][0]],
+        variants: {
+          vold123: { role: "try", variantId: legacyId, servedAt: "2026-11-27T10:06:00Z", attempts: [] },
+          vreserved: { role: "try", variantId: eligible[0][1], attempts: [] },
+        },
+      },
+      Q02: attempted,
+      Q03: {
+        ...attempted,
+        variants: {
+          vquarantine: {
+            role: "try", variantId: quarantined.variantId, servedAt: "2026-11-27T10:06:00Z", attempts: [],
           },
         },
       },
-      ...["Q02", "Q03"].map((id) => ({
-        id,
-        state: {
-          ...attempted,
-          exampleViewedAt: "2026-11-27T10:06:00Z",
-          variants: {
-            vold456: { role: "example" as const, variantId: legacyId, servedAt: "2026-11-27T10:06:00Z", attempts: [] },
-          },
-        },
-      })),
-    ],
-  });
+    },
+  }));
 
   const endpoint = "http://127.0.0.1:3000/api/variant";
   const variantGet = (qid: string, query: string) =>
     variantGET(new NextRequest(`${endpoint}?drillId=${drillId}&qid=${qid}&${query}`));
+  const check = (qid: string, input: string, identity: { variantToken?: string; variantId?: string }) =>
+    checkAnswerPOST(new NextRequest("http://127.0.0.1:3000/api/check-answer", {
+      method: "POST",
+      body: JSON.stringify({ drillId, qid, input, ...identity }),
+    }));
+  const revealSteps = (qid: string, token: string) => revealGET(new NextRequest(
+    `http://127.0.0.1:3000/api/reveal?drillId=${drillId}&qid=${qid}&part=steps&variantToken=${token}`
+  ));
   const next = async (qid: string) => {
     const response = await variantPOST(new NextRequest(endpoint, {
       method: "POST",
@@ -351,28 +365,50 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   const drillResponse = await drillGET(new NextRequest(`http://127.0.0.1:3000/api/drill?id=${drillId}`));
   assert.equal(drillResponse.status, 200);
   const { problems } = (await drillResponse.json()) as { problems: Problem[] };
-  assert.deepEqual(problems.map((problem) => problem.hasVariants), [true, true, false]);
-  assert.deepEqual(problems[0].state.similarSlots, []);
+  assert.deepEqual(problems.map((problem) => problem.hasVariants), [true, true, true]);
   const before = await (await variantGet("Q01", "mode=list")).json();
-  assert.deepEqual(before.tabs, []);
+  assert.deepEqual(before.tabs, [{ token: "vold123", slot: 1, status: "untried" }]);
   assert.equal(before.exhausted, false);
-  assert.equal((await variantGet("Q01", "mode=open&token=vold123")).status, 403);
+  const openedLegacy = await variantGet("Q01", "mode=open&token=vold123");
+  assert.equal(openedLegacy.status, 200);
+  const legacyTab = await openedLegacy.json();
+  assert.equal(legacyTab.variant.prompt, bank.variants[1].prompt);
+  assert.equal(legacyTab.variant.answerSpec.value, undefined);
+  assert.equal(legacyTab.revealed, undefined);
+  assert.equal((await revealSteps("Q01", "vold123")).status, 403);
 
-  assert.equal((await revealGET(new NextRequest(
-    `http://127.0.0.1:3000/api/reveal?drillId=${drillId}&qid=Q01&part=hint&variantToken=vold123`
-  ))).status, 404);
+  assert.equal((await check("Q01", "17", { variantToken: "vreserved" })).status, 403);
+  assert.equal((await check("Q02", "17", { variantToken: "vold123" })).status, 404);
+  assert.equal((await check("Q02", "17", { variantId: legacyId })).status, 400);
+  assert.equal((await check("Q02", "17", { variantId: legacyId, variantToken: "vold123" })).status, 400);
+  assert.equal((await variantGet("Q02", "mode=open&token=vold123")).status, 403);
+  assert.equal((await revealSteps("Q02", "vold123")).status, 404);
+  assert.deepEqual(readProgress(drillId)?.problems?.Q02?.variants, undefined);
+
+  const legacyCheck = await check("Q01", "17", { variantToken: "vold123" });
+  assert.equal(legacyCheck.status, 200);
+  assert.equal((await legacyCheck.json()).verdict, "correct");
+  const saved = readProgress(drillId)?.problems?.Q01?.variants?.vold123;
+  assert.equal(saved?.attempts.length, 1);
+  assert.equal(saved.attempts[0].verdict, "correct");
+  assert.equal(scoreVariant(saved).score, 1);
+  const steps = await revealSteps("Q01", "vold123");
+  assert.equal(steps.status, 200);
+  assert.deepEqual((await steps.json()).steps, bank.variants[1].steps);
+  const reopened = await (await variantGet("Q01", "mode=open&token=vold123")).json();
+  assert.equal(reopened.session.attempts[0].verdict, "correct");
 
   // Never-served entries are preferred within a question's own pool.
   for (const [index, expected] of [...eligible[0]].reverse().entries()) {
     const opened = await next("Q01");
     assert.equal(opened.variant.level, 2);
-    assert.equal(opened.slot, index + 1);
+    assert.equal(opened.slot, index + 2);
     assert.equal(opened.exhausted, index === 1);
     assert.equal(readProgress(drillId)?.problems?.Q01?.variants?.[opened.token]?.variantId, expected);
   }
   const listed = await (await variantGet("Q01", "mode=list")).json();
   assert.equal(listed.exhausted, true);
-  assert.equal(listed.tabs.length, 2);
+  assert.equal(listed.tabs.length, 3);
   assert.deepEqual(await next("Q01"), { exhausted: true, tabs: listed.tabs });
   assert.equal(readProgress(drillId)?.problems?.Q01?.variants?.vold123?.variantId, legacyId);
 
@@ -383,15 +419,18 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   assert.equal(readProgress(drillId)?.problems?.Q02?.variants?.[example.token]?.variantId, eligible[1][0]);
   assert.equal((await (await variantGet("Q02", "mode=example")).json()).token, example.token);
   assert.deepEqual(await next("Q02"), { exhausted: true, tabs: [] });
-  assert.deepEqual(await next("Q03"), { exhausted: true, tabs: [] });
-  assert.equal((await (await variantGet("Q03", "mode=list")).json()).exhausted, true);
+  const quarantinedCheck = await check("Q03", "18", { variantToken: "vquarantine" });
+  assert.equal(quarantinedCheck.status, 200);
+  assert.equal((await quarantinedCheck.json()).verdict, "correct");
+  const quarantinedList = await (await variantGet("Q03", "mode=list")).json();
+  assert.deepEqual(quarantinedList.tabs, [{ token: "vquarantine", slot: 1, status: "correct" }]);
+  assert.equal(quarantinedList.exhausted, true);
+  assert.deepEqual(await next("Q03"), { exhausted: true, tabs: quarantinedList.tabs });
 
   assert.equal(problems[2].hasWorkedExamples, false);
   const unavailable = await variantGet("Q03", "mode=example");
   assert.equal(unavailable.status, 404);
   assert.equal((await unavailable.json()).exhausted, true);
-  assert.equal(readProgress(drillId)?.problems?.Q03?.variants?.vold456?.variantId, legacyId);
-
 }
 
 async function runTests() {

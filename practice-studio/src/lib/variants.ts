@@ -141,20 +141,6 @@ export function findVariantsForProblem(
   return matches;
 }
 
-/** Project the saved tab order onto the current bank while retaining session history. */
-export function similarStateForVariants(
-  state: ProblemState,
-  variants: Array<Record<string, unknown>>
-): ProblemState {
-  const eligibleIds = new Set(variants.map((variant) => variant.variantId));
-  return {
-    ...state,
-    similarSlots: openedSimilarTokens(state).filter((token) =>
-      eligibleIds.has(state.variants?.[token]?.variantId)
-    ),
-  };
-}
-
 function matchesParent(
   variant: Record<string, unknown>,
   drillId: string,
@@ -164,13 +150,24 @@ function matchesParent(
     (variant.parentProblemId === problemId || variant.parentProblemId === `${drillId}/${problemId}`);
 }
 
-/** Resolve a saved ID through the same eligibility rules as a new serve. */
-export function loadVariantForProblem(drillId: string, problemId: string, variantId: string) {
+/** Look up the bank content after the caller verifies the saved tab in problem progress. */
+export function findServedVariant(
+  doc: Record<string, unknown>,
+  problem: Record<string, unknown>,
+  variantId: string
+): Record<string, unknown> | undefined {
+  if (!isSafeId(variantId)) return undefined;
+  for (const code of candidateBankCodes(doc, problem)) {
+    const bank = loadVariantBankFromDisk(code, { includeQuarantined: true });
+    const match = bank?.variants.find((variant) => variant.variantId === variantId);
+    if (match) return match;
+  }
+}
+
+export function loadServedVariant(drillId: string, problemId: string, variantId: string) {
   const loaded = loadProblemFromDisk(drillId, problemId);
   if (!loaded) return null;
-  const variant = findVariantsForProblem(loaded.doc, loaded.problem).find(
-    (candidate) => candidate.variantId === variantId
-  );
+  const variant = findServedVariant(loaded.doc, loaded.problem, variantId);
   if (!variant) return null;
   return { doc: loaded.doc, variant, unitCode: String(loaded.doc.unitCode || "") };
 }

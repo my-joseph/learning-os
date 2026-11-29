@@ -25,7 +25,7 @@ import {
 } from "@/lib/reviewItems";
 import { isSubstantiveVerdict, isTimestampInCycle } from "@/lib/reviewGuard";
 import { cycleAttempts, openedSimilarTokens, similarUnlock } from "@/lib/similarTabs";
-import { loadVariantForProblem } from "@/lib/variants";
+import { loadServedVariant } from "@/lib/variants";
 import { Problem, ProblemState } from "@/types/drill";
 
 const VALID_PARTS = new Set<RevealPart>(["steps", "display", "solution"]);
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     searchParams.get("q") || searchParams.get("qid") || searchParams.get("problemId");
   const partParam = searchParams.get("part");
 
-  if (rawVariantId && !variantToken) {
+  if (rawVariantId) {
     return NextResponse.json(
       { error: "Use opaque variantToken instead of variantId" },
       { status: 400 }
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
         { status: 403 }
       );
     }
-    const loadedVariant = loadVariantForProblem(drillId, problemId, resolved.record.variantId);
+    const loadedVariant = loadServedVariant(drillId, problemId, resolved.record.variantId);
     if (!loadedVariant) {
       return NextResponse.json({ error: "Variant not found" }, { status: 404 });
     }

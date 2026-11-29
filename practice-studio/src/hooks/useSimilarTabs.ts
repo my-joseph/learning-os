@@ -1364,6 +1364,22 @@ export function useSimilarTabs({
       ).trim();
       if (!resolved) return;
 
+      const reportCheckError = (message = "Couldn't check that answer right now. Please try again.") => {
+        if (questionKeyRef.current !== targetQuestionKey) return;
+        updateTabProblem(tok, (existing) => ({
+          ...existing,
+          state: {
+            ...existing.state,
+            lastCheck: {
+              verdict: "invalid input",
+              message,
+              components: [],
+              diagnostics: [],
+            },
+          },
+        }));
+      };
+
       const attemptElapsed =
         similarElapsedRef.current +
         (similarTickStartRef.current !== null
@@ -1382,8 +1398,14 @@ export function useSimilarTabs({
             durationMs: attemptElapsed,
           }),
         });
-        const raw = (await res.json()) as CheckResult;
+        const raw = (await res.json()) as CheckResult & { error?: string };
         if (questionKeyRef.current !== targetQuestionKey) return;
+        if (!res.ok) {
+          reportCheckError(res.status < 500
+            ? sanitizeCheckMessage("invalid input", raw.message || raw.error)
+            : undefined);
+          return;
+        }
 
         const calmMsg = sanitizeCheckMessage(raw.verdict, raw.message);
         const checked: CheckResult =
@@ -1491,19 +1513,7 @@ export function useSimilarTabs({
           }
         }
       } catch {
-        if (questionKeyRef.current !== targetQuestionKey) return;
-        updateTabProblem(tok, (existing) => ({
-          ...existing,
-          state: {
-            ...existing.state,
-            lastCheck: {
-              verdict: "invalid input",
-              message: "Couldn't check that answer right now. Please try again.",
-              components: [],
-              diagnostics: [],
-            },
-          },
-        }));
+        reportCheckError();
       }
     },
     [drillId, problem.id, updateTabProblem]

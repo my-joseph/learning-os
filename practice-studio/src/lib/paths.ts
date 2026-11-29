@@ -336,7 +336,7 @@ export function loadProblemFromDisk(
   return { doc, problem };
 }
 
-/** True when a variant (or its enclosing bank) is marked quarantined and must never be served. */
+/** True when a variant or its bank is quarantined and excluded from new sessions. */
 export function isQuarantinedVariant(
   variant: Record<string, unknown> | null | undefined,
   bank?: Record<string, unknown> | null
