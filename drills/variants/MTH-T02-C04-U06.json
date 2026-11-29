@@ -72,7 +72,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (x - #)/(x^# - #*x + #)"
+      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (x - #)/(x^# - #*x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-02",
@@ -147,7 +149,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (#*x + #)/(x^# + x - #)"
+      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (#*x + #)/(x^# + x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-03",
@@ -219,7 +223,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (#*x - #)/(x^# - #)"
+      "fingerprint": "t02-c04-u06-only-middle-domain-interval-trap|direct|Domain of (#*x - #)/(x^# - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-01",
@@ -294,7 +300,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #)/(x^# + x - #)"
+      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #)/(x^# + x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-02",
@@ -370,7 +378,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #)/(x^# - #*x + #)"
+      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #)/(x^# - #*x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-03",
@@ -444,7 +454,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #*x - #)/(x^# - x - #)"
+      "fingerprint": "t02-c04-u06-hole-as-vertical-asymptote-trap|direct|Vertical asymptote x-coordinate of (x^# - #*x - #)/(x^# - x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-01",
@@ -516,7 +528,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (#*x^# + #*x - #)/(#*x^# - #)"
+      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (#*x^# + #*x - #)/(#*x^# - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-02",
@@ -589,7 +603,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (-#*x^# + #*x + #)/(#*x^# - #*x^# + #)"
+      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (-#*x^# + #*x + #)/(#*x^# - #*x^# + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-03",
@@ -661,7 +677,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (# - #*x^#)/(#*x^# + #*x - #)"
+      "fingerprint": "t02-c04-u06-reciprocal-leading-ratio-trap|direct|Horizontal asymptote of (# - #*x^#)/(#*x^# + #*x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-01",
@@ -726,7 +744,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the left-hand branch of #/(x + #)"
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the left-hand branch of #/(x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-02",
@@ -813,7 +833,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $h(x) = \\frac{-#}{x - #}$, which arrow-notation statement describes the behavior as $x \\to #^+$?"
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $h(x) = \\frac{-#}{x - #}$, which arrow-notation statement describes the behavior as $x \\to #^+$?",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03",
@@ -900,7 +922,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $p(x) = \\frac{-#}{x + #}$, which arrow-notation statement describes the behavior as $x \\to -#^-$?"
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $p(x) = \\frac{-#}{x + #}$, which arrow-notation statement describes the behavior as $x \\to -#^-$?",
+      "parentDrillId": "DRL-MTH-T02-C04-U06-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

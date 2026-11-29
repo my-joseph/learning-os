@@ -29,17 +29,16 @@ math steps include an `explain` line; do not rebuild this capability.
 
 ## Phase 2 — Variant bank and Similar questions (shipped)
 1. **Variant bank** `drills/variants/<UNIT>.json` stores math variants with answer specs, derivations and verification.
-   The [Similar trial](similar_trial.md) sets an initial minimum of <!-- rule-fact:similar_min_variants -->1 eligible variant per archetype and level.
+   The [Similar trial](similar_trial.md) sets an initial minimum of <!-- rule-fact:similar_min_variants -->1 eligible variant per parent problem at the same archetype and level.
    The authoring workflow includes blind solve, review and originality. The trial also permits certified instances of one bounded numbers-only family.
 2. **"Try a similar question" (+)** unlocks after a substantive check or Skip in the current cycle. It
-   opens the next variant for the current cycle in bank order (preferring variants never served in earlier
-   cycles, then wrapping from the first) and is accented after a wrong, assisted, or skipped answer.
+   opens the next same-parent, same-level variant for the current cycle in bank order, preferring variants
+   never served in earlier cycles and then wrapping from the first.
    Opened tabs are scoped to the current cycle (Reset preserves history while clearing the strip until
-   **+** is pressed again), and exhaustion resets per cycle. Similar tabs offer full action parity
+   **+** is pressed again), and exhaustion resets per cycle. An opened tab remains available in the current cycle by its saved progress token after a parent link or quarantine status changes. Similar tabs offer full action parity
    (including Skip, self-score, mistake tags, diverged-step flag, and notes) while remaining isolated
    from the original problem score and per-item review schedule.
-3. **Worked example of a similar question** after two wrong attempts: shows one bank variant fully solved
-   (steps with explain) before the learner retries their own problem. Never the learner's own problem.
+3. **Worked example of a similar question** after two wrong attempts: shows one eligible variant of that parent and level fully solved before the learner retries their own problem.
 
 ## Deferred work
 

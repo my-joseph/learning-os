@@ -80,7 +80,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u03-reversed-input-difference-trap|direct|A function has f(#) = # and f(#) = #. Find its average rate of change on [#, #]."
+      "fingerprint": "t02-c02-u03-reversed-input-difference-trap|direct|A function has f(#) = # and f(#) = #. Find its average rate of change on [#, #].",
+      "parentDrillId": "DRL-MTH-T02-C02-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-02",
@@ -157,7 +159,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u03-output-difference-only-trap|reverse|# = (f(#) - #) / (# - #)"
+      "fingerprint": "t02-c02-u03-output-difference-only-trap|reverse|# = (f(#) - #) / (# - #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03",
@@ -260,7 +264,9 @@
       },
       "id": "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u03-reversed-input-difference-trap|diagnose|For a function with $f(#) = #$ and $f(#) = #$, a student finds the average rate of change on $[#, #]$: Line #: $\\frac{# - #}{# - #}$ Line #: $\\frac{#}{# - #}$ Line #: $\\frac{#}{-#}$ Line #: $-#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u03-reversed-input-difference-trap|diagnose|For a function with $f(#) = #$ and $f(#) = #$, a student finds the average rate of change on $[#, #]$: Line #: $\\frac{# - #}{# - #}$ Line #: $\\frac{#}{# - #}$ Line #: $\\frac{#}{-#}$ Line #: $-#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U03-01",
+      "parentProblemId": "Q03"
     }
   ]
 }

@@ -69,7 +69,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c02-u02-numerator-zero-excluded-trap|direct|f(x) = (x + #) / (x^# - #x + #)"
+      "fingerprint": "t02-c02-u02-numerator-zero-excluded-trap|direct|f(x) = (x + #) / (x^# - #x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-02",
@@ -136,7 +138,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|reverse|f(x) = # / sqrt(c - #x), dom(f) = (-inf, #)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|reverse|f(x) = # / sqrt(c - #x), dom(f) = (-inf, #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-03",
@@ -203,7 +207,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|reverse|f(x) = # / sqrt(#x - c), dom(f) = (#, inf)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|reverse|f(x) = # / sqrt(#x - c), dom(f) = (#, inf)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-01",
@@ -862,7 +868,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [#, #)"
+      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [#, #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-02",
@@ -1569,7 +1577,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [#, #)"
+      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [#, #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-03",
@@ -2227,7 +2237,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [-#, #)"
+      "fingerprint": "t02-c02-u02-endpoint-values-instead-of-extrema-trap|direct|f(x) = #(x - #)^# + # on [-#, #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-01",
@@ -2309,7 +2321,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x - # (x < #); x^# + # (x >= #), f(#) - f(#)"
+      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x - # (x < #); x^# + # (x >= #), f(#) - f(#)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-02",
@@ -2390,7 +2404,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x + # (x <= #); x^# - # (x > #), f(#) + f(#)"
+      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x + # (x <= #); x^# - # (x > #), f(#) + f(#)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-03",
@@ -2472,7 +2488,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x - # (x < #); x^# - # (x >= #), f(#) - f(#)"
+      "fingerprint": "t02-c02-u02-wrong-piecewise-branch-selected-trap|direct|f(x) = #x - # (x < #); x^# - # (x >= #), f(#) - f(#)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-01",
@@ -2572,7 +2590,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-canceled-factor-before-domain-trap|diagnose|A student computed the sum of all integers in $[-#, #]$ that belong to the domain of $f(x) = \\frac{x - #}{(x - #)(x - #)}$: Line #: $(-#) + # + # + # + # + # + # + #$ Line #: $# + # + # + # + # + #$ Line #: $# + #$ Line #: $#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u02-canceled-factor-before-domain-trap|diagnose|A student computed the sum of all integers in $[-#, #]$ that belong to the domain of $f(x) = \\frac{x - #}{(x - #)(x - #)}$: Line #: $(-#) + # + # + # + # + # + # + #$ Line #: $# + # + # + # + # + #$ Line #: $# + #$ Line #: $#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-02",
@@ -2657,7 +2677,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-03",
@@ -2742,7 +2764,9 @@
       },
       "id": "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)"
+      "fingerprint": "t02-c02-u02-radical-negative-or-zero-endpoint-trap|direct|Sum of integers in [#, #] in the domain of f(x) = (x - #)sqrt(x - #) / (x^# - #x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-01",
@@ -2910,7 +2934,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-02",
@@ -3078,7 +3104,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-03",
@@ -3246,7 +3274,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #"
+      "fingerprint": "t02-c02-u02-unrestricted-algebraic-domain-trap|choose|#x + y = #, x * y = #, y <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U02-01",
+      "parentProblemId": "Q07"
     }
   ]
 }

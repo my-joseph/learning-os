@@ -131,7 +131,8 @@ _HTML_BLOCK_CONTAINERS = frozenset(
 )
 _BLOCKQUOTE_RE = re.compile(r"^ {0,3}>(.*)$")
 _RULE_CHANGE_FIELDS = (
-    'Add "Rule change: none" or "Rule change: <old> → <new>" followed by non-empty '
+    'Add "Rule change: none" or "Rule change: <old> → <new>" (separate multiple changes with semicolons) '
+    "followed by non-empty "
     '"Places updated:" and "Told:" lines outside quotes, code blocks, HTML blocks and comments. '
     "A Pipeline Keeper verdict for the current PR head SHA is still required."
 )
@@ -745,11 +746,11 @@ def rule_change_error(pr_body: str) -> str | None:
     value = lines[index].removeprefix("Rule change:").strip()
     if value == "none":
         return None
-    parts = value.split("→")
+    changes = value.split(";") if value.count("→") > 1 else [value]
+    transitions = [change.split("→") for change in changes]
     details = lines[index + 1 : index + 3]
     if (
-        len(parts) == 2
-        and all(part.strip() for part in parts)
+        all(len(parts) == 2 and all(part.strip() for part in parts) for parts in transitions)
         and len(details) == 2
         and re.fullmatch(r"Places updated:[ \t]*\S.*", details[0])
         and re.fullmatch(r"Told:[ \t]*\S.*", details[1])

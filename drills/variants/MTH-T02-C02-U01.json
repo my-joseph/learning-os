@@ -1918,7 +1918,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x - # = y^#, x = #"
+      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x - # = y^#, x = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-vertical-line-test-02",
@@ -3661,7 +3663,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x^# + y^# = #^#, x = #"
+      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x^# + y^# = #^#, x = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-vertical-line-test-03",
@@ -5612,7 +5616,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x - # = y^#, x = #"
+      "fingerprint": "t02-c02-u01-repeated-input-overlooked-trap|direct|x - # = y^#, x = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-01",
@@ -6698,7 +6704,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x"
+      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-02",
@@ -7784,7 +7792,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x"
+      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-03",
@@ -8870,7 +8880,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x"
+      "fingerprint": "t02-c02-u01-reciprocal-vs-reciprocal-squared-sign-trap|direct|f(x) = # / x",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-01",
@@ -10930,7 +10942,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #"
+      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-02",
@@ -12990,7 +13004,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #"
+      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-03",
@@ -15050,7 +15066,9 @@
           }
         ]
       },
-      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #"
+      "fingerprint": "t02-c02-u01-assumed-one-to-one-without-negative-domain-trap|reverse|#*x^# + # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-01",
@@ -15125,7 +15143,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# - #*x + #, f(x + #)"
+      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# - #*x + #, f(x + #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-02",
@@ -15200,7 +15220,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# + #*x - #"
+      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# + #*x - #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-03",
@@ -15275,7 +15297,9 @@
       ],
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# - #*x + #"
+      "fingerprint": "t02-c02-u01-distribute-function-name-trap|direct|f(x) = #*x^# - #*x + #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-01",
@@ -15390,7 +15414,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# - #x + #$ step by step: Line #: $f(-#) = #(-#)^# - #(-#) + #$ Line #: $= #(-#) - #(-#) + #$ Line #: $= -# + # + #$ Line #: $= -#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# - #x + #$ step by step: Line #: $f(-#) = #(-#)^# - #(-#) + #$ Line #: $= #(-#) - #(-#) + #$ Line #: $= -# + # + #$ Line #: $= -#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-02",
@@ -15511,7 +15537,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# + #x - #$ step by step: Line #: $f(-#) = #(-#)^# + #(-#) - #$ Line #: $= #(-#)^# - # - #$ Line #: $= #(-#) - # - #$ Line #: $= -# - #$ Line #: $= -#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# + #x - #$ step by step: Line #: $f(-#) = #(-#)^# + #(-#) - #$ Line #: $= #(-#)^# - # - #$ Line #: $= #(-#) - # - #$ Line #: $= -# - #$ Line #: $= -#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-03",
@@ -15626,7 +15654,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# - #x - #$ step by step: Line #: $f(-#) = #(-#)^# - #(-#) - #$ Line #: $= #(-#) - #(-#) - #$ Line #: $= -# + # - #$ Line #: $= -#$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c02-u01-dropped-parentheses-negative-input-trap|diagnose|A student evaluated $f(-#)$ for $f(x) = #x^# - #x - #$ step by step: Line #: $f(-#) = #(-#)^# - #(-#) - #$ Line #: $= #(-#) - #(-#) - #$ Line #: $= -# + # - #$ Line #: $= -#$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-01",
@@ -15717,7 +15747,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x + # = #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x + # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-02",
@@ -15808,7 +15840,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x + # = #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x + # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-03",
@@ -15899,7 +15933,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x - # = #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|reverse|x^# - #*x - # = #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-01",
@@ -16059,7 +16095,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-02",
@@ -16219,7 +16257,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-03",
@@ -16379,7 +16419,9 @@
         ],
         "note": "Not to scale"
       },
-      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #"
+      "fingerprint": "t02-c02-u01-kept-branch-violating-domain-bound-trap|choose|l + #*w = #, A(w) = l * w = #, l <= #",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-01",
@@ -16483,7 +16525,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)"
+      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-02",
@@ -16587,7 +16631,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)"
+      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-03",
@@ -16691,7 +16737,9 @@
       },
       "id": "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)"
+      "fingerprint": "t02-c02-u01-applied-marginal-rate-to-entire-input-trap|choose|B(x) = # + #*x (# <= x <= #); # + #*# + #*(x - #) = # (x > #)",
+      "parentDrillId": "DRL-MTH-T02-C02-U01-01",
+      "parentProblemId": "Q08"
     }
   ]
 }

@@ -291,6 +291,9 @@ def rule_repo(tmp_path: Path) -> Path:
         ("Rule change: 3 → 1\n<details>\nPlaces updated: rules\nTold: lead\n</details>", False),
         ("Rule change: → 1\nPlaces updated: rules\nTold: lead and reviewers", False),
         ("Rule change: 3 → 1\n\nPlaces updated: rules\nTold: lead and reviewers", True),
+        ("Rule change: 3 → 1; any parent → same parent\nPlaces updated: rules\nTold: lead", True),
+        ("Rule change: 3 → 1 → 2\nPlaces updated: rules\nTold: lead", False),
+        ("Rule change: 3 → 1; → same parent\nPlaces updated: rules\nTold: lead", False),
     ],
 )
 def test_pr_declaration_without_mapped_paths(rule_repo: Path, monkeypatch, capsys, pr_body: str, valid: bool) -> None:

@@ -70,7 +70,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of g(x) = #*x - #"
+      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of g(x) = #*x - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-02",
@@ -141,7 +143,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of h(x) = -#*x + #"
+      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of h(x) = -#*x + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-03",
@@ -214,7 +218,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of p(x) = (#/#)*x - #"
+      "fingerprint": "t02-c04-u07-inverse-as-reciprocal-trap|reverse|Inverse function of p(x) = (#/#)*x - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-01",
@@ -288,7 +294,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of g(x) = (x + #)^# for x >= -#"
+      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of g(x) = (x + #)^# for x >= -#",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-02",
@@ -362,7 +370,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of h(x) = (x - #)^# for x <= #"
+      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of h(x) = (x - #)^# for x <= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-03",
@@ -438,7 +448,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of p(x) = (x - #)^# + # for x >= #"
+      "fingerprint": "t02-c04-u07-keep-both-square-root-branches-trap|reverse|Inverse of p(x) = (x - #)^# + # for x >= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-01",
@@ -506,7 +518,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of g(x) = sqrt((x + #)*(# - x))"
+      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of g(x) = sqrt((x + #)*(# - x))",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-02",
@@ -574,7 +588,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of h(x) = sqrt((x - #)*(x - #))"
+      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of h(x) = sqrt((x - #)*(x - #))",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-03",
@@ -639,7 +655,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of p(x) = sqrt(#*x - #)"
+      "fingerprint": "t02-c04-u07-strict-root-boundary-trap|direct|Real domain of p(x) = sqrt(#*x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-01",
@@ -714,7 +732,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of g(x) = sqrt(#*x - #)"
+      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of g(x) = sqrt(#*x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-02",
@@ -789,7 +809,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of h(x) = sqrt(#*x + #)"
+      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of h(x) = sqrt(#*x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-03",
@@ -870,7 +892,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of p(x) = sqrt(#*x - #) + # for x >= #"
+      "fingerprint": "t02-c04-u07-inverse-coefficient-reciprocal-trap|reverse|Inverse function of p(x) = sqrt(#*x - #) + # for x >= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U07-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

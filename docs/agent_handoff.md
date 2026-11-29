@@ -21,8 +21,8 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 
 - Studio Generate button and **C08** `/api/generate-drill` route: approved and removed in Phase 2 (2026-11-26).
 - Math and PRG template engines, template generators, and template-only scripts/tests removed and `rules/06` renamed to `rules/06_quality_contract.md` in Phase 3 (2026-11-26); drills and Similar variants are AI-only.
-- Similar "+" (#366, 2026-11-26): one main tab plus a muted "+" button (no inviting colour); "+" unlocks after the main question is answered once and opens the next bank variant in ladder order as a new tab, with no cap until the bank is exhausted. Similar tabs have every main-question action (Skip, self-score, notes, steps after an attempt). Reset starts a new cycle: only variants opened in the current cycle show as tabs; "+" prefers never-served variants, then wraps.
-- Similar coverage gate (#369): CI blocks a math drill when an `(archetypeKey, level)` pair has fewer than the trial minimum of <!-- rule-fact:similar_min_variants -->1 eligible variant (`DEFAULT_MIN_VARIANTS` in `math_engine/variant_bank.py`, since #408); `tests/data/variant_coverage_baseline.json` may only shrink. Filling the six baseline drills is NOT requested yet.
+- Similar "+" (#366, 2026-11-26): one main tab plus a muted "+" button (no inviting colour); "+" unlocks after the main question is answered once and opens the next active variant linked to the exact parent drill and question at the same archetype and level, in bank order as a new tab, with no cap until the bank is exhausted. Similar tabs have every main-question action (Skip, self-score, notes, steps after an attempt). Reset starts a new cycle: only variants opened in the current cycle show as tabs; "+" prefers never-served variants, then wraps. Worked Example uses the same parent and level requirement (learner decision 2026-11-29, issue 855b8a). These rules gate serving only: a Similar tab already opened for this drill and question stays answerable, revealable and reloadable through its recorded token, even after a link change or quarantine, and is graded by its own answer spec; quarantined variants are never newly served (see docs/studio_design.md).
+- Similar coverage gate (#369, updated 2026-11-29). CI requires <!-- rule-fact:similar_min_variants -->1 eligible same-level Similar per parent problem in newly added math drills (`DEFAULT_MIN_VARIANTS` in `math_engine/variant_bank.py`). Existing drill shortfalls are warnings during the migration. Stage 2 can use the IDs in the main checkout's `pilot/jobs/similar-ambiguous.json`.
 - Engine clean-up (#371 split math answer checker, #373 unify PRG test/lint/tsc runners, #374 shared ingest/vault core in root `ingest_core.py`): behaviour-preserving, done.
 - What I get wrong list (#372) replaces Weak spots: plain names, Practise per row, collapsed before an answer (zero-leak issue `0852fe` closed).
 - Review & Sync (#375) is one card: shadcn/Recharts donut with the score, a score-based headline, an outcome line and a next-review line, and Back (to the drill) / Sync buttons.
@@ -40,7 +40,7 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 
 ### Rule changes and pipeline
 
-- Start every PR body with `Rule change: none` or `Rule change: <old> → <new>`. For a rule change, update every dependent place in the same PR and follow the declaration with `Places updated:` and `Told:` lines. The changing agent tells the lead and reviewers at handoff. The lead tells affected agents before their next job.
+- Start every PR body with `Rule change: none` or `Rule change: <old> → <new>`. Separate multiple transitions on the declaration line with semicolons. For a rule change, update every dependent place in the same PR and follow the declaration with `Places updated:` and `Told:` lines. The changing agent tells the lead and reviewers at handoff. The lead tells affected agents before their next job.
 - Every PR needs a read-only Pipeline Keeper verdict of `SYNCED`, `NOT SYNCED`, or `NO RULE CHANGE`, recorded with the PR head SHA. The Keeper checks the change and its dependent places and rechecks after each new commit. Merge requires `SYNCED` or `NO RULE CHANGE` for the current SHA. A completed declaration still requires this check.
 - Job specs cite rule values from the authoritative code or policy at the target revision. The pilot in `docs/rule_facts.json` checks those authorities against the registry and marked documentation. Put `<!-- rule-fact:<name> -->` immediately before the integer in each documented statement of a pilot fact. For a policy authority, add the named HTML anchor immediately before its marker. For a code authority, cite the literal integer constant. CI warns about likely new unmarked statements on added doc lines.
 
@@ -89,7 +89,7 @@ Learner 2026-11-26: everything below is an optional extra and is not needed now.
 
 
 - PRG Similar/variant bank (PRG has no Similar yet).
-- Filling the six drills in the Similar coverage baseline.
+- Resolve ambiguous parent links in stage 2 of strict Similar serving.
 - Worked Example can serve the same variant as an unopened Similar tab (including single-variant bank behaviour); the "+" refactor is done, so this is unblocked but not started.
 - Retire/rebuild `DRL-PRG-T00-C03-02` and `LAB-PRG-T01-C04-02` (issues `a96ca5`, `7b2db0`, `f8bd76`).
 - Due-review tree and drill review mode, Question-jump shortcut, Example redesign, and learning-feature Phases 3–5.

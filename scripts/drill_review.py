@@ -23,7 +23,7 @@ from collections import Counter, defaultdict
 from typing import Any
 
 from math_engine.bridge import BRIDGE_SCOPE, problem_unit_codes
-from math_engine.variant_bank import bank_path, is_quarantined_variant
+from math_engine.variant_bank import find_variants_for_problem
 from progress_store import (
     compare_iso_timestamps,
     cycle_evidence,
@@ -338,32 +338,20 @@ def _find_untouched_drills(
 def _similar_variants_for_missed(
     items: list[dict[str, Any]],
     drill_states: dict[str, Any],
-    unit_code: str,
+    drill: dict[str, Any],
     variants_dir: str,
 ) -> list[dict[str, Any]]:
-    bank = _load_json_dict(bank_path(unit_code, variants_dir=variants_dir))
-    variants = bank.get("variants") if isinstance(bank, dict) and isinstance(bank.get("variants"), list) else []
-    by_pair: dict[tuple[str, int], list[str]] = defaultdict(list)
-    by_arch: Counter[str] = Counter()
-    for var in variants:
-        if not isinstance(var, dict) or is_quarantined_variant(var, bank):
-            continue
-        arch = var.get("sourceArchetype") or var.get("archetypeKey")
-        lvl = var.get("level")
-        vid = var.get("variantId")
-        if isinstance(arch, str) and arch:
-            by_arch[arch] += 1
-            if isinstance(lvl, int) and isinstance(vid, str) and vid:
-                by_pair[(arch, lvl)].append(vid)
-
+    problems = {p["id"]: p for p in drill.get("problems") or [] if isinstance(p, dict) and "id" in p}
+    bank_cache = {}
     missed_rows: list[dict[str, Any]] = []
     for item in items:
         if item["outcome"] not in ("wrong", "assisted", "skipped"):
             continue
         qid = item["qid"]
-        arch = item["archetypeKey"]
-        lvl = item["level"]
-        pair_vids = by_pair.get((arch, lvl), []) if isinstance(lvl, int) else []
+        variants = find_variants_for_problem(
+            drill, problems.get(qid, {}), variants_dir=variants_dir, bank_cache=bank_cache
+        )
+        eligible_ids = [variant["variantId"] for variant in variants]
 
         st = drill_states.get(qid) if isinstance(drill_states.get(qid), dict) else {}
         attempted_vids = set(st.get("variantsAttempted") or [])
@@ -376,16 +364,15 @@ def _similar_variants_for_missed(
                 if isinstance(vid, str) and vid and score_variant(rec, st.get("cycleStartedAt"))["score"] is not None:
                     attempted_vids.add(vid)
 
-        unattempted = [vid for vid in pair_vids if vid not in attempted_vids]
+        unattempted = [vid for vid in eligible_ids if vid not in attempted_vids]
         missed_rows.append(
             {
                 "qid": qid,
-                "archetypeKey": arch,
-                "level": lvl,
+                "archetypeKey": item["archetypeKey"],
+                "level": item["level"],
                 "outcome": item["outcome"],
-                "availableAtLevel": len(pair_vids),
+                "availableAtLevel": len(eligible_ids),
                 "unattemptedAtLevel": len(unattempted),
-                "totalForArchetype": int(by_arch.get(arch, 0)),
             }
         )
     return missed_rows
@@ -705,7 +692,7 @@ def _build_unit_context(
             )
 
     untouched_drills = _find_untouched_drills(unit_code, drill_id, data_root, progress_dir)
-    similar_missed = _similar_variants_for_missed(items, drill_states, unit_code, variants_dir)
+    similar_missed = _similar_variants_for_missed(items, drill_states, drill_doc, variants_dir)
     lvl_advice = {str(lv): adv for lv, adv in weak_spots.level_advice(unit_items).items()}
 
     unit_entry = id_map.get(unit_code) if isinstance(id_map.get(unit_code), dict) else None

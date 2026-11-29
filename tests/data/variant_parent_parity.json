@@ -1,0 +1,145 @@
+{
+  "drill": {
+    "drillId": "DRL-MTH-T99-C03-01",
+    "unitCode": "MTH-T99-C03",
+    "subject": "MATH",
+    "problems": [
+      {
+        "id": "Q01",
+        "level": 2,
+        "archetypeKey": "synthetic-archetype",
+        "prompt": "Synthetic problem 1"
+      },
+      {
+        "id": "Q02",
+        "level": 2,
+        "archetypeKey": "synthetic-archetype",
+        "prompt": "Synthetic problem 2"
+      },
+      {
+        "id": "Q03",
+        "level": 2,
+        "archetypeKey": "synthetic-archetype",
+        "prompt": "Synthetic problem 3"
+      }
+    ]
+  },
+  "bank": {
+    "unitCode": "MTH-T99-C03",
+    "variants": [
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-01",
+        "archetypeKey": "synthetic-archetype",
+        "level": 3,
+        "prompt": "Synthetic variant 1",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-02",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 2"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-03",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 3",
+        "parentDrillId": "DRL-MTH-T99-C03-02",
+        "parentProblemId": "Q01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-04",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 4",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q01",
+        "review": {
+          "verdict": "pass",
+          "note": "Synthetic review."
+        }
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-05",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 5",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "DRL-MTH-T99-C03-01/Q01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-06",
+        "archetypeKey": "different-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 6",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-07",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 7",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q03",
+        "status": "quarantined"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-08",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 8",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q02"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-09",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 9",
+        "sourceProblemId": "DRL-MTH-T99-C03-01/Q01",
+        "sourceDrillId": "DRL-MTH-T99-C03-01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-10",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 10",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q01",
+        "review": {
+          "verdict": "fix",
+          "note": "Synthetic review."
+        }
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-11",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic problem 1",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "Q01"
+      },
+      {
+        "variantId": "VAR-MTH-T99-C03-synthetic-archetype-12",
+        "archetypeKey": "synthetic-archetype",
+        "level": 2,
+        "prompt": "Synthetic variant 12",
+        "parentDrillId": "DRL-MTH-T99-C03-01",
+        "parentProblemId": "DRL-MTH-T99-C03-02/Q01"
+      }
+    ]
+  },
+  "eligible": [
+    [
+      "VAR-MTH-T99-C03-synthetic-archetype-04",
+      "VAR-MTH-T99-C03-synthetic-archetype-05"
+    ],
+    [
+      "VAR-MTH-T99-C03-synthetic-archetype-08"
+    ],
+    []
+  ]
+}

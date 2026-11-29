@@ -61,7 +61,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|maximum turning points for degree #"
+      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|maximum turning points for degree #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-02",
@@ -126,7 +128,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|f(x) = #*x^# - #*x^# + #*x - #"
+      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|f(x) = #*x^# - #*x^# + #*x - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-03",
@@ -200,7 +204,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|g(x) = (x - #)^#*(x + #)^#"
+      "fingerprint": "t02-c04-u03-add-one-to-turn-bound-trap|direct|g(x) = (x - #)^#*(x + #)^#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-01",
@@ -275,7 +281,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|g(x) = (x - #)^#*(x + #)"
+      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|g(x) = (x - #)^#*(x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-02",
@@ -345,7 +353,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|h(x) = x^#*(x - #)*(x + #)^#"
+      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|h(x) = x^#*(x - #)*(x + #)^#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-03",
@@ -421,7 +431,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|p(x) = (x + #)^#*(x - #)^#"
+      "fingerprint": "t02-c04-u03-count-repeated-zero-multiple-times-trap|direct|p(x) = (x + #)^#*(x - #)^#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-01",
@@ -495,7 +507,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|f(x) = a*(x + #)^#*(x - #); f(#) = -#"
+      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|f(x) = a*(x + #)^#*(x - #); f(#) = -#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-02",
@@ -569,7 +583,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|g(x) = a*(x - #)^#*(x + #); g(#) = #"
+      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|g(x) = a*(x - #)^#*(x + #); g(#) = #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-03",
@@ -643,7 +659,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|h(x) = a*(x - #)^#*(x + #); h(#) = #"
+      "fingerprint": "t02-c04-u03-multiplicity-factor-count-trap|reverse|h(x) = a*(x - #)^#*(x + #); h(#) = #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-01",
@@ -731,7 +749,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, -#, -#, #, #, #; outputs -#, #, -#, #, -#, #"
+      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, -#, -#, #, #, #; outputs -#, #, -#, #, -#, #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-02",
@@ -807,7 +827,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, #, #, #; outputs #, -#, #, #"
+      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, #, #, #; outputs #, -#, #, #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-03",
@@ -889,7 +911,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, -#, #, #, #; outputs #, -#, #, -#, #"
+      "fingerprint": "t02-c04-u03-ivt-uniqueness-trap|direct|x values -#, -#, #, #, #; outputs #, -#, #, -#, #",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-01",
@@ -954,7 +978,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|g(x) = #*(x - #)^#*(x + #)^#"
+      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|g(x) = #*(x - #)^#*(x + #)^#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-02",
@@ -1022,7 +1048,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|h(x) = -#*x^#*(x - #)^#*(x + #)"
+      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|h(x) = -#*x^#*(x - #)^#*(x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-03",
@@ -1087,7 +1115,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|p(x) = #*(x + #)^#*(x - #)^#"
+      "fingerprint": "t02-c04-u03-total-degree-as-zero-multiplicity-trap|direct|p(x) = #*(x + #)^#*(x - #)^#",
+      "parentDrillId": "DRL-MTH-T02-C04-U03-01",
+      "parentProblemId": "Q05"
     }
   ]
 }

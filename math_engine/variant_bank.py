@@ -9,6 +9,8 @@ Bank files live at ``drills/variants/<UNIT_CODE>.json`` (override with ``VARIANT
         {
           "variantId": "VAR-MTH-T01-C04-<archetypeKey>-01",
           "sourceArchetype": "<archetypeKey>",
+          "parentDrillId": "<DRILL_ID>",
+          "parentProblemId": "<QID>",
           ...full math problem schema (content only, never learner state)...
         }
       ]
@@ -27,8 +29,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 import tempfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -53,7 +56,7 @@ from math_engine.ai_drill_ingest import validate_ai_problem_contract as validate
 from math_engine.answer_check import check_answer
 from math_engine.figure_autofill import collect_figure_title_warnings
 from math_engine.fmt import LEVEL_LABELS
-from math_engine.source_cores import index_dir, resolve_sources_dir
+from math_engine.source_cores import index_dir, main_checkout_root, resolve_sources_dir
 from math_engine.source_cores.originality import check_document_originality
 from math_engine.variant_instances import (
     FAMILY,
@@ -129,12 +132,16 @@ def save_bank(unit_code: str, bank_doc: Dict[str, Any], variants_dir: Optional[s
                 var.pop("plainText", None)
 
     path = bank_path(unit_code, variants_dir=variants_dir)
-    parent = os.path.dirname(path) or "."
-    os.makedirs(parent, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=f".{unit_code}_", suffix=".tmp", dir=parent)
+    _write_json(Path(path), clean_doc)
+    return path
+
+
+def _write_json(path: Path, doc: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{path.stem}_", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(clean_doc, fh, ensure_ascii=False, indent=2)
+            json.dump(doc, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
             fh.flush()
             os.fsync(fh.fileno())
@@ -143,7 +150,6 @@ def save_bank(unit_code: str, bank_doc: Dict[str, Any], variants_dir: Optional[s
         if os.path.exists(tmp_path):
             os.unlink(tmp_path)
         raise
-    return path
 
 
 QUARANTINED_STATUS = "quarantined"
@@ -249,10 +255,12 @@ def load_scope_drill_problems(
                     doc = json.load(fh)
             except (OSError, ValueError):
                 continue
-            drill_id = doc.get("drillId") or os.path.splitext(os.path.basename(path))[0]
+            drill_id = doc.get("drillId") or file.stem
+            if _is_prg(doc) or not _is_safe_id(drill_id):
+                continue
             for prob in doc.get("problems") or []:
-                if isinstance(prob, dict):
-                    items.append((f"{drill_id}/{prob.get('id', '?')}", prob))
+                if isinstance(prob, dict) and _is_safe_id(prob.get("id")):
+                    items.append((f"{drill_id}/{prob['id']}", prob))
     return items
 
 
@@ -382,6 +390,43 @@ def check_variant_uniqueness(
     return errors
 
 
+def _is_safe_id(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", value) is not None
+
+
+def _is_prg(drill: Dict[str, Any]) -> bool:
+    return drill.get("subject") == "PRG" or str(drill.get("unitCode") or "").startswith("PRG-")
+
+
+def _parent_fields(locator: Any) -> Dict[str, str]:
+    parts = locator.split("/") if isinstance(locator, str) else []
+    if len(parts) != 2 or not all(_is_safe_id(part) for part in parts):
+        raise AiContractError("A parent must identify one active, in-scope drill problem.")
+    return dict(zip(("parentDrillId", "parentProblemId"), parts, strict=True))
+
+
+def _parent_locator(variant: Dict[str, Any]) -> Optional[str]:
+    drill = variant.get("parentDrillId")
+    problem = variant.get("parentProblemId")
+    if not _is_safe_id(drill) or not isinstance(problem, str):
+        return None
+    prefix = f"{drill}/"
+    problem = problem.removeprefix(prefix)
+    return f"{prefix}{problem}" if _is_safe_id(problem) else None
+
+
+def _pair(problem: Dict[str, Any], *, variant: bool = False) -> Tuple[str, Optional[int]]:
+    for key in ("archetypeKey", "sourceArchetype" if variant else "templateKey"):
+        value = problem.get(key)
+        if isinstance(value, str) and value.strip():
+            break
+    else:
+        value = ""
+    level = problem.get("level")
+    valid_level = type(level) is int or (isinstance(level, float) and level.is_integer())
+    return value.strip(), int(level) if valid_level else None
+
+
 def _resolve_parent(parent_id: Any, parents: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Any]:
     matches = [parent for label, parent in parents if label == parent_id]
     if not isinstance(parent_id, str) or len(matches) != 1:
@@ -393,7 +438,11 @@ def _generate_instance(request: Any, parents: List[Tuple[str, Dict[str, Any]]]) 
     if not isinstance(request, dict) or not {"parent", "parameters"} <= request.keys():
         raise AiContractError("Expected parameterInstance with parent and parameters.")
     parent_id = request["parent"]
-    problem = certify_instance(_resolve_parent(parent_id, parents), request["parameters"])
+    parent = _resolve_parent(parent_id, parents)
+    problem = certify_instance(parent, request["parameters"])
+    # A reviewed bank variant is the certification source. Its drill problem is the serving parent.
+    locator = _parent_locator(parent) if "/" not in parent_id else parent_id
+    problem.update(_parent_fields(locator))
     problem["parameterInstance"] = {
         "parent": parent_id,
         "parameters": problem["givens"].copy(),
@@ -407,23 +456,26 @@ def _full_path_error(message: str) -> str:
     return f"{message} Use the full path with independent blind solve and review, including the context check when applicable."
 
 
-def _validate_variant_context(prob: Dict[str, Any], drill_items: List[Tuple[str, Dict[str, Any]]]) -> None:
-    pair = (prob.get("archetypeKey"), prob.get("level"))
-    candidates = [(label, p) for label, p in drill_items if (p.get("archetypeKey"), p.get("level")) == pair]
-    if "parentProblem" in prob:
-        candidates = [(label, p) for label, p in candidates if label == prob["parentProblem"]]
-        if len(candidates) != 1:
-            raise AiContractError(
-                "'parentProblem' must identify one in-scope drill problem at the same archetype and level."
-            )
+def _linked_drill_problem(variant: Dict[str, Any], drill_items: List[Tuple[str, Dict[str, Any]]]) -> Dict[str, Any]:
+    locator = _parent_locator(variant)
+    if locator is None:
+        raise AiContractError("New Similar variants need both 'parentDrillId' and 'parentProblemId'.")
+    if "parentProblem" in variant and variant["parentProblem"] != locator:
+        raise AiContractError("'parentProblem' disagrees with the explicit parent link.")
+    matches = [p for label, p in drill_items if label == locator and _pair(p) == _pair(variant, variant=True)]
+    if len(matches) != 1:
+        raise AiContractError(
+            "The parent link must identify one in-scope drill problem at the same archetype and level."
+        )
+    return matches[0]
 
-    parent_context = (candidates[0][1].get("context") or "") if candidates else ""
-    if len(candidates) <= 1 and (prob.get("context") or "") == parent_context:
+
+def _validate_variant_context(prob: Dict[str, Any], parent: Dict[str, Any]) -> None:
+    if (prob.get("context") or "") == (parent.get("context") or ""):
         return
-
     validate_context_check(prob, changed=True)
     validate_review(prob)
-    if any(prob[key] == parent.get(key) for _, parent in candidates for key in ("contextCheck", "review")):
+    if any(prob[key] == parent.get(key) for key in ("contextCheck", "review")):
         raise AiContractError("A changed story needs its own independent context check and review.")
 
 
@@ -437,6 +489,7 @@ def check_variant_bank(
     *,
     allow_l2_baseline: bool = True,
     variants_dir: Optional[str] = None,
+    stored_variants: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
     """Run every single-problem ingest gate + variant uniqueness checks on ``bank_doc``."""
     errors: List[str] = []
@@ -457,16 +510,19 @@ def check_variant_bank(
 
     vault_archs = load_scope_archetypes(unit_code, vault_dir=vault_dir)
     drill_items = load_scope_drill_problems(unit_code, data_root=data_root)
-    try:
-        stored_bank = load_bank(unit_code, variants_dir=variants_dir)
-    except (OSError, ValueError):
-        stored_bank = None
-    stored_variants = stored_bank.get("variants") if isinstance(stored_bank, dict) else None
+    if stored_variants is None:
+        try:
+            stored_variants = load_bank(unit_code, variants_dir=variants_dir).get("variants")
+        except (OSError, ValueError):
+            pass
     if not isinstance(stored_variants, list):
         stored_variants = []
     active_rules = rules or QUALITY_RULES
     l2_baseline = load_l2_step_floor_baseline() if allow_l2_baseline else None
 
+    stored_ids = {
+        v.get("variantId") for v in stored_variants if isinstance(v, dict) and _is_safe_id(v.get("variantId"))
+    }
     seen_ids: set[str] = set()
     accepted: List[Tuple[str, Dict[str, Any]]] = []
     parents = drill_items + [
@@ -507,6 +563,8 @@ def check_variant_bank(
             seen_ids.add(original["variantId"])
 
         if is_quarantined_variant(original, bank_doc):
+            if (not isinstance(vid, str) or vid not in stored_ids) and _parent_locator(original) is None:
+                errors.append(f"[{vid}] New Similar variants need both 'parentDrillId' and 'parentProblemId'.")
             continue
 
         # 2026-11-19 rule: choice problems omit plainText
@@ -519,10 +577,19 @@ def check_variant_bank(
         pid = prob["id"]
         certified = "parameterInstance" in prob
         try:
+            unchanged = original in stored_variants
+            if not unchanged or {"parentDrillId", "parentProblemId"} & prob.keys():
+                parent = _linked_drill_problem(prob, drill_items)
+                legacy_content = {k: v for k, v in original.items() if k not in ("parentDrillId", "parentProblemId")}
+                if not unchanged and not certified and legacy_content not in stored_variants:
+                    _validate_variant_context(prob, parent)
             if certified:
                 expected = _generate_instance(prob["parameterInstance"], parents)
+                if _parent_locator(prob) != _parent_locator(expected):
+                    raise AiContractError("The saved instance does not have the certified drill parent.")
                 content = {k: v for k, v in prob.items() if k not in PARENT_METADATA}
-                if content != expected or any(k in prob for k in ("blindSolve", "review")):
+                expected_content = {k: v for k, v in expected.items() if k not in PARENT_METADATA}
+                if content != expected_content or any(k in prob for k in ("blindSolve", "review")):
                     raise AiContractError(
                         "The saved instance differs from its certified numbers-only content or provenance."
                     )
@@ -531,9 +598,6 @@ def check_variant_bank(
                 prov_errors, prov_warnings = check_distractor_provenance(prob, vault_archs)
                 if prov_errors or prov_warnings:
                     raise AiContractError("; ".join(prov_errors + prov_warnings))
-            elif "parentProblem" in prob or original not in stored_variants:
-                # Keep unchanged legacy entries valid when no parent was recorded.
-                _validate_variant_context(prob, drill_items)
         except AiContractError as exc:
             if certified:
                 errors.append(f"[{pid}] {_full_path_error(str(exc))}")
@@ -654,6 +718,8 @@ def add_variants(
     for item in raw_items:
         if not isinstance(item, dict):
             raise VariantBankError("Every variant draft must be a JSON object.")
+        if is_quarantined_variant(item):
+            raise VariantBankError("New Similar variants must pass the active variant gates.")
         if "parameterInstance" in item:
             request = item["parameterInstance"]
             if (
@@ -675,6 +741,16 @@ def add_variants(
             except AiContractError as exc:
                 raise VariantBankError(_full_path_error(str(exc))) from exc
         prepared = _prepare_variant_for_bank(item, resolved_unit, combined_variants, vault_archs)
+        if "parentProblem" in prepared:
+            try:
+                fields = _parent_fields(prepared["parentProblem"])
+                if not ({"parentDrillId", "parentProblemId"} & prepared.keys()):
+                    prepared.update(fields)
+                if _parent_locator(prepared) != prepared["parentProblem"]:
+                    raise AiContractError("'parentProblem' disagrees with the explicit parent link.")
+                del prepared["parentProblem"]
+            except AiContractError as exc:
+                raise VariantBankError(str(exc)) from exc
         combined_variants.append(prepared)
         newly_added.append(prepared)
 
@@ -713,7 +789,6 @@ def add_variants(
 
 
 DEFAULT_MIN_VARIANTS = 1
-COVERAGE_BASELINE_PATH = Path("tests/data/variant_coverage_baseline.json")
 
 
 def _candidate_bank_codes_for_scope(codes: Iterable[str], variants_dir: Optional[str] = None) -> List[str]:
@@ -743,37 +818,6 @@ def _candidate_bank_codes_for_scope(codes: Iterable[str], variants_dir: Optional
                 if stem.startswith(prefix):
                     _add(stem)
     return ordered
-
-
-def _load_scope_variants(
-    codes: Iterable[str],
-    variants_dir: Optional[str] = None,
-    *,
-    include_quarantined: bool = False,
-) -> List[Dict[str, Any]]:
-    """Load unique bank variants across all candidate bank files for ``codes``."""
-    variants: List[Dict[str, Any]] = []
-    seen_ids: set[str] = set()
-    for code in _candidate_bank_codes_for_scope(codes, variants_dir=variants_dir):
-        path = bank_path(code, variants_dir=variants_dir)
-        if not os.path.isfile(path):
-            continue
-        try:
-            doc = load_bank(path, variants_dir=variants_dir)
-        except (OSError, ValueError):
-            continue
-        for var in doc.get("variants") or []:
-            if not isinstance(var, dict):
-                continue
-            if not include_quarantined and is_quarantined_variant(var, doc):
-                continue
-            vid = str(var.get("variantId") or "")
-            if vid:
-                if vid in seen_ids:
-                    continue
-                seen_ids.add(vid)
-            variants.append(var)
-    return variants
 
 
 def count_quarantined_variants(scope: str, variants_dir: Optional[str] = None) -> int:
@@ -992,80 +1036,104 @@ def format_reverify_report(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _problem_bank_codes(drill: Dict[str, Any], problem: Dict[str, Any]) -> Tuple[str, ...]:
+    codes = {}
+    for value in (problem.get("unitCode"), drill.get("unitCode"), drill.get("chapterCode")):
+        if isinstance(value, str) and _is_safe_id(value.strip()):
+            code = value.strip()
+            codes[code] = None
+            chapter = re.sub(r"-U[0-9]+$", "", code)
+            codes[chapter] = None
+    return tuple(codes)
+
+
+def find_variants_for_problem(
+    drill: Dict[str, Any],
+    problem: Dict[str, Any],
+    *,
+    variants_dir: Optional[str] = None,
+    bank_cache: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+) -> List[Dict[str, Any]]:
+    """Find variants eligible for Studio Similar and Worked Example serving."""
+    drill_id, problem_id = drill.get("drillId"), problem.get("id")
+    arch, level = _pair(problem)
+    if _is_prg(drill) or not _is_safe_id(drill_id) or not _is_safe_id(problem_id) or not arch or level is None:
+        return []
+
+    locator = f"{drill_id}/{problem_id}"
+    original_prompt = _norm_text(problem.get("prompt"))
+    seen = set()
+    matches = []
+    cache = {} if bank_cache is None else bank_cache
+    for code in _problem_bank_codes(drill, problem):
+        if code not in cache:
+            try:
+                bank = load_bank(code, variants_dir=variants_dir)
+            except (OSError, ValueError):
+                bank = {}
+            cache[code] = active_variant_document(bank)["variants"]
+        for variant in cache[code]:
+            vid = variant.get("variantId")
+            if (
+                is_quarantined_variant(variant)
+                or not _is_safe_id(vid)
+                or vid == problem_id
+                or vid in seen
+                or _parent_locator(variant) != locator
+                or _pair(variant, variant=True) != (arch, level)
+                or (original_prompt and _norm_text(variant.get("prompt")) == original_prompt)
+            ):
+                continue
+            if "review" in variant:
+                try:
+                    validate_review(variant)
+                except AiContractError:
+                    continue
+            seen.add(vid)
+            matches.append(variant)
+    return matches
+
+
 def _summarize_coverage(
     target: str,
     unit_code: str,
-    drill_count: int,
-    problems: List[Dict[str, Any]],
+    drills: List[Dict[str, Any]],
     *,
     variants_dir: Optional[str] = None,
     min_variants: int = DEFAULT_MIN_VARIANTS,
 ) -> Dict[str, Any]:
-    bank_codes: List[str] = [unit_code] if unit_code else []
-    pair_drill_counts: Counter[Tuple[str, int]] = Counter()
-    for prob in problems:
-        if not isinstance(prob, dict):
+    entries = []
+    bank_cache: Dict[str, List[Dict[str, Any]]] = {}
+    for drill in drills:
+        if _is_prg(drill):
             continue
-        arch = str(prob.get("archetypeKey") or prob.get("templateKey") or "").strip()
-        if not arch:
-            continue
-        try:
-            lvl = int(prob.get("level") or 0)
-        except (TypeError, ValueError):
-            lvl = 0
-        pair_drill_counts[(arch, lvl)] += 1
-        p_unit = prob.get("unitCode")
-        if isinstance(p_unit, str) and p_unit.strip():
-            bank_codes.append(p_unit.strip())
-
-    scope_variants = _load_scope_variants(bank_codes, variants_dir=variants_dir)
-    variant_pair_counts: Counter[Tuple[str, int]] = Counter()
-    variant_arch_counts: Counter[str] = Counter()
-    for var in scope_variants:
-        # Active legacy stock predates the review field. Explicit failed or
-        # malformed reviews never count, and new writes require review or certification.
-        if "review" in var:
-            try:
-                validate_review(var)
-            except AiContractError:
+        for prob in drill.get("problems") or []:
+            if not isinstance(prob, dict):
                 continue
-        v_arch = str(var.get("archetypeKey") or var.get("sourceArchetype") or "").strip()
-        if not v_arch:
-            continue
-        try:
-            v_lvl = int(var.get("level") or 0)
-        except (TypeError, ValueError):
-            v_lvl = 0
-        variant_pair_counts[(v_arch, v_lvl)] += 1
-        variant_arch_counts[v_arch] += 1
+            arch, level = _pair(prob)
+            count = len(find_variants_for_problem(drill, prob, variants_dir=variants_dir, bank_cache=bank_cache))
+            entries.append(
+                {
+                    "drillId": drill.get("drillId"),
+                    "problemId": prob.get("id"),
+                    "archetypeKey": arch,
+                    "level": level,
+                    "variantCount": count,
+                    "covered": count >= min_variants,
+                    "needed": max(0, min_variants - count),
+                }
+            )
 
-    pairs: List[Dict[str, Any]] = []
-    uncovered: List[Dict[str, Any]] = []
-    for (arch, lvl), drill_uses in sorted(pair_drill_counts.items()):
-        v_count = variant_pair_counts.get((arch, lvl), 0)
-        entry = {
-            "archetypeKey": arch,
-            "level": lvl,
-            "drillProblems": drill_uses,
-            "variantCount": v_count,
-            "archetypeTotalVariants": variant_arch_counts.get(arch, 0),
-            "covered": v_count >= min_variants,
-            "needed": max(0, min_variants - v_count),
-        }
-        pairs.append(entry)
-        if not entry["covered"]:
-            uncovered.append(entry)
-
+    uncovered = [entry for entry in entries if not entry["covered"]]
     return {
         "target": target,
         "unitCode": unit_code,
         "minVariants": min_variants,
-        "drillCount": drill_count,
-        "problemCount": sum(pair_drill_counts.values()),
-        "totalPairs": len(pairs),
-        "coveredPairs": len(pairs) - len(uncovered),
-        "uncoveredPairs": uncovered,
-        "pairs": pairs,
+        "drillCount": len(drills),
+        "problemCount": len(entries),
+        "coveredProblems": len(entries) - len(uncovered),
+        "uncoveredProblems": uncovered,
+        "problems": entries,
     }
 
 
@@ -1076,36 +1144,10 @@ def compute_drill_coverage(
     min_variants: int = DEFAULT_MIN_VARIANTS,
     target_label: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Compute variant coverage for every ``(archetypeKey, level)`` pair in a single drill document."""
+    """Compute eligible Similar coverage for each parent problem in a drill."""
     unit_code = str(drill_doc.get("unitCode") or "").strip()
     label = target_label or str(drill_doc.get("drillId") or unit_code or "<drill>")
-    problems = [p for p in (drill_doc.get("problems") or []) if isinstance(p, dict)]
-    return _summarize_coverage(
-        target=label,
-        unit_code=unit_code,
-        drill_count=1,
-        problems=problems,
-        variants_dir=variants_dir,
-        min_variants=min_variants,
-    )
-
-
-def collect_uncovered_pairs(repo_root: Path) -> Dict[str, List[Dict[str, Any]]]:
-    """Return uncovered coverage entries keyed by drill ID for canonical math drills."""
-    data_root = repo_root / "drills" / "data"
-    variants_dir = str(repo_root / "drills" / "variants")
-    uncovered = {}
-    for scope in sorted(data_root.iterdir()):
-        # PRG-* drills have no Similar banks. Only MTH-* is in scope for this gate.
-        if not scope.name.startswith("MTH-"):
-            continue
-        for path in sorted(scope.glob("*.json")):
-            drill_file = assert_safe_contained_path(path, data_root, suffixes=JSON_SUFFIXES)
-            drill = json.loads(drill_file.read_text(encoding="utf-8"))
-            gaps = compute_drill_coverage(drill, variants_dir=variants_dir)["uncoveredPairs"]
-            if gaps:
-                uncovered[drill.get("drillId") or path.stem] = gaps
-    return uncovered
+    return _summarize_coverage(label, unit_code, [drill_doc], variants_dir=variants_dir, min_variants=min_variants)
 
 
 def check_variant_bank_warnings(
@@ -1140,6 +1182,7 @@ def check_variant_bank_report(
     check_originality: bool = True,
     sources_dir: Optional[str] = None,
     originality_unit: Optional[str] = None,
+    stored_variants: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Run all variant bank gates and return structured errors, warnings, and originality skip status."""
     errors = check_variant_bank(
@@ -1148,6 +1191,7 @@ def check_variant_bank_report(
         vault_dir=vault_dir,
         rules=rules,
         check_originality=False,
+        stored_variants=stored_variants,
     )
     doc = bank_doc if isinstance(bank_doc, dict) else {}
     warnings = check_variant_bank_warnings(doc, vault_dir=vault_dir)
@@ -1299,43 +1343,130 @@ def format_orphaned_banks_report(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def check_coverage_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
-    """Check canonical math drill coverage against the shrink-only baseline."""
+def link_variant_parents(
+    scope: str,
+    *,
+    apply: bool = False,
+    variants_dir: Optional[str] = None,
+    data_root: Optional[str] = None,
+    report_path: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    """Plan links for active unlinked variants and apply only unique in-scope links."""
+    root = _bank_root(variants_dir)
+    codes = sorted(path.stem for path in root.glob("*.json")) if scope == "all" else [scope]
+    counts = []
+    ambiguous = {}
+    updates = []
+    for code in codes:
+        path = Path(bank_path(code, variants_dir=variants_dir))
+        bank = load_bank(str(path))
+        candidates = defaultdict(set)
+        for locator, problem in load_scope_drill_problems(code, data_root=data_root):
+            arch, level = _pair(problem)
+            if arch and level is not None:
+                candidates[arch, level].add(locator)
+
+        row = {"bank": code, "linked": 0, "ambiguous": 0, "orphan": 0, "orphanIds": []}
+        ambiguous[code] = []
+        for variant in active_variant_document(bank)["variants"]:
+            if _parent_locator(variant):
+                continue
+            vid = variant["variantId"]
+            parents = sorted(candidates.get(_pair(variant, variant=True), []))
+            if len(parents) == 1:
+                variant.update(_parent_fields(parents[0]))
+                row["linked"] += 1
+            elif parents:
+                ambiguous[code].append({"variantId": vid, "candidateProblemIds": parents})
+                row["ambiguous"] += 1
+            else:
+                row["orphan"] += 1
+                row["orphanIds"].append(vid)
+
+        counts.append(row)
+        if row["linked"]:
+            updates.append((path, bank))
+
+    if apply:
+        report = report_path or Path(main_checkout_root(find_repo_root()), "pilot/jobs/similar-ambiguous.json")
+        if scope != "all" and report.is_file():
+            previous = json.loads(report.read_text(encoding="utf-8"))
+            ambiguous = previous["banks"] | ambiguous
+        _write_json(report, {"banks": {code: rows for code, rows in sorted(ambiguous.items()) if rows}})
+        for path, bank in updates:
+            _write_json(path, bank)
+    return counts
+
+
+def _git_output(root: Path, *args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "Could not read the Git comparison base.")
+    return result.stdout
+
+
+def _comparison_tree(root: Path, base_ref: str) -> Optional[str]:
+    if not base_ref.strip("0"):
+        return None
+    return _git_output(root, "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{tree}}").strip()
+
+
+def _canonical_bank_base_variants(request: str, base_ref: Optional[str]) -> List[Dict[str, Any]]:
+    root = Path(find_repo_root())
+    requested = Path(request)
+    path = requested.resolve() if requested.suffix == ".json" else Path(bank_path(request)).resolve()
+    if path.parent != root / "drills" / "variants" or not (root / ".git").exists():
+        return []
+
+    if base_ref is None:
+        try:
+            base_ref = _git_output(root, "merge-base", "HEAD", "origin/main").strip()
+        except ValueError:
+            base_ref = "HEAD"
+    tree = _comparison_tree(root, base_ref)
+    if tree is None:
+        return []
+    relative = path.relative_to(root).as_posix()
+    if not _git_output(root, "ls-tree", "--name-only", tree, "--", relative):
+        return []
+    return json.loads(_git_output(root, "show", f"{tree}:{relative}"))["variants"]
+
+
+def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[str] = None) -> Tuple[bool, str]:
+    """Warn for existing math drills and fail for insufficient coverage on newly added drills."""
     root = repo_root or Path(find_repo_root())
-    baseline = json.loads((root / COVERAGE_BASELINE_PATH).read_text(encoding="utf-8"))
-    expected = {(drill, arch, level) for drill, pairs in baseline.items() for arch, level in pairs}
-    uncovered = collect_uncovered_pairs(root)
-    actual = {
-        (drill, entry["archetypeKey"], entry["level"]): entry
-        for drill, entries in uncovered.items()
-        for entry in entries
-    }
-    new = actual.keys() - expected
-    stale = expected - actual.keys()
-    passed = not (new or stale)
-    lines = [
-        f"{'PASS' if passed else 'FAIL'} Similar variant coverage gate "
-        f"(trial minimum: {DEFAULT_MIN_VARIANTS} eligible variant per (archetypeKey, level) pair)."
-    ]
-    for key, entry in sorted(actual.items()):
-        drill, arch, level = key
-        status = "FAIL New uncovered pair" if key in new else "Baseline uncovered pair"
-        lines.append(
-            f"{status}: {drill} {arch} @ L{level} (have {entry['variantCount']}, need {entry['needed']} more)."
-        )
-    if new:
-        lines.append(
-            "Add reviewed or certified Similar variants to cover new pairs. Adding baseline entries is forbidden."
-        )
-    for drill, arch, level in sorted(stale):
-        pair = json.dumps([arch, level])
-        lines.append(
-            f"FAIL Stale baseline entry: {drill} {arch} @ L{level} is covered or no longer used. "
-            f"Delete {pair} under {drill} in {COVERAGE_BASELINE_PATH}."
-        )
-    if stale:
-        lines.append("Remove any drill key left with an empty list.")
-    lines.append(f"Baseline: {len(baseline)} drill(s), {len(expected)} pair(s).")
+    base = _git_output(root, "merge-base", "HEAD", "origin/main").strip() if base_ref is None else base_ref
+    tree = _comparison_tree(root, base)
+    base_paths = (
+        set(_git_output(root, "ls-tree", "-r", "-z", "--name-only", tree, "--", "drills/data/").split("\0"))
+        if tree
+        else set()
+    )
+
+    variants_dir = str(root / "drills" / "variants")
+    data_root = root / "drills" / "data"
+    passed = True
+    lines = []
+    for path in sorted(data_root.glob("MTH-*/*.json")):
+        drill_file = assert_safe_contained_path(path, data_root, suffixes=JSON_SUFFIXES)
+        drill = json.loads(drill_file.read_text(encoding="utf-8"))
+        drill.setdefault("drillId", path.stem)
+        gaps = compute_drill_coverage(drill, variants_dir=variants_dir)["uncoveredProblems"]
+        existing = path.relative_to(root).as_posix() in base_paths
+        for entry in gaps:
+            passed &= existing
+            status = "WARNING Existing drill" if existing else "FAIL New drill"
+            lines.append(
+                f"{status}: {entry['drillId']}/{entry['problemId']} {entry['archetypeKey']} @ L{entry['level']} "
+                f"(have {entry['variantCount']}, need {entry['needed']} more)."
+            )
+    lines.insert(
+        0,
+        (
+            f"{'PASS' if passed else 'FAIL'} Similar variant coverage gate "
+            f"(trial minimum: {DEFAULT_MIN_VARIANTS} eligible variant per parent problem)."
+        ),
+    )
     orphans = find_orphaned_variant_banks(root)
     if orphans["bankCount"]:
         summary = ", ".join(f"{b['unitCode']} ({b['variantCount']})" for b in orphans["orphanedBanks"])
@@ -1375,59 +1506,38 @@ def compute_coverage(
             if os.path.isdir(full) and entry.startswith(target + "-U") and full not in candidate_dirs:
                 candidate_dirs.append(full)
 
-    drill_count = 0
-    problems: List[Dict[str, Any]] = []
-    for d in candidate_dirs:
-        for path in sorted(glob.glob(os.path.join(d, "*.json"))):
+    drills = []
+    for directory in candidate_dirs:
+        for path in sorted(Path(directory).glob("*.json")):
             try:
                 file = assert_safe_contained_path(path, Path(root), suffixes=JSON_SUFFIXES)
-                with file.open("r", encoding="utf-8") as fh:
-                    doc = json.load(fh)
+                doc = json.loads(file.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
-            drill_count += 1
-            for prob in doc.get("problems") or []:
-                if isinstance(prob, dict):
-                    problems.append(prob)
+            doc.setdefault("drillId", file.stem)
+            drills.append(doc)
 
-    return _summarize_coverage(
-        target=target,
-        unit_code=target,
-        drill_count=drill_count,
-        problems=problems,
-        variants_dir=variants_dir,
-        min_variants=min_variants,
-    )
+    return _summarize_coverage(target, target, drills, variants_dir=variants_dir, min_variants=min_variants)
 
 
 def format_coverage_report(report: Dict[str, Any]) -> str:
     """Format ``compute_coverage`` output as a readable CLI report."""
-    min_v = int(report["minVariants"])
+    min_v = report["minVariants"]
     lines = [
         f"Similar variant coverage for {report['target']} "
-        f"({report['drillCount']} drill(s), {report['totalPairs']} (archetypeKey, level) pair(s), min={min_v})",
+        f"({report['drillCount']} drill(s), {report['problemCount']} parent problem(s), min={min_v})",
     ]
-    pairs = report.get("pairs") or []
-    if not pairs:
-        lines.append("  (no drill problems found)")
-        return "\n".join(lines)
-
-    for entry in pairs:
+    for entry in report["problems"]:
         status = "OK " if entry["covered"] else "LOW"
-        extra_bits = [f"{entry['drillProblems']} drill problem(s)"]
-        if not entry["covered"]:
-            extra_bits.insert(0, f"need {entry['needed']} more")
-        if entry["archetypeTotalVariants"] != entry["variantCount"]:
-            extra_bits.append(f"total across levels: {entry['archetypeTotalVariants']}")
+        shortage = "" if entry["covered"] else f" (need {entry['needed']} more)"
         lines.append(
-            f"  {status}  {entry['archetypeKey']} @ L{entry['level']}: "
-            f"{entry['variantCount']} variant(s) ({'; '.join(extra_bits)})"
+            f"  {status}  {entry['drillId']}/{entry['problemId']} {entry['archetypeKey']} @ L{entry['level']}: "
+            f"{entry['variantCount']} variant(s){shortage}"
         )
 
-    uncovered_n = len(report.get("uncoveredPairs") or [])
     lines.append(
-        f"Summary: {report['coveredPairs']}/{report['totalPairs']} pair(s) covered (>= {min_v} variant(s)), "
-        f"{uncovered_n} uncovered (< {min_v})."
+        f"Summary: {report['coveredProblems']}/{report['problemCount']} parent problem(s) covered "
+        f"(>= {min_v} variant(s)), {len(report['uncoveredProblems'])} uncovered (< {min_v})."
     )
     return "\n".join(lines)
 
@@ -1439,20 +1549,20 @@ def format_coverage_warning(
     min_variants: int = DEFAULT_MIN_VARIANTS,
     drill_path: Optional[str] = None,
 ) -> Optional[str]:
-    """Return a non-blocking single-line warning if ``drill_doc`` has uncovered pairs, else None."""
+    """Return a non-blocking single-line warning if ``drill_doc`` has uncovered parent problems, else None."""
     report = compute_drill_coverage(
         drill_doc,
         variants_dir=variants_dir,
         min_variants=min_variants,
         target_label=drill_path or drill_doc.get("drillId"),
     )
-    uncovered = report.get("uncoveredPairs") or []
+    uncovered = report.get("uncoveredProblems") or []
     if not uncovered:
         return None
-    items = ", ".join(f"{e['archetypeKey']}@L{e['level']} ({e['variantCount']}/{min_variants})" for e in uncovered)
+    items = ", ".join(f"{e['problemId']} ({e['variantCount']}/{min_variants})" for e in uncovered)
     target_hint = drill_path or drill_doc.get("unitCode") or ""
     return (
-        f"WARNING: Similar variant bank has {len(uncovered)} uncovered pair(s) (< {min_variants} variant(s)): "
+        f"WARNING: Similar variant bank has {len(uncovered)} uncovered parent problem(s) (< {min_variants} variant(s)): "
         f"{items}. Run: python -m math_engine.variant_bank --coverage {target_hint}. "
         "Check CI readiness with: python -m math_engine.variant_bank --coverage-gate"
     )
@@ -1473,12 +1583,15 @@ def _build_parser() -> argparse.ArgumentParser:
     group.add_argument(
         "--coverage",
         metavar="UNIT_OR_DRILL",
-        help="Report variant counts per (archetypeKey, level) used by a unit's drills or a drill JSON file.",
+        help="Report eligible variant counts per parent problem in a unit or drill JSON file.",
     )
     group.add_argument(
         "--coverage-gate",
         action="store_true",
-        help="Check all math drills against the shrink-only Similar coverage baseline.",
+        help="Require Similar coverage for new math drills and warn for existing drills.",
+    )
+    group.add_argument(
+        "--link-parents", metavar="UNIT_OR_ALL", help="Preview unique parent links for legacy variants or apply them."
     )
     group.add_argument(
         "--reverify",
@@ -1493,14 +1606,19 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="With --reverify: un-quarantine variants that pass every current gate and save the bank.",
+        help="With --reverify or --link-parents: write passing changes to disk.",
+    )
+    parser.add_argument(
+        "--base-ref",
+        help="Git comparison base for --coverage-gate or canonical --check (default: merge base with origin/main; "
+        "pass an empty string or all-zero SHA for an empty base).",
     )
     parser.add_argument("--unit", help="Unit code override (optional with --add).")
     parser.add_argument(
         "--min-variants",
         type=int,
         default=DEFAULT_MIN_VARIANTS,
-        help=f"Minimum variants per (archetypeKey, level) for --coverage (default: {DEFAULT_MIN_VARIANTS}).",
+        help=f"Minimum variants per parent problem for --coverage (default: {DEFAULT_MIN_VARIANTS}).",
     )
     parser.add_argument(
         "--json", action="store_true", help="With --coverage, --orphans, or --reverify: print structured JSON output."
@@ -1534,12 +1652,25 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.coverage_gate:
         try:
-            passed, report = check_coverage_gate()
+            passed, report = check_coverage_gate(base_ref=args.base_ref)
         except (OSError, ValueError) as exc:
             print(f"FAIL Could not check the Similar variant coverage gate: {exc}")
             return 1
         print(report)
         return 0 if passed else 1
+
+    if args.link_parents:
+        try:
+            counts = link_variant_parents(args.link_parents, apply=args.apply)
+        except (OSError, ValueError, AiContractError) as exc:
+            print(f"FAIL Could not link variant parents: {exc}")
+            return 1
+        print(f"Similar parent links ({'applied' if args.apply else 'dry run'})")
+        for row in counts:
+            print(f"{row['bank']}: linked={row['linked']} ambiguous={row['ambiguous']} orphan={row['orphan']}")
+            for vid in row["orphanIds"]:
+                print(f"  Orphan: {vid}")
+        return 0
 
     if args.reverify:
         try:
@@ -1594,11 +1725,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         except ValueError as exc:
             print(f"FAIL Invalid JSON in '{args.check}': {exc}")
             return 1
+        try:
+            stored_variants = _canonical_bank_base_variants(args.check, args.base_ref)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL Could not compare bank against the Git base: {exc}")
+            return 1
         report = check_variant_bank_report(
             doc,
             check_originality=args.originality is not False,
             sources_dir=args.sources_dir,
             originality_unit=args.unit,
+            stored_variants=stored_variants,
         )
         errs = report["errors"]
         originality = report["originality"]

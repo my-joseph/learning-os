@@ -79,7 +79,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(x - #)"
+      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(x - #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-02",
@@ -160,7 +162,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(x + #)"
+      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(x + #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-03",
@@ -237,7 +241,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(#*x - #)"
+      "fingerprint": "t02-c05-u01-multiply-before-exponent-trap|direct|f(x) = # * #^(#*x - #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-01",
@@ -308,7 +314,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)"
+      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-02",
@@ -379,7 +387,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)"
+      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-03",
@@ -450,7 +460,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)"
+      "fingerprint": "t02-c05-u01-round-exponent-first-trap|direct|f(x) = # * e^(# * x)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-01",
@@ -535,7 +547,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|reverse|f(#) = #, f(#) = #, f(x) = a * b^x"
+      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|reverse|f(#) = #, f(#) = #, f(x) = a * b^x",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-02",
@@ -598,7 +612,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|reverse|f(#) = #, f(#) = #, b = f(#)/f(#)"
+      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|reverse|f(#) = #, f(#) = #, b = f(#)/f(#)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-03",
@@ -679,7 +695,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|direct|f(#) = #, f(#) = #, f(#) = a * b^#"
+      "fingerprint": "t02-c05-u01-additive-change-as-base-trap|direct|f(#) = #, f(#) = #, f(#) = a * b^#",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-01",
@@ -765,7 +783,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)"
+      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-02",
@@ -851,7 +871,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)"
+      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-03",
@@ -937,7 +959,9 @@
       ],
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)"
+      "fingerprint": "t02-c05-u01-linear-continuous-interest-trap|direct|A = # * e^(# * #)",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-01",
@@ -1050,7 +1074,9 @@
       },
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded semiannually for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded semiannually for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-02",
@@ -1164,7 +1190,9 @@
       },
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded quarterly for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded quarterly for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-03",
@@ -1278,7 +1306,9 @@
       },
       "id": "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded semiannually for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "t02-c05-u01-period-count-missing-trap|diagnose|A student calculated the balance of an account starting with $\\$#$ earning $#\\%$ annual interest compounded semiannually for $#$ years: Line #: $A = #\\left(# + \\frac{#}{#}\\right)^#$ Line #: $= #(# + #)^#$ Line #: $= #(#)^#$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T02-C05-U01-01",
+      "parentProblemId": "Q05"
     }
   ]
 }

@@ -146,7 +146,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#"
+      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-02",
@@ -293,7 +295,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#"
+      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-03",
@@ -440,7 +444,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#"
+      "fingerprint": "c12-rafter-as-height-trap|direct|A = #*# + #*sqrt(#^# - (#/#)^#)/# - #*#^#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-01",
@@ -558,7 +564,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), buckets = ceil(#*#*r*#/#)"
+      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), buckets = ceil(#*#*r*#/#)",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-02",
@@ -676,7 +684,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), tins = ceil(#*#*r*#/#)"
+      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), tins = ceil(#*#*r*#/#)",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-03",
@@ -794,7 +804,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), drums = ceil(#*#*r*#/#)"
+      "fingerprint": "c12-omitted-circumference-factor-trap|direct|r = sqrt(#/(#*#)), drums = ceil(#*#*r*#/#)",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-01",
@@ -913,7 +925,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#"
+      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-02",
@@ -1032,7 +1046,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#"
+      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-03",
@@ -1151,7 +1167,9 @@
       },
       "id": "VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#"
+      "fingerprint": "c12-slant-as-cone-height-trap|direct|h# = sqrt(#^# - #^#), # = #^#*h# + #^#*h#/#",
+      "parentDrillId": "DRL-MTH-T01-C12-05",
+      "parentProblemId": "Q03"
     }
   ]
 }

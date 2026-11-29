@@ -63,7 +63,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-subtraction-ratio-error|direct|# / #"
+      "fingerprint": "c07-subtraction-ratio-error|direct|# / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-02",
@@ -127,7 +129,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-subtraction-ratio-error|direct|# / #"
+      "fingerprint": "c07-subtraction-ratio-error|direct|# / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-03",
@@ -191,7 +195,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-subtraction-ratio-error|direct|# / #"
+      "fingerprint": "c07-subtraction-ratio-error|direct|# / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-unit-rate-comparison-01",
@@ -251,7 +257,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-unit-rate-comparison-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #"
+      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-unit-rate-comparison-02",
@@ -311,7 +319,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-unit-rate-comparison-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #"
+      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-unit-rate-comparison-03",
@@ -371,7 +381,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-unit-rate-comparison-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #"
+      "fingerprint": "c07-inverted-unit-rate-slip|direct|r = # / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-01",
@@ -449,7 +461,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #"
+      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-02",
@@ -527,7 +541,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #"
+      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-03",
@@ -605,7 +621,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #"
+      "fingerprint": "c07-cross-product-operator-confusion|direct|# / # = x / #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-01",
@@ -674,7 +692,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))"
+      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-02",
@@ -743,7 +763,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))"
+      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-03",
@@ -812,7 +834,9 @@
       ],
       "id": "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))"
+      "fingerprint": "c07-part-to-part-denominator-error|direct|# * (# / (# + #))",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-01",
@@ -929,7 +953,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing there are $#\\text{ m}$ in a kilometer and $#\\text{ s}$ in an hour, a student converted $#\\text{ m/s}$ to $\\text{km/h}$ step by step: Line #: $#\\text{ m/s} = # \\times \\frac{#}{#}\\text{ km/h}$ Line #: $= # \\times \\frac{#}{#}\\text{ km/h}$ Line #: $= # \\times #\\text{ km/h}$ Line #: $= #\\text{ km/h}$ Which line is the first one that is wrong?"
+      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing there are $#\\text{ m}$ in a kilometer and $#\\text{ s}$ in an hour, a student converted $#\\text{ m/s}$ to $\\text{km/h}$ step by step: Line #: $#\\text{ m/s} = # \\times \\frac{#}{#}\\text{ km/h}$ Line #: $= # \\times \\frac{#}{#}\\text{ km/h}$ Line #: $= # \\times #\\text{ km/h}$ Line #: $= #\\text{ km/h}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-02",
@@ -1045,7 +1071,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing that $#\\text{ EUR}$ equals $#\\text{ USD}$, a student converted $#\\text{ EUR}$ to $\\text{USD}$ step by step: Line #: $#\\text{ EUR} = # \\times \\frac{#}{#}\\text{ USD}$ Line #: $= # \\times \\frac{#}{#}\\text{ USD}$ Line #: $= # \\times #\\text{ USD}$ Line #: $= #\\text{ USD}$ Which line is the first one that is wrong?"
+      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing that $#\\text{ EUR}$ equals $#\\text{ USD}$, a student converted $#\\text{ EUR}$ to $\\text{USD}$ step by step: Line #: $#\\text{ EUR} = # \\times \\frac{#}{#}\\text{ USD}$ Line #: $= # \\times \\frac{#}{#}\\text{ USD}$ Line #: $= # \\times #\\text{ USD}$ Line #: $= #\\text{ USD}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-03",
@@ -1162,7 +1190,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing there are $#\\text{ mL}$ in a liter and $#\\text{ s}$ in a minute, a student converted $#\\text{ L/min}$ to $\\text{mL/s}$ step by step: Line #: $#\\text{ L/min} = # \\times \\frac{#}{#}\\text{ mL/s}$ Line #: $= # \\times \\frac{#}{#}\\text{ mL/s}$ Line #: $= # \\times #\\text{ mL/s}$ Line #: $= #\\text{ mL/s}$ Which line is the first one that is wrong?"
+      "fingerprint": "c07-exchange-rate-reciprocal-slip|diagnose|Knowing there are $#\\text{ mL}$ in a liter and $#\\text{ s}$ in a minute, a student converted $#\\text{ L/min}$ to $\\text{mL/s}$ step by step: Line #: $#\\text{ L/min} = # \\times \\frac{#}{#}\\text{ mL/s}$ Line #: $= # \\times \\frac{#}{#}\\text{ mL/s}$ Line #: $= # \\times #\\text{ mL/s}$ Line #: $= #\\text{ mL/s}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-01",
@@ -1256,7 +1286,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * t#"
+      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * t#",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-02",
@@ -1350,7 +1382,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * q#"
+      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * q#",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-03",
@@ -1444,7 +1478,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * d#"
+      "fingerprint": "c07-direct-scaling-on-inverse-trap|direct|# * # = (# * # / #) * d#",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-01",
@@ -1561,7 +1597,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)"
+      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-02",
@@ -1678,7 +1716,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)"
+      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-03",
@@ -1795,7 +1835,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)"
+      "fingerprint": "c07-largest-stock-limits-trap|choose|u = min(#/#, #/#, #/#); T_max = u * (# + # + #)",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-01",
@@ -1912,7 +1954,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #"
+      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-02",
@@ -2029,7 +2073,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #"
+      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-03",
@@ -2146,7 +2192,9 @@
       },
       "id": "VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #"
+      "fingerprint": "c07-compound-ratio-added-trap|choose|omega_out = # * (# / #) * (# / N#) for N# in {#, #, #, #} with omega_out <= #",
+      "parentDrillId": "DRL-MTH-T01-C07-01",
+      "parentProblemId": "Q08"
     }
   ]
 }

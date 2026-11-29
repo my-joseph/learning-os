@@ -97,7 +97,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# + #*x^# - #*x + #) / (#*x - #)"
+      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# + #*x^# - #*x + #) / (#*x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-02",
@@ -192,7 +194,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# - #*x^# + #) / (x - #)"
+      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# - #*x^# + #) / (x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-03",
@@ -290,7 +294,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# + #*x^# + #*x - #) / (x + #)"
+      "fingerprint": "t02-c04-u04-stop-before-remainder-trap|direct|(#*x^# + #*x^# + #*x - #) / (x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-01",
@@ -366,7 +372,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(x^# + #*x^# - #*x - #) divided by (x + #)"
+      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(x^# + #*x^# - #*x - #) divided by (x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-02",
@@ -443,7 +451,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(#*x^# - #*x^# + #*x - #) divided by (x - #)"
+      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(#*x^# - #*x^# + #*x - #) divided by (x - #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-03",
@@ -521,7 +531,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(#*x^# + #*x^# - #*x + #) divided by (x + #)"
+      "fingerprint": "t02-c04-u04-synthetic-sign-reversal-trap|direct|(#*x^# + #*x^# - #*x + #) divided by (x + #)",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q02"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-01",
@@ -599,7 +611,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x - #)*(#*x^# + #*x + #) + #"
+      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x - #)*(#*x^# + #*x + #) + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-02",
@@ -677,7 +691,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x + #)*(x^# + #*x + #) - #"
+      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x + #)*(x^# + #*x + #) - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-03",
@@ -755,7 +771,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x + #)*(#*x^# - #*x + #) + #"
+      "fingerprint": "t02-c04-u04-multiply-only-leading-terms-trap|reverse|f(x) = (x + #)*(#*x^# - #*x + #) + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U04-01",
+      "parentProblemId": "Q03"
     }
   ]
 }

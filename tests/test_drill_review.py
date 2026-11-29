@@ -215,6 +215,8 @@ def _setup_fixture_repo(tmp_path: Path) -> Path:
             "variants": [
                 {
                     "variantId": "VAR-MTH-T02-C01-U01-arch-l2-01",
+                    "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+                    "parentProblemId": "Q02",
                     "sourceArchetype": "arch-l2",
                     "archetypeKey": "arch-l2",
                     "level": 2,
@@ -223,6 +225,8 @@ def _setup_fixture_repo(tmp_path: Path) -> Path:
                 },
                 {
                     "variantId": "VAR-MTH-T02-C01-U01-arch-l2-02",
+                    "parentDrillId": "DRL-MTH-T02-C01-U01-01",
+                    "parentProblemId": "Q02",
                     "sourceArchetype": "arch-l2",
                     "archetypeKey": "arch-l2",
                     "level": 2,

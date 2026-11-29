@@ -241,7 +241,7 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
     # 1. ingest_ai_drill prints distractor provenance WARNING (does not drop it).
     prob = _prose_choice_problem()
     draft = {"unitCode": "MTH-T02-C01-U01", "problems": [copy.deepcopy(prob)]}
-    ai_drill_ingest.ingest_ai_drill(
+    saved_drill = ai_drill_ingest.ingest_ai_drill(
         draft,
         data_root=str(data_root),
         vault_dir=str(vault_dir),
@@ -254,6 +254,7 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
 
     # 2. variant_bank --add and --check preserve distractor provenance WARNING and show originality skip in summary.
     var = copy.deepcopy(prob)
+    var.update(parentDrillId=saved_drill["drillId"], parentProblemId=saved_drill["problems"][0]["id"])
     var["prompt"] = "Find the positive integer $n$ for which $(1 + i)^n = 16$."
     var["display"] = "(1 + i)^n = 16"
     var["givens"] = {"one": 1, "t": 16}

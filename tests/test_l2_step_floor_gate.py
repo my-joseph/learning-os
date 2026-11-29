@@ -406,9 +406,20 @@ def test_under_labelling_bypass_rejected_at_all_levels() -> None:
     assert any("under-labelled" in e and "give L3" in e for e in errs_l2), errs_l2
 
 
+def _with_l2_parent(problem: dict, data_root: Path) -> dict:
+    unit = "MTH-TEMPLATE"
+    drill_id = f"DRL-{unit}-01"
+    (data_root / unit).mkdir(parents=True, exist_ok=True)
+    parent = {"id": "Q01", "archetypeKey": problem["archetypeKey"], "level": 2, "context": problem.get("context")}
+    (data_root / unit / f"{drill_id}.json").write_text(
+        json.dumps({"drillId": drill_id, "unitCode": unit, "problems": [parent]}), encoding="utf-8"
+    )
+    return problem | {"parentDrillId": drill_id, "parentProblemId": "Q01"}
+
+
 def test_add_variants_enforces_l2_step_floor_for_new_variants(tmp_path: Path) -> None:
     draft = _template_draft()
-    short_l2 = copy.deepcopy(draft["problems"][1])
+    short_l2 = _with_l2_parent(copy.deepcopy(draft["problems"][1]), tmp_path / "drills_data")
     short_l2["steps"] = short_l2["steps"][:3]
     short_l2["steps"][-1]["val"] = "8"
     short_l2["review"] = {"verdict": "pass", "note": "Fixture short L2 variant."}
@@ -419,17 +430,17 @@ def test_add_variants_enforces_l2_step_floor_for_new_variants(tmp_path: Path) ->
         variant_bank.add_variants(
             {"unitCode": "MTH-TEMPLATE", "variants": [short_l2]},
             variants_dir=str(variants_dir),
-            data_root=str(tmp_path / "empty_data"),
+            data_root=str(tmp_path / "drills_data"),
             vault_dir=str(TEMPLATE_DIR),
         )
     assert not (variants_dir / "MTH-TEMPLATE.json").exists()
 
     # Expanding to 4 real steps passes add_variants cleanly.
-    good_l2 = copy.deepcopy(draft["problems"][1])
+    good_l2 = _with_l2_parent(draft["problems"][1], tmp_path / "drills_data")
     saved = variant_bank.add_variants(
         {"unitCode": "MTH-TEMPLATE", "variants": [good_l2]},
         variants_dir=str(variants_dir),
-        data_root=str(tmp_path / "empty_data"),
+        data_root=str(tmp_path / "drills_data"),
         vault_dir=str(TEMPLATE_DIR),
     )
     assert len(saved["variants"]) == 1
@@ -449,9 +460,9 @@ def test_drill_and_variant_gates_report_the_same_unwrapped_count(tmp_path: Path)
 
     with pytest.raises(variant_bank.VariantBankError) as exc:
         variant_bank.add_variants(
-            {"unitCode": "MTH-TEMPLATE", "variants": [copy.deepcopy(item)]},
+            {"unitCode": "MTH-TEMPLATE", "variants": [_with_l2_parent(item, tmp_path / "drills_data")]},
             variants_dir=str(tmp_path / "variants"),
-            data_root=str(tmp_path / "empty_data"),
+            data_root=str(tmp_path / "drills_data"),
             vault_dir=str(TEMPLATE_DIR),
         )
     variant_count = [line.split("] ", 1)[1] for line in str(exc.value).splitlines() if "L2 problem has" in line]

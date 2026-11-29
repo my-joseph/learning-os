@@ -3,14 +3,13 @@ import { spawn } from "child_process";
 import path from "path";
 import {
   getPythonBin,
-  getVariantsDir,
   getWorkspaceRoot,
   isSafeId,
   loadProblemFromDisk,
-  loadVariantFromDisk,
 } from "@/lib/paths";
 import { readProgress, recordVariantAttempt, resolveVariantToken } from "@/lib/progress";
 import { openedSimilarTokens, similarUnlock } from "@/lib/similarTabs";
+import { loadServedVariant } from "@/lib/variants";
 import { isSubstantiveVerdict } from "@/lib/reviewGuard";
 import { currentPracticeCycle, practiceDuration, recordOriginalCheck } from "@/lib/practiceEvidence";
 import type { CheckResult, DrillDocument, Problem, ProblemState } from "@/types/drill";
@@ -56,7 +55,7 @@ export async function POST(req: NextRequest) {
         ? body.durationMs
         : undefined;
 
-    if (rawVariantId && !variantToken) {
+    if (rawVariantId) {
       return NextResponse.json(
         {
           verdict: "invalid input",
@@ -81,6 +80,7 @@ export async function POST(req: NextRequest) {
       unitCode: string;
       drillId: string;
       qid: string;
+      cycle: string | null;
     } | null = null;
 
     if (variantToken) {
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const loadedVariant = loadVariantFromDisk(resolved.record.variantId);
+      const loadedVariant = loadServedVariant(drillId, problemId, resolved.record.variantId);
       if (!loadedVariant) {
         return NextResponse.json(
           {
@@ -152,9 +152,11 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Server bank wins: resolve variantId strictly on the server from opaque variantToken.
+      const { variant } = loadedVariant;
+      const verify = variant.verify as Record<string, unknown> | undefined;
       enginePayload = {
-        variantId: resolved.record.variantId,
+        answerSpec: variant.answerSpec ?? {},
+        trapValue: variant.trapValue ?? verify?.trapValue,
         input: userInput,
       };
       variantMeta = {
@@ -163,6 +165,7 @@ export async function POST(req: NextRequest) {
         unitCode: loadedVariant.unitCode,
         drillId,
         qid: problemId,
+        cycle: resolved.state.cycleStartedAt ?? null,
       };
     } else {
       if (!drillId || !problemId || !isSafeId(drillId) || !isSafeId(problemId)) {
@@ -236,7 +239,6 @@ export async function POST(req: NextRequest) {
     const spawnEnv: NodeJS.ProcessEnv = {
       ...process.env,
       PYTHONPATH: pythonPath,
-      VARIANTS_DIR: getVariantsDir(),
     };
 
     return new Promise<NextResponse>((resolve) => {
@@ -256,12 +258,15 @@ export async function POST(req: NextRequest) {
             // Process might have already closed
           }
           resolve(
-            NextResponse.json({
-              verdict: "invalid input",
-              message: "The input is too complex and evaluation timed out (Evaluation timed out after 5s)",
-              components: [],
-              diagnostics: [],
-            })
+            NextResponse.json(
+              {
+                verdict: "invalid input",
+                message: "The input is too complex and evaluation timed out (Evaluation timed out after 5s)",
+                components: [],
+                diagnostics: [],
+              },
+              { status: variantMeta ? 504 : 200 }
+            )
           );
         }
       }, TIMEOUT_MS);
@@ -291,7 +296,7 @@ export async function POST(req: NextRequest) {
                 components: [],
                 diagnostics: [],
               },
-              { status: 200 }
+              { status: variantMeta ? 500 : 200 }
             )
           );
           return;
@@ -316,6 +321,10 @@ export async function POST(req: NextRequest) {
             return;
           }
           if (variantMeta && userInput.trim()) {
+            if (currentPracticeCycle(variantMeta.drillId, variantMeta.qid) !== variantMeta.cycle) {
+              resolve(NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 }));
+              return;
+            }
             try {
               const diagCodes = Array.isArray(result.diagnostics)
                 ? result.diagnostics
@@ -329,7 +338,7 @@ export async function POST(req: NextRequest) {
               );
               // Persist variant attempt with kind: "variant" under opaque token.
               // Review schedule is NEVER modified by variant attempts.
-              recordVariantAttempt(
+              const recorded = recordVariantAttempt(
                 variantMeta.drillId,
                 variantMeta.unitCode,
                 variantMeta.qid,
@@ -344,8 +353,13 @@ export async function POST(req: NextRequest) {
                 },
                 durationMs
               );
+              if (!recorded) {
+                resolve(NextResponse.json({ error: "Variant session not found" }, { status: 404 }));
+                return;
+              }
             } catch {
-              // Do not fail answer check if progress tracking write fails transiently.
+              resolve(NextResponse.json({ error: "Couldn't save the similar attempt" }, { status: 500 }));
+              return;
             }
           }
           resolve(NextResponse.json(result));
@@ -359,7 +373,7 @@ export async function POST(req: NextRequest) {
                 components: [],
                 diagnostics: [],
               },
-              { status: 200 }
+              { status: variantMeta ? 500 : 200 }
             )
           );
         }

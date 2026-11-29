@@ -740,7 +740,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -851,7 +853,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -962,7 +966,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -1071,7 +1077,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -1180,7 +1188,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -1289,7 +1299,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q03"
     },
     {
       "level": 2,
@@ -1400,7 +1412,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q04"
     },
     {
       "level": 2,
@@ -1519,7 +1533,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q04"
     },
     {
       "level": 2,
@@ -1630,7 +1646,9 @@
         },
         "verificationLevel": "partial",
         "weakDistractors": 0
-      }
+      },
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-01",
@@ -1750,7 +1768,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student simplified $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= # + \\frac{#}{#}$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student simplified $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= # + \\frac{#}{#}$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-02",
@@ -1870,7 +1890,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student evaluated $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= \\frac{#}{#}$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student evaluated $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= \\frac{#}{#}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-03",
@@ -1990,7 +2012,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student computed $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= # + \\frac{#}{#}$ Line #: $= #$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-subtraction-inversion-on-regrouping|diagnose|A student computed $#\\frac{#}{#} - #\\frac{#}{#}$ step by step: Line #: $#\\frac{#}{#} - #\\frac{#}{#} = \\left(# + \\frac{#}{#}\\right) - \\left(# + \\frac{#}{#}\\right)$ Line #: $= (# - #) + \\left(\\frac{#}{#} + \\frac{#}{#}\\right)$ Line #: $= # + \\frac{#}{#}$ Line #: $= #$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-01",
@@ -2120,7 +2144,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student simplified $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student simplified $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-02",
@@ -2240,7 +2266,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student simplified $\\frac{\\frac{#}{#} + \\frac{#}{#}}{\\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student simplified $\\frac{\\frac{#}{#} + \\frac{#}{#}}{\\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-03",
@@ -2368,7 +2396,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-complex-fraction-simplification-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student evaluated $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?"
+      "fingerprint": "c04-nested-fraction-inversion-slip|diagnose|A student evaluated $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ step by step: Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#} - \\frac{#}{#}}$ Line #: $\\frac{\\frac{#}{#}}{\\frac{#}{#}}$ Line #: $\\frac{# \\times #}{# \\times #}$ Line #: $\\frac{#}{#}$ Which line is the first one that is wrong?",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q05"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-01",
@@ -2489,7 +2519,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-direct-coefficient-multiplication|reverse|P = (#/#)*x, Q = (#/#)*x, R = x, M = (P + Q)/#, R - M = #"
+      "fingerprint": "c04-direct-coefficient-multiplication|reverse|P = (#/#)*x, Q = (#/#)*x, R = x, M = (P + Q)/#, R - M = #",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-02",
@@ -2611,7 +2643,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-direct-coefficient-multiplication|reverse|(#/#)*(# - #/#)*x - (#/#)*x = #"
+      "fingerprint": "c04-direct-coefficient-multiplication|reverse|(#/#)*(# - #/#)*x - (#/#)*x = #",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-03",
@@ -2732,7 +2766,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-direct-coefficient-multiplication|reverse|(#/#)*x + (#/#)*(# - #/#)*x = #"
+      "fingerprint": "c04-direct-coefficient-multiplication|reverse|(#/#)*x + (#/#)*(# - #/#)*x = #",
+      "parentDrillId": "DRL-MTH-T01-C04-01",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-01",
@@ -2839,7 +2875,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-01",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) = #"
+      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) = #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-02",
@@ -2946,7 +2984,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-02",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) = #"
+      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) = #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-03",
@@ -3061,7 +3101,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-03",
       "levelLabel": "Level 3 - Trap & Diagnostic",
-      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) + (#/#) * T = #"
+      "fingerprint": "c04-naive-fraction-addition-on-remainder|reverse|T * (# - #/#) * (# - #/#) + (#/#) * T = #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q06"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-01",
@@ -3193,7 +3235,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-01",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q07"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-02",
@@ -3318,7 +3362,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-02",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_drain = #/# + #/#; T = # / (#/t_pump - r_drain) for t_pump in {#, #, #} with # < T <= #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_drain = #/# + #/#; T = # / (#/t_pump - r_drain) for t_pump in {#, #, #} with # < T <= #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q08"
     },
     {
       "variantId": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-03",
@@ -3450,7 +3496,9 @@
       },
       "id": "VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-03",
       "levelLabel": "Level 4 - Applied Synthesis",
-      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #"
+      "fingerprint": "c04-work-rate-arithmetic-mean-trap|choose|r_net = #/# + #/# - #/t_drain for t_drain in {#, #, #}; min (# - #/#) / r_net for r_net > #",
+      "parentDrillId": "DRL-MTH-T01-C04-02",
+      "parentProblemId": "Q07"
     }
   ]
 }

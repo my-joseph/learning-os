@@ -58,7 +58,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-01",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|f(x) = -#*(x + #)^# - #"
+      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|f(x) = -#*(x + #)^# - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-02",
@@ -117,7 +119,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|g(x) = #*(x - #)^# + #"
+      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|g(x) = #*(x - #)^# + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-03",
@@ -176,7 +180,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|h(x) = #*(x + #)^# - #"
+      "fingerprint": "t02-c04-u01-vertex-inside-sign-trap|direct|h(x) = #*(x + #)^# - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q01"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-01",
@@ -257,7 +263,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|f(x) = -#*x^# + #*x - #"
+      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|f(x) = -#*x^# + #*x - #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-02",
@@ -339,7 +347,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|g(x) = #*x^# - #*x + #"
+      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|g(x) = #*x^# - #*x + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-03",
@@ -421,7 +431,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|h(x) = -x^# - #*x + #"
+      "fingerprint": "t02-c04-u01-stop-at-axis-trap|reverse|h(x) = -x^# - #*x + #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q03"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-01",
@@ -509,7 +521,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-01",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|h(t) = -#*t^# + #*t + #, # <= t <= #"
+      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|h(t) = -#*t^# + #*t + #, # <= t <= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-02",
@@ -603,7 +617,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|R(x) = (# + x)*(# - #*x), # <= x <= #"
+      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|R(x) = (# + x)*(# - #*x), # <= x <= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q04"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-03",
@@ -694,7 +710,9 @@
       ],
       "id": "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|A(w) = w*(# - #*w), # <= w <= #"
+      "fingerprint": "t02-c04-u01-maximize-input-not-output-trap|translation|A(w) = w*(# - #*w), # <= w <= #",
+      "parentDrillId": "DRL-MTH-T02-C04-U01-01",
+      "parentProblemId": "Q04"
     }
   ]
 }

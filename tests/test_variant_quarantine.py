@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -36,8 +37,7 @@ def test_repo_legacy_variants_marked_quarantined_and_excluded_from_selectors() -
             assert variant_bank.find_variant(var["variantId"], include_quarantined=True) is not None
             total += 1
 
-        # Scope loader skips all quarantined variants by default.
-        assert variant_bank._load_scope_variants([unit]) == []
+        assert variant_bank.active_variant_document(doc)["variants"] == []
         assert variant_bank.count_quarantined_variants(unit) == expected_count
 
         # vault_report surfaces the Quarantined variants line.
@@ -50,16 +50,12 @@ def test_repo_legacy_variants_marked_quarantined_and_excluded_from_selectors() -
     assert total == 33
 
 
-def test_quarantined_variants_do_not_count_toward_coverage_gate_or_drill_review(tmp_path: Path) -> None:
+def test_quarantined_variants_do_not_count_toward_coverage_or_drill_review(tmp_path: Path) -> None:
     unit = "MTH-T99-C01-U01"
     data_root = tmp_path / "drills" / "data"
     variants_dir = tmp_path / "drills" / "variants"
     (data_root / unit).mkdir(parents=True)
     variants_dir.mkdir(parents=True)
-    baseline_path = tmp_path / variant_bank.COVERAGE_BASELINE_PATH
-    baseline_path.parent.mkdir(parents=True)
-    baseline_path.write_text("{}", encoding="utf-8")
-
     drill_doc = {
         "drillId": f"DRL-{unit}-01",
         "unitCode": unit,
@@ -74,6 +70,8 @@ def test_quarantined_variants_do_not_count_toward_coverage_gate_or_drill_review(
             "archetypeKey": "arch-a",
             "sourceArchetype": "arch-a",
             "level": 2,
+            "parentDrillId": drill_doc["drillId"],
+            "parentProblemId": "Q01",
             "status": "quarantined",
             "quarantineReason": "pre-distractor-provenance gate; parent drill retired in #338",
             "since": "2026-11-27",
@@ -83,23 +81,18 @@ def test_quarantined_variants_do_not_count_toward_coverage_gate_or_drill_review(
     (variants_dir / f"{unit}.json").write_text(json.dumps({"unitCode": unit, "variants": q_vars}), encoding="utf-8")
 
     cov = variant_bank.compute_drill_coverage(drill_doc, variants_dir=str(variants_dir))
-    assert cov["coveredPairs"] == 0
-    assert cov["pairs"][0]["variantCount"] == 0
-
-    passed, gate_report = variant_bank.check_coverage_gate(tmp_path)
-    assert not passed
-    assert "have 0, need 1 more" in gate_report
+    assert cov["coveredProblems"] == 0
+    assert cov["problems"][0]["variantCount"] == 0
 
     # drill_review._similar_variants_for_missed must also skip quarantined variants.
     missed = drill_review._similar_variants_for_missed(
         [{"qid": "Q01", "outcome": "wrong", "archetypeKey": "arch-a", "level": 2}],
         {},
-        unit,
+        drill_doc,
         str(variants_dir),
     )
     assert missed[0]["availableAtLevel"] == 0
     assert missed[0]["unattemptedAtLevel"] == 0
-    assert missed[0]["totalForArchetype"] == 0
 
 
 def test_reverify_lists_passing_and_failing_and_apply_unquarantines_only_passing(
@@ -203,6 +196,7 @@ def test_reverify_fails_closed_without_originality_or_with_duplicate_ids(tmp_pat
     monkeypatch.setenv("VARIANTS_DIR", str(tmp_path))
     monkeypatch.setenv("REASONING_VAULT_DIR", str(TEMPLATE_DIR))
     monkeypatch.setenv("DRILLS_DATA_DIR", str(tmp_path / "no-drills"))
+    monkeypatch.setenv("VARIANTS_DIR", str(tmp_path))
     sources = tmp_path / "sources"
     args = ["--reverify", unit, "--sources-dir", str(sources)]
     assert variant_bank.main([*args, "--apply", "--no-originality"]) == 1
@@ -235,8 +229,16 @@ def test_ordinary_variant_checks_only_send_active_variants_to_originality(tmp_pa
         variant.update(variantId=f"VAR-{unit}-{key}-01", sourceArchetype=key)
     quarantined["status"] = "quarantined"
     doc = {"unitCode": unit, "variants": [active, quarantined]}
-    bank = tmp_path / f"{unit}.json"
+    monkeypatch.chdir(tmp_path)
+    bank = tmp_path / "drills" / "variants" / f"{unit}.json"
+    bank.parent.mkdir(parents=True)
     bank.write_text(json.dumps(doc), encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], check=True)
+    subprocess.run(["git", "add", "drills"], check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "Legacy bank"],
+        check=True,
+    )
 
     seen = []
 
@@ -247,6 +249,7 @@ def test_ordinary_variant_checks_only_send_active_variants_to_originality(tmp_pa
     monkeypatch.setattr(variant_bank, "check_document_originality", originality)
     monkeypatch.setenv("REASONING_VAULT_DIR", str(TEMPLATE_DIR))
     monkeypatch.setenv("DRILLS_DATA_DIR", str(tmp_path / "no-drills"))
+    monkeypatch.setenv("VARIANTS_DIR", str(bank.parent))
     assert variant_bank.check_variant_bank(doc, check_originality=True) == []
     assert variant_bank.main(["--check", str(bank), "--sources-dir", str(tmp_path)]) == 0
     assert "1 checked, 1 quarantined skipped" in capsys.readouterr().out
@@ -339,10 +342,19 @@ def test_add_variants_library_call_prints_distractor_provenance_warnings(
         "review": {"verdict": "pass", "note": "Verified choice variant."},
     }
 
+    drill_id = "DRL-MTH-T02-C01-U01-99"
+    data_root = tmp_path / "data"
+    scope_path = data_root / "MTH-T02-C01-U01"
+    scope_path.mkdir(parents=True)
+    (scope_path / f"{drill_id}.json").write_text(
+        json.dumps({"drillId": drill_id, "problems": [{"id": "Q01", "archetypeKey": var["archetypeKey"], "level": 2}]}),
+        encoding="utf-8",
+    )
+    var.update(parentDrillId=drill_id, parentProblemId="Q01")
     variant_bank.add_variants(
         {"unitCode": "MTH-T02-C01-U01", "variants": [var]},
         variants_dir=str(variants_dir),
-        data_root=str(tmp_path / "empty_data"),
+        data_root=str(data_root),
         vault_dir=str(vault_dir),
     )
     out = capsys.readouterr().out
