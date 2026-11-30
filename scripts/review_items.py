@@ -1,14 +1,14 @@
 """Per-item spaced-review schedule (`progress/review_items.json`).
 
 Each practised problem (`drillId/qid`) is tracked with its `commonTrapTag` and `archetypeKey`
-across 5 review levels with intervals of 1, 3, 7, 16, and 35 days:
+across 5 review stages with intervals of 1, 3, 7, 16, and 35 days:
 - correct without hint (unassisted) -> level + 1 (max 5), due in INTERVALS[new_level] days
 - correct with hints / assisted     -> same level, due in INTERVALS[level] days
 - wrong / skipped                   -> level halved (floor, min 1), due next day (+1 day)
 
 Backfilled from existing `progress/<DRILL_ID>.json` (`attempts[]`, `reviews[]`, `hintsRevealed`,
 `score`, `lastCheck`, `skipped`, `revisitNote`) by reusing `scripts.weak_spots.load_items`.
-Read-only unless `--rebuild` is passed.
+Read-only unless `--rebuild` is passed. CLI JSON includes `reviewStage` alongside the legacy `level`.
 
     python -m scripts.review_items [--due [--limit N]] [--scope KIND:VALUE] [--rebuild] [--json]
 """
@@ -982,7 +982,7 @@ def _format_text_report(items: list[dict[str, Any]], *, due_only: bool, today: s
         note = f"  note: {it['revisitNote']}" if it.get("revisitNote") else ""
         lines.append(
             f"  {it['drillId']}/{it['qid']}  [{it['subject']}]  {it['unitCode']}  "
-            f"L{it['level']}  due {it['dueDate']}  ({tag}){note}"
+            f"review stage {it['level']}/{MAX_LEVEL}  due {it['dueDate']}  ({tag}){note}"
         )
     return "\n".join(lines)
 
@@ -1065,7 +1065,7 @@ def main(argv: list[str] | None = None) -> int:
                 "bySubject": by_subject,
                 "medianDurationMs": median_ms,
                 "estimatedMinutes": estimated_minutes,
-                "items": due_items,
+                "items": [dict(it, reviewStage=it["level"]) for it in due_items],
             }
             if parsed_scope is not None:
                 payload["scope"] = f"{parsed_scope[0]}:{parsed_scope[1]}"
@@ -1088,7 +1088,7 @@ def main(argv: list[str] | None = None) -> int:
             "bySubject": by_subject,
             "medianDurationMs": median_ms,
             "estimatedMinutes": estimated_minutes,
-            "items": all_items,
+            "items": [dict(it, reviewStage=it["level"]) for it in all_items],
         }
         if parsed_scope is not None:
             payload["scope"] = f"{parsed_scope[0]}:{parsed_scope[1]}"

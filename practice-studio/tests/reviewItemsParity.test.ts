@@ -29,6 +29,15 @@ import {
 import { GET as reviewItemsGET, POST as reviewItemsPOST } from "../src/app/api/review-items/route";
 import { POST as saveStatePOST } from "../src/app/api/save-state/route";
 
+type CliReviewItem = ReviewItem & { reviewStage: number };
+
+function cliScheduleItems(items: CliReviewItem[]): ReviewItem[] {
+  return items.map(({ reviewStage, ...item }) => {
+    assert.equal(reviewStage, item.level, "CLI reviewStage must match the legacy level field");
+    return item;
+  });
+}
+
 async function runTests() {
   // 1. Pure scheduling transitions in TypeScript
   assert.deepEqual(REVIEW_INTERVALS, { 1: 1, 2: 3, 3: 7, 4: 16, 5: 35 });
@@ -292,9 +301,9 @@ async function runTests() {
     if (pyAll.status !== 0) {
       throw new Error(`Python review_items failed: ${pyAll.stderr}`);
     }
-    const pyAllJson = JSON.parse(pyAll.stdout) as { items: ReviewItem[] };
+    const pyAllJson = JSON.parse(pyAll.stdout) as { items: CliReviewItem[] };
     const pyScheduleMap: Record<string, ReviewItem> = {};
-    for (const item of pyAllJson.items) {
+    for (const item of cliScheduleItems(pyAllJson.items)) {
       pyScheduleMap[`${item.drillId}/${item.qid}`] = item;
     }
 
@@ -327,11 +336,11 @@ async function runTests() {
     if (pyDue.status !== 0) {
       throw new Error(`Python review_items --due failed: ${pyDue.stderr}`);
     }
-    const pyDueJson = JSON.parse(pyDue.stdout) as { today: string; items: ReviewItem[] };
+    const pyDueJson = JSON.parse(pyDue.stdout) as { today: string; items: CliReviewItem[] };
 
     assert.deepEqual(
       tsDue.items,
-      pyDueJson.items,
+      cliScheduleItems(pyDueJson.items),
       "TypeScript and Python interleaved due lists must match 100%"
     );
 
@@ -780,7 +789,7 @@ async function runTests() {
           throw new Error(`Python review_items failed for ${JSON.stringify(c)}: ${pyRun.stderr}`);
         }
         const pyJson = JSON.parse(pyRun.stdout) as {
-          items: ReviewItem[];
+          items: CliReviewItem[];
           totalDue: number;
           bySubject: { MTH: number; PRG: number };
           medianDurationMs: number;
@@ -789,7 +798,7 @@ async function runTests() {
 
         assert.deepEqual(
           tsRes.items,
-          pyJson.items,
+          cliScheduleItems(pyJson.items),
           `Py/TS parity mismatch on items for ${JSON.stringify(c)}`
         );
         assert.equal(tsRes.totalDue, pyJson.totalDue);
@@ -948,9 +957,9 @@ async function runTests() {
       }
     );
     assert.equal(pyVariantParityProc.status, 0, pyVariantParityProc.stderr);
-    const pyVariantItems = (JSON.parse(pyVariantParityProc.stdout) as { items: ReviewItem[] }).items;
+    const pyVariantItems = (JSON.parse(pyVariantParityProc.stdout) as { items: CliReviewItem[] }).items;
     const pyVariantMap: Record<string, ReviewItem> = {};
-    for (const it of pyVariantItems) {
+    for (const it of cliScheduleItems(pyVariantItems)) {
       pyVariantMap[`${it.drillId}/${it.qid}`] = it;
     }
     assert.deepEqual(tsVariantParity, pyVariantMap, "TS and Python must match on variant + exampleViewedAt parity");
@@ -974,7 +983,8 @@ async function runTests() {
       );
       assert.equal(pyAfterReset.status, 0, pyAfterReset.stderr);
       const pyResetMap = Object.fromEntries(
-        (JSON.parse(pyAfterReset.stdout) as { items: ReviewItem[] }).items.map((item) => [`${item.drillId}/${item.qid}`, item])
+        cliScheduleItems((JSON.parse(pyAfterReset.stdout) as { items: CliReviewItem[] }).items)
+          .map((item) => [`${item.drillId}/${item.qid}`, item])
       );
       assert.equal(tsAfterReset["DRL-MTH-T01-C04-U01-01/Q01"].dueDate, "2026-11-20");
       assert.deepEqual(tsAfterReset, pyResetMap, "TS and Python must agree after a same-day reset");
@@ -1033,7 +1043,7 @@ async function runTests() {
         { cwd: root, encoding: "utf8", env: { ...process.env, TZ: "UTC" } }
       );
       assert.equal(pyDueAfterResetProc.status, 0, pyDueAfterResetProc.stderr);
-      const pyDueAfterReset = (JSON.parse(pyDueAfterResetProc.stdout) as { items: ReviewItem[] }).items;
+      const pyDueAfterReset = (JSON.parse(pyDueAfterResetProc.stdout) as { items: CliReviewItem[] }).items;
       assert.equal(
         tsSchedAfterReset["DRL-MTH-T01-C04-U01-01/Q01"].level,
         3,
@@ -1046,7 +1056,7 @@ async function runTests() {
       );
       assert.deepEqual(
         tsDueAfterReset.items,
-        pyDueAfterReset,
+        cliScheduleItems(pyDueAfterReset),
         "TS and Python due items must match when saved review_items.json has a cycle-reset entry"
       );
 
@@ -1145,8 +1155,8 @@ async function runTests() {
       { cwd: root, encoding: "utf8", env: { ...process.env, PROGRESS_DIR: progressDir, DRILLS_DATA_DIR: dataDir, LABS_DIR: labsDir } }
     );
     assert.equal(pyBridgeU1Proc.status, 0, pyBridgeU1Proc.stderr);
-    const pyBridgeDueU1 = (JSON.parse(pyBridgeU1Proc.stdout) as { items: ReviewItem[] }).items;
-    assert.deepEqual(tsBridgeDueU1, pyBridgeDueU1, "TS and Python must match for multi-unit bridge scope filtering");
+    const pyBridgeDueU1 = (JSON.parse(pyBridgeU1Proc.stdout) as { items: CliReviewItem[] }).items;
+    assert.deepEqual(tsBridgeDueU1, cliScheduleItems(pyBridgeDueU1), "TS and Python must match for multi-unit bridge scope filtering");
     assert.ok(
       tsBridgeDueU1.some((it) => it.drillId === "DRL-MTH-BRIDGE-01" && it.qid === "Q01"),
       "Bridge item must match first unit scope"
@@ -1250,7 +1260,8 @@ async function runTests() {
     );
     assert.equal(pyA7Proc.status, 0, pyA7Proc.stderr);
     const pyA7Map: Record<string, ReviewItem> = {};
-    for (const it of (JSON.parse(pyA7Proc.stdout) as { items: ReviewItem[] }).items) {
+    const pyA7Items = (JSON.parse(pyA7Proc.stdout) as { items: CliReviewItem[] }).items;
+    for (const it of cliScheduleItems(pyA7Items)) {
       pyA7Map[`${it.drillId}/${it.qid}`] = it;
     }
     assert.deepEqual(tsA7Schedule, pyA7Map, "TS and Python must match on A7 reviewHintRevealedAt replay");

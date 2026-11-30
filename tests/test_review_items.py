@@ -401,6 +401,7 @@ def test_cli_is_read_only_unless_rebuild_and_respects_pilot_mode(tmp_path: Path,
     assert rebuild_payload["count"] == 6
     saved = json.loads(store_file.read_text(encoding="utf-8"))
     assert "DRL-MTH-T01-C04-U01-01/Q01" in saved
+    assert "reviewStage" not in saved["DRL-MTH-T01-C04-U01-01/Q01"]
 
     # Rebuild recalculates old evidence while preserving review-only results.
     saved_review = dict(saved["DRL-MTH-T01-C04-U01-01/Q01"], level=5, lastReviewed="2026-11-19", dueDate="2026-12-24")
@@ -433,6 +434,47 @@ def test_cli_is_read_only_unless_rebuild_and_respects_pilot_mode(tmp_path: Path,
     pilot_data = json.loads(pilot_store.read_text(encoding="utf-8"))
     assert pilot_data["DRL-MTH-T01-C04-U01-01/Q01"]["level"] == 2
     assert pilot_data["DRL-MTH-T01-C04-U01-01/Q01"]["dueDate"] == "2026-11-22"
+
+
+def test_cli_labels_review_stages_and_reads_legacy_files(tmp_path: Path, monkeypatch, capsys):
+    data_root, progress_dir = _seed_fixture(tmp_path)
+    monkeypatch.setenv("PROGRESS_DIR", progress_dir)
+    drill_id = "DRL-MTH-T01-C04-U01-01"
+    key = f"{drill_id}/Q01"
+    legacy_store = Path(progress_dir) / "review_items.json"
+    legacy_store.write_text(
+        json.dumps(
+            {
+                key: {
+                    "drillId": drill_id,
+                    "qid": "Q01",
+                    "level": 3,
+                    "lastReviewed": "2026-11-19",
+                    "dueDate": "2026-11-26",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    before = {path: path.read_bytes() for path in Path(progress_dir).glob("*.json")}
+
+    for mode in ([], ["--due"]):
+        args = [*mode, "--today", "2026-11-27", "--data-root", data_root]
+        assert ri.main([*args, "--json"]) == 0
+        items = json.loads(capsys.readouterr().out)["items"]
+        assert all(item["reviewStage"] == item["level"] for item in items)
+        by_key = {ri.item_key(item["drillId"], item["qid"]): item for item in items}
+        assert by_key[key]["reviewStage"] == 3  # Problem difficulty is L2; the saved stage wins.
+        assert by_key["DRL-MTH-T01-C04-U02-01/Q02"]["dueDate"] == "1970-01-02"  # Legacy lastCheck.
+        prg = by_key["DRL-PRG-T01-C01-U01-01/Q01"]
+        assert (prg["reviewStage"], prg["dueDate"]) == (1, "2026-11-19")
+
+        assert ri.main(args) == 0
+        report = capsys.readouterr().out
+        assert any(key in line and "review stage 3/5" in line for line in report.splitlines())
+        assert "  L1  due " not in report
+
+    assert {path: path.read_bytes() for path in Path(progress_dir).glob("*.json")} == before
 
 
 def test_newer_drill_attempt_wins_over_older_saved_review(tmp_path: Path):

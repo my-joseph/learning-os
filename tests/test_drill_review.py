@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.drill_review import build_drill_review, format_drill_review, main
 
 
@@ -357,7 +359,8 @@ def test_report_scopes_automatic_mistakes_to_the_current_cycle(tmp_path: Path):
     assert report["items"][0]["outcomeBucket"] == "clean"
 
 
-def test_clean_l1_l2_with_mastery_cap_recommends_l3_l4_lift(tmp_path: Path):
+@pytest.mark.parametrize("capped", [True, False])
+def test_clean_l1_l2_recommends_l3_l4_with_evidence_for_cap(tmp_path: Path, capped: bool):
     root = _setup_fixture_repo(tmp_path)
     _write(
         root / "progress/DRL-MTH-T02-C01-U01-01.json",
@@ -378,19 +381,62 @@ def test_clean_l1_l2_with_mastery_cap_recommends_l3_l4_lift(tmp_path: Path):
                 "mastery": 2,
                 "lastReviewed": "2026-11-20",
                 "nextReview": "2026-11-25",
-                "masteryCap": {"capped": True, "reason": "needs one L4 challenge without hints"},
+                "masteryCap": {"capped": capped, "reason": "needs one L4 challenge without hints" if capped else ""},
             }
         },
     )
+    if not capped:
+        # A clean L4 attempt in an older drill satisfies the unit's cap check.
+        _write(
+            root / "progress/DRL-MTH-T02-C01-U01-02.json",
+            {
+                "drillId": "DRL-MTH-T02-C01-U01-02",
+                "problems": {"Q03": {"score": 1, "lastCheck": {"verdict": "correct"}}},
+            },
+        )
 
     rep = _run_review(root, "DRL-MTH-T02-C01-U01-01")
     primary = rep["recommendation"]["primary"]
-    assert primary["ruleId"] == "lift_mastery_cap_l3_l4"
+    assert rep["unitContext"]["masteryCap"]["capped"] is capped
+    assert primary["ruleId"] == ("lift_mastery_cap_l3_l4" if capped else "progress_to_l3_l4")
     assert primary["params"]["levels"] == [3, 4]
-    assert set(primary["params"]["archetypes"]) >= {"arch-l3", "arch-l4"}
-    assert len(rep["unitContext"]["availableUntouchedDrills"]) == 1
-    assert rep["unitContext"]["availableUntouchedDrills"][0]["drillId"] == "DRL-MTH-T02-C01-U01-02"
+    assert "arch-l3" in primary["params"]["archetypes"]
+    assert "highest difficulty reached in this drill is L2" in primary["why"]
+    assert "remain unpractised" in primary["why"]
+    assert ("lift the Mastery cap" in primary["action"]) is capped
+    if capped:
+        assert "needs one L4 challenge without hints" in primary["action"]
+        assert "arch-l4" in primary["params"]["archetypes"]
+        assert rep["unitContext"]["availableUntouchedDrills"][0]["drillId"] == "DRL-MTH-T02-C01-U01-02"
     assert len(rep["recommendation"]["alternatives"]) <= 2
+
+
+@pytest.mark.parametrize("with_backed_note", [False, True])
+def test_note_only_item_is_neutral_and_follows_practice_evidence(tmp_path: Path, with_backed_note: bool):
+    root = _setup_fixture_repo(tmp_path)
+    drill_id = "DRL-MTH-T02-C01-U01-02"
+    progress = {
+        "problems": {
+            "Q01": {"score": 1, "mistakeNote": "The second method is shorter."},
+            "Q02": {"score": 1},
+            "Q03": {"score": 0},
+        },
+    }
+    if with_backed_note:
+        progress["problems"]["Q03"]["mistakeNote"] = "Try method A."
+    _write(root / f"progress/{drill_id}.json", progress)
+
+    report = _run_review(root, drill_id)
+    rec = report["recommendation"]
+    assert rec["primary"]["ruleId"] == "targeted_review_drill"
+    assert "Q01" not in rec["primary"]["why"]
+    untouched, note = rec["alternatives"]
+    assert untouched["ruleId"] == "untouched_drill"
+    assert note["ruleId"] == "note_guided_recap"
+    assert "You left a note on Q01. Re-read it before the next drill." in note["action"]
+    assert note["params"]["qids"] == (["Q01", "Q03"] if with_backed_note else ["Q01"])
+    assert ("Re-read your notes on Q03 and revisit" in note["action"]) is with_backed_note
+    assert ("unitPageSection" in note["params"]) is with_backed_note
 
 
 def test_mixed_wrong_with_similar_available_recommends_similar_first(tmp_path: Path):
@@ -509,6 +555,8 @@ def test_refuses_prg_and_lab_ids_and_archetypeless_drills(tmp_path: Path, capsys
         assert rc == 1
         err = capsys.readouterr().err
         assert "Error:" in err
+        if bad_id.startswith(("DRL-PRG-", "LAB-")):
+            assert "code_engine.review_run" in err
 
 
 def test_live_evidence_mastery_overrides_stale_l4_schedule_cap_and_suppresses_l4_challenge_on_needs_retry(

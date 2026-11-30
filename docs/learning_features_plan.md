@@ -14,9 +14,11 @@ math steps include an `explain` line; do not rebuild this capability.
 ## Phase 1 — Review engine (shipped)
 1. **Per-item review schedule** (`scripts/review_items.py` + `practice-studio/src/lib/reviewItems.ts`,
    same rules in both, tested for parity): an item = one problem (drillId/qid) and its trap tag.
-   5 levels with intervals 1, 3, 7, 16, 35 days; correct without hint → level+1; correct with hint → same level;
-   wrong → level halved (floor, min 1) and due tomorrow. Built from existing `attempts[]` (backfill, no
-   migration of drill files). Stored in `progress/review_items.json` (pilot: `pilot/progress/`).
+   Five review stages with intervals of 1, 3, 7, 16, and 35 days. Correct without help advances one stage,
+   correct with help keeps the stage, and wrong halves the stage (floor, min 1) and makes the item due tomorrow.
+   Schedules are backfilled from existing progress and stored in `progress/review_items.json` (pilot: `pilot/progress/`).
+   `python -m scripts.review_items` prints `review stage N/5`. Its JSON items include `reviewStage` and `level`
+   with the same value. Saved schedules and the Studio API use `level`.
 2. **Daily mixed review** page `/review` (Studio): due items across all units and both subjects, interleaved
    (never two in a row from the same unit when avoidable), default 8 items, shows each original problem with
    the normal check flow. A due item stays queued while its review is unfinished, and opening a hint or
