@@ -6214,6 +6214,1743 @@
       "fingerprint": "t02-c01-u01-sign-under-radical-trap|reverse|#*x^#+b*x+c",
       "parentDrillId": "DRL-MTH-T02-C01-U01-03",
       "parentProblemId": "Q02"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-05",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "context": "",
+      "prompt": "Simplify $8 - 6i^{2}$.",
+      "display": "8 - 6i^{2}",
+      "plainText": "8 - 6*i^2",
+      "givens": {
+        "a": 8,
+        "b": 6
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "number",
+        "value": "14",
+        "tolerance": 0
+      },
+      "answerPlain": "14",
+      "answerDisplay": "14",
+      "inputHint": "Enter a whole number",
+      "commonTrapTag": "t02-c01-u01-i-squared-positive-one-trap",
+      "trapDerivation": "8 - 6",
+      "trapValue": "2",
+      "verify": {
+        "source": "8 + 6",
+        "trapValue": "2"
+      },
+      "checkpointHint": "Replace the square of the imaginary unit with its defining value before you combine the real terms.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "8 - 6i^{2} = 8 - 6(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "8 - 6*I**2",
+            "8 - 6*(-1)"
+          ]
+        },
+        {
+          "latex": "8 - 6(-1) = 8 + 6",
+          "explain": "Multiply $-6$ by $-1$ to get $+6$.",
+          "eq": [
+            "8 - 6*(-1)",
+            "8 + 6"
+          ]
+        },
+        {
+          "latex": "8 + 6 = 14",
+          "explain": "Add the two real terms.",
+          "val": "14"
+        }
+      ],
+      "parentProblemId": "Q01",
+      "sourceArchetype": "t02-c01-u01-imaginary-unit-definition",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-05",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q01 with only the numbers changed; the answer and the plus-one distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-i-squared-positive-one-trap|direct|# - #*i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-06",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "context": "",
+      "prompt": "Simplify $9 - 2i^{2}$.",
+      "display": "9 - 2i^{2}",
+      "plainText": "9 - 2*i^2",
+      "givens": {
+        "a": 9,
+        "b": 2
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "number",
+        "value": "11",
+        "tolerance": 0
+      },
+      "answerPlain": "11",
+      "answerDisplay": "11",
+      "inputHint": "Enter a whole number",
+      "commonTrapTag": "t02-c01-u01-i-squared-positive-one-trap",
+      "trapDerivation": "9 - 2",
+      "trapValue": "7",
+      "verify": {
+        "source": "9 + 2",
+        "trapValue": "7"
+      },
+      "checkpointHint": "Replace the square of the imaginary unit with its defining value before you combine the real terms.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "9 - 2i^{2} = 9 - 2(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "9 - 2*I**2",
+            "9 - 2*(-1)"
+          ]
+        },
+        {
+          "latex": "9 - 2(-1) = 9 + 2",
+          "explain": "Multiply $-2$ by $-1$ to get $+2$.",
+          "eq": [
+            "9 - 2*(-1)",
+            "9 + 2"
+          ]
+        },
+        {
+          "latex": "9 + 2 = 11",
+          "explain": "Add the two real terms.",
+          "val": "11"
+        }
+      ],
+      "parentProblemId": "Q01",
+      "sourceArchetype": "t02-c01-u01-imaginary-unit-definition",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-06",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q01 with only the numbers changed; the answer and the plus-one distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-i-squared-positive-one-trap|direct|# - #*i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-07",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "context": "",
+      "prompt": "Evaluate $i^{30}$.",
+      "display": "i^{30}",
+      "plainText": "i^30",
+      "givens": {
+        "n": 30
+      },
+      "constants": {
+        "four": 4
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "-1",
+        "tolerance": 0
+      },
+      "answerPlain": "-1",
+      "answerDisplay": "-1",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-power-of-i-remainder-trap",
+      "trapDerivation": "I**floor(30/4)",
+      "trapValue": "-I",
+      "verify": {
+        "source": "I**(30 - 4*floor(30/4))",
+        "trapValue": "-I"
+      },
+      "checkpointHint": "Reduce the exponent by whole blocks of the cycle length before you read off the remaining power.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{30} = i^{28} \\cdot i^{2}",
+          "explain": "Split the exponent into a multiple of four plus a remainder: $30 = 28 + 2$.",
+          "eq": [
+            "I**30",
+            "I**28*I**2"
+          ]
+        },
+        {
+          "latex": "i^{28} = (i^{4})^{7}",
+          "explain": "Group the block of twenty-eight as seven blocks of $i^{4}$.",
+          "eq": [
+            "I**28",
+            "(I**4)**7"
+          ]
+        },
+        {
+          "latex": "(i^{4})^{7} = 1",
+          "explain": "Since $i^{4} = 1$, each block reduces to $1$.",
+          "eq": [
+            "(I**4)**7",
+            "1"
+          ]
+        },
+        {
+          "latex": "i^{2} = -1",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "I**2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "1 \\cdot (-1) = -1",
+          "explain": "Multiply the two factors to get the final power.",
+          "val": "-1"
+        }
+      ],
+      "parentProblemId": "Q02",
+      "sourceArchetype": "t02-c01-u01-imaginary-unit-definition",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-07",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q02 with a new exponent; the answer and the quotient-for-remainder distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-power-of-i-remainder-trap|direct|i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-04",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-imaginary-unit-definition",
+      "context": "",
+      "prompt": "Evaluate $i^{25}$.",
+      "display": "i^{25}",
+      "plainText": "i^25",
+      "givens": {
+        "n": 25
+      },
+      "constants": {
+        "four": 4
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "I",
+        "tolerance": 0
+      },
+      "answerPlain": "i",
+      "answerDisplay": "i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-power-of-i-remainder-trap",
+      "trapDerivation": "I**floor(25/4)",
+      "trapValue": "-1",
+      "verify": {
+        "source": "I**(25 - 4*floor(25/4))",
+        "trapValue": "-1"
+      },
+      "checkpointHint": "Reduce the exponent by whole blocks of the cycle length before you read off the remaining power.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{25} = i^{24} \\cdot i",
+          "explain": "Split the exponent into a multiple of four plus a remainder: $25 = 24 + 1$.",
+          "eq": [
+            "I**25",
+            "I**24*I"
+          ]
+        },
+        {
+          "latex": "i^{24} = (i^{4})^{6}",
+          "explain": "Group the block of twenty-four as six blocks of $i^{4}$.",
+          "eq": [
+            "I**24",
+            "(I**4)**6"
+          ]
+        },
+        {
+          "latex": "(i^{4})^{6} = 1",
+          "explain": "Since $i^{4} = 1$, each block reduces to $1$.",
+          "eq": [
+            "(I**4)**6",
+            "1"
+          ]
+        },
+        {
+          "latex": "1 \\cdot i = i",
+          "explain": "Multiply the factors to get the final power.",
+          "val": "I"
+        }
+      ],
+      "parentProblemId": "Q02",
+      "sourceArchetype": "t02-c01-u01-imaginary-unit-definition",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-04",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q02 with a new exponent; the answer and the quotient-for-remainder distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-power-of-i-remainder-trap|direct|i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-04",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "context": "",
+      "prompt": "Simplify $\\sqrt{-50}$.",
+      "display": "\\sqrt{-50}",
+      "plainText": "sqrt(-50)",
+      "givens": {
+        "n": 50
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "5*sqrt(2)*I",
+        "tolerance": 0
+      },
+      "answerPlain": "5*sqrt(2)*i",
+      "answerDisplay": "5\\sqrt{2}\\,i",
+      "inputHint": "Enter the answer as an exact expression in i",
+      "commonTrapTag": "t02-c01-u01-divide-by-two-instead-of-root-trap",
+      "trapDerivation": "50/2*I",
+      "trapValue": "25*I",
+      "verify": {
+        "source": "sqrt(-50)",
+        "trapValue": "25*I"
+      },
+      "checkpointHint": "Pull the negative sign out of the radicand as a unit factor, then take out the largest square factor of what remains.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\sqrt{-50} = i\\sqrt{50}",
+          "explain": "Write $\\sqrt{-50} = \\sqrt{-1}\\,\\sqrt{50}$ and set $\\sqrt{-1} = i$.",
+          "eq": [
+            "sqrt(-50)",
+            "I*sqrt(50)"
+          ]
+        },
+        {
+          "latex": "i\\sqrt{50} = i\\sqrt{25 \\cdot 2}",
+          "explain": "Factor the radicand as the perfect square $25$ times $2$.",
+          "eq": [
+            "I*sqrt(50)",
+            "I*sqrt(25*2)"
+          ]
+        },
+        {
+          "latex": "i\\sqrt{25 \\cdot 2} = 5\\sqrt{2}\\,i",
+          "explain": "Take $\\sqrt{25} = 5$ out of the radical.",
+          "val": "5*sqrt(2)*I"
+        }
+      ],
+      "parentProblemId": "Q03",
+      "sourceArchetype": "t02-c01-u01-square-root-negative-numbers",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-04",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q03; the answer and the halving distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|sqrt(-#)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-05",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "context": "",
+      "prompt": "Simplify $\\sqrt{-45}$.",
+      "display": "\\sqrt{-45}",
+      "plainText": "sqrt(-45)",
+      "givens": {
+        "n": 45
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "3*sqrt(5)*I",
+        "tolerance": 0
+      },
+      "answerPlain": "3*sqrt(5)*i",
+      "answerDisplay": "3\\sqrt{5}\\,i",
+      "inputHint": "Enter the answer as an exact expression in i",
+      "commonTrapTag": "t02-c01-u01-divide-by-two-instead-of-root-trap",
+      "trapDerivation": "45/2*I",
+      "trapValue": "45*I/2",
+      "verify": {
+        "source": "sqrt(-45)",
+        "trapValue": "45*I/2"
+      },
+      "checkpointHint": "Pull the negative sign out of the radicand as a unit factor, then take out the largest square factor of what remains.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\sqrt{-45} = i\\sqrt{45}",
+          "explain": "Write $\\sqrt{-45} = \\sqrt{-1}\\,\\sqrt{45}$ and set $\\sqrt{-1} = i$.",
+          "eq": [
+            "sqrt(-45)",
+            "I*sqrt(45)"
+          ]
+        },
+        {
+          "latex": "i\\sqrt{45} = i\\sqrt{9 \\cdot 5}",
+          "explain": "Factor the radicand as the perfect square $9$ times $5$.",
+          "eq": [
+            "I*sqrt(45)",
+            "I*sqrt(9*5)"
+          ]
+        },
+        {
+          "latex": "i\\sqrt{9 \\cdot 5} = 3\\sqrt{5}\\,i",
+          "explain": "Take $\\sqrt{9} = 3$ out of the radical.",
+          "val": "3*sqrt(5)*I"
+        }
+      ],
+      "parentProblemId": "Q03",
+      "sourceArchetype": "t02-c01-u01-square-root-negative-numbers",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-05",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q03; the answer checks out, and the halving distractor is a fraction but still follows the tag."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-divide-by-two-instead-of-root-trap|direct|sqrt(-#)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-06",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "context": "",
+      "prompt": "Simplify $\\sqrt{-49} - \\sqrt{-4}$.",
+      "display": "\\sqrt{-49} - \\sqrt{-4}",
+      "plainText": "sqrt(-49) - sqrt(-4)",
+      "givens": {
+        "p": 49,
+        "q": 4
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "5*I",
+        "tolerance": 0
+      },
+      "answerPlain": "5i",
+      "answerDisplay": "5i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+      "trapDerivation": "sqrt(49) - sqrt(4)",
+      "trapValue": "5",
+      "verify": {
+        "source": "sqrt(-49) - sqrt(-4)",
+        "trapValue": "5"
+      },
+      "checkpointHint": "Convert each root to a multiple of the imaginary unit, then combine the coefficients of that same unit.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\sqrt{-49} = 7i",
+          "explain": "Write $\\sqrt{-49} = i\\sqrt{49}$ and take $\\sqrt{49} = 7$.",
+          "eq": [
+            "sqrt(-49)",
+            "7*I"
+          ]
+        },
+        {
+          "latex": "\\sqrt{-4} = 2i",
+          "explain": "Write $\\sqrt{-4} = i\\sqrt{4}$ and take $\\sqrt{4} = 2$.",
+          "eq": [
+            "sqrt(-4)",
+            "2*I"
+          ]
+        },
+        {
+          "latex": "7i - 2i = 5i",
+          "explain": "Subtract the coefficients of $i$.",
+          "val": "5*I"
+        }
+      ],
+      "parentProblemId": "Q04",
+      "sourceArchetype": "t02-c01-u01-square-root-negative-numbers",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-06",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q04; the answer and the dropped-unit distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-drop-imaginary-unit-trap|direct|sqrt(-#) - sqrt(-#)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-07",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-square-root-negative-numbers",
+      "context": "",
+      "prompt": "Simplify $\\sqrt{-25} - \\sqrt{-64}$.",
+      "display": "\\sqrt{-25} - \\sqrt{-64}",
+      "plainText": "sqrt(-25) - sqrt(-64)",
+      "givens": {
+        "p": 25,
+        "q": 64
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "-3*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-3i",
+      "answerDisplay": "-3i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-drop-imaginary-unit-trap",
+      "trapDerivation": "sqrt(25) - sqrt(64)",
+      "trapValue": "-3",
+      "verify": {
+        "source": "sqrt(-25) - sqrt(-64)",
+        "trapValue": "-3"
+      },
+      "checkpointHint": "Convert each root to a multiple of the imaginary unit, then combine the coefficients of that same unit.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\sqrt{-25} = 5i",
+          "explain": "Write $\\sqrt{-25} = i\\sqrt{25}$ and take $\\sqrt{25} = 5$.",
+          "eq": [
+            "sqrt(-25)",
+            "5*I"
+          ]
+        },
+        {
+          "latex": "\\sqrt{-64} = 8i",
+          "explain": "Write $\\sqrt{-64} = i\\sqrt{64}$ and take $\\sqrt{64} = 8$.",
+          "eq": [
+            "sqrt(-64)",
+            "8*I"
+          ]
+        },
+        {
+          "latex": "5i - 8i = -3i",
+          "explain": "Subtract the coefficients of $i$.",
+          "val": "-3*I"
+        }
+      ],
+      "parentProblemId": "Q04",
+      "sourceArchetype": "t02-c01-u01-square-root-negative-numbers",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-07",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q04 with a negative coefficient result; the answer and the dropped-unit distractor check out."
+      },
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "t02-c01-u01-drop-imaginary-unit-trap|direct|sqrt(-#) - sqrt(-#)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-07",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-powers-of-i-cycle",
+      "context": "",
+      "prompt": "Evaluate $i^{-5} + i^{4}$.",
+      "display": "i^{-5} + i^{4}",
+      "plainText": "i^(-5) + i^4",
+      "givens": {
+        "n": 5,
+        "m": 4
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "1 - I",
+        "tolerance": 0
+      },
+      "answerPlain": "1 - i",
+      "answerDisplay": "1 - i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-negative-power-same-as-positive-trap",
+      "trapDerivation": "I**5 + I**4",
+      "trapValue": "1 + I",
+      "verify": {
+        "source": "I**(-5) + I**4",
+        "trapValue": "1 + I"
+      },
+      "checkpointHint": "Shift a negative exponent up by a whole number of cycle lengths, then reduce each remaining power with the square rule.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{-5} = i^{-5 + 8}",
+          "explain": "Add $8$, two full cycles of four, to the exponent so it becomes nonnegative.",
+          "eq": [
+            "I**(-5)",
+            "I**(-5+8)"
+          ]
+        },
+        {
+          "latex": "i^{-5 + 8} = i^{3}",
+          "explain": "Evaluate the exponent $-5 + 8 = 3$.",
+          "eq": [
+            "I**(-5+8)",
+            "I**3"
+          ]
+        },
+        {
+          "latex": "i^{3} = -i",
+          "explain": "Write $i^{3} = i^{2} \\cdot i$ and replace $i^{2}$ with $-1$.",
+          "eq": [
+            "I**3",
+            "-I"
+          ]
+        },
+        {
+          "latex": "i^{4} = 1",
+          "explain": "Use $i^{4} = 1$, one full cycle.",
+          "eq": [
+            "I**4",
+            "1"
+          ]
+        },
+        {
+          "latex": "-i + 1 = 1 - i",
+          "explain": "Add the two values and write the real term first.",
+          "val": "1 - I"
+        }
+      ],
+      "parentProblemId": "Q05",
+      "sourceArchetype": "t02-c01-u01-powers-of-i-cycle",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-07",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q05 (negative power plus positive power); the answer and the sign-ignored distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|i^(-#) + i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-08",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-powers-of-i-cycle",
+      "context": "",
+      "prompt": "Evaluate $i^{-3} + i^{12}$.",
+      "display": "i^{-3} + i^{12}",
+      "plainText": "i^(-3) + i^12",
+      "givens": {
+        "n": 3,
+        "m": 12
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "1 + I",
+        "tolerance": 0
+      },
+      "answerPlain": "1 + i",
+      "answerDisplay": "1 + i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-negative-power-same-as-positive-trap",
+      "trapDerivation": "I**3 + I**12",
+      "trapValue": "1 - I",
+      "verify": {
+        "source": "I**(-3) + I**12",
+        "trapValue": "1 - I"
+      },
+      "checkpointHint": "Shift a negative exponent up by a whole number of cycle lengths, then reduce each remaining power with the square rule.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{-3} = i^{-3 + 4}",
+          "explain": "Add $4$, one full cycle, to the exponent so it becomes nonnegative.",
+          "eq": [
+            "I**(-3)",
+            "I**(-3+4)"
+          ]
+        },
+        {
+          "latex": "i^{-3 + 4} = i",
+          "explain": "Evaluate the exponent $-3 + 4 = 1$, so the power is $i$ itself.",
+          "eq": [
+            "I**(-3+4)",
+            "I"
+          ]
+        },
+        {
+          "latex": "i^{12} = (i^{4})^{3}",
+          "explain": "Group the twelve as three blocks of $i^{4}$.",
+          "eq": [
+            "I**12",
+            "(I**4)**3"
+          ]
+        },
+        {
+          "latex": "(i^{4})^{3} = 1",
+          "explain": "Since $i^{4} = 1$, each block reduces to $1$.",
+          "eq": [
+            "(I**4)**3",
+            "1"
+          ]
+        },
+        {
+          "latex": "i + 1 = 1 + i",
+          "explain": "Add the two values and write the real term first.",
+          "val": "1 + I"
+        }
+      ],
+      "parentProblemId": "Q05",
+      "sourceArchetype": "t02-c01-u01-powers-of-i-cycle",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-08",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q05; the answer and the sign-ignored distractor check out, with a one-cycle shift instead of two."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|i^(-#) + i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-09",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-powers-of-i-cycle",
+      "context": "",
+      "prompt": "Evaluate $\\left(i^{9}\\right)^{3} \\cdot i^{5}$.",
+      "display": "\\left(i^{9}\\right)^{3} \\cdot i^{5}",
+      "plainText": "(i^9)^3 * i^5",
+      "givens": {
+        "p": 9,
+        "q": 3,
+        "r": 5
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "1",
+        "tolerance": 0
+      },
+      "answerPlain": "1",
+      "answerDisplay": "1",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "cx-power-cycle-misread",
+      "trapDerivation": "I**((9*3+5) - 4*floor((9*3+5)/4) + 1)",
+      "trapValue": "I",
+      "verify": {
+        "source": "I**(9*3)*I**5",
+        "trapValue": "I"
+      },
+      "checkpointHint": "Combine the exponents from the outer power and the product, then reduce the total exponent by the cycle length.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\left(i^{9}\\right)^{3} \\cdot i^{5} = i^{27} \\cdot i^{5}",
+          "explain": "Multiply the exponents inside $(i^{9})^{3}$ to get $i^{27}$.",
+          "eq": [
+            "(I**9)**3 * I**5",
+            "I**27 * I**5"
+          ]
+        },
+        {
+          "latex": "i^{27} \\cdot i^{5} = i^{32}",
+          "explain": "Add the exponents of the two factors: $27 + 5 = 32$.",
+          "eq": [
+            "I**27 * I**5",
+            "I**32"
+          ]
+        },
+        {
+          "latex": "i^{32} = (i^{4})^{8}",
+          "explain": "Group the exponent $32$ as eight blocks of four.",
+          "eq": [
+            "I**32",
+            "(I**4)**8"
+          ]
+        },
+        {
+          "latex": "(i^{4})^{8} = 1^{8}",
+          "explain": "Use $i^{4} = 1$ for each block.",
+          "eq": [
+            "(I**4)**8",
+            "1**8"
+          ]
+        },
+        {
+          "latex": "1^{8} = 1",
+          "explain": "A power of $1$ stays $1$.",
+          "val": "1"
+        }
+      ],
+      "parentProblemId": "Q06",
+      "sourceArchetype": "t02-c01-u01-powers-of-i-cycle",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-09",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q06 (power of a power times a power); the answer and the off-by-one cycle distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "cx-power-cycle-misread|direct|(i^#)^# * i^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-07",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $2\\bar{z} - z = 8 + 9i$.",
+      "display": "2\\bar{z} - z = 8 + 9i",
+      "plainText": "2*conjugate(z) - z = 8 + 9*I",
+      "givens": {
+        "c": 8,
+        "d": 9
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "8 - 3*I",
+        "tolerance": 0
+      },
+      "answerPlain": "8 - 3i",
+      "answerDisplay": "8 - 3i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "8 + 9*I",
+      "trapValue": "8 + 9*I",
+      "verify": {
+        "source": "8 - 9/3*I",
+        "trapValue": "8 + 9*I"
+      },
+      "checkpointHint": "Write the unknown in real and imaginary parts, express its conjugate in the same parts, and match the two sides part by part.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = a + bi",
+          "explain": "Write $z = a + bi$ with real $a$ and $b$."
+        },
+        {
+          "latex": "\\bar{z} = a - bi",
+          "explain": "The conjugate flips the sign of the imaginary part."
+        },
+        {
+          "latex": "2\\bar{z} - z = 2(a - bi) - (a + bi)",
+          "explain": "Substitute both forms into the left side."
+        },
+        {
+          "latex": "2(a - bi) - (a + bi) = a - 3bi",
+          "explain": "Collect the real parts and the imaginary parts."
+        },
+        {
+          "latex": "a - 3bi = 8 + 9i",
+          "explain": "Set the collected expression equal to the right-hand side."
+        },
+        {
+          "latex": "a = 8",
+          "explain": "Equate the real parts."
+        },
+        {
+          "latex": "-3b = 9",
+          "explain": "Equate the imaginary parts."
+        },
+        {
+          "latex": "b = -3",
+          "explain": "Divide the imaginary equation by $-3$."
+        },
+        {
+          "latex": "z = 8 - 3i",
+          "explain": "Substitute $a$ and $b$ back into $z = a + bi$.",
+          "val": "8 - 3*I"
+        }
+      ],
+      "parentProblemId": "Q07",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-07",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q07; checked by substitution, and the like-term distractor reproduces."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*conjugate(z) - z = # + #*I"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-08",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $2\\bar{z} - z = 3 + 12i$.",
+      "display": "2\\bar{z} - z = 3 + 12i",
+      "plainText": "2*conjugate(z) - z = 3 + 12*I",
+      "givens": {
+        "c": 3,
+        "d": 12
+      },
+      "constants": {
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "3 - 4*I",
+        "tolerance": 0
+      },
+      "answerPlain": "3 - 4i",
+      "answerDisplay": "3 - 4i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "3 + 12*I",
+      "trapValue": "3 + 12*I",
+      "verify": {
+        "source": "3 - 12/3*I",
+        "trapValue": "3 + 12*I"
+      },
+      "checkpointHint": "Write the unknown in real and imaginary parts, express its conjugate in the same parts, and match the two sides part by part.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = a + bi",
+          "explain": "Write $z = a + bi$ with real $a$ and $b$."
+        },
+        {
+          "latex": "\\bar{z} = a - bi",
+          "explain": "The conjugate flips the sign of the imaginary part."
+        },
+        {
+          "latex": "2\\bar{z} - z = 2(a - bi) - (a + bi)",
+          "explain": "Substitute both forms into the left side."
+        },
+        {
+          "latex": "2(a - bi) - (a + bi) = a - 3bi",
+          "explain": "Collect the real parts and the imaginary parts."
+        },
+        {
+          "latex": "a - 3bi = 3 + 12i",
+          "explain": "Set the collected expression equal to the right-hand side."
+        },
+        {
+          "latex": "a = 3",
+          "explain": "Equate the real parts."
+        },
+        {
+          "latex": "-3b = 12",
+          "explain": "Equate the imaginary parts."
+        },
+        {
+          "latex": "b = -4",
+          "explain": "Divide the imaginary equation by $-3$."
+        },
+        {
+          "latex": "z = 3 - 4i",
+          "explain": "Substitute $a$ and $b$ back into $z = a + bi$.",
+          "val": "3 - 4*I"
+        }
+      ],
+      "parentProblemId": "Q07",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-08",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q07; checked by substitution, and the like-term distractor reproduces."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*conjugate(z) - z = # + #*I"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-09",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "The complex number $z = 4 - 2i$ satisfies $z + k\\bar{z} = 12 + 2i$ for some real number $k$. Find $k$.",
+      "display": "z + k\\bar{z} = 12 + 2i",
+      "plainText": "z + k*conjugate(z) = 12 + 2*I",
+      "givens": {
+        "a": 4,
+        "b": 2,
+        "c": 12,
+        "d": 2
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "number",
+        "value": "2",
+        "tolerance": 0
+      },
+      "answerPlain": "2",
+      "answerDisplay": "2",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-equate-mismatched-parts-trap",
+      "trapDerivation": "(2 - 4)/4",
+      "trapValue": "-1/2",
+      "verify": {
+        "source": "(12 - 4)/4",
+        "trapValue": "-1/2"
+      },
+      "checkpointHint": "Substitute the given number and its conjugate, then equate the real parts and the imaginary parts of the two sides.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z + k\\bar{z} = (4 - 2i) + k(4 + 2i)",
+          "explain": "Substitute $4 - 2i$ for $z$ and its conjugate $4 + 2i$ for $\\bar{z}$."
+        },
+        {
+          "latex": "(4 - 2i) + k(4 + 2i) = (4 + 4k) + (2k - 2)i",
+          "explain": "Collect the real parts and the imaginary parts of the left side."
+        },
+        {
+          "latex": "4 + 4k = 12",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "2k - 2 = 2",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "k = 2",
+          "explain": "Solve either equation; both give the same value.",
+          "val": "2"
+        }
+      ],
+      "parentProblemId": "Q08",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-09",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q08; both components give the same k, and the mismatched-parts distractor reproduces."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|reverse|z + k*conjugate(z) = # + #*I"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-10",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "The complex number $z = 3 - 2i$ satisfies $z + k\\bar{z} = 15 + 6i$ for some real number $k$. Find $k$.",
+      "display": "z + k\\bar{z} = 15 + 6i",
+      "plainText": "z + k*conjugate(z) = 15 + 6*I",
+      "givens": {
+        "a": 3,
+        "b": 2,
+        "c": 15,
+        "d": 6
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "number",
+        "value": "4",
+        "tolerance": 0
+      },
+      "answerPlain": "4",
+      "answerDisplay": "4",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-equate-mismatched-parts-trap",
+      "trapDerivation": "(6 - 3)/3",
+      "trapValue": "1",
+      "verify": {
+        "source": "(15 - 3)/3",
+        "trapValue": "1"
+      },
+      "checkpointHint": "Substitute the given number and its conjugate, then equate the real parts and the imaginary parts of the two sides.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z + k\\bar{z} = (3 - 2i) + k(3 + 2i)",
+          "explain": "Substitute $3 - 2i$ for $z$ and its conjugate $3 + 2i$ for $\\bar{z}$."
+        },
+        {
+          "latex": "(3 - 2i) + k(3 + 2i) = (3 + 3k) + (2k - 2)i",
+          "explain": "Collect the real parts and the imaginary parts of the left side."
+        },
+        {
+          "latex": "3 + 3k = 15",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "2k - 2 = 6",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "k = 4",
+          "explain": "Solve either equation; both give the same value.",
+          "val": "4"
+        }
+      ],
+      "parentProblemId": "Q08",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-10",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q08; both components give the same k, and the mismatched-parts distractor reproduces."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|reverse|z + k*conjugate(z) = # + #*I"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-04",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-power-periodicity",
+      "context": "",
+      "prompt": "Evaluate $(1 + i)^{6}$.",
+      "display": "(1 + i)^{6}",
+      "plainText": "(1 + i)^6",
+      "givens": {
+        "n": 6
+      },
+      "constants": {
+        "one": 1,
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "-8*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-8i",
+      "answerDisplay": "-8i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-drop-scale-after-base-reduction-trap",
+      "trapDerivation": "I**(6/2)",
+      "trapValue": "-I",
+      "verify": {
+        "source": "(2*I)**(6/2)",
+        "trapValue": "-I"
+      },
+      "checkpointHint": "Square the base first and look for a shorter power that already repeats, then raise the reduced result to the remaining power and keep every factor.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(1+i)^{6} = \\left((1+i)^{2}\\right)^{3}",
+          "explain": "Regroup the exponent as $6 = 2 \\cdot 3$ so the base is squared first.",
+          "eq": [
+            "(1+I)**6",
+            "((1+I)**2)**3"
+          ]
+        },
+        {
+          "latex": "(1+i)^{2} = 2i",
+          "explain": "Expand $(1+i)^{2}$ and replace $i^{2}$ with $-1$.",
+          "eq": [
+            "(1+I)**2",
+            "2*I"
+          ]
+        },
+        {
+          "latex": "(2i)^{3} = 2^{3} \\cdot i^{3}",
+          "explain": "Raise both the scale factor and the imaginary unit to the third power.",
+          "eq": [
+            "(2*I)**3",
+            "2**3*I**3"
+          ]
+        },
+        {
+          "latex": "i^{3} = -i",
+          "explain": "Write $i^{3} = i^{2} \\cdot i$ and replace $i^{2}$ with $-1$.",
+          "eq": [
+            "I**3",
+            "-I"
+          ]
+        },
+        {
+          "latex": "2^{3} \\cdot (-i) = -8i",
+          "explain": "Multiply $2^{3} = 8$ by $-i$.",
+          "val": "-8*I"
+        }
+      ],
+      "parentProblemId": "Q09",
+      "sourceArchetype": "t02-c01-u01-power-periodicity",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-04",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q09; the answer and the dropped-scale distractor check out (it is the forward form of bank item periodicity-01's reverse question, which is not a duplicate)."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-drop-scale-after-base-reduction-trap|direct|(# + i)^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-05",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-power-periodicity",
+      "context": "",
+      "prompt": "Evaluate $(1 + i)^{14}$.",
+      "display": "(1 + i)^{14}",
+      "plainText": "(1 + i)^14",
+      "givens": {
+        "n": 14
+      },
+      "constants": {
+        "one": 1,
+        "two": 2
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "-128*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-128i",
+      "answerDisplay": "-128i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-drop-scale-after-base-reduction-trap",
+      "trapDerivation": "I**(14/2)",
+      "trapValue": "-I",
+      "verify": {
+        "source": "(2*I)**(14/2)",
+        "trapValue": "-I"
+      },
+      "checkpointHint": "Square the base first and look for a shorter power that already repeats, then raise the reduced result to the remaining power and keep every factor.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(1+i)^{14} = \\left((1+i)^{2}\\right)^{7}",
+          "explain": "Regroup the exponent as $14 = 2 \\cdot 7$ so the base is squared first.",
+          "eq": [
+            "(1+I)**14",
+            "((1+I)**2)**7"
+          ]
+        },
+        {
+          "latex": "(1+i)^{2} = 2i",
+          "explain": "Expand $(1+i)^{2}$ and replace $i^{2}$ with $-1$.",
+          "eq": [
+            "(1+I)**2",
+            "2*I"
+          ]
+        },
+        {
+          "latex": "(2i)^{7} = 2^{7} \\cdot i^{7}",
+          "explain": "Raise both the scale factor and the imaginary unit to the seventh power.",
+          "eq": [
+            "(2*I)**7",
+            "2**7*I**7"
+          ]
+        },
+        {
+          "latex": "i^{7} = -i",
+          "explain": "Use $i^{4} = 1$ to reduce $i^{7}$ to $i^{3}$, then $i^{3} = -i$.",
+          "eq": [
+            "I**7",
+            "-I"
+          ]
+        },
+        {
+          "latex": "2^{7} \\cdot (-i) = -128i",
+          "explain": "Multiply $2^{7} = 128$ by $-i$.",
+          "val": "-128*I"
+        }
+      ],
+      "parentProblemId": "Q09",
+      "sourceArchetype": "t02-c01-u01-power-periodicity",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-05",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q09; the answer and the dropped-scale distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-drop-scale-after-base-reduction-trap|direct|(# + i)^#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-08",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(3 + 2i)(1 - 4i) - (2 - 3i)$.",
+      "display": "(3 + 2i)(1 - 4i) - (2 - 3i)",
+      "plainText": "(3 + 2*I)*(1 - 4*I) - (2 - 3*I)",
+      "givens": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 4,
+        "e": 2,
+        "f": 3
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "9 - 7*I",
+        "tolerance": 0
+      },
+      "answerPlain": "9 - 7i",
+      "answerDisplay": "9 - 7i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-positive-last-term-trap",
+      "trapDerivation": "(3*1 - 2*4 - 2) + (-3*4 + 2*1 + 3)*I",
+      "trapValue": "-7 - 7*I",
+      "verify": {
+        "source": "(3*1 + 2*4 - 2) + (-3*4 + 2*1 + 3)*I",
+        "trapValue": "-7 - 7*I"
+      },
+      "checkpointHint": "Expand the product completely before subtracting, and keep the real and imaginary parts separate until the last line.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(3+2i)(1-4i) = 3 - 12i + 2i - 8i^{2}",
+          "explain": "Expand the product term by term with FOIL.",
+          "eq": [
+            "(3+2*I)*(1-4*I)",
+            "3 - 12*I + 2*I - 8*I**2"
+          ]
+        },
+        {
+          "latex": "-8i^{2} = +8",
+          "explain": "Replace $i^{2}$ with $-1$ in the last term of the product.",
+          "eq": [
+            "3 - 12*I + 2*I - 8*I**2",
+            "3 - 12*I + 2*I + 8"
+          ]
+        },
+        {
+          "latex": "3 + 8 + (-12 + 2)i = 11 - 10i",
+          "explain": "Combine the real parts $3 + 8 = 11$ and the imaginary parts $-12 + 2 = -10$.",
+          "eq": [
+            "3 - 12*I + 2*I + 8",
+            "11 - 10*I"
+          ]
+        },
+        {
+          "latex": "11 - 10i - (2 - 3i) = 11 - 10i - 2 + 3i",
+          "explain": "Distribute the minus sign over $(2 - 3i)$.",
+          "eq": [
+            "11 - 10*I - (2 - 3*I)",
+            "11 - 10*I - 2 + 3*I"
+          ]
+        },
+        {
+          "latex": "9 - 7i",
+          "explain": "Combine $11 - 2 = 9$ and $-10 + 3 = -7$.",
+          "val": "9 - 7*I"
+        }
+      ],
+      "parentProblemId": "Q10",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-08",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q11; the answer and the positive-last-term distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|direct|(# + #*I)*(# - #*I) - (# - #*I)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-02",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(1 + 5i)(3 - 2i) - (4 + 6i)$.",
+      "display": "(1 + 5i)(3 - 2i) - (4 + 6i)",
+      "plainText": "(1 + 5*I)*(3 - 2*I) - (4 + 6*I)",
+      "givens": {
+        "a": 1,
+        "b": 5,
+        "c": 3,
+        "d": 2,
+        "e": 4,
+        "f": 6
+      },
+      "constants": {},
+      "answerSpec": {
+        "type": "complex",
+        "value": "9 + 7*I",
+        "tolerance": 0
+      },
+      "answerPlain": "9 + 7i",
+      "answerDisplay": "9 + 7i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-positive-last-term-trap",
+      "trapDerivation": "(1*3 - 5*2 - 4) + (-1*2 + 5*3 - 6)*I",
+      "trapValue": "-11 + 7*I",
+      "verify": {
+        "source": "(1*3 + 5*2 - 4) + (-1*2 + 5*3 - 6)*I",
+        "trapValue": "-11 + 7*I"
+      },
+      "checkpointHint": "Expand the product completely before subtracting, and keep the real and imaginary parts separate until the last line.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(1+5i)(3-2i) = 3 - 2i + 15i - 10i^{2}",
+          "explain": "Expand the product term by term with FOIL.",
+          "eq": [
+            "(1+5*I)*(3-2*I)",
+            "3 - 2*I + 15*I - 10*I**2"
+          ]
+        },
+        {
+          "latex": "-10i^{2} = +10",
+          "explain": "Replace $i^{2}$ with $-1$ in the last term of the product.",
+          "eq": [
+            "3 - 2*I + 15*I - 10*I**2",
+            "3 - 2*I + 15*I + 10"
+          ]
+        },
+        {
+          "latex": "3 + 10 + (-2 + 15)i = 13 + 13i",
+          "explain": "Combine the real parts $3 + 10 = 13$ and the imaginary parts $-2 + 15 = 13$.",
+          "eq": [
+            "3 - 2*I + 15*I + 10",
+            "13 + 13*I"
+          ]
+        },
+        {
+          "latex": "13 + 13i - (4 + 6i) = 13 + 13i - 4 - 6i",
+          "explain": "Distribute the minus sign over $(4 + 6i)$.",
+          "eq": [
+            "13 + 13*I - (4 + 6*I)",
+            "13 + 13*I - 4 - 6*I"
+          ]
+        },
+        {
+          "latex": "9 + 7i",
+          "explain": "Combine $13 - 4 = 9$ and $13 - 6 = 7$.",
+          "val": "9 + 7*I"
+        }
+      ],
+      "parentProblemId": "Q10",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-02",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q11; the answer and the positive-last-term distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|direct|(# + #*I)*(# - #*I) - (# + #*I)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-09",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $\\dfrac{1 + 3i}{2 - i} + i^{5}$.",
+      "display": "\\dfrac{1 + 3i}{2 - i} + i^{5}",
+      "plainText": "(1 + 3*I)/(2 - I) + I**5",
+      "givens": {
+        "a": 1,
+        "b": 3,
+        "c": 2
+      },
+      "constants": {
+        "five": 5
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "-1/5 + 12*I/5",
+        "tolerance": 0
+      },
+      "answerPlain": "-1/5 + 12i/5",
+      "answerDisplay": "-\\frac{1}{5} + \\frac{12}{5}i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+      "trapDerivation": "(1 + 3*I)*(2 + I)/(2**2 - 1**2) + I**5",
+      "trapValue": "-1/3 + 10*I/3",
+      "verify": {
+        "source": "(1 + 3*I)*(2 + I)/(2**2 + 1**2) + I**5",
+        "trapValue": "-1/3 + 10*I/3"
+      },
+      "checkpointHint": "Multiply the top and bottom by the conjugate of the denominator, then replace the square of the imaginary unit before combining.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{1+3i}{2-i} = \\frac{(1+3i)(2+i)}{(2-i)(2+i)}",
+          "explain": "Multiply the top and bottom by the conjugate $2+i$ of the denominator.",
+          "eq": [
+            "(1+3*I)/(2-I)",
+            "((1+3*I)*(2+I))/((2-I)*(2+I))"
+          ]
+        },
+        {
+          "latex": "(1+3i)(2+i) = 2 + i + 6i + 3i^{2}",
+          "explain": "Expand the numerator with FOIL.",
+          "eq": [
+            "(1+3*I)*(2+I)",
+            "2 + I + 6*I + 3*I**2"
+          ]
+        },
+        {
+          "latex": "2 + i + 6i + 3i^{2} = -1 + 7i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine like terms.",
+          "eq": [
+            "2 + I + 6*I + 3*I**2",
+            "-1 + 7*I"
+          ]
+        },
+        {
+          "latex": "(2-i)(2+i) = 5",
+          "explain": "Multiply the denominator by its conjugate: $4 - i^{2} = 5$.",
+          "eq": [
+            "(2-I)*(2+I)",
+            "5"
+          ]
+        },
+        {
+          "latex": "\\frac{-1+7i}{5} = -\\frac{1}{5} + \\frac{7}{5}i",
+          "explain": "Divide both parts by $5$.",
+          "eq": [
+            "(-1+7*I)/5",
+            "-1/5 + 7*I/5"
+          ]
+        },
+        {
+          "latex": "i^{5} = i",
+          "explain": "Write $i^{5} = i^{4} \\cdot i$ with $i^{4} = 1$.",
+          "eq": [
+            "I**5",
+            "I"
+          ]
+        },
+        {
+          "latex": "-\\frac{1}{5} + \\frac{7}{5}i + i = -\\frac{1}{5} + \\frac{12}{5}i",
+          "explain": "Add $i$ to the imaginary part.",
+          "val": "-1/5 + 12*I/5"
+        }
+      ],
+      "parentProblemId": "Q11",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-09",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q12; the answer and the subtract-squares distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|direct|(# + #*I)/(# - I) + I**#"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-10",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $\\dfrac{2 + i}{1 - 3i} + i^{7}$.",
+      "display": "\\dfrac{2 + i}{1 - 3i} + i^{7}",
+      "plainText": "(2 + I)/(1 - 3*I) + I**7",
+      "givens": {
+        "a": 2,
+        "c": 1,
+        "d": 3
+      },
+      "constants": {
+        "seven": 7
+      },
+      "answerSpec": {
+        "type": "complex",
+        "value": "-1/10 - 3*I/10",
+        "tolerance": 0
+      },
+      "answerPlain": "-1/10 - 3i/10",
+      "answerDisplay": "-\\frac{1}{10} - \\frac{3}{10}i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+      "trapDerivation": "(2 + I)*(1 + 3*I)/(1**2 - 3**2) + I**7",
+      "trapValue": "1/8 - 15*I/8",
+      "verify": {
+        "source": "(2 + I)*(1 + 3*I)/(1**2 + 3**2) + I**7",
+        "trapValue": "1/8 - 15*I/8"
+      },
+      "checkpointHint": "Multiply the top and bottom by the conjugate of the denominator, then replace the square of the imaginary unit before combining.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{2+i}{1-3i} = \\frac{(2+i)(1+3i)}{(1-3i)(1+3i)}",
+          "explain": "Multiply the top and bottom by the conjugate $1+3i$ of the denominator.",
+          "eq": [
+            "(2+I)/(1-3*I)",
+            "((2+I)*(1+3*I))/((1-3*I)*(1+3*I))"
+          ]
+        },
+        {
+          "latex": "(2+i)(1+3i) = 2 + 6i + i + 3i^{2}",
+          "explain": "Expand the numerator with FOIL.",
+          "eq": [
+            "(2+I)*(1+3*I)",
+            "2 + 6*I + I + 3*I**2"
+          ]
+        },
+        {
+          "latex": "2 + 6i + i + 3i^{2} = -1 + 7i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine like terms.",
+          "eq": [
+            "2 + 6*I + I + 3*I**2",
+            "-1 + 7*I"
+          ]
+        },
+        {
+          "latex": "(1-3i)(1+3i) = 10",
+          "explain": "Multiply the denominator by its conjugate: $1 - 9i^{2} = 10$.",
+          "eq": [
+            "(1-3*I)*(1+3*I)",
+            "10"
+          ]
+        },
+        {
+          "latex": "\\frac{-1+7i}{10} = -\\frac{1}{10} + \\frac{7}{10}i",
+          "explain": "Divide both parts by $10$.",
+          "eq": [
+            "(-1+7*I)/10",
+            "-1/10 + 7*I/10"
+          ]
+        },
+        {
+          "latex": "i^{7} = -i",
+          "explain": "Use $i^{4} = 1$ to reduce $i^{7}$ to $i^{3}$, then $i^{3} = -i$.",
+          "eq": [
+            "I**7",
+            "-I"
+          ]
+        },
+        {
+          "latex": "-\\frac{1}{10} + \\frac{7}{10}i - i = -\\frac{1}{10} - \\frac{3}{10}i",
+          "explain": "Add $-i$ to the imaginary part.",
+          "val": "-1/10 - 3*I/10"
+        }
+      ],
+      "parentProblemId": "Q11",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-10",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-05",
+      "review": {
+        "verdict": "pass",
+        "note": "True Similar of Q12 with a different denominator and odd power; the answer and the subtract-squares distractor check out."
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|direct|(# + I)/(# - #*I) + I**#"
     }
   ]
 }
