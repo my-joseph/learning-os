@@ -804,7 +804,8 @@ def _compute_recommendations(
     next_review = sched.get("nextReview")
     mastery = unit_ctx.get("mastery")
     cap = unit_ctx.get("masteryCap") or {}
-    cap_reason = str(cap.get("reason") or "") if cap.get("capped") else ""
+    capped = cap.get("capped") is True
+    cap_reason = str(cap.get("reason") or "") if capped else ""
 
     not_tried_items = [it for it in items if it["outcomeBucket"] == "not_tried"]
     skipped_items = [it for it in items if it["outcomeBucket"] == "skipped"]
@@ -817,8 +818,6 @@ def _compute_recommendations(
     unpractised = unit_ctx["unpractisedArchetypes"]
     untouched_drills = unit_ctx["availableUntouchedDrills"]
     similar_missed = unit_ctx["similarVariantsForMissed"]
-
-    note_qids = [n["qid"] for n in totals["notes"]]
 
     # 1. Review due within N days -> prioritise completing due review before starting new work
     if isinstance(days_until, int) and days_until <= REVIEW_DUE_WITHIN_DAYS and attempted_items:
@@ -979,11 +978,6 @@ def _compute_recommendations(
         w_levels = [it["level"] for it in target_items if isinstance(it["level"], int)]
         w_traps = _dedup_preserve([tr["tag"] for it in target_items for tr in it["matchedTraps"]])
         sim_avail = [s for s in similar_missed if s["unattemptedAtLevel"] > 0]
-        note_clause = (
-            f" Learner notes recorded on {', '.join(note_qids)} highlight specific confusion points."
-            if note_qids
-            else ""
-        )
         if sim_avail:
             sim_qids = [s["qid"] for s in sim_avail]
             candidates.append(
@@ -996,7 +990,7 @@ def _compute_recommendations(
                     ),
                     why=(
                         f"{len(wrong_items)} wrong and {len(assisted_items)} assisted item(s) in {drill_id}; "
-                        f"{sum(s['unattemptedAtLevel'] for s in sim_avail)} unattempted Similar variant(s) are ready.{note_clause}"
+                        f"{sum(s['unattemptedAtLevel'] for s in sim_avail)} unattempted Similar variant(s) are ready."
                     ),
                     unit=unit_code,
                     archetypes=w_archs,
@@ -1018,7 +1012,7 @@ def _compute_recommendations(
                 ),
                 why=(
                     f"Direct targeted practice for {len(wrong_items)} wrong and {len(assisted_items)} assisted item(s) "
-                    f"({', '.join(w_qids)}).{note_clause}"
+                    f"({', '.join(w_qids)})."
                 ),
                 unit=unit_code,
                 archetypes=w_archs,
@@ -1034,7 +1028,6 @@ def _compute_recommendations(
         a_levels = [it["level"] for it in assisted_items if isinstance(it["level"], int)]
         help_count = sum(1 for it in assisted_items if it["usedHelp"])
         sim_avail = [s for s in similar_missed if s["unattemptedAtLevel"] > 0]
-        note_clause = f" Notes on {', '.join(note_qids)} also point to steps to reinforce." if note_qids else ""
         if sim_avail:
             action = (
                 f"Redo Similar variants on {', '.join(s['qid'] for s in sim_avail)} without opening hints, set-up, steps, or solution, "
@@ -1058,7 +1051,7 @@ def _compute_recommendations(
                     action=action,
                     why=(
                         f"{len(assisted_items)}/{totals['attemptedCount']} attempted item(s) scored 0.5 "
-                        f"({help_count} used hints/set-up/steps/solution before answering).{cap_clause}{note_clause}"
+                        f"({help_count} used hints/set-up/steps/solution before answering).{cap_clause}"
                     ),
                     unit=unit_code,
                     archetypes=a_archs,
@@ -1119,18 +1112,18 @@ def _compute_recommendations(
             focus_archs = _dedup_preserve([it["archetypeKey"] for it in items if it.get("archetypeKey")])
         focus_archs = focus_archs[:4]
         cap_clause = f" ({cap_reason})" if cap_reason else ""
+        purpose = f" to help lift the Mastery cap{cap_clause}" if capped else ""
         candidates.append(
             _make_rec(
-                rule_id="lift_mastery_cap_l3_l4",
+                rule_id="lift_mastery_cap_l3_l4" if capped else "progress_to_l3_l4",
                 kind="new_math_drill",
                 action=(
                     f"Generate an L3–L4 drill for {unit_code} focused on "
-                    f"{'unpractised/higher-level ' if unpractised else ''}archetypes ({', '.join(focus_archs)}) "
-                    f"to lift the Mastery cap{cap_clause}."
+                    f"{'unpractised/higher-level ' if unpractised else ''}archetypes ({', '.join(focus_archs)}){purpose}."
                 ),
                 why=(
-                    f"All {totals['cleanCount']}/{totals['problemCount']} items in {drill_id} are clean, "
-                    f"but max level reached is L{max_attempted_level} (Mastery {mastery}{cap_clause}); "
+                    f"All {totals['cleanCount']}/{totals['problemCount']} items in {drill_id} are clean. "
+                    f"The highest difficulty reached in this drill is L{max_attempted_level}, and "
                     f"{len(unpractised)} vault archetype(s) remain unpractised."
                 ),
                 unit=unit_code,
@@ -1243,7 +1236,7 @@ def _compute_recommendations(
         )
 
     # 8. All clean including L4+ with no cap and no open weak spots -> ready for next unit
-    if all_done_clean and max_attempted_level >= 4 and not cap_reason and not open_weak:
+    if all_done_clean and max_attempted_level >= 4 and not capped and not open_weak:
         next_u = unit_ctx.get("nextUnit")
         if isinstance(next_u, dict) and next_u.get("unitCode"):
             nu_code = next_u["unitCode"]
@@ -1292,29 +1285,7 @@ def _compute_recommendations(
                 )
             )
 
-    # 9. Learner wrote notes -> concept recap + targeted reinforcement alternative
-    if note_qids:
-        n_archs = _dedup_preserve([n["archetypeKey"] for n in totals["notes"] if n.get("archetypeKey")])
-        n_levels = [n["level"] for n in totals["notes"] if isinstance(n.get("level"), int)] or [2]
-        candidates.append(
-            _make_rec(
-                rule_id="note_guided_recap",
-                kind="concept_recap",
-                action=(
-                    f"Revisit '{_UNIT_PAGE_SECTIONS['concepts']}' and '{_UNIT_PAGE_SECTIONS['formulas']}' on {unit_code} "
-                    f"for {', '.join(note_qids)} to reinforce the points recorded in your Mistake Log notes."
-                ),
-                why=f"Learner recorded Mistake Log / revisit notes on {', '.join(note_qids)}.",
-                unit=unit_code,
-                archetypes=n_archs,
-                levels=n_levels,
-                count=max(4, len(n_archs) * 2),
-                qids=note_qids,
-                unit_page_section=_UNIT_PAGE_SECTIONS["concepts"],
-            )
-        )
-
-    # 9b. Unpractised archetypes in a mastered or skipped-only unit
+    # 9. Unpractised archetypes in a mastered or skipped-only unit
     if (
         (all_done_clean and any(c["ruleId"] == "ready_for_next_unit" for c in candidates))
         or (skipped_items and not wrong_items and not assisted_items)
@@ -1373,6 +1344,48 @@ def _compute_recommendations(
             seen_rules.add(rec["ruleId"])
             seen_param_sigs.add(param_sig)
             deduped.append(rec)
+
+    # Note reminders follow practice recommendations, even if their drill parameters match.
+    noted = [it for it in items if it["mistakeNote"] or it["revisitNote"]]
+    if noted:
+        recap_qids: list[str] = []
+        reminder_qids: list[str] = []
+        for it in noted:
+            if it["outcomeBucket"] in ("wrong", "assisted_or_retry") or it["usedHelp"] or it["matchedTraps"]:
+                recap_qids.append(it["qid"])
+            else:
+                reminder_qids.append(it["qid"])
+
+        actions = []
+        if recap_qids:
+            actions.append(
+                f"Re-read your notes on {', '.join(recap_qids)} and revisit "
+                f"'{_UNIT_PAGE_SECTIONS['concepts']}' and '{_UNIT_PAGE_SECTIONS['formulas']}' on {unit_code}."
+            )
+        if reminder_qids:
+            notes_label = "a note" if len(reminder_qids) == 1 else "notes"
+            pronoun = "it" if len(reminder_qids) == 1 else "them"
+            actions.append(
+                f"You left {notes_label} on {', '.join(reminder_qids)}. Re-read {pronoun} before the next drill."
+            )
+
+        n_qids = [it["qid"] for it in noted]
+        n_archs = _dedup_preserve([it["archetypeKey"] for it in noted if it["archetypeKey"]])
+        n_levels = [it["level"] for it in noted if isinstance(it["level"], int)] or [2]
+        deduped.append(
+            _make_rec(
+                rule_id="note_guided_recap",
+                kind="concept_recap",
+                action=" ".join(actions),
+                why="Your notes are available in Studio.",
+                unit=unit_code,
+                archetypes=n_archs,
+                levels=n_levels,
+                count=max(4, len(n_archs) * 2),
+                qids=n_qids,
+                unit_page_section=_UNIT_PAGE_SECTIONS["concepts"] if recap_qids else None,
+            )
+        )
 
     if not deduped:
         deduped.append(
