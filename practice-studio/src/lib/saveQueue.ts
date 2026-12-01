@@ -94,9 +94,18 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
    */
   const flushOnHide = () => {
     clearTimer();
-    if (switchedDocs.length === 0 && pendingDoc === null) return;
+    if (switchedDocs.length === 0 && pendingDoc === null && retryHold.size === 0) return;
     hideMode = true;
-    void startDrain();
+    if (retryHold.size > 0) {
+      // A held doc in backoff must be re-sent now, through the same serialized drain.
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      fireRetry();
+    } else {
+      void startDrain();
+    }
   };
 
   /** Resolves the HTTP status, or 0 for a network error / timeout. */
@@ -141,6 +150,11 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
 
   // Unsaved docs that failed with a retryable error, per drill, so one failing drill never blocks another.
   const retryHold = new Map<string, DrillDocument>();
+  // Per-drill sequence: an older document must never be posted after a newer one.
+  let seqCounter = 0;
+  const docSeq = new WeakMap<DrillDocument, number>();
+  const latestSeq = new Map<string, number>();
+  const isStale = (doc: DrillDocument) => (docSeq.get(doc) ?? 0) < (latestSeq.get(doc.drillId) ?? 0);
   const attempts = new Map<string, number>();
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -156,7 +170,7 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     retryTimer = null;
     for (const [drillId, doc] of Array.from(retryHold.entries())) {
       retryHold.delete(drillId);
-      if (pendingDoc && pendingDoc.drillId === drillId) continue; // newer doc supersedes
+      if (isStale(doc) || (pendingDoc && pendingDoc.drillId === drillId)) continue; // newer doc supersedes
       if (!pendingDoc) pendingDoc = doc;
       else switchedDocs.push(doc);
     }
@@ -184,11 +198,14 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
         while (switchedDocs.length > 0 || pendingDoc !== null) {
           if (switchedDocs.length > 0) {
             const prevDrillDoc = switchedDocs.shift()!;
+            if (isStale(prevDrillDoc)) continue; // a newer doc for this drill exists; never post the older one
             const status = await postDoc(prevDrillDoc);
-            if (status === 200) attempts.delete(prevDrillDoc.drillId);
-            else if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+            if (status === 200) {
+              attempts.delete(prevDrillDoc.drillId);
+              retryHold.delete(prevDrillDoc.drillId);
+            } else if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
               giveUp(prevDrillDoc, status, true);
-            } else if (!(pendingDoc && pendingDoc.drillId === prevDrillDoc.drillId)) {
+            } else if (!isStale(prevDrillDoc)) {
               holdForRetry(prevDrillDoc, status);
             }
             continue;
@@ -199,6 +216,7 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
           const status = await postDoc(docToSave);
           if (status === 200) {
             attempts.delete(docToSave.drillId);
+            retryHold.delete(docToSave.drillId);
             completedVersion = Math.max(completedVersion, docVersion);
             lastOk = true;
           } else {
@@ -207,7 +225,7 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
             if (permanent) {
               giveUp(docToSave, status, true);
               completedVersion = Math.max(completedVersion, docVersion);
-            } else if (pendingDoc === null || (pendingDoc as DrillDocument).drillId !== docToSave.drillId) {
+            } else if (!isStale(docToSave)) {
               if (!holdForRetry(docToSave, status)) {
                 completedVersion = Math.max(completedVersion, docVersion);
               } else {
@@ -230,6 +248,9 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
 
   const queueDoc = (doc: DrillDocument) => {
     retryHold.delete(doc.drillId); // a newer snapshot supersedes a held retry
+    seqCounter += 1;
+    docSeq.set(doc, seqCounter);
+    latestSeq.set(doc.drillId, seqCounter);
     if (pendingDoc && pendingDoc.drillId !== doc.drillId) {
       switchedDocs.push(pendingDoc);
       pendingDoc = null;

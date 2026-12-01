@@ -291,6 +291,60 @@ async function main() {
     q.dispose();
   }
 
+  // 15. Stale retry: A1 in flight, A2 typed, drill switch to B, A1 gets 503 -> A1 must never land after A2.
+  {
+    const log: Array<{ keepalive: boolean; note: string; drillId: string }> = [];
+    const real = serverFetch(log);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const posted: string[] = [];
+    const fetchFn = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as DrillDocument;
+      const note = String((body.problems[0].state as { mistakeNote?: string }).mistakeNote);
+      posted.push(`${body.drillId}:${note}`);
+      if (note === "A1") {
+        await gate;
+        return new Response("{}", { status: 503 });
+      }
+      return real(u, init);
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, retryBaseMs: 5 });
+    q.enqueue(doc("DRL-SA", "A1"));
+    const first = q.saveNow(); // A1 in flight
+    q.enqueue(doc("DRL-SA", "A2"));
+    q.enqueue(doc("DRL-SB", "B1")); // A2 -> switched, B1 pending
+    release();
+    await first;
+    await q.flush();
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(savedNote("DRL-SA"), "A2", "latest note wins; A1 never retried over it");
+    assert.equal(savedNote("DRL-SB"), "B1");
+    assert.equal(posted.filter((x) => x === "DRL-SA:A1").length, 1, "A1 posted once, never retried");
+    q.dispose();
+  }
+
+  // 16. Hide while a doc is held in backoff: it is re-sent now (keepalive when small).
+  {
+    const log: Array<{ keepalive: boolean; note: string; drillId: string }> = [];
+    const real = serverFetch(log);
+    let first = true;
+    const fetchFn = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      if (first) {
+        first = false;
+        return new Response("{}", { status: 503 });
+      }
+      return real(u, init);
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, retryBaseMs: 60_000 });
+    q.enqueue(doc("DRL-HB", LONG));
+    assert.equal(await q.flush(), false, "first save fails and is held with a long backoff");
+    q.flushOnHide();
+    q.dispose(); // unmount right after: nothing may be lost
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(savedNote("DRL-HB"), LONG, "held doc re-sent on hide");
+    assert.equal(log[log.length - 1].keepalive, true);
+  }
+
   console.log("noteSave.test.ts: all passed");
 }
 
