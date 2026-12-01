@@ -426,12 +426,22 @@ export function useProgressSync({ setStatus }: UseProgressSyncOptions) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>(INITIAL_SYNC_STATE);
   const saveQueueRef = useRef<SaveQueue | null>(null);
+  const setStatusRef = useRef(setStatus);
+  setStatusRef.current = setStatus;
   const syncingRef = useRef(false);
   const syncGenRef = useRef(0);
 
   const getSaveQueue = useCallback((): SaveQueue => {
     if (!saveQueueRef.current) {
-      saveQueueRef.current = createSaveQueue();
+      saveQueueRef.current = createSaveQueue({
+        onError: ({ drillId, permanent }) =>
+          setStatusRef.current({
+            text: permanent
+              ? `Could not save ${drillId}: the server rejected it.`
+              : `Could not save ${drillId} after several retries. Your changes are still on screen; check the server.`,
+            type: "fail",
+          }),
+      });
     }
     return saveQueueRef.current;
   }, []);

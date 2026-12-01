@@ -207,6 +207,90 @@ async function main() {
     assert.equal(pickLatestDocForSave(null, other), other);
   }
 
+  // 11. Permanent 404 on drill A must not block saves for drill B (and is reported, not retried).
+  {
+    const errors: Array<{ drillId: string; permanent: boolean }> = [];
+    const hits: string[] = [];
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as DrillDocument;
+      hits.push(body.drillId);
+      return new Response("{}", { status: body.drillId === "DRL-GONE" ? 404 : 200 });
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, retryBaseMs: 10, onError: (e) => errors.push(e) });
+    const warn = console.warn;
+    console.warn = () => {};
+    q.enqueue(doc("DRL-GONE", "x"));
+    q.enqueue(doc("DRL-B2", "keep"));
+    assert.equal(await q.flush(), true, "B saves even though A is gone");
+    await new Promise((r) => setTimeout(r, 80));
+    console.warn = warn;
+    assert.equal(hits.filter((h) => h === "DRL-GONE").length, 1, "4xx is never retried");
+    assert.deepEqual(errors, [{ drillId: "DRL-GONE", status: 404, permanent: true }]);
+    q.dispose();
+  }
+
+  // 12. 5xx retries stop at the cap and surface an error; other drills are not blocked meanwhile.
+  {
+    const errors: Array<{ drillId: string; permanent: boolean; status: number }> = [];
+    let aHits = 0;
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as DrillDocument;
+      if (body.drillId === "DRL-500") {
+        aHits += 1;
+        return new Response("{}", { status: 500 });
+      }
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, maxRetries: 3, retryBaseMs: 5, onError: (e) => errors.push(e) });
+    const warn = console.warn;
+    console.warn = () => {};
+    q.enqueue(doc("DRL-500", "x"));
+    q.enqueue(doc("DRL-OK", "fine"));
+    assert.equal(await q.flush(), true, "other drill saved while A fails");
+    await new Promise((r) => setTimeout(r, 400));
+    console.warn = warn;
+    assert.equal(aHits, 4, "1 attempt + 3 retries, then stop");
+    assert.deepEqual(errors, [{ drillId: "DRL-500", status: 500, permanent: false }]);
+    q.dispose();
+  }
+
+  // 13. A recovering 5xx still saves.
+  {
+    const log: Array<{ keepalive: boolean; note: string; drillId: string }> = [];
+    const real = serverFetch(log);
+    let fails = 2;
+    const fetchFn = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      if (fails > 0) {
+        fails -= 1;
+        return new Response("{}", { status: 503 });
+      }
+      return real(u, init);
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, retryBaseMs: 5 });
+    q.enqueue(doc("DRL-REC", LONG));
+    assert.equal(await q.flush(), false);
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(savedNote("DRL-REC"), LONG, "retry saved the note after recovery");
+    q.dispose();
+  }
+
+  // 14. hide mode ends with the hide flush: later retries use a normal POST.
+  {
+    const flags: boolean[] = [];
+    let n = 0;
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      flags.push(Boolean((init as { keepalive?: boolean }).keepalive));
+      n += 1;
+      return new Response("{}", { status: n === 1 ? 500 : 200 });
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400, retryBaseMs: 5 });
+    q.enqueue(doc("DRL-L", "n"));
+    q.flushOnHide();
+    await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(flags, [true, false]);
+    q.dispose();
+  }
+
   console.log("noteSave.test.ts: all passed");
 }
 

@@ -6,6 +6,12 @@ export interface SaveQueueOptions {
   fetchFn?: typeof fetch;
   debounceMs?: number;
   timeoutMs?: number;
+  /** Max retries for a document after a 5xx / network failure before the error is surfaced. */
+  maxRetries?: number;
+  /** Base backoff for retries (doubles each attempt, capped at 30 s). */
+  retryBaseMs?: number;
+  /** Called when a document is given up on (permanent 4xx, or retries exhausted). */
+  onError?: (info: { drillId: string; status: number; permanent: boolean }) => void;
 }
 
 export interface SaveQueue {
@@ -44,6 +50,8 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
   const fetchFn = options.fetchFn ?? fetch;
   const debounceMs = options.debounceMs ?? 400;
   const timeoutMs = options.timeoutMs ?? DEFAULT_SAVE_TIMEOUT_MS;
+  const maxRetries = options.maxRetries ?? 5;
+  const retryBaseMs = options.retryBaseMs ?? 1000;
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pendingDoc: DrillDocument | null = null;
@@ -91,7 +99,8 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     void startDrain();
   };
 
-  const postDoc = async (doc: DrillDocument): Promise<boolean> => {
+  /** Resolves the HTTP status, or 0 for a network error / timeout. */
+  const postDoc = async (doc: DrillDocument): Promise<number> => {
     const body = JSON.stringify(doc);
     const keepalive =
       hideMode &&
@@ -116,12 +125,12 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
         });
         fetchPromise.catch(() => {});
         const res = await Promise.race([fetchPromise, timeoutPromise]);
-        return res.ok;
+        return res.ok ? 200 : res.status || 500;
       }
       const res = await fetchPromise;
-      return res.ok;
+      return res.ok ? 200 : res.status || 500;
     } catch {
-      return false;
+      return 0;
     } finally {
       if (timeoutHandle !== null) {
         clearTimeout(timeoutHandle);
@@ -130,12 +139,42 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     }
   };
 
-  const scheduleRetry = () => {
-    if (timer !== null) return;
-    timer = setTimeout(() => {
-      timer = null;
-      void startDrain();
-    }, Math.max(1000, debounceMs));
+  // Unsaved docs that failed with a retryable error, per drill, so one failing drill never blocks another.
+  const retryHold = new Map<string, DrillDocument>();
+  const attempts = new Map<string, number>();
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const giveUp = (doc: DrillDocument, status: number, permanent: boolean) => {
+    attempts.delete(doc.drillId);
+    console.warn(
+      `[saveQueue] giving up on ${doc.drillId}: ${permanent ? "permanent" : "retries exhausted"} (status ${status})`
+    );
+    options.onError?.({ drillId: doc.drillId, status, permanent });
+  };
+
+  const fireRetry = () => {
+    retryTimer = null;
+    for (const [drillId, doc] of [...retryHold]) {
+      retryHold.delete(drillId);
+      if (pendingDoc && pendingDoc.drillId === drillId) continue; // newer doc supersedes
+      if (!pendingDoc) pendingDoc = doc;
+      else switchedDocs.push(doc);
+    }
+    void startDrain();
+  };
+
+  const holdForRetry = (doc: DrillDocument, status: number): boolean => {
+    const n = (attempts.get(doc.drillId) ?? 0) + 1;
+    if (n > maxRetries) {
+      giveUp(doc, status, false);
+      return false;
+    }
+    attempts.set(doc.drillId, n);
+    retryHold.set(doc.drillId, doc);
+    if (retryTimer === null) {
+      retryTimer = setTimeout(fireRetry, Math.min(30_000, retryBaseMs * 2 ** (n - 1)));
+    }
+    return true;
   };
 
   const startDrain = (): Promise<void> => {
@@ -145,48 +184,52 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
         while (switchedDocs.length > 0 || pendingDoc !== null) {
           if (switchedDocs.length > 0) {
             const prevDrillDoc = switchedDocs.shift()!;
-            const okPrev = await postDoc(prevDrillDoc);
-            if (!okPrev) {
-              // Keep the unsaved doc; retry later instead of losing it.
-              switchedDocs.unshift(prevDrillDoc);
-              lastOk = false;
-              resolveAllWaiters(false);
-              scheduleRetry();
-              break;
+            const status = await postDoc(prevDrillDoc);
+            if (status === 200) attempts.delete(prevDrillDoc.drillId);
+            else if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+              giveUp(prevDrillDoc, status, true);
+            } else if (!(pendingDoc && pendingDoc.drillId === prevDrillDoc.drillId)) {
+              holdForRetry(prevDrillDoc, status);
             }
             continue;
           }
           const docToSave = pendingDoc!;
           const docVersion = version;
           pendingDoc = null;
-          const ok = await postDoc(docToSave);
-          if (!ok) {
+          const status = await postDoc(docToSave);
+          if (status === 200) {
+            attempts.delete(docToSave.drillId);
+            completedVersion = Math.max(completedVersion, docVersion);
+            lastOk = true;
+          } else {
             lastOk = false;
-            if (pendingDoc === null) {
-              pendingDoc = docToSave;
-            } else if ((pendingDoc as DrillDocument).drillId !== docToSave.drillId) {
-              switchedDocs.unshift(docToSave);
+            const permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
+            if (permanent) {
+              giveUp(docToSave, status, true);
+              completedVersion = Math.max(completedVersion, docVersion);
+            } else if (pendingDoc === null || (pendingDoc as DrillDocument).drillId !== docToSave.drillId) {
+              if (!holdForRetry(docToSave, status)) {
+                completedVersion = Math.max(completedVersion, docVersion);
+              } else {
+                resolveAllWaiters(false); // reported now; the held doc is retried in the background
+              }
+            } else {
+              completedVersion = Math.max(completedVersion, docVersion); // superseded by a newer doc
             }
-            resolveAllWaiters(false);
-            scheduleRetry();
-            break;
           }
-          completedVersion = Math.max(completedVersion, docVersion);
-          lastOk = true;
           resolveReadyWaiters();
         }
       } finally {
         draining = null;
-        if (switchedDocs.length === 0 && pendingDoc === null) hideMode = false;
-        else if (switchedDocs.length > 0 && timer === null) {
-          void startDrain();
-        }
+        hideMode = false; // later retries use a normal POST
+        if (switchedDocs.length > 0 || pendingDoc !== null) void startDrain();
       }
     })();
     return draining;
   };
 
   const queueDoc = (doc: DrillDocument) => {
+    retryHold.delete(doc.drillId); // a newer snapshot supersedes a held retry
     if (pendingDoc && pendingDoc.drillId !== doc.drillId) {
       switchedDocs.push(pendingDoc);
       pendingDoc = null;
@@ -211,6 +254,14 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
       queueDoc(doc);
     }
     clearTimer();
+    if (retryHold.size > 0) {
+      // An explicit save/flush retries held documents right away instead of waiting for the backoff.
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      fireRetry();
+    }
     const targetVersion = version;
     if (
       targetVersion <= completedVersion &&
@@ -230,6 +281,10 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
 
   const dispose = () => {
     clearTimer();
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
   };
 
   return {
