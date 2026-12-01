@@ -154,7 +154,7 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
 
   const fireRetry = () => {
     retryTimer = null;
-    for (const [drillId, doc] of [...retryHold]) {
+    for (const [drillId, doc] of Array.from(retryHold.entries())) {
       retryHold.delete(drillId);
       if (pendingDoc && pendingDoc.drillId === drillId) continue; // newer doc supersedes
       if (!pendingDoc) pendingDoc = doc;
