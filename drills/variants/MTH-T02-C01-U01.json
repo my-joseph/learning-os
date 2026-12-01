@@ -7951,6 +7951,1537 @@
       },
       "levelLabel": "Level 2 - Standard Exam",
       "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|direct|(# + I)/(# - #*I) + I**#"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $4z - i\\bar{z} = 11 + i$. Write the answer as $a + bi$.",
+      "display": "4z - i\\bar{z} = 11 + i",
+      "plainText": "4*z - I*conjugate(z) = 11 + I",
+      "givens": {
+        "k": 4,
+        "c": 11
+      },
+      "constants": {
+        "one": 1
+      },
+      "trapGivens": [
+        11,
+        4,
+        1
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "3 + I",
+        "tolerance": 0
+      },
+      "answerPlain": "3 + i",
+      "answerDisplay": "3 + i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "(11 + I)/(4 - I)",
+      "trapValue": "43/17 + 15*I/17",
+      "verify": {
+        "source": "(4*11 + 1)/15 + ((11 + 4*1)/15)*I",
+        "trapValue": "43/17 + 15*I/17"
+      },
+      "checkpointHint": "Express the unknown in real and imaginary parts, take its conjugate, distribute $-i$, and match real and imaginary parts.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "4z - i\\bar{z} = 4(x + yi) - i(x - yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "4(x + yi) - i(x - yi) = 4x + 4yi - xi - y",
+          "explain": "Expand the products using $i^{2} = -1$, so $+yi^{2} = -y$."
+        },
+        {
+          "latex": "4x + 4yi - xi - y = (4x - y) + (4y - x)i",
+          "explain": "Group the real terms and the imaginary terms."
+        },
+        {
+          "latex": "4x - y = 11",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "4y - x = 1",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "x = 4y - 1",
+          "explain": "Isolate $x$ from $4y - x = 1$."
+        },
+        {
+          "latex": "4(4y - 1) - y = 11",
+          "explain": "Substitute $x = 4y - 1$ into $4x - y = 11$."
+        },
+        {
+          "latex": "15y = 15",
+          "explain": "Combine like terms and add $4$ to both sides.",
+          "eq": [
+            "11 + 4",
+            "15"
+          ]
+        },
+        {
+          "latex": "y = 1",
+          "explain": "Divide both sides by $15$.",
+          "eq": [
+            "15 / 15",
+            "1"
+          ]
+        },
+        {
+          "latex": "x = 3",
+          "explain": "Substitute $y = 1$ into $x = 4y - 1$.",
+          "eq": [
+            "4*1 - 1",
+            "3"
+          ]
+        },
+        {
+          "latex": "z = 3 + i",
+          "explain": "Write $z = x + yi$ using $x = 3$ and $y = 1$.",
+          "val": "3 + I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-11",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and trap verified; -i on the conjugate gives a different form from the parent and its siblings."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-11",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*z - I*conjugate(z) = # + I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $(1 + i)z = 2\\bar{z} + 3 - 11i$. Write the answer as $a + bi$.",
+      "display": "(1 + i)z = 2\\bar{z} + 3 - 11i",
+      "plainText": "(1 + I)*z = 2*conjugate(z) + 3 - 11*I",
+      "givens": {
+        "a": 1,
+        "k": 2,
+        "c": 3,
+        "d": 11
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        11,
+        1,
+        2
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "1 - 4*I",
+        "tolerance": 0
+      },
+      "answerPlain": "1 - 4i",
+      "answerDisplay": "1 - 4i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "(3 - 11*I)/(1 + I - 2)",
+      "trapValue": "-7 + 4*I",
+      "verify": {
+        "source": "(-3 - (3 - 11)/2) + ((3 - 11)/2)*I",
+        "trapValue": "-7 + 4*I"
+      },
+      "checkpointHint": "Substitute $x + yi$ on both sides, expand the left product, collect real and imaginary parts on each side, and match them.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Write the conjugate $\\bar{z} = x - yi$."
+        },
+        {
+          "latex": "(1 + i)(x + yi) = x + yi + xi - y",
+          "explain": "Expand $(1 + i)(x + yi)$ and replace $i^{2}$ with $-1$."
+        },
+        {
+          "latex": "x + yi + xi - y = (x - y) + (x + y)i",
+          "explain": "Group the real and imaginary parts of the left side."
+        },
+        {
+          "latex": "2(x - yi) + 3 - 11i = (2x + 3) + (-2y - 11)i",
+          "explain": "Expand and group the real and imaginary parts of the right side."
+        },
+        {
+          "latex": "x - y = 2x + 3",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "x + y = -2y - 11",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "x + y = -3",
+          "explain": "Rearrange $x - y = 2x + 3$ into $x + y = -3$."
+        },
+        {
+          "latex": "x + 3y = -11",
+          "explain": "Rearrange $x + y = -2y - 11$ into $x + 3y = -11$."
+        },
+        {
+          "latex": "2y = -8",
+          "explain": "Subtract $x + y = -3$ from $x + 3y = -11$.",
+          "eq": [
+            "-11 - (-3)",
+            "-8"
+          ]
+        },
+        {
+          "latex": "y = -4",
+          "explain": "Divide both sides by $2$.",
+          "eq": [
+            "-8 / 2",
+            "-4"
+          ]
+        },
+        {
+          "latex": "x = 1",
+          "explain": "Substitute $y = -4$ into $x + y = -3$.",
+          "eq": [
+            "-3 - (-4)",
+            "1"
+          ]
+        },
+        {
+          "latex": "z = 1 - 4i",
+          "explain": "Combine $x = 1$ and $y = -4$ into $z = x + yi$.",
+          "val": "1 - 4*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-12",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and trap verified; the conjugate on the right side and a (1+i) multiplier make it a distinct Similar."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-12",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|(# + I)*z = #*conjugate(z) + # - #*I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "If the complex number $z$ satisfies $iz + 2\\bar{z} = 11 + 10i$, find $\\bar{z}$ in the form $a + bi$.",
+      "display": "iz + 2\\bar{z} = 11 + 10i",
+      "plainText": "I*z + 2*conjugate(z) = 11 + 10*I",
+      "givens": {
+        "k": 2,
+        "c": 11,
+        "d": 10
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        11,
+        10
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "4 + 3*I",
+        "tolerance": 0
+      },
+      "answerPlain": "4 + 3i",
+      "answerDisplay": "4 + 3i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-report-z-instead-of-conjugate-trap",
+      "trapDerivation": "((2*11 - 10)/3) + ((11 - 2*10)/3)*I",
+      "trapValue": "4 - 3*I",
+      "verify": {
+        "source": "((2*11 - 10)/3) - ((11 - 2*10)/3)*I",
+        "trapValue": "4 - 3*I"
+      },
+      "checkpointHint": "Solve for $z = x + yi$ by matching real and imaginary parts, then check which complex number the question asks you to report.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Write $\\bar{z} = x - yi$."
+        },
+        {
+          "latex": "iz + 2\\bar{z} = i(x + yi) + 2(x - yi)",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the left-hand side."
+        },
+        {
+          "latex": "i(x + yi) + 2(x - yi) = xi + yi^{2} + 2x - 2yi",
+          "explain": "Expand the products $i(x + yi)$ and $2(x - yi)$."
+        },
+        {
+          "latex": "xi + yi^{2} + 2x - 2yi = xi - y + 2x - 2yi",
+          "explain": "Replace $i^{2}$ with $-1$."
+        },
+        {
+          "latex": "xi - y + 2x - 2yi = (2x - y) + (x - 2y)i",
+          "explain": "Group the real terms and the imaginary terms."
+        },
+        {
+          "latex": "2x - y = 11",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "x - 2y = 10",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "4x - 2y = 22",
+          "explain": "Multiply the real equation by $2$.",
+          "eq": [
+            "2*11",
+            "22"
+          ]
+        },
+        {
+          "latex": "3x = 12",
+          "explain": "Subtract $x - 2y = 10$ from $4x - 2y = 22$.",
+          "eq": [
+            "22 - 10",
+            "12"
+          ]
+        },
+        {
+          "latex": "x = 4",
+          "explain": "Divide both sides by $3$.",
+          "eq": [
+            "12 / 3",
+            "4"
+          ]
+        },
+        {
+          "latex": "y = -3",
+          "explain": "Substitute $x = 4$ into $2x - y = 11$ to get $8 - y = 11$.",
+          "eq": [
+            "2*4 - 11",
+            "-3"
+          ]
+        },
+        {
+          "latex": "z = 4 - 3i",
+          "explain": "Write $z = x + yi$."
+        },
+        {
+          "latex": "\\bar{z} = 4 + 3i",
+          "explain": "Take the conjugate of $z$ to report $\\bar{z}$.",
+          "val": "4 + 3*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-13",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-check: substitution, expansion and the i^2 replacement are now separate steps; answer and report-z trap still verified."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-13",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-report-z-instead-of-conjugate-trap|direct|I*z + #*conjugate(z) = # + #*I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Complex numbers $z$ and $w$ satisfy $3z - w = 14 + 8i$ and $2\\bar{z} + w = 6 - 3i$. Find $w$ in the form $a + bi$.",
+      "display": "3z - w = 14 + 8i,\\quad 2\\bar{z} + w = 6 - 3i",
+      "plainText": "3*z - w = 14 + 8*I, 2*conjugate(z) + w = 6 - 3*I",
+      "givens": {
+        "p": 3,
+        "a": 14,
+        "b": 8,
+        "q": 2,
+        "c": 6,
+        "d": 3
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        14,
+        8,
+        2,
+        6
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-2 + 7*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-2 + 7i",
+      "answerDisplay": "-2 + 7i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "3*(((14 + 8*I) + (6 - 3*I))/(3 + 2)) - (14 + 8*I)",
+      "trapValue": "-2 - 5*I",
+      "verify": {
+        "source": "3*((14 + 6)/(3 + 2) + ((8 - 3)/(3 - 2))*I) - (14 + 8*I)",
+        "trapValue": "-2 - 5*I"
+      },
+      "checkpointHint": "Eliminate $w$ to get an equation in $z$ and $\\bar{z}$, solve for $z = x + yi$ by matching parts, and then substitute back to find $w$.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "3z + 2\\bar{z} = 20 + 5i",
+          "explain": "Add $3z - w = 14 + 8i$ and $2\\bar{z} + w = 6 - 3i$ to eliminate $w$.",
+          "eq": [
+            "(14 + 8*I) + (6 - 3*I)",
+            "20 + 5*I"
+          ]
+        },
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$."
+        },
+        {
+          "latex": "3z + 2\\bar{z} = 3(x + yi) + 2(x - yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "3(x + yi) + 2(x - yi) = 3x + 3yi + 2x - 2yi",
+          "explain": "Distribute $3$ and $2$."
+        },
+        {
+          "latex": "3x + 3yi + 2x - 2yi = 5x + yi",
+          "explain": "Combine the real terms and the imaginary terms."
+        },
+        {
+          "latex": "5x = 20",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "y = 5",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "x = 4",
+          "explain": "Divide both sides of $5x = 20$ by $5$.",
+          "eq": [
+            "20 / 5",
+            "4"
+          ]
+        },
+        {
+          "latex": "z = 4 + 5i",
+          "explain": "Combine $x = 4$ and $y = 5$ into $z = x + yi$."
+        },
+        {
+          "latex": "3(4 + 5i) - w = 14 + 8i",
+          "explain": "Substitute $z = 4 + 5i$ into $3z - w = 14 + 8i$."
+        },
+        {
+          "latex": "12 + 15i - w = 14 + 8i",
+          "explain": "Multiply $3(4 + 5i)$.",
+          "eq": [
+            "3*(4 + 5*I)",
+            "12 + 15*I"
+          ]
+        },
+        {
+          "latex": "w = (12 + 15i) - (14 + 8i)",
+          "explain": "Rearrange to isolate $w$."
+        },
+        {
+          "latex": "w = -2 + 7i",
+          "explain": "Subtract componentwise to find $w$.",
+          "val": "-2 + 7*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-14",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q02",
+      "review": {
+        "verdict": "pass",
+        "note": "Rewritten for the new Q02: the unknown asked for is w and needs back-substitution; answer and like-term trap verified, though the reduced equation has real coefficients and is easier than the parent's."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-14",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*z - w = # + #*I, #*conjugate(z) + w = # - #*I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Complex numbers $z$ and $w$ satisfy $\\overline{z + w} = 5 - 8i$ and $2i\\bar{z} - w = 5 - 6i$. Find $z$ in the form $a + bi$.",
+      "display": "\\overline{z + w} = 5 - 8i,\\quad 2i\\bar{z} - w = 5 - 6i",
+      "plainText": "conjugate(z + w) = 5 - 8*I, 2*I*conjugate(z) - w = 5 - 6*I",
+      "givens": {
+        "a": 5,
+        "b": 8,
+        "k": 2,
+        "d": 6
+      },
+      "constants": {
+        "one": 1
+      },
+      "trapGivens": [
+        5,
+        8,
+        2,
+        6
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-2 + 6*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-2 + 6i",
+      "answerDisplay": "-2 + 6i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "((5 + 8*I) + (5 - 6*I))/(1 + 2*I)",
+      "trapValue": "14/5 - 18*I/5",
+      "verify": {
+        "source": "((2*(8 - 6) - (5 + 5))/3) + ((2*(5 + 5) - (8 - 6))/3)*I",
+        "trapValue": "14/5 - 18*I/5"
+      },
+      "checkpointHint": "Take the conjugate of the first equation, eliminate $w$, substitute $z = x + yi$, and match the real and imaginary parts.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z + w = 5 + 8i",
+          "explain": "Take the conjugate of both sides of $\\overline{z + w} = 5 - 8i$."
+        },
+        {
+          "latex": "z + 2i\\bar{z} = 10 + 2i",
+          "explain": "Add $z + w = 5 + 8i$ and $2i\\bar{z} - w = 5 - 6i$ to eliminate $w$.",
+          "eq": [
+            "(5 + 8*I) + (5 - 6*I)",
+            "10 + 2*I"
+          ]
+        },
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$."
+        },
+        {
+          "latex": "z + 2i\\bar{z} = (x + yi) + 2i(x - yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "(x + yi) + 2i(x - yi) = x + yi + 2xi - 2yi^{2}",
+          "explain": "Expand the product $2i(x - yi)$."
+        },
+        {
+          "latex": "x + yi + 2xi - 2yi^{2} = x + yi + 2xi + 2y",
+          "explain": "Replace $i^{2}$ with $-1$."
+        },
+        {
+          "latex": "x + yi + 2xi + 2y = (x + 2y) + (2x + y)i",
+          "explain": "Group the real terms and the imaginary terms."
+        },
+        {
+          "latex": "x + 2y = 10",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "2x + y = 2",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "y = 2 - 2x",
+          "explain": "Isolate $y$ in the second equation."
+        },
+        {
+          "latex": "x + 2(2 - 2x) = 10",
+          "explain": "Substitute $y = 2 - 2x$ into $x + 2y = 10$."
+        },
+        {
+          "latex": "x + 4 - 4x = 10",
+          "explain": "Distribute $2$ over $(2 - 2x)$."
+        },
+        {
+          "latex": "-3x + 4 = 10",
+          "explain": "Combine the $x$ terms $x - 4x = -3x$."
+        },
+        {
+          "latex": "-3x = 6",
+          "explain": "Subtract $4$ from both sides.",
+          "eq": [
+            "10 - 4",
+            "6"
+          ]
+        },
+        {
+          "latex": "x = -2",
+          "explain": "Divide both sides by $-3$.",
+          "eq": [
+            "6 / (-3)",
+            "-2"
+          ]
+        },
+        {
+          "latex": "y = 6",
+          "explain": "Substitute $x = -2$ into $y = 2 - 2x$.",
+          "eq": [
+            "2 - 2*(-2)",
+            "6"
+          ]
+        },
+        {
+          "latex": "z = -2 + 6i",
+          "explain": "Combine $x = -2$ and $y = 6$ into $z = x + yi$.",
+          "val": "-2 + 6*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-15",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q02",
+      "review": {
+        "verdict": "pass",
+        "note": "Rewritten for the new Q02: the conjugate of a sum must be undone first, then it reduces to the parent's cross-coupled form; answer and like-term trap verified."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-15",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|conjugate(z + w) = # - #*I, #*I*conjugate(z) - w = # - #*I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Complex numbers $z$ and $w$ satisfy $2z + 3w = 6 + 11i$ and $i\\bar{z} - 2w = -10 - 13i$. Find $\\bar{z}$ in the form $a + bi$.",
+      "display": "2z + 3w = 6 + 11i,\\quad i\\bar{z} - 2w = -10 - 13i",
+      "plainText": "2*z + 3*w = 6 + 11*I, I*conjugate(z) - 2*w = -10 - 13*I",
+      "givens": {
+        "p": 2,
+        "q": 3,
+        "a": 6,
+        "b": 11,
+        "c": 10,
+        "d": 13
+      },
+      "constants": {
+        "four": 4,
+        "seven": 7
+      },
+      "trapGivens": [
+        2,
+        3,
+        6,
+        11,
+        10,
+        13
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-3 + 2*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-3 + 2i",
+      "answerDisplay": "-3 + 2i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-report-z-instead-of-conjugate-trap",
+      "trapDerivation": "((4*(2*6 - 3*10) - 3*(2*11 - 3*13))/7) + ((4*(2*11 - 3*13) - 3*(2*6 - 3*10))/7)*I",
+      "trapValue": "-3 - 2*I",
+      "verify": {
+        "source": "((4*(2*6 - 3*10) - 3*(2*11 - 3*13))/7) - ((4*(2*11 - 3*13) - 3*(2*6 - 3*10))/7)*I",
+        "trapValue": "-3 - 2*I"
+      },
+      "checkpointHint": "Eliminate $w$ by scaling both equations, solve for $z = x + yi$ by matching parts, and check which complex number the question asks for.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "4z + 6w = 12 + 22i",
+          "explain": "Multiply $2z + 3w = 6 + 11i$ by $2$.",
+          "eq": [
+            "2*(6 + 11*I)",
+            "12 + 22*I"
+          ]
+        },
+        {
+          "latex": "3i\\bar{z} - 6w = -30 - 39i",
+          "explain": "Multiply $i\\bar{z} - 2w = -10 - 13i$ by $3$.",
+          "eq": [
+            "3*(-10 - 13*I)",
+            "-30 - 39*I"
+          ]
+        },
+        {
+          "latex": "4z + 3i\\bar{z} = -18 - 17i",
+          "explain": "Add the scaled equations to eliminate $w$.",
+          "eq": [
+            "(12 + 22*I) + (-30 - 39*I)",
+            "-18 - 17*I"
+          ]
+        },
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$."
+        },
+        {
+          "latex": "4z + 3i\\bar{z} = 4(x + yi) + 3i(x - yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "4(x + yi) + 3i(x - yi) = 4x + 4yi + 3xi - 3yi^{2}",
+          "explain": "Expand the products $4(x + yi)$ and $3i(x - yi)$."
+        },
+        {
+          "latex": "4x + 4yi + 3xi - 3yi^{2} = 4x + 4yi + 3xi + 3y",
+          "explain": "Replace $i^{2}$ with $-1$."
+        },
+        {
+          "latex": "4x + 4yi + 3xi + 3y = (4x + 3y) + (3x + 4y)i",
+          "explain": "Group the real terms and the imaginary terms."
+        },
+        {
+          "latex": "4x + 3y = -18",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "3x + 4y = -17",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "16x + 12y = -72",
+          "explain": "Multiply $4x + 3y = -18$ by $4$.",
+          "eq": [
+            "4*(-18)",
+            "-72"
+          ]
+        },
+        {
+          "latex": "9x + 12y = -51",
+          "explain": "Multiply $3x + 4y = -17$ by $3$.",
+          "eq": [
+            "3*(-17)",
+            "-51"
+          ]
+        },
+        {
+          "latex": "7x = -21",
+          "explain": "Subtract $9x + 12y = -51$ from $16x + 12y = -72$.",
+          "eq": [
+            "-72 - (-51)",
+            "-21"
+          ]
+        },
+        {
+          "latex": "x = -3",
+          "explain": "Divide both sides by $7$.",
+          "eq": [
+            "-21 / 7",
+            "-3"
+          ]
+        },
+        {
+          "latex": "4(-3) + 3y = -18",
+          "explain": "Substitute $x = -3$ into $4x + 3y = -18$."
+        },
+        {
+          "latex": "3y = -6",
+          "explain": "Add $12$ to both sides.",
+          "eq": [
+            "-18 + 12",
+            "-6"
+          ]
+        },
+        {
+          "latex": "y = -2",
+          "explain": "Divide both sides by $3$.",
+          "eq": [
+            "-6 / 3",
+            "-2"
+          ]
+        },
+        {
+          "latex": "z = -3 - 2i",
+          "explain": "Combine $x = -3$ and $y = -2$ into $z = x + yi$."
+        },
+        {
+          "latex": "\\bar{z} = -3 + 2i",
+          "explain": "Take the conjugate of $z$ to report $\\bar{z}$.",
+          "val": "-3 + 2*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-16",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q02",
+      "review": {
+        "verdict": "pass",
+        "note": "Rewritten for the new Q02: both equations must be scaled, the coupling is cross, and the conjugate of z is reported; answer and report-z trap verified and it is distinct from its siblings."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-16",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-report-z-instead-of-conjugate-trap|direct|#*z + #*w = # + #*I, I*conjugate(z) - #*w = -# - #*I"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $i^{-5}(6 + 2i) - (3 - 4i)^{2}$. Write the answer as $a + bi$.",
+      "display": "i^{-5}(6 + 2i) - (3 - 4i)^{2}",
+      "plainText": "I^(-5)*(6 + 2*I) - (3 - 4*I)^2",
+      "givens": {
+        "n": 5,
+        "a": 6,
+        "b": 2,
+        "c": 3,
+        "d": 4
+      },
+      "constants": {},
+      "trapGivens": [
+        5,
+        6,
+        2,
+        3,
+        4
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "9 + 18*I",
+        "tolerance": 0
+      },
+      "answerPlain": "9 + 18i",
+      "answerDisplay": "9 + 18i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-negative-power-same-as-positive-trap",
+      "trapDerivation": "(I**5)*(6 + 2*I) - (3 - 4*I)**2",
+      "trapValue": "5 + 30*I",
+      "verify": {
+        "source": "(I**(-5))*(6 + 2*I) - (3 - 4*I)**2",
+        "trapValue": "5 + 30*I"
+      },
+      "checkpointHint": "Reduce the negative power of the imaginary unit and expand the squared binomial separately before subtracting the two standard-form results.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{-5} = i^{-5 + 8}",
+          "explain": "Add two full cycles of $4$ to the negative exponent.",
+          "eq": [
+            "I**(-5)",
+            "I**(-5 + 8)"
+          ]
+        },
+        {
+          "latex": "i^{-5 + 8} = -i",
+          "explain": "Evaluate $i^{3} = -i$.",
+          "eq": [
+            "I**(-5 + 8)",
+            "-I"
+          ]
+        },
+        {
+          "latex": "-i(6 + 2i) = -6i - 2i^{2}",
+          "explain": "Distribute $-i$ across $(6 + 2i)$.",
+          "eq": [
+            "-I*(6 + 2*I)",
+            "-6*I - 2*I**2"
+          ]
+        },
+        {
+          "latex": "-6i - 2i^{2} = 2 - 6i",
+          "explain": "Replace $i^{2}$ with $-1$ so $-2i^{2} = +2$.",
+          "eq": [
+            "-6*I - 2*I**2",
+            "2 - 6*I"
+          ]
+        },
+        {
+          "latex": "(3 - 4i)^{2} = 9 - 24i + 16i^{2}",
+          "explain": "Expand $(3 - 4i)^{2}$.",
+          "eq": [
+            "(3 - 4*I)**2",
+            "9 - 24*I + 16*I**2"
+          ]
+        },
+        {
+          "latex": "9 - 24i + 16i^{2} = -7 - 24i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine $9 - 16 = -7$.",
+          "eq": [
+            "9 - 24*I + 16*I**2",
+            "-7 - 24*I"
+          ]
+        },
+        {
+          "latex": "(2 - 6i) - (-7 - 24i) = 2 - 6i + 7 + 24i",
+          "explain": "Distribute the minus sign across $(-7 - 24i)$.",
+          "eq": [
+            "(2 - 6*I) - (-7 - 24*I)",
+            "2 - 6*I + 7 + 24*I"
+          ]
+        },
+        {
+          "latex": "2 - 6i + 7 + 24i = 9 + 18i",
+          "explain": "Combine the real parts $2 + 7 = 9$ and imaginary parts $-6 + 24 = 18$.",
+          "val": "9 + 18*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-11",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q03",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and negative-power trap verified; the order is reversed and the binomial square is subtracted, so it is a true Similar of Q03."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-11",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-negative-power-same-as-positive-trap|direct|I^(-#)*(# + #*I) - (# - #*I)^#"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $2(4 - i)^{2} - i^{14}(5 + 3i)$. Write the answer as $a + bi$.",
+      "display": "2(4 - i)^{2} - i^{14}(5 + 3i)",
+      "plainText": "2*(4 - I)^2 - I^14*(5 + 3*I)",
+      "givens": {
+        "k": 2,
+        "a": 4,
+        "n": 14,
+        "c": 5,
+        "d": 3
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        4,
+        14,
+        5,
+        3
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "35 - 13*I",
+        "tolerance": 0
+      },
+      "answerPlain": "35 - 13i",
+      "answerDisplay": "35 - 13i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-cross-term-omission-trap",
+      "trapDerivation": "2*(4**2 + I**2) - (I**14)*(5 + 3*I)",
+      "trapValue": "35 + 3*I",
+      "verify": {
+        "source": "2*(4 - I)**2 - (I**14)*(5 + 3*I)",
+        "trapValue": "35 + 3*I"
+      },
+      "checkpointHint": "Square the binomial completely before scaling, reduce the high power of the imaginary unit, and carry the subtraction sign carefully.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(4 - i)^{2} = 16 - 8i + i^{2}",
+          "explain": "Expand $(4 - i)^{2}$ with the middle cross term $-8i$.",
+          "eq": [
+            "(4 - I)**2",
+            "16 - 8*I + I**2"
+          ]
+        },
+        {
+          "latex": "16 - 8i + i^{2} = 15 - 8i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine $16 - 1 = 15$.",
+          "eq": [
+            "16 - 8*I + I**2",
+            "15 - 8*I"
+          ]
+        },
+        {
+          "latex": "2(15 - 8i) = 30 - 16i",
+          "explain": "Multiply the squared binomial by $2$.",
+          "eq": [
+            "2*(15 - 8*I)",
+            "30 - 16*I"
+          ]
+        },
+        {
+          "latex": "i^{14} = i^{12} \\cdot i^{2}",
+          "explain": "Split $i^{14}$ into a multiple-of-four power times $i^{2}$.",
+          "eq": [
+            "I**14",
+            "I**12 * I**2"
+          ]
+        },
+        {
+          "latex": "i^{12} \\cdot i^{2} = -1",
+          "explain": "Use $i^{12} = 1$ and $i^{2} = -1$.",
+          "eq": [
+            "I**12 * I**2",
+            "-1"
+          ]
+        },
+        {
+          "latex": "-(-1)(5 + 3i) = 5 + 3i",
+          "explain": "Simplify $-(-1)$ to $+1$ before distributing.",
+          "eq": [
+            "-(-1)*(5 + 3*I)",
+            "5 + 3*I"
+          ]
+        },
+        {
+          "latex": "(30 - 16i) + (5 + 3i) = 35 - 13i",
+          "explain": "Combine the real parts $30 + 5 = 35$ and imaginary parts $-16 + 3 = -13$.",
+          "val": "35 - 13*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-12",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q03",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and cross-term trap verified; it uses a scaled square and an even power of i with a sign flip, though it drops the parent's negative-power focus."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-12",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-cross-term-omission-trap|direct|#*(# - I)^# - I^#*(# + #*I)"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(3 + 2i^{9})^{2} - (4 - 7i)$. Write the answer as $a + bi$.",
+      "display": "(3 + 2i^{9})^{2} - (4 - 7i)",
+      "plainText": "(3 + 2*I^9)^2 - (4 - 7*I)",
+      "givens": {
+        "a": 3,
+        "b": 2,
+        "n": 9,
+        "c": 4,
+        "d": 7
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        2,
+        9,
+        4,
+        7
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "1 + 19*I",
+        "tolerance": 0
+      },
+      "answerPlain": "1 + 19i",
+      "answerDisplay": "1 + 19i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "(3 + 2*I**9)**2 - 4 - 7*I",
+      "trapValue": "1 + 5*I",
+      "verify": {
+        "source": "(3 + 2*I**9)**2 - (4 - 7*I)",
+        "trapValue": "1 + 5*I"
+      },
+      "checkpointHint": "Reduce the power inside the parentheses first, square the resulting binomial, and distribute the subtraction sign over both parts.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "i^{9} = i^{8} \\cdot i",
+          "explain": "Split $i^{9}$ into $i^{8}$ times $i$.",
+          "eq": [
+            "I**9",
+            "I**8 * I"
+          ]
+        },
+        {
+          "latex": "i^{8} \\cdot i = i",
+          "explain": "Use $i^{8} = 1$ to reduce $i^{9}$ to $i$.",
+          "eq": [
+            "I**8 * I",
+            "I"
+          ]
+        },
+        {
+          "latex": "(3 + 2i)^{2} = 9 + 12i + 4i^{2}",
+          "explain": "Substitute $i^{9} = i$ and expand $(3 + 2i)^{2}$.",
+          "eq": [
+            "(3 + 2*I)**2",
+            "9 + 12*I + 4*I**2"
+          ]
+        },
+        {
+          "latex": "9 + 12i + 4i^{2} = 5 + 12i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine $9 - 4 = 5$.",
+          "eq": [
+            "9 + 12*I + 4*I**2",
+            "5 + 12*I"
+          ]
+        },
+        {
+          "latex": "(5 + 12i) - (4 - 7i) = 5 + 12i - 4 + 7i",
+          "explain": "Distribute the minus sign across $(4 - 7i)$.",
+          "eq": [
+            "(5 + 12*I) - (4 - 7*I)",
+            "5 + 12*I - 4 + 7*I"
+          ]
+        },
+        {
+          "latex": "5 + 12i - 4 + 7i = 1 + 19i",
+          "explain": "Combine the real parts $5 - 4 = 1$ and imaginary parts $12 + 7 = 19$.",
+          "val": "1 + 19*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-13",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q03",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and trap verified; the power of i sits inside the squared binomial, a distinct structure among the siblings."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-13",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(# + #*I^#)^# - (# - #*I)"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $\\dfrac{(3 + 4i)(2 - 3i)}{2 + i} - (5 + 6i)$. Write the answer as $a + bi$.",
+      "display": "\\frac{(3 + 4i)(2 - 3i)}{2 + i} - (5 + 6i)",
+      "plainText": "((3 + 4*I)*(2 - 3*I))/(2 + I) - (5 + 6*I)",
+      "givens": {
+        "a": 3,
+        "b": 4,
+        "c": 2,
+        "p": 5,
+        "q": 6
+      },
+      "constants": {
+        "one": 1
+      },
+      "trapGivens": [
+        3,
+        4,
+        2,
+        5,
+        6
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "2 - 10*I",
+        "tolerance": 0
+      },
+      "answerPlain": "2 - 10i",
+      "answerDisplay": "2 - 10i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+      "trapDerivation": "((3 + 4*I)*(2 - 3*I)*(2 - I))/(2**2 - 1**2) - (5 + 6*I)",
+      "trapValue": "20/3 - 38*I/3",
+      "verify": {
+        "source": "((3 + 4*I)*(2 - 3*I))/(2 + I) - (5 + 6*I)",
+        "trapValue": "20/3 - 38*I/3"
+      },
+      "checkpointHint": "Expand the numerator first, rationalise the quotient with the denominator conjugate, and then subtract the trailing term.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(3 + 4i)(2 - 3i) = 6 - 9i + 8i - 12i^{2}",
+          "explain": "Expand the product in the numerator.",
+          "eq": [
+            "(3 + 4*I)*(2 - 3*I)",
+            "6 - 9*I + 8*I - 12*I**2"
+          ]
+        },
+        {
+          "latex": "6 - 9i + 8i - 12i^{2} = 18 - i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine real and imaginary parts.",
+          "eq": [
+            "6 - 9*I + 8*I - 12*I**2",
+            "18 - I"
+          ]
+        },
+        {
+          "latex": "\\frac{18 - i}{2 + i} = \\frac{(18 - i)(2 - i)}{(2 + i)(2 - i)}",
+          "explain": "Multiply top and bottom by the conjugate $2 - i$ of the denominator.",
+          "eq": [
+            "(18 - I)/(2 + I)",
+            "((18 - I)*(2 - I))/((2 + I)*(2 - I))"
+          ]
+        },
+        {
+          "latex": "(18 - i)(2 - i) = 36 - 18i - 2i + i^{2}",
+          "explain": "Expand the new numerator.",
+          "eq": [
+            "(18 - I)*(2 - I)",
+            "36 - 18*I - 2*I + I**2"
+          ]
+        },
+        {
+          "latex": "36 - 18i - 2i + i^{2} = 35 - 20i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine terms.",
+          "eq": [
+            "36 - 18*I - 2*I + I**2",
+            "35 - 20*I"
+          ]
+        },
+        {
+          "latex": "(2 + i)(2 - i) = 5",
+          "explain": "Expand the denominator: $4 - i^{2} = 5$.",
+          "eq": [
+            "(2 + I)*(2 - I)",
+            "5"
+          ]
+        },
+        {
+          "latex": "\\frac{35 - 20i}{5} = 7 - 4i",
+          "explain": "Divide both parts of the numerator by $5$.",
+          "eq": [
+            "(35 - 20*I)/5",
+            "7 - 4*I"
+          ]
+        },
+        {
+          "latex": "(7 - 4i) - (5 + 6i) = 2 - 10i",
+          "explain": "Subtract $(5 + 6i)$ componentwise.",
+          "val": "2 - 10*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-14",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q04",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer verified, and the trap matches the subtract-squares denominator description; a product numerator adds a step."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-14",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|direct|((# + #*I)*(# - #*I))/(# + I) - (# + #*I)"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $\\dfrac{26 + 7i}{(2 + 3i) + (1 - 7i)} + i^{11}$. Write the answer as $a + bi$.",
+      "display": "\\frac{26 + 7i}{(2 + 3i) + (1 - 7i)} + i^{11}",
+      "plainText": "(26 + 7*I)/((2 + 3*I) + (1 - 7*I)) + I^11",
+      "givens": {
+        "a": 26,
+        "b": 7,
+        "c": 2,
+        "d": 3,
+        "e": 1,
+        "n": 11
+      },
+      "constants": {},
+      "trapGivens": [
+        26,
+        7,
+        2,
+        3,
+        1,
+        11
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "2 + 4*I",
+        "tolerance": 0
+      },
+      "answerPlain": "2 + 4i",
+      "answerDisplay": "2 + 4i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-chain-order-of-operations-trap",
+      "trapDerivation": "(26 + 7*I)/(2 + 3*I) + (26 + 7*I)/(1 - 7*I) + I**11",
+      "trapValue": "3351/650 - 1393*I/650",
+      "verify": {
+        "source": "(26 + 7*I)/((2 + 3*I) + (1 - 7*I)) + I**11",
+        "trapValue": "3351/650 - 1393*I/650"
+      },
+      "checkpointHint": "Combine the denominator into standard form before rationalising, reduce the power of the imaginary unit, and add the parts.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(2 + 3i) + (1 - 7i) = 3 - 4i",
+          "explain": "Combine the real and imaginary parts in the denominator.",
+          "eq": [
+            "(2 + 3*I) + (1 - 7*I)",
+            "3 - 4*I"
+          ]
+        },
+        {
+          "latex": "\\frac{26 + 7i}{3 - 4i} = \\frac{(26 + 7i)(3 + 4i)}{(3 - 4i)(3 + 4i)}",
+          "explain": "Multiply numerator and denominator by the conjugate $3 + 4i$.",
+          "eq": [
+            "(26 + 7*I)/(3 - 4*I)",
+            "((26 + 7*I)*(3 + 4*I))/((3 - 4*I)*(3 + 4*I))"
+          ]
+        },
+        {
+          "latex": "(26 + 7i)(3 + 4i) = 78 + 104i + 21i + 28i^{2}",
+          "explain": "Expand the numerator with FOIL.",
+          "eq": [
+            "(26 + 7*I)*(3 + 4*I)",
+            "78 + 104*I + 21*I + 28*I**2"
+          ]
+        },
+        {
+          "latex": "78 + 104i + 21i + 28i^{2} = 50 + 125i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine terms.",
+          "eq": [
+            "78 + 104*I + 21*I + 28*I**2",
+            "50 + 125*I"
+          ]
+        },
+        {
+          "latex": "(3 - 4i)(3 + 4i) = 25",
+          "explain": "Expand the denominator: $9 - 16i^{2} = 25$.",
+          "eq": [
+            "(3 - 4*I)*(3 + 4*I)",
+            "25"
+          ]
+        },
+        {
+          "latex": "\\frac{50 + 125i}{25} = 2 + 5i",
+          "explain": "Divide both parts of the numerator by $25$.",
+          "eq": [
+            "(50 + 125*I)/25",
+            "2 + 5*I"
+          ]
+        },
+        {
+          "latex": "i^{11} = -i",
+          "explain": "Split $i^{11} = i^{8} \\cdot i^{3}$ and use $i^{8} = 1$ and $i^{3} = -i$.",
+          "eq": [
+            "I**11",
+            "-I"
+          ]
+        },
+        {
+          "latex": "(2 + 5i) + (-i) = 2 + 4i",
+          "explain": "Add $-i$ to the imaginary part.",
+          "val": "2 + 4*I"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-15",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q04",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and term-by-term inversion trap verified (the trap value is messy but correct); it is close to the bank's quotient-plus-power-of-i items, but the combined denominator sets it apart."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-15",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-chain-order-of-operations-trap|direct|(# + #*I)/((# + #*I) + (# - #*I)) + I^#"
+    },
+    {
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(6 + 5i) - \\dfrac{(11 + 2i) - (3 - 4i)}{2 + 2i}$. Write the answer as $a + bi$.",
+      "display": "(6 + 5i) - \\frac{(11 + 2i) - (3 - 4i)}{2 + 2i}",
+      "plainText": "(6 + 5*I) - ((11 + 2*I) - (3 - 4*I))/(2 + 2*I)",
+      "givens": {
+        "p": 6,
+        "q": 5,
+        "a": 11,
+        "b": 2,
+        "c": 3,
+        "d": 4
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        5,
+        11,
+        2,
+        3,
+        4
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "5/2 + 11*I/2",
+        "tolerance": 0
+      },
+      "answerPlain": "5/2 + 11i/2",
+      "answerDisplay": "\\frac{5}{2} + \\frac{11}{2}i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "(6 + 5*I) - (11 + 2*I - 3 - 4*I)/(2 + 2*I)",
+      "trapValue": "9/2 + 15*I/2",
+      "verify": {
+        "source": "(6 + 5*I) - ((11 + 2*I) - (3 - 4*I))/(2 + 2*I)",
+        "trapValue": "9/2 + 15*I/2"
+      },
+      "checkpointHint": "Simplify the numerator difference first, rationalise the quotient using the denominator conjugate, and then subtract componentwise.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(11 + 2i) - (3 - 4i) = 8 + 6i",
+          "explain": "Distribute the minus sign over $(3 - 4i)$ and combine parts in the numerator.",
+          "eq": [
+            "(11 + 2*I) - (3 - 4*I)",
+            "8 + 6*I"
+          ]
+        },
+        {
+          "latex": "\\frac{8 + 6i}{2 + 2i} = \\frac{(8 + 6i)(2 - 2i)}{(2 + 2i)(2 - 2i)}",
+          "explain": "Multiply numerator and denominator by the conjugate $2 - 2i$.",
+          "eq": [
+            "(8 + 6*I)/(2 + 2*I)",
+            "((8 + 6*I)*(2 - 2*I))/((2 + 2*I)*(2 - 2*I))"
+          ]
+        },
+        {
+          "latex": "(8 + 6i)(2 - 2i) = 16 - 16i + 12i - 12i^{2}",
+          "explain": "Expand the numerator with FOIL.",
+          "eq": [
+            "(8 + 6*I)*(2 - 2*I)",
+            "16 - 16*I + 12*I - 12*I**2"
+          ]
+        },
+        {
+          "latex": "16 - 16i + 12i - 12i^{2} = 28 - 4i",
+          "explain": "Replace $i^{2}$ with $-1$ and combine terms.",
+          "eq": [
+            "16 - 16*I + 12*I - 12*I**2",
+            "28 - 4*I"
+          ]
+        },
+        {
+          "latex": "(2 + 2i)(2 - 2i) = 8",
+          "explain": "Expand the denominator: $4 - 4i^{2} = 8$.",
+          "eq": [
+            "(2 + 2*I)*(2 - 2*I)",
+            "8"
+          ]
+        },
+        {
+          "latex": "\\frac{28 - 4i}{8} = \\frac{7}{2} - \\frac{1}{2}i",
+          "explain": "Divide both terms by $8$ and reduce the fractions.",
+          "eq": [
+            "(28 - 4*I)/8",
+            "7/2 - I/2"
+          ]
+        },
+        {
+          "latex": "(6 + 5i) - \\left(\\frac{7}{2} - \\frac{1}{2}i\\right) = 6 + 5i - \\frac{7}{2} + \\frac{1}{2}i",
+          "explain": "Distribute the minus sign across the simplified quotient.",
+          "eq": [
+            "(6 + 5*I) - (7/2 - I/2)",
+            "6 + 5*I - 7/2 + I/2"
+          ]
+        },
+        {
+          "latex": "6 + 5i - \\frac{7}{2} + \\frac{1}{2}i = \\frac{5}{2} + \\frac{11}{2}i",
+          "explain": "Combine the real parts $6 - \\frac{7}{2} = \\frac{5}{2}$ and imaginary parts $5 + \\frac{1}{2} = \\frac{11}{2}$.",
+          "val": "5/2 + 11*I/2"
+        }
+      ],
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-16",
+      "sourceArchetype": "t02-c01-u01-mixed-operations-chain",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q04",
+      "review": {
+        "verdict": "pass",
+        "note": "Answer and trap verified; the complex numerator difference and the quotient being subtracted distinguish it from its siblings and bank chain-05."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-16",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(# + #*I) - ((# + #*I) - (# - #*I))/(# + #*I)"
     }
   ]
 }
