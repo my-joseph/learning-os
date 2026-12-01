@@ -437,7 +437,19 @@ export function useProgressSync({ setStatus }: UseProgressSyncOptions) {
   }, []);
 
   useEffect(() => {
+    const flushOnHide = () => saveQueueRef.current?.flushOnHide();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushOnHide();
+    };
+    window.addEventListener("pagehide", flushOnHide);
+    window.addEventListener("beforeunload", flushOnHide);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("pagehide", flushOnHide);
+      window.removeEventListener("beforeunload", flushOnHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Unmount must not drop a pending note: send it before cancelling the timer.
+      saveQueueRef.current?.flushOnHide();
       saveQueueRef.current?.dispose();
     };
   }, []);

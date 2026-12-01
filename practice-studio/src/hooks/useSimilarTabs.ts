@@ -717,6 +717,7 @@ export function useSimilarTabs({
       void fetch("/api/variant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        keepalive: true,
         body: JSON.stringify({
           drillId: payload.drillId,
           qid: payload.qid,
@@ -730,6 +731,23 @@ export function useSimilarTabs({
       });
     }
   }, []);
+
+  // Page hide / unload / unmount must not drop a note still inside its 300 ms debounce.
+  useEffect(() => {
+    const flushAll = () => flushPendingSimilarNote();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushAll();
+    };
+    window.addEventListener("pagehide", flushAll);
+    window.addEventListener("beforeunload", flushAll);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flushAll);
+      window.removeEventListener("beforeunload", flushAll);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flushAll();
+    };
+  }, [flushPendingSimilarNote]);
 
   /** Flush accumulated unsent elapsed time on the currently active similar tab to the server. */
   const flushActiveSimilarDuration = useCallback(

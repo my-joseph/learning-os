@@ -490,12 +490,15 @@ export function useDrill({
 
   const persistNow = useCallback(
     async (doc: DrillDocument): Promise<boolean> => {
-      if (saveNow) return saveNow(doc);
+      // Never let an older snapshot overwrite newer typed text: same drill -> save the latest in-memory doc.
+      const latest = drillRef.current;
+      const toSave = latest && latest.drillId === doc.drillId ? latest : doc;
+      if (saveNow) return saveNow(toSave);
       try {
         const res = await fetch("/api/save-state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(doc),
+          body: JSON.stringify(toSave),
         });
         return res.ok;
       } catch {
@@ -712,6 +715,9 @@ export function useDrill({
       setIsLoadingDrill(true);
       setDrillNotFound(false);
       try {
+        // Flush unsent notes/answers before reading from disk so a switch-back never loads a stale copy.
+        if (saveNow && drillRef.current) await saveNow();
+        if (seq !== loadSeqRef.current) return;
         const endpoint = isLabId(id)
           ? `/api/lab?id=${encodeURIComponent(id)}`
           : `/api/drill?id=${encodeURIComponent(id)}`;
@@ -751,7 +757,7 @@ export function useDrill({
         }
       }
     },
-    [commitTimerState, onDrillLoaded, setCurrentDrill, setStatus]
+    [commitTimerState, onDrillLoaded, saveNow, setCurrentDrill, setStatus]
   );
 
   const updateProblem = useCallback(
@@ -1095,13 +1101,14 @@ export function useDrill({
     (nextIdx: number) => {
       if (!currentDrill) return;
       const clamped = Math.max(0, Math.min(nextIdx, currentDrill.problems.length - 1));
+      if (saveNow) void saveNow();
       setCurrentProblemIndex(clamped);
       const prob = currentDrill.problems[clamped];
       if (prob) {
         onQuestionChange?.(currentDrill.drillId, prob.id);
       }
     },
-    [currentDrill, onQuestionChange]
+    [currentDrill, onQuestionChange, saveNow]
   );
 
   const handlePrevQuestion = useCallback(() => {

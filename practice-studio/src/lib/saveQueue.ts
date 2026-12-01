@@ -19,6 +19,11 @@ export interface SaveQueue {
   saveNow(doc?: DrillDocument): Promise<boolean>;
   /** Flush any pending debounced save and wait until all in-flight saves finish. */
   flush(): Promise<boolean>;
+  /**
+   * Synchronously send every unsent document (pending and drill-switched) with `keepalive`
+   * so the request survives page hide, unload, or unmount. Never waits; safe in event handlers.
+   */
+  flushOnHide(): void;
   /** Cancel any pending debounce timer without firing a network request. */
   dispose(): void;
 }
@@ -64,6 +69,32 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
         w.resolve(lastOk);
       }
     }
+  };
+
+  const postKeepalive = (doc: DrillDocument) => {
+    try {
+      void fetchFn("/api/save-state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(doc),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // best-effort during page teardown
+    }
+  };
+
+  const flushOnHide = () => {
+    clearTimer();
+    const docs = [...switchedDocs];
+    switchedDocs.length = 0;
+    if (pendingDoc) {
+      docs.push(pendingDoc);
+      pendingDoc = null;
+      completedVersion = Math.max(completedVersion, version);
+    }
+    for (const doc of docs) postKeepalive(doc);
+    resolveReadyWaiters();
   };
 
   const postDoc = async (doc: DrillDocument): Promise<boolean> => {
@@ -178,6 +209,7 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     enqueue,
     saveNow,
     flush,
+    flushOnHide,
     dispose,
   };
 }
