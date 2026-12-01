@@ -426,18 +426,40 @@ export function useProgressSync({ setStatus }: UseProgressSyncOptions) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>(INITIAL_SYNC_STATE);
   const saveQueueRef = useRef<SaveQueue | null>(null);
+  const setStatusRef = useRef(setStatus);
+  setStatusRef.current = setStatus;
   const syncingRef = useRef(false);
   const syncGenRef = useRef(0);
 
   const getSaveQueue = useCallback((): SaveQueue => {
     if (!saveQueueRef.current) {
-      saveQueueRef.current = createSaveQueue();
+      saveQueueRef.current = createSaveQueue({
+        onError: ({ drillId, permanent }) =>
+          setStatusRef.current({
+            text: permanent
+              ? `Could not save ${drillId}: the server rejected it.`
+              : `Could not save ${drillId} after several retries. Your changes are still on screen; check the server.`,
+            type: "fail",
+          }),
+      });
     }
     return saveQueueRef.current;
   }, []);
 
   useEffect(() => {
+    const flushOnHide = () => saveQueueRef.current?.flushOnHide();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushOnHide();
+    };
+    window.addEventListener("pagehide", flushOnHide);
+    window.addEventListener("beforeunload", flushOnHide);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("pagehide", flushOnHide);
+      window.removeEventListener("beforeunload", flushOnHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Unmount must not drop a pending note: send it before cancelling the timer.
+      saveQueueRef.current?.flushOnHide();
       saveQueueRef.current?.dispose();
     };
   }, []);

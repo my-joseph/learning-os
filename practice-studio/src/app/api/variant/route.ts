@@ -297,6 +297,9 @@ function clampVariantSelfScore(val: unknown): 1 | 0.5 | 0 | null {
   return 0;
 }
 
+/** Per-note character cap; large enough that a long learner note is never silently cut. */
+const MAX_NOTE_CHARS = 20_000;
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Record<string, unknown>;
@@ -476,10 +479,10 @@ export async function POST(req: NextRequest) {
     } else if (action === "note") {
       const patch: { mistakeNote?: string; revisitNote?: string } = {};
       if (typeof body.mistakeNote === "string") {
-        patch.mistakeNote = body.mistakeNote.slice(0, 2000);
+        patch.mistakeNote = body.mistakeNote.slice(0, MAX_NOTE_CHARS);
       }
       if (typeof body.revisitNote === "string") {
-        patch.revisitNote = body.revisitNote.slice(0, 2000);
+        patch.revisitNote = body.revisitNote.slice(0, MAX_NOTE_CHARS);
       }
       updateVariantSession(drillId, unitCode, qid, variantToken, patch);
     }
