@@ -80,6 +80,11 @@ export function mergeRevealedPatchIntoDrill(
   };
 }
 
+/** Same drill -> the latest in-memory document wins over any older snapshot a caller holds. */
+export function pickLatestDocForSave(latest: DrillDocument | null, doc: DrillDocument): DrillDocument {
+  return latest && latest.drillId === doc.drillId ? latest : doc;
+}
+
 /** Save updated progress (via the ordered save queue when supplied) and fetch each requested `/api/reveal` part, returning the problem patch. */
 export async function executeSaveAndReveal(
   updatedDoc: DrillDocument,
@@ -491,8 +496,7 @@ export function useDrill({
   const persistNow = useCallback(
     async (doc: DrillDocument): Promise<boolean> => {
       // Never let an older snapshot overwrite newer typed text: same drill -> save the latest in-memory doc.
-      const latest = drillRef.current;
-      const toSave = latest && latest.drillId === doc.drillId ? latest : doc;
+      const toSave = pickLatestDocForSave(drillRef.current, doc);
       if (saveNow) return saveNow(toSave);
       try {
         const res = await fetch("/api/save-state", {

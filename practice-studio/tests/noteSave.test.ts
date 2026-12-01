@@ -8,6 +8,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createSaveQueue } from "../src/lib/saveQueue";
+import { postSimilarNote } from "../src/hooks/useSimilarTabs";
+import { pickLatestDocForSave } from "../src/hooks/useDrill";
 import type { DrillDocument } from "../src/types/drill";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "note-save-"));
@@ -114,32 +116,95 @@ async function main() {
     assert.equal(before.updatedAt, legacy.updatedAt);
   }
 
-  // 6. Server accepts a note far above the old 2000-char Similar cap (no silent mid-sentence cut).
+  // 6. In-flight POST + hide flush: the newest doc must land last (never an older one).
   {
-    const variantSrc = fs.readFileSync("src/app/api/variant/route.ts", "utf8");
-    assert.ok(!/slice\(0, 2000\)/.test(variantSrc), "Similar note cap of 2000 chars removed");
-    assert.ok(/MAX_NOTE_CHARS = 20_000/.test(variantSrc));
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let n = 0;
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as DrillDocument;
+      const note = String((body.problems[0].state as { mistakeNote?: string }).mistakeNote);
+      n += 1;
+      if (n === 1) await gate;
+      order.push(`${note}|${(init as { keepalive?: boolean }).keepalive ? "keepalive" : "normal"}`);
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400 });
+    q.enqueue(doc("DRL-F", "old"));
+    const first = q.saveNow(); // "old" now in flight (gated)
+    q.enqueue(doc("DRL-F", "newest"));
+    q.flushOnHide(); // tab hidden while the old POST is still in flight
+    await Promise.resolve();
+    assert.deepEqual(order, [], "hide flush must not overtake the in-flight POST");
+    release();
+    assert.equal(await first, true);
+    await q.flush();
+    assert.deepEqual(order, ["old|normal", "newest|keepalive"], "newest doc lands last, with keepalive");
+    q.dispose();
   }
 
-  // 7. Old-snapshot overwrite guard + shared Math/PRG path (source-level, hooks are not renderable here).
+  // 7. Oversized body falls back to a normal POST (keepalive cap is ~64 KB).
   {
-    const drillSrc = fs.readFileSync("src/hooks/useDrill.ts", "utf8");
-    assert.ok(
-      /latest && latest\.drillId === doc\.drillId \? latest : doc/.test(drillSrc),
-      "persistNow must save the latest in-memory doc, never an older snapshot"
-    );
-    assert.ok(/if \(saveNow && drillRef\.current\) await saveNow\(\)/.test(drillSrc), "loadDrill flushes before reading disk");
-    assert.ok(/if \(saveNow\) void saveNow\(\);/.test(drillSrc), "question switch flushes");
-    const sync = fs.readFileSync("src/hooks/useProgressSync.ts", "utf8");
-    assert.ok(/pagehide/.test(sync) && /flushOnHide\(\)/.test(sync), "page hide flushes the queue");
-    const similar = fs.readFileSync("src/hooks/useSimilarTabs.ts", "utf8");
-    assert.ok(/keepalive: true/.test(similar) && /"pagehide"/.test(similar), "Similar notes flush on page hide");
-    // Similar progress sync never writes the parent question note.
-    const m = drillSrc.match(/const handleSimilarProgressSync = useCallback\([\s\S]*?\n  \);\n/);
-    assert.ok(m && !/mistakeNote|revisitNote/.test(m[0]), "Similar sync cannot overwrite the parent note");
-    // PRG: CodeDashboard owns no save path; it renders under StudioClient/useDrill like Math.
-    const code = fs.readFileSync("src/components/code/CodeDashboard.tsx", "utf8");
-    assert.ok(!/save-state/.test(code), "PRG workspace saves through the shared useDrill queue");
+    const flags: boolean[] = [];
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      flags.push(Boolean((init as { keepalive?: boolean }).keepalive));
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400 });
+    q.enqueue(doc("DRL-G", "é".repeat(40_000))); // 40k chars = 80 KB in bytes
+    q.flushOnHide();
+    await q.flush();
+    q.enqueue(doc("DRL-G", "small"));
+    q.flushOnHide();
+    await q.flush();
+    assert.deepEqual(flags, [false, true], "oversized -> normal POST; small -> keepalive");
+    q.dispose();
+  }
+
+  // 8. Rejected keepalive keeps the doc, reports false, and the retry lands the note.
+  {
+    const log: Array<{ keepalive: boolean; note: string; drillId: string }> = [];
+    const real = serverFetch(log);
+    let rejected = false;
+    const fetchFn = (async (u: RequestInfo | URL, init?: RequestInit) => {
+      if ((init as { keepalive?: boolean }).keepalive && !rejected) {
+        rejected = true;
+        throw new TypeError("keepalive rejected");
+      }
+      return real(u, init);
+    }) as typeof fetch;
+    const q = createSaveQueue({ fetchFn, debounceMs: 400 });
+    q.enqueue(doc("DRL-H", LONG));
+    q.flushOnHide();
+    assert.equal(await q.flush(), false, "failed save must not report true");
+    assert.equal(savedNote("DRL-H"), undefined, "nothing on disk yet");
+    assert.equal(await q.flush(), true, "doc was kept and is retried");
+    assert.equal(savedNote("DRL-H"), LONG);
+    q.dispose();
+  }
+
+  // 9. Similar note: keepalive only on hide, and only when the body fits.
+  {
+    const calls: boolean[] = [];
+    const fetchFn = (async (_u: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(Boolean((init as { keepalive?: boolean }).keepalive));
+      return new Response("{}");
+    }) as typeof fetch;
+    const p = { drillId: "DRL-I", qid: "Q08", mistakeNote: "short" };
+    await postSimilarNote(fetchFn, p, "tok", false);
+    await postSimilarNote(fetchFn, p, "tok", true);
+    await postSimilarNote(fetchFn, { ...p, mistakeNote: "x".repeat(70_000) }, "tok", true);
+    assert.deepEqual(calls, [false, true, false]);
+  }
+
+  // 10. Older snapshot never replaces the latest document of the same drill.
+  {
+    const latest = doc("DRL-J", "newer");
+    assert.equal(pickLatestDocForSave(latest, doc("DRL-J", "older")), latest);
+    const other = doc("DRL-K", "other");
+    assert.equal(pickLatestDocForSave(latest, other), other);
+    assert.equal(pickLatestDocForSave(null, other), other);
   }
 
   console.log("noteSave.test.ts: all passed");

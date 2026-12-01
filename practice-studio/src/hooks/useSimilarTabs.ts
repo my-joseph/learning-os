@@ -450,6 +450,34 @@ export function applySimilarHintToLatestProblem(
   return { nextProblem, nextRecord, didIncrement: !hasCorrect };
 }
 
+/** keepalive bodies are capped near 64 KB by browsers; measure bytes, stay under 60 KB. */
+export function similarKeepaliveFits(body: string): boolean {
+  return typeof TextEncoder === "undefined" || new TextEncoder().encode(body).length < 60_000;
+}
+
+/** POST one Similar note; `keepalive` only on page hide and only when the body fits the browser cap. */
+export function postSimilarNote(
+  fetchFn: typeof fetch,
+  payload: { drillId: string; qid: string; mistakeNote?: string; revisitNote?: string },
+  token: string,
+  onHide: boolean
+): Promise<Response> {
+  const body = JSON.stringify({
+    drillId: payload.drillId,
+    qid: payload.qid,
+    variantToken: token,
+    action: "note",
+    ...(payload.mistakeNote !== undefined ? { mistakeNote: payload.mistakeNote } : {}),
+    ...(payload.revisitNote !== undefined ? { revisitNote: payload.revisitNote } : {}),
+  });
+  return fetchFn("/api/variant", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    ...(onHide && similarKeepaliveFits(body) ? { keepalive: true } : {}),
+    body,
+  });
+}
+
 /** Return true when opening steps on a similar tab must mark local help and persist `stepsRevealed`. */
 export function shouldPersistVariantStepsReveal(prob: Problem): boolean {
   const hasCorrect = isLockedAfterCorrect(prob.state, { isVariant: true });
@@ -701,7 +729,7 @@ export function useSimilarTabs({
   const activeTokenRef = useRef<string | null>(activeSimilarToken);
   activeTokenRef.current = activeSimilarToken;
 
-  const flushPendingSimilarNote = useCallback((tokenOverride?: string | null) => {
+  const flushPendingSimilarNote = useCallback((tokenOverride?: string | null, onHide = false) => {
     const tokens = tokenOverride
       ? [tokenOverride]
       : Object.keys(pendingNotePayloadRef.current);
@@ -714,19 +742,7 @@ export function useSimilarTabs({
       const payload = pendingNotePayloadRef.current[tok];
       if (!payload) continue;
       delete pendingNotePayloadRef.current[tok];
-      void fetch("/api/variant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        keepalive: true,
-        body: JSON.stringify({
-          drillId: payload.drillId,
-          qid: payload.qid,
-          variantToken: tok,
-          action: "note",
-          ...(payload.mistakeNote !== undefined ? { mistakeNote: payload.mistakeNote } : {}),
-          ...(payload.revisitNote !== undefined ? { revisitNote: payload.revisitNote } : {}),
-        }),
-      }).catch(() => {
+      void postSimilarNote(fetch, payload, tok, onHide).catch(() => {
         // non-blocking note sync
       });
     }
@@ -734,7 +750,7 @@ export function useSimilarTabs({
 
   // Page hide / unload / unmount must not drop a note still inside its 300 ms debounce.
   useEffect(() => {
-    const flushAll = () => flushPendingSimilarNote();
+    const flushAll = () => flushPendingSimilarNote(undefined, true);
     const onVisibility = () => {
       if (document.visibilityState === "hidden") flushAll();
     };

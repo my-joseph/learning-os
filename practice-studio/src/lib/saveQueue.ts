@@ -71,40 +71,39 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     }
   };
 
-  const postKeepalive = (doc: DrillDocument) => {
-    try {
-      void fetchFn("/api/save-state", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(doc),
-        keepalive: true,
-      }).catch(() => {});
-    } catch {
-      // best-effort during page teardown
-    }
+  /** Browsers cap keepalive request bodies at ~64 KB; stay safely under it (bytes, not chars). */
+  const KEEPALIVE_MAX_BYTES = 60_000;
+  let hideMode = false;
+
+  const resolveAllWaiters = (ok: boolean) => {
+    while (waiters.length > 0) waiters.shift()!.resolve(ok);
   };
 
+  /**
+   * Page hide / unload / unmount: never POST outside the serialized drain (an older doc could land
+   * last). Mark hide mode and drain now; in-flight POST finishes first, then the newest doc is sent
+   * with keepalive when it fits, otherwise as a normal POST. The doc stays queued until it succeeds.
+   */
   const flushOnHide = () => {
     clearTimer();
-    const docs = [...switchedDocs];
-    switchedDocs.length = 0;
-    if (pendingDoc) {
-      docs.push(pendingDoc);
-      pendingDoc = null;
-      completedVersion = Math.max(completedVersion, version);
-    }
-    for (const doc of docs) postKeepalive(doc);
-    resolveReadyWaiters();
+    if (switchedDocs.length === 0 && pendingDoc === null) return;
+    hideMode = true;
+    void startDrain();
   };
 
   const postDoc = async (doc: DrillDocument): Promise<boolean> => {
+    const body = JSON.stringify(doc);
+    const keepalive =
+      hideMode &&
+      (typeof TextEncoder === "undefined" || new TextEncoder().encode(body).length < KEEPALIVE_MAX_BYTES);
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     try {
       const fetchPromise = fetchFn("/api/save-state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(doc),
+        body,
+        ...(keepalive ? { keepalive: true } : {}),
         ...(controller ? { signal: controller.signal } : {}),
       });
       if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
@@ -131,6 +130,14 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
     }
   };
 
+  const scheduleRetry = () => {
+    if (timer !== null) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void startDrain();
+    }, Math.max(1000, debounceMs));
+  };
+
   const startDrain = (): Promise<void> => {
     if (draining) return draining;
     draining = (async () => {
@@ -138,20 +145,40 @@ export function createSaveQueue(options: SaveQueueOptions = {}): SaveQueue {
         while (switchedDocs.length > 0 || pendingDoc !== null) {
           if (switchedDocs.length > 0) {
             const prevDrillDoc = switchedDocs.shift()!;
-            await postDoc(prevDrillDoc);
+            const okPrev = await postDoc(prevDrillDoc);
+            if (!okPrev) {
+              // Keep the unsaved doc; retry later instead of losing it.
+              switchedDocs.unshift(prevDrillDoc);
+              lastOk = false;
+              resolveAllWaiters(false);
+              scheduleRetry();
+              break;
+            }
             continue;
           }
           const docToSave = pendingDoc!;
           const docVersion = version;
           pendingDoc = null;
           const ok = await postDoc(docToSave);
+          if (!ok) {
+            lastOk = false;
+            if (pendingDoc === null) {
+              pendingDoc = docToSave;
+            } else if ((pendingDoc as DrillDocument).drillId !== docToSave.drillId) {
+              switchedDocs.unshift(docToSave);
+            }
+            resolveAllWaiters(false);
+            scheduleRetry();
+            break;
+          }
           completedVersion = Math.max(completedVersion, docVersion);
-          lastOk = ok;
+          lastOk = true;
           resolveReadyWaiters();
         }
       } finally {
         draining = null;
-        if (switchedDocs.length > 0) {
+        if (switchedDocs.length === 0 && pendingDoc === null) hideMode = false;
+        else if (switchedDocs.length > 0 && timer === null) {
           void startDrain();
         }
       }
