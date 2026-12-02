@@ -9482,6 +9482,722 @@
       "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-16",
       "levelLabel": "Level 2 - Standard Exam",
       "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(# + #*I) - ((# + #*I) - (# - #*I))/(# + #*I)"
+    },
+    {
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-17",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $(6 - 2i)\\bar{z} = (4 - 3i)z + 5 + 25i$. Write the answer as $a + bi$.",
+      "display": "(6 - 2i)\\bar{z} = (4 - 3i)z + 5 + 25i",
+      "plainText": "(6 - 2*I)*conjugate(z) = (4 - 3*I)*z + 5 + 25*I",
+      "givens": {
+        "a": 6,
+        "b": 2,
+        "c": 4,
+        "d": 3,
+        "e": 5,
+        "f": 25
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        2,
+        4,
+        3,
+        5,
+        25
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-5 - 3*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-5 - 3i",
+      "answerDisplay": "-5 - 3i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-equate-mismatched-parts-trap",
+      "trapDerivation": "(25*(-(6 + 3)) - (-(2 + 4))*5)/((6 + 3)*(-(6 + 3)) - (-(2 + 4))*(-(2 + 4))) + (((6 + 3)*5 - 25*(-(2 + 4)))/((6 + 3)*(-(6 + 3)) - (-(2 + 4))*(-(2 + 4))))*I",
+      "trapValue": "5/3 - 5*I/3",
+      "verify": {
+        "source": "(5*(-(6 + 4)) - (-(2 + 3))*25)/((6 - 4)*(-(6 + 4)) - (-(2 + 3))*(-2 + 3)) + (((6 - 4)*25 - 5*(-2 + 3))/((6 - 4)*(-(6 + 4)) - (-(2 + 3))*(-2 + 3)))*I",
+        "trapValue": "5/3 - 5*I/3"
+      },
+      "checkpointHint": "Write $z$ and $\\bar{z}$ in terms of $x$ and $y$, expand both products using the square of the imaginary unit, equate the matching real and imaginary parts, and solve the system by substitution.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "(6 - 2i)(x - yi) = (4 - 3i)(x + yi) + 5 + 25i",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the equation."
+        },
+        {
+          "latex": "6x - 6yi - 2xi + 2yi^{2} = 4x + 4yi - 3xi - 3yi^{2} + 5 + 25i",
+          "explain": "Expand both products by distribution."
+        },
+        {
+          "latex": "6x - 6yi - 2xi - 2y = 4x + 4yi - 3xi + 3y + 5 + 25i",
+          "explain": "Replace $i^{2}$ with $-1$ on both sides."
+        },
+        {
+          "latex": "(6x - 2y) + (-2x - 6y)i = (4x + 3y + 5) + (-3x + 4y + 25)i",
+          "explain": "Group the real and imaginary parts on each side."
+        },
+        {
+          "latex": "6x - 2y = 4x + 3y + 5",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "-2x - 6y = -3x + 4y + 25",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "2x - 2y = 3y + 5",
+          "explain": "Subtract $4x$ from both sides of $6x - 2y = 4x + 3y + 5$."
+        },
+        {
+          "latex": "2x - 5y = 5",
+          "explain": "Subtract $3y$ from both sides."
+        },
+        {
+          "latex": "x - 6y = 4y + 25",
+          "explain": "Add $3x$ to both sides of $-2x - 6y = -3x + 4y + 25$."
+        },
+        {
+          "latex": "x - 10y = 25",
+          "explain": "Subtract $4y$ from both sides."
+        },
+        {
+          "latex": "x = 10y + 25",
+          "explain": "Isolate $x$ in $x - 10y = 25$."
+        },
+        {
+          "latex": "2(10y + 25) - 5y = 5",
+          "explain": "Substitute $x = 10y + 25$ into $2x - 5y = 5$."
+        },
+        {
+          "latex": "20y + 50 - 5y = 5",
+          "explain": "Distribute $2$ over $10y + 25$."
+        },
+        {
+          "latex": "15y + 50 = 5",
+          "explain": "Combine the $y$ terms."
+        },
+        {
+          "latex": "15y = -45",
+          "explain": "Subtract $50$ from both sides.",
+          "eq": [
+            "5 - 50",
+            "-45"
+          ]
+        },
+        {
+          "latex": "y = -3",
+          "explain": "Divide both sides by $15$.",
+          "eq": [
+            "-45 / 15",
+            "-3"
+          ]
+        },
+        {
+          "latex": "x = -5",
+          "explain": "Substitute $y = -3$ into $x = 10y + 25$.",
+          "eq": [
+            "10*(-3) + 25",
+            "-5"
+          ]
+        },
+        {
+          "latex": "z = -5 - 3i",
+          "explain": "Write $z = x + yi$ using $x = -5$ and $y = -3$.",
+          "val": "-5 - 3*I"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Final re-check: the distractor now comes from fully pairing each side's real part with the other side's imaginary part, matches my independent computation, differs from the correct answer, and the prompt, answer and steps are unchanged since the last pass."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-17",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|direct|(# - #*I)*conjugate(z) = (# - #*I)*z + # + #*I"
+    },
+    {
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-18",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Given that $2z = i\\bar{z} + 13 - 8i$ for a complex number $z$, determine the value of $|z|^{2}$.",
+      "display": "2z = i\\bar{z} + 13 - 8i",
+      "plainText": "2*z = I*conjugate(z) + 13 - 8*I",
+      "givens": {
+        "k": 2,
+        "c": 13,
+        "d": 8
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        13,
+        8
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "37",
+        "tolerance": 0
+      },
+      "answerPlain": "37",
+      "answerDisplay": "37",
+      "inputHint": "Enter a whole number",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "Abs((13 - 8*I)/(2 - I))**2",
+      "trapValue": "233/5",
+      "verify": {
+        "source": "((2*13 - 8)/3)**2 + ((13 - 2*8)/3)**2",
+        "trapValue": "233/5"
+      },
+      "checkpointHint": "Write $z$ and its conjugate in terms of $x$ and $y$, match real and imaginary parts to solve for $x$ and $y$, and then compute the squared modulus.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "2(x + yi) = i(x - yi) + 13 - 8i",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the equation."
+        },
+        {
+          "latex": "2x + 2yi = xi + y + 13 - 8i",
+          "explain": "Expand both sides using $i^{2} = -1$."
+        },
+        {
+          "latex": "2x + 2yi = (y + 13) + (x - 8)i",
+          "explain": "Group the real and imaginary parts on the right-hand side."
+        },
+        {
+          "latex": "2x = y + 13",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "2y = x - 8",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "y = 2x - 13",
+          "explain": "Isolate $y$ in $2x = y + 13$."
+        },
+        {
+          "latex": "2(2x - 13) = x - 8",
+          "explain": "Substitute $y = 2x - 13$ into $2y = x - 8$."
+        },
+        {
+          "latex": "4x - 26 = x - 8",
+          "explain": "Distribute $2$ over $2x - 13$."
+        },
+        {
+          "latex": "3x - 26 = -8",
+          "explain": "Subtract $x$ from both sides."
+        },
+        {
+          "latex": "3x = 18",
+          "explain": "Add $26$ to both sides.",
+          "eq": [
+            "-8 + 26",
+            "18"
+          ]
+        },
+        {
+          "latex": "x = 6",
+          "explain": "Divide both sides by $3$.",
+          "eq": [
+            "18 / 3",
+            "6"
+          ]
+        },
+        {
+          "latex": "y = -1",
+          "explain": "Substitute $x = 6$ into $y = 2x - 13$.",
+          "eq": [
+            "2*6 - 13",
+            "-1"
+          ]
+        },
+        {
+          "latex": "|z|^{2} = 6^{2} + (-1)^{2}",
+          "explain": "Use $|z|^{2} = x^{2} + y^{2}$ with $x = 6$ and $y = -1$.",
+          "eq": [
+            "6**2 + (-1)**2",
+            "37"
+          ]
+        },
+        {
+          "latex": "|z|^{2} = 37",
+          "explain": "Evaluate $36 + 1$ to find $|z|^{2}$.",
+          "val": "37"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-check: the combined step is now split into one subtraction and one addition, the prompt, answer, trap and other steps are unchanged, and the answer re-verifies."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-18",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|#*z = I*conjugate(z) + # - #*I"
+    },
+    {
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-19",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ that satisfies $6\\bar{z} - (3 + 4i)z = 7 - 2i$. Write the answer as $a + bi$.",
+      "display": "6\\bar{z} - (3 + 4i)z = 7 - 2i",
+      "plainText": "6*conjugate(z) - (3 + 4*I)*z = 7 - 2*I",
+      "givens": {
+        "k": 6,
+        "a": 3,
+        "b": 4,
+        "c": 7,
+        "d": 2
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        3,
+        4,
+        7,
+        2
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "5 - 2*I",
+        "tolerance": 0
+      },
+      "answerPlain": "5 - 2i",
+      "answerDisplay": "5 - 2i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-equate-mismatched-parts-trap",
+      "trapDerivation": "((-2)*(-(6 + 3)) - 4*7)/((6 - 3)*(-(6 + 3)) - 4*(-4)) + (((6 - 3)*7 - (-2)*(-4))/((6 - 3)*(-(6 + 3)) - 4*(-4)))*I",
+      "trapValue": "10/11 - 13*I/11",
+      "verify": {
+        "source": "(7*(-(6 + 3)) - 4*(-2))/((6 - 3)*(-(6 + 3)) - 4*(-4)) + (((6 - 3)*(-2) - 7*(-4))/((6 - 3)*(-(6 + 3)) - 4*(-4)))*I",
+        "trapValue": "10/11 - 13*I/11"
+      },
+      "checkpointHint": "Write $z = x + yi$ and $\\bar{z} = x - yi$, distribute the subtraction carefully, equate the matching real and imaginary parts, and solve the linear system by elimination.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "6\\bar{z} - (3 + 4i)z = 6(x - yi) - (3 + 4i)(x + yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "6(x - yi) - (3 + 4i)(x + yi) = 6x - 6yi - (3x + 3yi + 4xi - 4y)",
+          "explain": "Expand both products using $i^{2} = -1$."
+        },
+        {
+          "latex": "6x - 6yi - (3x + 3yi + 4xi - 4y) = (3x + 4y) + (-4x - 9y)i",
+          "explain": "Distribute the minus sign and collect the real and imaginary parts."
+        },
+        {
+          "latex": "3x + 4y = 7",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "-4x - 9y = -2",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "12x + 16y = 28",
+          "explain": "Multiply $3x + 4y = 7$ by $4$.",
+          "eq": [
+            "4*7",
+            "28"
+          ]
+        },
+        {
+          "latex": "-12x - 27y = -6",
+          "explain": "Multiply $-4x - 9y = -2$ by $3$.",
+          "eq": [
+            "3*(-2)",
+            "-6"
+          ]
+        },
+        {
+          "latex": "-11y = 22",
+          "explain": "Add $12x + 16y = 28$ and $-12x - 27y = -6$ to eliminate $x$.",
+          "eq": [
+            "28 + (-6)",
+            "22"
+          ]
+        },
+        {
+          "latex": "y = -2",
+          "explain": "Divide both sides by $-11$.",
+          "eq": [
+            "22 / (-11)",
+            "-2"
+          ]
+        },
+        {
+          "latex": "3x + 4(-2) = 7",
+          "explain": "Substitute $y = -2$ into $3x + 4y = 7$."
+        },
+        {
+          "latex": "3x = 15",
+          "explain": "Add $8$ to both sides.",
+          "eq": [
+            "7 + 8",
+            "15"
+          ]
+        },
+        {
+          "latex": "x = 5",
+          "explain": "Divide both sides by $3$.",
+          "eq": [
+            "15 / 3",
+            "5"
+          ]
+        },
+        {
+          "latex": "z = 5 - 2i",
+          "explain": "Combine $x = 5$ and $y = -2$ into $z = x + yi$.",
+          "val": "5 - 2*I"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Answer verified; both coefficients are non-unit so elimination is genuinely needed, the minus-distribution makes it distinct, and the distractor is exactly the swapped-RHS-parts system for the mismatched-parts trap."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-19",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-equate-mismatched-parts-trap|direct|#*conjugate(z) - (# + #*I)*z = # - #*I"
+    },
+    {
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-20",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "If the complex number $z$ satisfies $(2 + 5i)z = 4\\bar{z} + 2 - 18i$, find $\\operatorname{Re}(z)$.",
+      "display": "(2 + 5i)z = 4\\bar{z} + 2 - 18i",
+      "plainText": "(2 + 5*I)*z = 4*conjugate(z) + 2 - 18*I",
+      "givens": {
+        "a": 2,
+        "b": 5,
+        "k": 4,
+        "d": 18
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        5,
+        4,
+        18
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "-6",
+        "tolerance": 0
+      },
+      "answerPlain": "-6",
+      "answerDisplay": "-6",
+      "inputHint": "Enter an integer",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "re((2 - 18*I)/(2 + 5*I - 4))",
+      "trapValue": "-94/29",
+      "verify": {
+        "source": "((-2)*(4 + 2) - 5*(-18))/(2*(4 + 2) - 5*5)",
+        "trapValue": "-94/29"
+      },
+      "checkpointHint": "Write $z = x + yi$ and $\\bar{z} = x - yi$, equate real and imaginary parts, and use elimination to solve for $x$.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "(2 + 5i)(x + yi) = 4(x - yi) + 2 - 18i",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the equation."
+        },
+        {
+          "latex": "2x + 2yi + 5xi - 5y = 4x - 4yi + 2 - 18i",
+          "explain": "Expand both sides using $i^{2} = -1$."
+        },
+        {
+          "latex": "(2x - 5y) + (5x + 2y)i = (4x + 2) + (-4y - 18)i",
+          "explain": "Group the real and imaginary parts on each side."
+        },
+        {
+          "latex": "2x - 5y = 4x + 2",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "5x + 2y = -4y - 18",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "-2x - 5y = 2",
+          "explain": "Subtract $4x$ from both sides of $2x - 5y = 4x + 2$."
+        },
+        {
+          "latex": "2x + 5y = -2",
+          "explain": "Multiply both sides by $-1$."
+        },
+        {
+          "latex": "5x + 6y = -18",
+          "explain": "Add $4y$ to both sides of $5x + 2y = -4y - 18$."
+        },
+        {
+          "latex": "12x + 30y = -12",
+          "explain": "Multiply $2x + 5y = -2$ by $6$.",
+          "eq": [
+            "6*(-2)",
+            "-12"
+          ]
+        },
+        {
+          "latex": "25x + 30y = -90",
+          "explain": "Multiply $5x + 6y = -18$ by $5$.",
+          "eq": [
+            "5*(-18)",
+            "-90"
+          ]
+        },
+        {
+          "latex": "-13x = 78",
+          "explain": "Subtract $25x + 30y = -90$ from $12x + 30y = -12$ to eliminate $y$.",
+          "eq": [
+            "-12 - (-90)",
+            "78"
+          ]
+        },
+        {
+          "latex": "x = -6",
+          "explain": "Divide both sides by $-13$.",
+          "eq": [
+            "78 / (-13)",
+            "-6"
+          ]
+        },
+        {
+          "latex": "\\operatorname{Re}(z) = -6",
+          "explain": "Report the real part $x = -6$.",
+          "val": "-6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-check: the standard-form step is now split into one subtraction and one sign flip, the prompt, answer, trap and other steps are unchanged, and the answer re-verifies."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-20",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|(# + #*I)*z = #*conjugate(z) + # - #*I"
+    },
+    {
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-21",
+      "sourceArchetype": "t02-c01-u01-conjugate-equation-equate-parts",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-06",
+      "parentProblemId": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "If the complex number $z$ satisfies $4iz + (5 + 2i)\\bar{z} = -8 - 7i$, find $\\bar{z}$ in the form $a + bi$.",
+      "display": "4iz + (5 + 2i)\\bar{z} = -8 - 7i",
+      "plainText": "4*I*z + (5 + 2*I)*conjugate(z) = -8 - 7*I",
+      "givens": {
+        "k": 4,
+        "a": 5,
+        "b": 2,
+        "c": 8,
+        "d": 7
+      },
+      "constants": {},
+      "trapGivens": [
+        4,
+        5,
+        2,
+        8,
+        7
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-2 + I",
+        "tolerance": 0
+      },
+      "answerPlain": "-2 + i",
+      "answerDisplay": "-2 + i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-report-z-instead-of-conjugate-trap",
+      "trapDerivation": "(((-8)*(-5) - (-2)*(-7))/(5*(-5) - (-2)*(4 + 2))) + (((5*(-7) - (-8)*(4 + 2))/(5*(-5) - (-2)*(4 + 2))))*I",
+      "trapValue": "-2 - I",
+      "verify": {
+        "source": "(((-8)*(-5) - (-2)*(-7))/(5*(-5) - (-2)*(4 + 2))) - (((5*(-7) - (-8)*(4 + 2))/(5*(-5) - (-2)*(4 + 2))))*I",
+        "trapValue": "-2 - I"
+      },
+      "checkpointHint": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$, solve the linear system by elimination, and then check whether the prompt asks for $z$ or its conjugate.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to form $\\bar{z}$."
+        },
+        {
+          "latex": "4iz + (5 + 2i)\\bar{z} = 4i(x + yi) + (5 + 2i)(x - yi)",
+          "explain": "Substitute $z$ and $\\bar{z}$ into the left-hand side."
+        },
+        {
+          "latex": "4i(x + yi) + (5 + 2i)(x - yi) = 4xi - 4y + 5x - 5yi + 2xi + 2y",
+          "explain": "Expand both products using $i^{2} = -1$."
+        },
+        {
+          "latex": "4xi - 4y + 5x - 5yi + 2xi + 2y = (5x - 2y) + (6x - 5y)i",
+          "explain": "Collect the real terms and the imaginary terms."
+        },
+        {
+          "latex": "5x - 2y = -8",
+          "explain": "Equate the real parts of both sides."
+        },
+        {
+          "latex": "6x - 5y = -7",
+          "explain": "Equate the imaginary parts of both sides."
+        },
+        {
+          "latex": "25x - 10y = -40",
+          "explain": "Multiply $5x - 2y = -8$ by $5$.",
+          "eq": [
+            "5*(-8)",
+            "-40"
+          ]
+        },
+        {
+          "latex": "12x - 10y = -14",
+          "explain": "Multiply $6x - 5y = -7$ by $2$.",
+          "eq": [
+            "2*(-7)",
+            "-14"
+          ]
+        },
+        {
+          "latex": "13x = -26",
+          "explain": "Subtract $12x - 10y = -14$ from $25x - 10y = -40$ to eliminate $y$.",
+          "eq": [
+            "-40 - (-14)",
+            "-26"
+          ]
+        },
+        {
+          "latex": "x = -2",
+          "explain": "Divide both sides by $13$.",
+          "eq": [
+            "-26 / 13",
+            "-2"
+          ]
+        },
+        {
+          "latex": "5(-2) - 2y = -8",
+          "explain": "Substitute $x = -2$ into $5x - 2y = -8$."
+        },
+        {
+          "latex": "-2y = 2",
+          "explain": "Add $10$ to both sides.",
+          "eq": [
+            "-8 + 10",
+            "2"
+          ]
+        },
+        {
+          "latex": "y = -1",
+          "explain": "Divide both sides by $-2$.",
+          "eq": [
+            "2 / (-2)",
+            "-1"
+          ]
+        },
+        {
+          "latex": "z = -2 - i",
+          "explain": "Write $z = x + yi$ using $x = -2$ and $y = -1$."
+        },
+        {
+          "latex": "\\bar{z} = -2 + i",
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
+          "val": "-2 + I"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Answer verified; complex coefficients on both z and conj(z) force elimination, it is distinct from -13 despite the shared conjugate target, and the distractor is exactly the unconjugated z."
+      },
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-21",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-report-z-instead-of-conjugate-trap|direct|#*I*z + (# + #*I)*conjugate(z) = -# - #*I"
     }
   ]
 }
