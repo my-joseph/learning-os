@@ -49,11 +49,12 @@ describe("English Stage B Unit 4", () => {
       "Copy the sentence that tells you where this person is from.",
     ]);
     assert.deepEqual(mc.map((item) => item.traps), [
-      ["Lina Park is not in the profile. Look for a full name with capital letters.", "Ken Ito is not in the profile. Check each name in the profile again."],
-      ["Lima is a city, but it is not in this profile. Look for 'I live in'.", "Seoul is not in this profile. Read the sentence about where this person lives."],
-      ["Doctor is a job, but it is not in this profile. Find the sentence about a job.", "Chef is not in this profile. Look for 'I'm a' or 'I'm an'."],
-      ["This profile does not talk about photos or a city.", "This profile does not talk about food or cooking."],
+      ["Check the spelling of each name in the profile.", "Read the profile again and find the full name."],
+      ["Read the profile again. Which sentence is about a city?", "Check the city name in the profile word by word."],
+      ["Read the profile again. Which sentence is about a job?", "Check the job word in the profile carefully."],
+      ["Read each sentence in the profile. Which one matches?", "Compare this sentence with each sentence in the profile."],
     ]);
+    for (const item of mc) for (const trap of item.traps) assert.doesNotMatch(trap.toLowerCase(), /not in (this|the) profile|does not talk|no city|isn't in/, `${item.id} trap must not confirm an option is absent (elimination by trial)`);
     assert.deepEqual(evidence?.traps, ["Copy the words exactly as they are in the profile."]);
     for (const accepted of evidence?.accepted ?? []) assert.ok(ENG_T01_C01_U04.stimulus.text.includes(accepted));
     assert.doesNotMatch(ENG_T01_C01_U04.stimulus.text, /\b(he|she)\s+\w+s\b/i);
@@ -84,16 +85,6 @@ describe("English Stage B Unit 4", () => {
       }
       assert.doesNotMatch(trap.toLowerCase(), /another profile|different profile|last two lines|camera/);
     }
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      for (const trap of item.traps) {
-        for (const other of items) {
-          const keyText = other.skill === "reading-evidence" ? String(other.key) : other.options[Number(other.key)];
-          assert.ok(!trap.toLowerCase().includes(keyText.toLowerCase()));
-        }
-        assert.doesNotMatch(trap.toLowerCase(), /another profile|different profile|last two lines|camera/);
-      }
-    }
   });
 
   it("grades current selections and normalizes evidence punctuation and long forms", () => {
@@ -110,6 +101,11 @@ describe("English Stage B Unit 4", () => {
     assert.equal(isAcceptedEvidence("I’m from Thailand.", evidence.accepted!), true);
     assert.equal(isAcceptedEvidence("I'm from Thailand .", evidence.accepted!), true);
     assert.equal(isAcceptedEvidence("I am from Thailand.", evidence.accepted!), false);
+    assert.equal(isAcceptedEvidence("I'm from Thailand!!", evidence.accepted!), true);
+    assert.equal(isAcceptedEvidence("   ", evidence.accepted!), false);
+    const evidenceWrong = [...answers];
+    evidenceWrong[4] = "I am from Thailand.";
+    assert.equal(evaluateEnglishAnswers(ENG_T01_C01_U04, evidenceWrong)[4].feedback, "Copy the words exactly as they are in the profile.");
     assert.equal(isAcceptedEvidence("I live in Bangkok.", evidence.accepted!), false);
   });
 
@@ -139,11 +135,16 @@ describe("English Stage B Unit 4", () => {
       { answers: answers.slice(1) }, { answers, extra: true },
       { answers: ["999", ...answers.slice(1)] }, { answers: ["", ...answers.slice(1)] },
       { answers: [...answers.slice(0, 4), "x".repeat(501)] }, { answers: [3, ...answers.slice(1)] },
+      { answers: [...answers.slice(0, 4), ""] }, { answers: [...answers.slice(0, 4), "   "] }, [answers], "answers",
     ];
     for (const body of invalidBodies) {
       const response = await post(body);
       assert.equal(response.status, 400);
       assert.equal(response.headers.get("Cache-Control"), "no-store");
+    }
+    for (const raw of ["{not json", "null", "42"]) {
+      const response = await POST(new Request("http://localhost/api/english/ENG-T01-C01-U04", { method: "POST", headers: { "content-type": "application/json" }, body: raw }), { params: { unit: "ENG-T01-C01-U04" } });
+      assert.equal(response.status, 400, `raw body ${raw}`);
     }
     const tooLarge = new Request("http://localhost/api/english/ENG-T01-C01-U04", {
       method: "POST", headers: { "content-type": "application/json" }, body: `${JSON.stringify({ answers })}${" ".repeat(10_240)}`,

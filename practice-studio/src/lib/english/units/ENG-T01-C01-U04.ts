@@ -19,8 +19,8 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       options: ["Lina Park", "Maya Chen", "Ken Ito"],
       key: 1,
       traps: [
-        "Lina Park is not in the profile. Look for a full name with capital letters.",
-        "Ken Ito is not in the profile. Check each name in the profile again.",
+        "Check the spelling of each name in the profile.",
+        "Read the profile again and find the full name.",
       ],
     },
     {
@@ -29,11 +29,11 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
       prompt: "Which city is in the profile?",
-      options: ["Lima", "Seoul", "Chiang Mai"],
+      options: ["New Delhi", "Buenos Aires", "Chiang Mai"],
       key: 2,
       traps: [
-        "Lima is a city, but it is not in this profile. Look for 'I live in'.",
-        "Seoul is not in this profile. Read the sentence about where this person lives.",
+        "Read the profile again. Which sentence is about a city?",
+        "Check the city name in the profile word by word.",
       ],
     },
     {
@@ -45,8 +45,8 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       options: ["artist", "doctor", "chef"],
       key: 0,
       traps: [
-        "Doctor is a job, but it is not in this profile. Find the sentence about a job.",
-        "Chef is not in this profile. Look for 'I'm a' or 'I'm an'.",
+        "Read the profile again. Which sentence is about a job?",
+        "Check the job word in the profile carefully.",
       ],
     },
     {
@@ -58,8 +58,8 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       options: ["I take photos of the city.", "I paint pictures of flowers.", "I cook food for my friends."],
       key: 1,
       traps: [
-        "This profile does not talk about photos or a city.",
-        "This profile does not talk about food or cooking.",
+        "Read each sentence in the profile. Which one matches?",
+        "Compare this sentence with each sentence in the profile.",
       ],
     },
     {

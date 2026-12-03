@@ -10,7 +10,7 @@ import type { EnglishEvaluation, EnglishPublicUnit } from "@/lib/english/types";
 const CHECKLIST = [
   "I said my name, where I'm from or live, and my job.",
   "I added one thing I like or do.",
-  "Every sentence starts with a capital letter and ends with . ? or !.",
+  "Every sentence starts with a capital letter and ends with . ? or !",
   "I used a or an before my job.",
 ];
 

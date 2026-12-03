@@ -18,7 +18,7 @@ test("English unit clears only the changed answer result and resubmits current a
     stimulus: { id: "ENG-U04-PROFILE-01", title: "A profile", text: "Hi! I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Chiang Mai. I paint pictures of flowers. Nice to meet you!" },
     items: [
       { id: "R01", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "What is the name in this profile?", options: ["Lina Park", "Maya Chen", "Ken Ito"] },
-      { id: "R02", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which city is in the profile?", options: ["Lima", "Seoul", "Chiang Mai"] },
+      { id: "R02", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which city is in the profile?", options: ["New Delhi", "Buenos Aires", "Chiang Mai"] },
       { id: "R03", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "What is the job in the profile?", options: ["artist", "doctor", "chef"] },
       { id: "R04", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which sentence is in the profile?", options: ["I take photos of the city.", "I paint pictures of flowers.", "I cook food for my friends."] },
       { id: "E01", version: 1, skill: "reading-evidence", stimulusId: "ENG-U04-PROFILE-01", prompt: "Copy the sentence that tells you where this person is from.", options: [] },
@@ -64,7 +64,7 @@ test("English unit clears only the changed answer result and resubmits current a
     assert.equal(rootElement.querySelector('[aria-live="polite"]')?.textContent, "5 of 5 correct");
     assert.equal(rootElement.querySelectorAll('[role="status"]').length, 5);
 
-    await choose("Seoul");
+    await choose("Buenos Aires");
     assert.equal(rootElement.querySelector('[aria-live="polite"]'), null, "Score should be hidden after changing an answer");
     const statusesAfterChange = [...rootElement.querySelectorAll<HTMLElement>('[role="status"]')];
     assert.equal(statusesAfterChange.length, 4, "Only the changed item's feedback should clear");

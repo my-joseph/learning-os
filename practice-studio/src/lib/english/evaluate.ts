@@ -2,7 +2,7 @@ import "server-only";
 import type { EnglishEvaluation, EnglishServerItem, EnglishServerUnit } from "./types";
 
 export function isAcceptedEvidence(answer: string, accepted: readonly string[]): boolean {
-  const normalize = (value: string) => value.replace(/[’‘]/g, "'").trim().replace(/\s+/g, " ").replace(/\s+([.!?])$/, "$1").replace(/[.!?]$/, "").trim().toLocaleLowerCase("en");
+  const normalize = (value: string) => value.replace(/[’‘]/g, "'").trim().replace(/\s+/g, " ").replace(/\s+([.!?])$/, "$1").replace(/[.!?]+$/, "").trim().toLocaleLowerCase("en");
   const normalized = normalize(answer);
   return accepted.some((sentence) => normalize(sentence) === normalized);
 }
@@ -24,7 +24,7 @@ export function evaluateEnglishAnswers(unit: EnglishServerUnit, answers: unknown
       const trapIndex = wrongOptionIndexes.indexOf(answer);
       feedback = item.traps[trapIndex] ?? "Read the profile again.";
     } else if (!correct) {
-      feedback = "Read the profile again.";
+      feedback = item.traps[0] ?? "Read the profile again.";
     }
     return { id: item.id, correct, feedback };
   });
