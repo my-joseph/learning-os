@@ -130,16 +130,47 @@ def _known(word: str, dictionary: set[str]) -> bool:
     return False
 
 
-def add_flags(entries: list[dict], dictionary: set[str] | None = None) -> list[dict]:
+def _is_duplicate(entry: dict, same_word: list[dict]) -> bool:
+    """Same spelling counts as a duplicate unless both entries name different parts of speech (Approach v. / n.)."""
+    for other in same_word:
+        if other is entry:
+            continue
+        if not entry["pos"] or not other["pos"] or set(entry["pos"]) & set(other["pos"]):
+            return True
+    return False
+
+
+def known_words_path() -> Path:
+    """Learner-confirmed spellings that the system dictionary lacks (one per line; gitignored learner data)."""
+    return bank_path().parent / "known_words.txt"
+
+
+def load_known_words(path: Path | None = None) -> set[str]:
+    try:
+        text = (path or known_words_path()).read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    return {w.strip().lower() for w in text.splitlines() if w.strip() and not w.startswith("#")}
+
+
+def add_flags(entries: list[dict], dictionary: set[str] | None = None, known: set[str] | None = None) -> list[dict]:
     """Flag duplicates, possible misspellings (single words missing from the system dictionary) and gaps."""
     dictionary = _load_dictionary() if dictionary is None else dictionary
-    counts = Counter(e["word"].lower() for e in entries)
+    known = set() if known is None else known
+    groups: dict[str, list[dict]] = {}
+    for entry in entries:
+        groups.setdefault(entry["word"].lower(), []).append(entry)
     for entry in entries:
         flags = []
-        if counts[entry["word"].lower()] > 1:
+        if _is_duplicate(entry, groups[entry["word"].lower()]):
             flags.append("duplicate")
         single = re.fullmatch(r"[A-Za-z]+(?:-[A-Za-z]+)*", entry["word"])
-        if dictionary and single and not all(_known(p, dictionary) for p in entry["word"].split("-")):
+        if (
+            dictionary
+            and single
+            and entry["word"].lower() not in known
+            and not all(_known(p, dictionary) for p in entry["word"].split("-"))
+        ):
             flags.append("check-spelling")
         if not entry["meaningTh"]:
             flags.append("no-meaning")
@@ -163,8 +194,8 @@ def fetch_pages(token: str, db_id: str = VOCAB_DB) -> list[dict]:
     return [p for p in query_all(db_id, token) if not p.get("archived")]
 
 
-def build_bank(pages: list[dict], dictionary: set[str] | None = None) -> dict[str, Any]:
-    entries = add_flags([normalize_page(p) for p in pages], dictionary)
+def build_bank(pages: list[dict], dictionary: set[str] | None = None, known: set[str] | None = None) -> dict[str, Any]:
+    entries = add_flags([normalize_page(p) for p in pages], dictionary, known)
     entries.sort(key=lambda e: (e["created"] or "", e["word"].lower()))
     return {
         "source": {"notionDatabase": VOCAB_DB, "readOnly": True},
@@ -257,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 return 2
             raise
-        bank = build_bank(pages)
+        bank = build_bank(pages, known=load_known_words())
         if not args.dry_run:
             print(f"saved {save_bank(bank)}")
         print(json.dumps(stats(bank), ensure_ascii=False, indent=2))
