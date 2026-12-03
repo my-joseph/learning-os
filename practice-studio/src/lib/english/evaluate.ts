@@ -2,7 +2,7 @@ import "server-only";
 import type { EnglishEvaluation, EnglishServerItem, EnglishServerUnit } from "./types";
 
 export function isAcceptedEvidence(answer: string, accepted: readonly string[]): boolean {
-  const normalize = (value: string) => value.replace(/[’‘]/g, "'").replace(/\bi am\b/gi, "I'm").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "").trim().toLocaleLowerCase("en");
+  const normalize = (value: string) => value.replace(/[’‘]/g, "'").trim().replace(/\s+/g, " ").replace(/\s+([.!?])$/, "$1").replace(/[.!?]$/, "").trim().toLocaleLowerCase("en");
   const normalized = normalize(answer);
   return accepted.some((sentence) => normalize(sentence) === normalized);
 }

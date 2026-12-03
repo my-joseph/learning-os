@@ -6,8 +6,8 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
   title: "Write a profile",
   stimulus: {
     id: "ENG-U04-PROFILE-01",
-    title: "Maya's profile",
-    text: "Hi, I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Bangkok. I paint pictures of flowers. Bye for now!",
+    title: "A profile",
+    text: "Hi! I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Chiang Mai. I paint pictures of flowers. Nice to meet you!",
   },
   items: [
     {
@@ -19,8 +19,8 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       options: ["Lina Park", "Maya Chen", "Ken Ito"],
       key: 1,
       traps: [
-        "Lina Park is not the name after 'I'm'.",
-        "Ken Ito is not the name after 'I'm'.",
+        "Lina Park is not in the profile. Look for a full name with capital letters.",
+        "Ken Ito is not in the profile. Check each name in the profile again.",
       ],
     },
     {
@@ -28,12 +28,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "Maya lives in …",
-      options: ["Lima", "Seoul", "Bangkok"],
+      prompt: "Which city is in the profile?",
+      options: ["Lima", "Seoul", "Chiang Mai"],
       key: 2,
       traps: [
-        "Lima is not the city after 'I live in'.",
-        "Seoul is not the city after 'I live in'.",
+        "Lima is a city, but it is not in this profile. Look for 'I live in'.",
+        "Seoul is not in this profile. Read the sentence about where this person lives.",
       ],
     },
     {
@@ -41,12 +41,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "What is Maya's job?",
+      prompt: "What is the job in the profile?",
       options: ["artist", "doctor", "chef"],
       key: 0,
       traps: [
-        "Doctor is a job word, but it does not match this profile's job sentence.",
-        "Chef is a job word, but it does not match this profile's job sentence.",
+        "Doctor is a job, but it is not in this profile. Find the sentence about a job.",
+        "Chef is not in this profile. Look for 'I'm a' or 'I'm an'.",
       ],
     },
     {
@@ -54,12 +54,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "Which sentence is in Maya's profile?",
-      options: ["My music is for class.", "I paint pictures of flowers.", "Books are fun after class."],
+      prompt: "Which sentence is in the profile?",
+      options: ["I take photos of the city.", "I paint pictures of flowers.", "I cook food for my friends."],
       key: 1,
       traps: [
-        "This sentence says 'My music', but that is not in this profile.",
-        "This sentence says 'Books are fun', but that is not in this profile.",
+        "This profile does not talk about photos or a city.",
+        "This profile does not talk about food or cooking.",
       ],
     },
     {
@@ -67,10 +67,10 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-evidence",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "Copy the sentence that tells you where Maya is from.",
+      prompt: "Copy the sentence that tells you where this person is from.",
       options: [],
       key: "I'm from Thailand.",
-      traps: [],
+      traps: ["Copy the words exactly as they are in the profile."],
       accepted: ["I'm from Thailand."],
     },
   ],

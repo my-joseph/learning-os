@@ -73,7 +73,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
     } catch { setCheckError(true); } finally { setChecking(false); }
   }
   if (loadError) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
-  if (!unit) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><p className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
+  if (!unit) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><p role="status" className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
 
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
@@ -107,7 +107,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
               </p>}
             </fieldset>;
           })}
-          {!answered && <p className="text-sm text-foreground-secondary">Answer all 5 questions to check.</p>}
+          {!answered && <p className="text-sm text-foreground-secondary">Answer all {unit.items.length} questions to check.</p>}
           {checkError && <p role="alert" className="text-sm text-status-wrong">Could not check. Your answers are kept. Try again.</p>}
           {results?.results.length === unit.items.length && <p aria-live="polite" className="font-semibold">{results.score}</p>}
           <Button type="submit" variant="primary" disabled={!answered || checking}>{checking ? "Checking…" : results ? "Check again" : "Check answers"}</Button>
@@ -132,7 +132,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
         <section aria-labelledby="diff-title" className="space-y-2"><Heading id="diff-title" variant="section">Word changes</Heading>
           <p className="text-sm text-foreground-secondary">Words you removed have a line. New words are underlined.</p>
           <p className="min-h-12 rounded-xl border border-border bg-surface-panel p-3 text-sm leading-relaxed">
-            {diff.length ? diff.map((word, index) => word.added ? <span key={`${index}-${word.text}`} className="underline decoration-accent decoration-2 underline-offset-2">{word.text} </span> : <span key={`${index}-${word.text}`} className={word.changed ? "line-through text-foreground-secondary" : ""}>{word.text} </span>)
+            {diff.length ? diff.map((word, index) => word.added ? <ins key={`${index}-${word.text}`} className="underline decoration-accent decoration-2 underline-offset-2">{word.text} </ins> : <span key={`${index}-${word.text}`} className={word.changed ? "text-foreground-secondary" : ""}>{word.changed ? <del>{word.text}</del> : word.text} </span>)
               : <span className="inline-flex items-center gap-2 text-foreground-secondary"><CircleHelp aria-hidden="true" className="size-4" />Write a draft to see word changes.</span>}
           </p>
         </section>

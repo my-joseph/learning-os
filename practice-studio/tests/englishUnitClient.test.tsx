@@ -15,13 +15,13 @@ test("English unit clears only the changed answer result and resubmits current a
   const publicUnit = {
     code: "ENG-T01-C01-U04",
     title: "Write a profile",
-    stimulus: { id: "ENG-U04-PROFILE-01", title: "Maya's profile", text: "Hi, I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Bangkok. I paint pictures of flowers. Bye for now!" },
+    stimulus: { id: "ENG-U04-PROFILE-01", title: "A profile", text: "Hi! I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Chiang Mai. I paint pictures of flowers. Nice to meet you!" },
     items: [
       { id: "R01", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "What is the name in this profile?", options: ["Lina Park", "Maya Chen", "Ken Ito"] },
-      { id: "R02", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Maya lives in …", options: ["Lima", "Seoul", "Bangkok"] },
-      { id: "R03", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "What is Maya's job?", options: ["artist", "doctor", "chef"] },
-      { id: "R04", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which sentence is in Maya's profile?", options: ["My music is for class.", "I paint pictures of flowers.", "Books are fun after class."] },
-      { id: "E01", version: 1, skill: "reading-evidence", stimulusId: "ENG-U04-PROFILE-01", prompt: "Copy the sentence that tells you where Maya is from.", options: [] },
+      { id: "R02", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which city is in the profile?", options: ["Lima", "Seoul", "Chiang Mai"] },
+      { id: "R03", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "What is the job in the profile?", options: ["artist", "doctor", "chef"] },
+      { id: "R04", version: 1, skill: "reading-detail", stimulusId: "ENG-U04-PROFILE-01", prompt: "Which sentence is in the profile?", options: ["I take photos of the city.", "I paint pictures of flowers.", "I cook food for my friends."] },
+      { id: "E01", version: 1, skill: "reading-evidence", stimulusId: "ENG-U04-PROFILE-01", prompt: "Copy the sentence that tells you where this person is from.", options: [] },
     ],
   };
   const keys = [1, 2, 0, 1, "I'm from Thailand."] as const;
@@ -47,10 +47,10 @@ test("English unit clears only the changed answer result and resubmits current a
       await act(async () => { input.click(); });
     };
     await choose("Maya Chen");
-    await choose("Bangkok");
+    await choose("Chiang Mai");
     await choose("artist");
     await choose("I paint pictures of flowers.");
-    const evidence = rootElement.querySelector<HTMLInputElement>('input[aria-label="Copy the sentence that tells you where Maya is from."]');
+    const evidence = rootElement.querySelector<HTMLInputElement>('input[aria-label="Copy the sentence that tells you where this person is from."]');
     assert.ok(evidence);
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
