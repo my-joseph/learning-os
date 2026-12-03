@@ -378,6 +378,85 @@ test("short writing (< 25 words) is scored with a warning note and never blocked
   assert.match(data.writing.wordCountNote, /25\+/);
 });
 
+test("grammar open-cloze items in both forms have exactly one accepted word and reject ambiguous alternatives", async () => {
+  const forms = getAllServerFormsForAudit();
+
+  for (const formId of ["pre", "post"] as const) {
+    const clozeItems = forms[formId].readingItems.filter((item) => item.format === "open-cloze");
+    assert.equal(clozeItems.length, 2);
+    for (const item of clozeItems) {
+      assert.equal(item.acceptedWords.length, 1, `${item.id} must have exactly one accepted word`);
+      assert.ok(!item.prompt.includes("..."), `${item.id} prompt should include the full sentence`);
+    }
+  }
+
+  assert.equal(forms.pre.readingItems[10].format, "open-cloze");
+  assert.equal(forms.pre.readingItems[11].format, "open-cloze");
+  assert.deepEqual(forms.pre.readingItems[10].acceptedWords, ["is"]);
+  assert.deepEqual(forms.pre.readingItems[11].acceptedWords, ["his"]);
+  assert.deepEqual(
+    forms.post.readingItems[10].format === "open-cloze" ? forms.post.readingItems[10].acceptedWords : [],
+    ["are"],
+  );
+  assert.deepEqual(
+    forms.post.readingItems[11].format === "open-cloze" ? forms.post.readingItems[11].acceptedWords : [],
+    ["their"],
+  );
+
+  // Ambiguous words that previously could fit must be marked wrong
+  const preBaseMc = forms.pre.readingItems.slice(0, 10).map((i) => (i.format === "mc" ? i.answerIndex : 0));
+  for (const wrongPre12 of ["the", "he's", "their"]) {
+    const res = await submitAssessment({
+      form: "pre",
+      readingAnswers: [...preBaseMc, "is", wrongPre12],
+      writingText: VALID_SAMPLE_EMAILS.pre,
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.reading.items[11].correct, false, `pre-gram-2 must reject "${wrongPre12}"`);
+  }
+
+  const postBaseMc = forms.post.readingItems.slice(0, 10).map((i) => (i.format === "mc" ? i.answerIndex : 0));
+  for (const [g11, g12] of [
+    ["seem", "their"],
+    ["look", "their"],
+    ["are", "her"],
+    ["are", "the"],
+    ["are", "they're"],
+  ] as const) {
+    const res = await submitAssessment({
+      form: "post",
+      readingAnswers: [...postBaseMc, g11, g12],
+      writingText: VALID_SAMPLE_EMAILS.post,
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    const expected11 = g11 === "are";
+    const expected12 = g12 === "their";
+    assert.equal(data.reading.items[10].correct, expected11, `post-gram-1 "${g11}" mismatch`);
+    assert.equal(data.reading.items[11].correct, expected12, `post-gram-2 "${g12}" mismatch`);
+  }
+});
+
+test("pre-det-2 avoids gendered pronouns and pre-det-3 options have balanced lengths", () => {
+  const pre = getAllServerFormsForAudit().pre;
+  const q6 = pre.readingItems[5];
+  const q7 = pre.readingItems[6];
+  assert.equal(q6.id, "pre-det-2");
+  assert.equal(q6.format, "mc");
+  for (const option of q6.options) {
+    assert.doesNotMatch(option, /\b(?:he|him|his|she|her|hers)\b/i, `pre-det-2 option must not assume gender: ${option}`);
+  }
+
+  assert.equal(q7.id, "pre-det-3");
+  assert.equal(q7.format, "mc");
+  const wordCounts = q7.options.map((option) => countWords(option));
+  const minWords = Math.min(...wordCounts);
+  const maxWords = Math.max(...wordCounts);
+  assert.ok(minWords >= 5, `pre-det-3 shortest option (${minWords} words) should not be disproportionately short`);
+  assert.ok(maxWords - minWords <= 2, `pre-det-3 option lengths (${wordCounts.join(", ")}) should be balanced`);
+});
+
 // ---------------------------------------------------------------------------
 // 5. Adversarial probes (each a dedicated test)
 // ---------------------------------------------------------------------------
@@ -472,27 +551,186 @@ test("adversarial: MC answer index out of range returns 400", async () => {
 
 test("adversarial: writing that only lists content-point keywords without sentences does not meet content points", async () => {
   const forms = getAllServerFormsForAudit();
-  const keywordOnly: Record<AssessmentFormId, string> = {
-    pre: "name Sam friend Tarek what time Saturday photography club",
-    post: "name Jamie coworker Dani where Wednesday running group",
+  const keywordOnly: Record<AssessmentFormId, readonly string[]> = {
+    pre: [
+      "name Sam friend Tarek what time Saturday photography club",
+      "I am Sam friend Tarek club what time meet Saturday",
+      "I am Sam friend Tarek photography club member what time meet Saturday",
+      "My name Sam Patel friend Tarek photography club what time meet Saturday",
+      "I am Sam friend Tarek photography club member neighbor what time meet Saturday",
+    ],
+    post: [
+      "name Jamie coworker Dani where Wednesday running group",
+      "I am Nok coworker Dani running group park where meet Wednesday evening",
+      "My name Nok coworker Dani running group where meet on Wednesday park",
+      "I am Nok coworker Dani running group park member where meet Wednesday evening",
+    ],
   };
 
   for (const formId of ["pre", "post"] as const) {
     const validAnswers = forms[formId].readingItems.map((item) =>
       item.format === "mc" ? item.answerIndex : item.acceptedWords[0],
     );
+    for (const draft of keywordOnly[formId]) {
+      const response = await submitAssessment({
+        form: formId,
+        readingAnswers: validAnswers,
+        writingText: draft,
+      });
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.ok(
+        data.writing.contentPoints.every((cp: { met: boolean }) => !cp.met),
+        `${formId} keyword-stuffed draft "${draft}" must get 0 met`,
+      );
+      assert.equal(data.writing.language.status, "needs-work");
+    }
+  }
+});
+
+test("writing checker rejects prompt-copied keywords as sole evidence and caps single unpunctuated clause at 1 point", async () => {
+  const forms = getAllServerFormsForAudit();
+  const preAnswers = forms.pre.readingItems.map((i) => (i.format === "mc" ? i.answerIndex : i.acceptedWords[0]));
+  const postAnswers = forms.post.readingItems.map((i) => (i.format === "mc" ? i.answerIndex : i.acceptedWords[0]));
+
+  const prePromptCopied = [
+    "Subject: Photography club",
+    "Dear Ms. Lin,",
+    "My name is Sam. Tarek is a member of the photography club. I would like to join on Saturday.",
+    "Thanks,",
+    "Sam",
+  ].join("\n");
+  const preRes = await submitAssessment({
+    form: "pre",
+    readingAnswers: preAnswers,
+    writingText: prePromptCopied,
+  });
+  assert.equal(preRes.status, 200);
+  const preData = await preRes.json();
+  assert.equal(preData.writing.contentPoints[0].met, true);
+  assert.equal(preData.writing.contentPoints[1].met, false);
+  assert.equal(preData.writing.contentPoints[2].met, false);
+
+  const postPromptCopied = [
+    "Subject: Running group",
+    "Dear Mr. Sato,",
+    "My name is Jamie. Dani is a member of the running group. I could run at the park on Wednesday.",
+    "Thanks,",
+    "Jamie",
+  ].join("\n");
+  const postRes = await submitAssessment({
+    form: "post",
+    readingAnswers: postAnswers,
+    writingText: postPromptCopied,
+  });
+  assert.equal(postRes.status, 200);
+  const postData = await postRes.json();
+  assert.equal(postData.writing.contentPoints[0].met, true);
+  assert.equal(postData.writing.contentPoints[1].met, false);
+  assert.equal(postData.writing.contentPoints[2].met, false);
+
+  // A single unpunctuated clause may never earn more than one content point
+  const singleUnpunctuated = "I am Sam and Tarek is my neighbor and what time does the club meet on Saturday";
+  const singleRes = await submitAssessment({
+    form: "pre",
+    readingAnswers: preAnswers,
+    writingText: singleUnpunctuated,
+  });
+  assert.equal(singleRes.status, 200);
+  const singleData = await singleRes.json();
+  const metCount = singleData.writing.contentPoints.filter((cp: { met: boolean }) => cp.met).length;
+  assert.ok(metCount <= 1, `Single unpunctuated clause earned ${metCount} points (max 1 allowed)`);
+});
+
+test("regression (W-2): post Nok email quotes exact matching sentences and does not match would/could intro as ask-details", async () => {
+  const post = getAllServerFormsForAudit().post;
+  const postAnswers = post.readingItems.map((i) => (i.format === "mc" ? i.answerIndex : i.acceptedWords[0]));
+
+  const nokCompleteEmail = [
+    "Subject: Wednesday running group",
+    "",
+    "Hi Mr. Sato,",
+    "",
+    "I'm Nok and I would like to join your running group on Wednesday.",
+    "My classmate Dani told me about it and we study together.",
+    "Where does the group meet on Wednesday?",
+    "",
+    "Thanks,",
+    "Nok",
+  ].join("\n");
+
+  const resComplete = await submitAssessment({
+    form: "post",
+    readingAnswers: postAnswers,
+    writingText: nokCompleteEmail,
+  });
+  assert.equal(resComplete.status, 200);
+  const dataComplete = await resComplete.json();
+  assert.equal(dataComplete.writing.contentPoints[0].met, true);
+  assert.equal(
+    dataComplete.writing.contentPoints[0].quote,
+    "I'm Nok and I would like to join your running group on Wednesday.",
+  );
+  assert.equal(dataComplete.writing.contentPoints[1].met, true);
+  assert.equal(
+    dataComplete.writing.contentPoints[1].quote,
+    "My classmate Dani told me about it and we study together.",
+  );
+  assert.equal(dataComplete.writing.contentPoints[2].met, true);
+  assert.equal(
+    dataComplete.writing.contentPoints[2].quote,
+    "Where does the group meet on Wednesday?",
+  );
+
+  // Without a location question, "would like to join ... Wednesday" must NOT satisfy ask-details
+  const nokMissingAsk = [
+    "Subject: Wednesday running group",
+    "",
+    "Hi Mr. Sato,",
+    "",
+    "I'm Nok and I would like to join your running group on Wednesday.",
+    "My classmate Dani told me about it and we study together.",
+    "",
+    "Thanks,",
+    "Nok",
+  ].join("\n");
+
+  const resMissingAsk = await submitAssessment({
+    form: "post",
+    readingAnswers: postAnswers,
+    writingText: nokMissingAsk,
+  });
+  assert.equal(resMissingAsk.status, 200);
+  const dataMissingAsk = await resMissingAsk.json();
+  assert.equal(dataMissingAsk.writing.contentPoints[0].met, true);
+  assert.equal(dataMissingAsk.writing.contentPoints[1].met, true);
+  assert.equal(dataMissingAsk.writing.contentPoints[2].met, false);
+  assert.equal(dataMissingAsk.writing.contentPoints[2].quote, null);
+});
+
+test("regression (F2): short valid introductions (>= 2 words) satisfy introduce-self", async () => {
+  const pre = getAllServerFormsForAudit().pre;
+  const preAnswers = pre.readingItems.map((i) => (i.format === "mc" ? i.answerIndex : i.acceptedWords[0]));
+
+  for (const intro of ["I'm Mina Park.", "I am Sam.", "I'm Sam.", "My name's Sam."]) {
+    const draft = [
+      "Subject: Saturday photography club",
+      "Dear Ms. Lin,",
+      `${intro} Tarek is my neighbor. What time does the club meet on Saturday?`,
+      "Best,",
+      "Sam",
+    ].join("\n");
     const response = await submitAssessment({
-      form: formId,
-      readingAnswers: validAnswers,
-      writingText: keywordOnly[formId],
+      form: "pre",
+      readingAnswers: preAnswers,
+      writingText: draft,
     });
     assert.equal(response.status, 200);
     const data = await response.json();
-    assert.ok(
-      data.writing.contentPoints.every((cp: { met: boolean }) => !cp.met),
-      `${formId} keyword-only draft must not mark content points as met`,
-    );
-    assert.equal(data.writing.language.status, "needs-work");
+    assert.equal(data.writing.contentPoints[0].met, true, `Intro "${intro}" must be met`);
+    assert.equal(data.writing.contentPoints[0].quote, intro);
+    assert.equal(data.writing.contentPoints[1].met, true);
+    assert.equal(data.writing.contentPoints[2].met, true);
   }
 });
 
