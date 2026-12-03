@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { plainTitle, trapName } from "../src/lib/titleText";
+import { isCurriculumId, plainTitle, trapName } from "../src/lib/titleText";
 import { DrillSwitcher } from "../src/components/shell/DrillSwitcher";
 import { CodeDashboard } from "../src/components/code/CodeDashboard";
 import { MathWorkspace } from "../src/components/math/MathWorkspace";
@@ -23,6 +23,12 @@ assert.equal(plainTitle("Plain Title"), "Plain Title");
 assert.equal(plainTitle(""), "");
 assert.equal(plainTitle(null), "");
 assert.equal(plainTitle(undefined), "");
+
+// 1a. Curriculum IDs, including English (ENG) codes
+assert.equal(isCurriculumId("ENG-T01-C01-U04"), true);
+assert.equal(isCurriculumId("ENG-T01"), true);
+assert.equal(isCurriculumId("MTH-T02-C04-U01"), true);
+assert.equal(isCurriculumId("English A1"), false);
 
 // 1b. Unit cases for trapName (mirrors scripts.weak_spots.trap_name)
 assert.equal(
