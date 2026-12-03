@@ -6,6 +6,7 @@ import { GET, POST } from "../src/app/api/english-profile/route";
 import EnglishProfilePage from "../src/app/english/a1/profile/[set]/page";
 import { compareProfileDrafts } from "../src/lib/englishProfile/diff";
 import {
+  evaluateProfileReading,
   evaluateProfileWriting,
   getPublicProfileSet,
   PROFILE_SETS_SERVER,
@@ -497,4 +498,379 @@ test("adversarial payloads return 400 and never crash", async () => {
 
   const badGet = await GET(new Request("http://localhost/api/english-profile?set=other"));
   assert.equal(badGet.status, 400);
+});
+
+// ---------------------------------------------------------------------------
+// Revision 2: trap sentence numbers, A1 language, form parity, writing-check probes
+// ---------------------------------------------------------------------------
+
+function sentencesOf(passage: string): string[] {
+  return passage
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function writingFor(draft: string) {
+  return evaluateProfileWriting(draft);
+}
+
+function checkOf(draft: string, id: string) {
+  const check = writingFor(draft).checks.find((c) => c.id === id);
+  assert.ok(check, `missing check ${id}`);
+  return check;
+}
+
+test("trap notes count sentences from the start of the passage and point at the fact's sentence", () => {
+  const stem = (word: string) => word.replace(/(es|s)$/, "");
+  for (const [setKey, bank] of Object.entries(PROFILE_SETS_SERVER)) {
+    const sentences = sentencesOf(bank.passage);
+    assert.equal(sentences[0], "Hi!", `${setKey} sentence 1 is the greeting`);
+    for (const q of bank.questions) {
+      const keyText = q.options[q.key];
+      const factSentenceIndexes = sentences
+        .map((sentence, i) => ({ sentence, i }))
+        .filter(({ sentence }) => {
+          if (q.fact === "name" || q.fact === "place") return sentence.includes(keyText);
+          if (q.fact === "job") {
+            return sentence.toLowerCase().includes(keyText.toLowerCase().replace(/^an?\s+/, ""));
+          }
+          const keyStems = keyText
+            .toLowerCase()
+            .replace(/[^a-z\s]/g, "")
+            .split(/\s+/)
+            .filter((w) => w.length >= 4)
+            .map(stem);
+          const sentenceStems = sentence
+            .toLowerCase()
+            .replace(/[^a-z\s]/g, "")
+            .split(/\s+/)
+            .map(stem);
+          return keyStems.filter((w) => sentenceStems.includes(w)).length >= 3;
+        })
+        .map(({ i }) => i + 1);
+      assert.equal(factSentenceIndexes.length, 1, `${setKey} ${q.id} fact must be in exactly one sentence`);
+      for (const [idx, trap] of Object.entries(q.traps)) {
+        const ordinals = [...trap.matchAll(/sentence (\d+)/g)].map((m) => Number(m[1]));
+        assert.equal(ordinals.length, 1, `${setKey} ${q.id} trap ${idx} must name one sentence number`);
+        assert.equal(
+          ordinals[0],
+          factSentenceIndexes[0],
+          `${setKey} ${q.id} trap ${idx} must point at sentence ${factSentenceIndexes[0]}`,
+        );
+        assert.doesNotMatch(trap, /\b(first|second|third|fourth|fifth)\b/i, "no spelled-out ordinals");
+      }
+    }
+  }
+});
+
+test("A1 language: no words above A1 in learner-facing text, no 'does' question form", () => {
+  const banned =
+    /\b(fictional|actionable|regress(?:ed)?|stated?|vowel|consonant|themselves|introduces?|independent|carefully|exact(?:ly)?|complete|deterministic)\b|\bdoes\b|\bdo you\b/i;
+  const strings: string[] = [];
+  for (const setKey of ["guided", "transfer"] as const) {
+    const pub = getPublicProfileSet(setKey);
+    strings.push(
+      pub.title,
+      pub.guidance,
+      pub.passage,
+      pub.writing.prompt,
+      ...pub.writing.checklist,
+      pub.writing.hint ?? "",
+      pub.evidenceItem.prompt,
+      pub.evidenceItem.placeholder,
+      pub.evidenceItem.hint ?? "",
+    );
+    for (const q of pub.questions) strings.push(q.prompt, ...q.options, q.hint ?? "");
+    for (const q of PROFILE_SETS_SERVER[setKey].questions) strings.push(...Object.values(q.traps));
+  }
+  const drafts = [
+    "i'm from brazil",
+    "I'm teacher.",
+    "name Tom Thailand teacher football",
+    "I'm a happy person. I like xyz. I live in xyz.",
+    "My name is Maya. I'm from Brazil. I'm an artist. I like art. Nice to meet you!",
+    "Hi! I'm friendly. I'm 25.",
+    "I'm a art student. my name is ana silva",
+  ];
+  for (const draft of drafts) {
+    const w = writingFor(draft);
+    strings.push(w.summary, ...w.corrections, ...w.checks.flatMap((c) => [c.label, c.detail]));
+  }
+  strings.push(
+    evaluateProfileReading("guided", [0, 0, 0, 0], "x").evidence.message,
+    evaluateProfileReading("guided", [1, 0, 2, 1], "I live in Puebla.").evidence.message,
+  );
+  for (const text of strings) assert.doesNotMatch(text, banned, `above-A1 wording in: ${text}`);
+
+  const uiSources = [
+    "src/app/english/a1/profile/[set]/ProfilePractice.tsx",
+    "src/app/english/a1/profile/[set]/page.tsx",
+  ].map((file) => readFileSync(file, "utf8"));
+  for (const src of uiSources) {
+    assert.doesNotMatch(src, /Regressed|Actionable|fictional|Independent transfer|Guided practice/);
+  }
+
+  // The passages use only Lecture-level forms: be, from, live in, I + verb.
+  for (const bank of Object.values(PROFILE_SETS_SERVER)) {
+    for (const sentence of sentencesOf(bank.passage).slice(1, -1)) {
+      assert.match(sentence, /^(My name is|I'm|I live in|I [a-z]+ )/, `unexpected form: ${sentence}`);
+    }
+  }
+});
+
+test("hints never name the answer sentence (no sentence numbers or ordinals)", () => {
+  const guided = PROFILE_SETS_SERVER.guided;
+  const hints = [...guided.questions.map((q) => q.hint ?? ""), guided.evidenceItem.hint ?? ""];
+  assert.equal(hints.every((h) => h.length > 0), true);
+  for (const hint of hints) {
+    assert.doesNotMatch(hint, /\d|\b(first|second|third|fourth|fifth|sixth|seventh|last)\b\s+(sentence|line)/i);
+    assert.doesNotMatch(hint, /\bsentence\s+\w*\d/i);
+  }
+});
+
+test("form parity: guided and transfer passages, items, and evidence item measure the same things", () => {
+  const { guided, transfer } = PROFILE_SETS_SERVER;
+  const g = sentencesOf(guided.passage);
+  const t = sentencesOf(transfer.passage);
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+  assert.equal(g.length, t.length, "same number of sentences");
+  assert.ok(Math.abs(words(guided.passage) - words(transfer.passage)) <= 2, "passages have similar length");
+  g.forEach((sentence, i) => {
+    assert.ok(Math.abs(words(sentence) - words(t[i])) <= 2, `sentence ${i + 1} has similar length`);
+  });
+
+  assert.deepEqual(
+    guided.questions.map((q) => q.fact),
+    transfer.questions.map((q) => q.fact),
+  );
+  // Same prompt shape (apart from he/she and his/her) for each item
+  const shape = (prompt: string) => prompt.replace(/\b(he|she)\b/g, "X").replace(/\b(his|her)\b/g, "Y");
+  guided.questions.forEach((q, i) => {
+    assert.equal(shape(q.prompt), shape(transfer.questions[i].prompt), `${q.id} prompt shape matches`);
+  });
+
+  // E1 asks for the same fact in both sets, in the same sentence slot, with the same length
+  assert.equal(
+    shape(guided.evidenceItem.prompt),
+    shape(transfer.evidenceItem.prompt),
+    "E1 prompt shape matches",
+  );
+  const e1Index = (set: typeof guided) =>
+    sentencesOf(set.passage).indexOf(set.evidenceItem.acceptedSentence);
+  assert.ok(e1Index(guided) > 0);
+  assert.equal(e1Index(guided), e1Index(transfer), "E1 sentence slot matches");
+  assert.equal(
+    words(guided.evidenceItem.acceptedSentence),
+    words(transfer.evidenceItem.acceptedSentence),
+  );
+  assert.equal(
+    (guided.evidenceItem.hint ?? "").length > 0 && transfer.evidenceItem.hint === undefined,
+    true,
+  );
+
+  // E1 never repeats an MC item: its sentence holds none of the MC answers
+  // and its sentence is not the sentence any trap note points at.
+  for (const bank of [guided, transfer]) {
+    const sentences = sentencesOf(bank.passage);
+    const mcSentenceNumbers = new Set<number>();
+    for (const q of bank.questions) {
+      for (const trap of Object.values(q.traps)) {
+        mcSentenceNumbers.add(Number(/sentence (\d+)/.exec(trap)?.[1]));
+      }
+      const keyText = q.options[q.key];
+      if (q.fact === "name" || q.fact === "place") {
+        assert.equal(bank.evidenceItem.acceptedSentence.includes(keyText), false, `E1 repeats ${q.id}`);
+      }
+    }
+    const e1Number = sentences.indexOf(bank.evidenceItem.acceptedSentence) + 1;
+    assert.equal(mcSentenceNumbers.has(e1Number), false, "E1 sentence is not an MC item's sentence");
+    assert.ok(/city/.test(bank.evidenceItem.prompt), "E1 asks for the city sentence");
+  }
+
+  // Q2 asks the same thing in both sets (be + from + country), with no stem trap
+  for (const bank of [guided, transfer]) {
+    assert.match(bank.questions[1].prompt, /^2\. Where is (he|she) from\?$/);
+  }
+  // Keys differ in position across sets
+  assert.notDeepEqual(
+    guided.questions.map((q) => q.key),
+    transfer.questions.map((q) => q.key),
+  );
+});
+
+test("E1 evidence check accepts the exact sentence only (tolerant to case, spaces, final punctuation)", async () => {
+  for (const setKey of ["guided", "transfer"] as const) {
+    const bank = PROFILE_SETS_SERVER[setKey];
+    const keys = bank.questions.map((q) => q.key);
+    const accepted = bank.evidenceItem.acceptedSentence;
+    for (const evidence of [accepted, accepted.toUpperCase(), accepted.replace(/\.$/, ""), `  ${accepted}  `]) {
+      const res = await post({ set: setKey, skill: "reading", answers: keys, evidence });
+      assert.equal((await res.json()).reading.evidence.correct, true, evidence);
+    }
+    // A sentence that answers a different item is not accepted
+    const job = bank.passage.split(/(?<=[.!?])\s+/)[4];
+    const res = await post({ set: setKey, skill: "reading", answers: keys, evidence: job });
+    assert.equal((await res.json()).reading.evidence.correct, false);
+  }
+});
+
+test("writing probes: 'I'm friendly.' and 'I'm 25.' are not a name or a job and are not capital-letter errors", () => {
+  const withName = [
+    "Hi! My name is Maya.",
+    "I'm friendly.",
+    "I'm 25.",
+    "I'm from Brazil.",
+    "I'm a chef.",
+    "I like art.",
+  ].join(" ");
+  const result = writingFor(withName);
+  assert.equal(result.contentBreakdown.name, true);
+  assert.equal(result.checks.find((c) => c.id === "capitals")?.passed, true);
+
+  const noName = writingFor("Hi! I'm friendly. I'm 25. I'm twenty years old. I like art.");
+  assert.equal(noName.contentBreakdown.name, false);
+  assert.equal(noName.contentBreakdown.job, false);
+  assert.equal(noName.checks.find((c) => c.id === "capitals")?.passed, true);
+  assert.equal(noName.contentScore, 1); // only the like sentence
+
+  for (const sentence of ["I'm friendly.", "I'm 25.", "I'm tired.", "I am twenty years old."]) {
+    assert.equal(writingFor(sentence).contentBreakdown.name, false, sentence);
+    assert.equal(writingFor(sentence).contentBreakdown.job, false, sentence);
+    assert.equal(writingFor(sentence).checks.find((c) => c.id === "capitals")?.passed, true, sentence);
+  }
+  // A capitalized "I'm <Name>" is still a name
+  assert.equal(writingFor("Hi! I'm Maya Cruz.").contentBreakdown.name, true);
+  assert.equal(writingFor("I am Maya studying art.").contentBreakdown.name, true);
+  assert.equal(writingFor("I am Maya studying art.").checks.find((c) => c.id === "capitals")?.passed, true);
+  assert.equal(writingFor("My name is Maya too.").checks.find((c) => c.id === "capitals")?.passed, true);
+  assert.equal(writingFor("Hi, my name is Ana Silva.").checks.find((c) => c.id === "capitals")?.passed, true);
+  // Lowercase name after "My name is" is still flagged, and the second word only when the sentence ends
+  const lower = checkOf("my name is ana silva.", "capitals");
+  assert.match(lower.detail, /Ana/);
+  assert.match(lower.detail, /Silva/);
+  assert.doesNotMatch(checkOf("My name is ana too.", "capitals").detail, /Too/);
+});
+
+test("writing probes: place needs a Lecture place or a capitalized place name", () => {
+  const place = (draft: string) => checkOf(draft, "contentPlace");
+  assert.equal(place("I'm from xyz.").passed, false);
+  assert.equal(place("I live in xyz.").passed, false);
+  assert.match(place("I live in xyz.").detail, /capital letter/);
+  assert.match(place("I'm from xyz.").quote, /I'm from xyz\./);
+  assert.equal(place("I live in a house.").passed, false);
+  assert.equal(place("I'm from the city.").passed, false);
+  assert.equal(place("I'm from Brazil.").passed, true);
+  assert.equal(place("I live in Bangkok.").passed, true);
+  assert.equal(place("I'm Mexican.").passed, true);
+  assert.equal(place("I'm a teacher in Santiago.").passed, true);
+  // Lecture places in lowercase still count as a place; the capital-letter check reports them
+  assert.equal(place("i'm from brazil").passed, true);
+  assert.equal(checkOf("i'm from brazil", "capitals").passed, false);
+  // Documented limit: a capitalized word the Lecture does not list is accepted as a place name
+  assert.equal(place("I live in London.").passed, true);
+  // A lowercase unknown place gets the "capital letter" note, not a capital-letter error from the capitals check
+  assert.equal(checkOf("I live in xyz.", "capitals").passed, true);
+});
+
+test("writing probes: 'an' with a vowel-letter modifier before a job counts as a job with the right article", () => {
+  for (const sentence of ["I'm an art student.", "I'm an online teacher.", "I'm an English teacher."]) {
+    const result = writingFor(sentence);
+    assert.equal(result.contentBreakdown.job, true, sentence);
+    const article = result.checks.find((c) => c.id === "articleJob");
+    assert.equal(article?.passed, true, sentence);
+    assert.equal(article?.quote, sentence);
+  }
+  for (const sentence of ["I'm a student.", "I'm a happy teacher.", "I'm a Thai nurse.", "I'm an engineer."]) {
+    assert.equal(checkOf(sentence, "articleJob").passed, true, sentence);
+  }
+  // Wrong or missing article is flagged with the learner's own words and the right fix
+  const wrongA = checkOf("I'm a art student.", "articleJob");
+  assert.equal(wrongA.passed, false);
+  assert.match(wrongA.quote, /I'm a art student\./);
+  assert.match(wrongA.detail, /"an art student"/);
+  const wrongAn = checkOf("I'm an chef.", "articleJob");
+  assert.equal(wrongAn.passed, false);
+  assert.match(wrongAn.detail, /"a chef"/);
+  const missing = checkOf("I'm art student.", "articleJob");
+  assert.equal(missing.passed, false);
+  assert.match(missing.detail, /"an art student"/);
+  assert.equal(checkOf("I'm teacher.", "articleJob").passed, false);
+  // Not a job: no job noun
+  assert.equal(writingFor("I'm an art lover.").contentBreakdown.job, false);
+  assert.equal(writingFor("I'm a very tired person.").contentBreakdown.job, false);
+});
+
+test("writing probes: 'I like <gerund> xyz' is not a like, and the unit's own activities are", () => {
+  const like = (sentence: string) => writingFor(sentence).contentBreakdown.like;
+  assert.equal(like("I like playing xyz."), false);
+  assert.equal(like("I like xyz."), false);
+  assert.equal(like("I like reading xyz books."), false);
+  assert.equal(like("I paint xyz."), false);
+  assert.equal(like("I play xyz."), false);
+  assert.equal(like("I like."), false);
+  assert.equal(like("I like it."), false);
+  assert.equal(checkOf("I like playing xyz.", "contentLike").quote, "I like playing xyz.");
+
+  assert.equal(like("I like playing football."), true);
+  assert.equal(like("I like painting and reading."), true);
+  assert.equal(like("I like to read books."), true);
+  assert.equal(like("I like painting, reading, and singing."), true);
+  assert.equal(like("My hobby is swimming."), true);
+  assert.equal(like("I paint pictures of the sea."), true);
+  assert.equal(like("I take photos of cats and flowers."), true);
+  assert.equal(like("I paint xyz and I like art."), true);
+
+  // Q4 false negative: first-person versions of the pilot's own Q4 activities
+  for (const sentence of [
+    "I walk in the park.",
+    "I play guitar.",
+    "I play the guitar and sing.",
+    "I bake bread.",
+    "I study English.",
+    "I cook fish and swim.",
+    "I read books and play tennis.",
+    "I sing and walk in the park.",
+  ]) {
+    assert.equal(like(sentence), true, sentence);
+  }
+  // Both passages' own hobby sentences count as a like
+  for (const bank of Object.values(PROFILE_SETS_SERVER)) {
+    const hobby = sentencesOf(bank.passage)[5];
+    assert.equal(like(hobby), true, hobby);
+  }
+  // Every Q4 option, written in the first person, is a like
+  for (const bank of Object.values(PROFILE_SETS_SERVER)) {
+    for (const option of bank.questions[3].options) {
+      const verbs: Record<string, string> = {
+        plays: "play",
+        reads: "read",
+        walks: "walk",
+        sings: "sing",
+        cooks: "cook",
+        swims: "swim",
+        makes: "make",
+        draws: "draw",
+        takes: "take",
+      };
+      const firstPerson = option
+        .replace(/^(He|She) /, "I ")
+        .replace(/\b[a-z]+s\b/g, (word) => verbs[word] ?? word);
+      assert.equal(like(firstPerson), true, `Q4 option as first person: ${firstPerson}`);
+    }
+  }
+});
+
+test("writing: a complete correct profile with the new checks passes every check", () => {
+  for (const draft of [
+    "Hi! My name is Maya Silva. I'm from Brazil. I'm an art student. I like playing football. Nice to meet you!",
+    "Hi! I'm Tom. I live in Bangkok. I'm a nurse. I walk in the park. Nice to meet you!",
+    "My name is Aiko. I'm Japanese. I'm a doctor. I study English. Nice to meet you!",
+  ]) {
+    const result = writingFor(draft);
+    for (const check of result.checks) assert.equal(check.passed, true, `${check.id}: ${check.detail} (${draft})`);
+    assert.equal(result.contentScore, 4);
+    assert.equal(result.corrections.length, 0);
+  }
 });
