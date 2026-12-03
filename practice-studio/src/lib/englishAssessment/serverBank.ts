@@ -37,7 +37,7 @@ export interface ServerWritingRubric {
   recipient: string;
   subjectTopic: RegExp;
   connectionKeywords: RegExp;
-  requestKeywords: RegExp;
+  requestDetailPattern: RegExp;
   missingIntroTip: string;
   missingConnectionTip: string;
   missingRequestTip: string;
@@ -96,7 +96,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
     grammarPassageTitle: "Subject: Our new teammate",
     grammarPassage: [
       "Hi everyone,",
-      "Please welcome Ken to our Saturday tennis group. He (11) ___ a close friend of my cousin Hana from university. Ken is already here today, and (12) ___ blue sports bag is by the court gate.",
+      "Please welcome Ken to our Saturday tennis group. He (11) ___ a close friend of my cousin Hana from university. Ken arrived early today, and he brought (12) ___ own tennis racket.",
       "See you on the court,\nSam",
     ].join("\n\n"),
     readingItems: [
@@ -206,9 +206,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         format: "mc",
         prompt: "Why was the writer nervous at the start of the picnic?",
         options: [
-          "He found it hard to begin talking to people he did not know.",
-          "He did not like the drinks on the table.",
-          "He thought Kenji was going to leave him alone.",
+          "The writer found it hard to begin talking to new people.",
+          "The writer did not like the drinks on the table.",
+          "The writer worried about being left alone by Kenji.",
         ],
         answerIndex: 0,
         traps: {
@@ -224,9 +224,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         format: "mc",
         prompt: "Who is Tariq?",
         options: [
-          "One of Sofia's close friends from her workplace.",
+          "One of Sofia's close friends from work.",
           "The writer's new roommate in Flat 3B.",
-          "Sofia's brother.",
+          "Sofia's brother, who was at the picnic.",
         ],
         answerIndex: 2,
         traps: {
@@ -296,9 +296,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         part: 4,
         skill: "grammar",
         format: "open-cloze",
-        prompt: "Gap (12): Ken is already here today, and ___ blue sports bag is by the court gate.",
+        prompt: "Gap (12): Ken arrived early today, and he brought ___ own tennis racket.",
         acceptedWords: ["his"],
-        grammarTip: "Use the singular possessive determiner for Ken's bag (not 'he's').",
+        grammarTip: "Use the singular possessive determiner before 'own' for Ken (not 'he's' or 'the').",
       },
     ],
     writing: {
@@ -314,8 +314,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
       rubric: {
         recipient: "lin",
         subjectTopic: /\b(?:photography|photo|club|saturday|join(?:ing)?)\b/,
-        connectionKeywords: /\b(?:tarek|club|photography|member)\b/,
-        requestKeywords: /\b(?:what time|when|time|hour|meet|meets|meeting|start|starts|begin|begins|saturday)\b/,
+        connectionKeywords: /\b(?:tarek|club|photography|member|neighbor|neighbour|friend|classmate|coworker|colleague)\b/,
+        requestDetailPattern:
+          /\b(?:what time|which time|when\s+(?:do|does|is|are|will|we|you|it|the)|at what hour|time\s+(?:does|do|is|the club|you|it)\s+(?:meet|meets|start|starts|begin|begins)|start\s+time|meeting\s+time)\b/,
         missingIntroTip: "Introduce yourself with a made-up name (for example, 'My name is ...').",
         missingConnectionTip: "Write a full sentence explaining how you know a club member such as Tarek.",
         missingRequestTip: "Write a question or polite request asking what time the club meets on Saturday.",
@@ -340,7 +341,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
     grammarPassageTitle: "Subject: Welcome to our study group",
     grammarPassage: [
       "Hi everyone,",
-      "Meet Farah, our new partner for Friday English practice. Both Farah and her sister (11) ___ friendly, and (12) ___ new desk is near the window.",
+      "Please welcome Farah and Leila to our Friday English practice group. Both Farah and Leila (11) ___ students at City College. Farah and Leila live together, and (12) ___ own apartment is near the library.",
       "Best wishes,\nOwen",
     ].join("\n\n"),
     readingItems: [
@@ -530,9 +531,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         part: 4,
         skill: "grammar",
         format: "open-cloze",
-        prompt: "Gap (11): Both Farah and her sister ___ friendly...",
+        prompt: "Gap (11): Both Farah and Leila ___ students at City College.",
         acceptedWords: ["are"],
-        grammarTip: "Use the plural present form of 'be' for two people ('Farah and her sister').",
+        grammarTip: "Use the plural present form of 'be' for two people ('Farah and Leila').",
       },
       {
         id: "post-gram-2",
@@ -540,9 +541,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         part: 4,
         skill: "grammar",
         format: "open-cloze",
-        prompt: "Gap (12): ...and ___ new desk is near the window.",
+        prompt: "Gap (12): Farah and Leila live together, and ___ own apartment is near the library.",
         acceptedWords: ["their"],
-        grammarTip: "Use the plural possessive determiner for Farah and her sister (not 'they're').",
+        grammarTip: "Use the plural possessive determiner for Farah and Leila (not 'they're' or 'her').",
       },
     ],
     writing: {
@@ -558,8 +559,9 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
       rubric: {
         recipient: "sato",
         subjectTopic: /\b(?:running|run|group|wednesday|park|join(?:ing)?)\b/,
-        connectionKeywords: /\b(?:dani|group|running|member|park)\b/,
-        requestKeywords: /\b(?:where|place|location|spot|park|meet|meets|meeting|start|starts|wednesday)\b/,
+        connectionKeywords: /\b(?:dani|group|running|member|park|neighbor|neighbour|friend|classmate|coworker|colleague)\b/,
+        requestDetailPattern:
+          /\b(?:where\s+(?:do|does|is|are|will|we|you|they|it|the)|which\s+(?:part|place|area|spot|side|entrance|gate)|what\s+(?:place|part|location|spot|address)|meeting\s+(?:place|point|spot|location)|exact\s+(?:place|location|spot))\b/,
         missingIntroTip: "Introduce yourself with a made-up name (for example, 'My name is ...').",
         missingConnectionTip: "Write a full sentence explaining how you know someone in the group such as Dani.",
         missingRequestTip: "Write a question or polite request asking where the group meets on Wednesday.",

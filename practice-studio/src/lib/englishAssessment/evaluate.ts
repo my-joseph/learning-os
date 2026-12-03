@@ -6,6 +6,7 @@ import {
   MIN_WRITING_WORDS,
   type OptionIndex,
   type ServerAssessmentForm,
+  type ServerWritingRubric,
 } from "./serverBank";
 import type {
   AssessmentEvaluation,
@@ -192,22 +193,134 @@ function evaluateReading(
 const FINITE_VERB_PATTERN =
   /\b(?:am|is|are|was|were|know|knows|knew|study|studies|studied|work|works|worked|live|lives|lived|met|meet|meets|meeting|have|has|had|told|tell|play|plays|go|goes|went|invite|invited|join|joined|run|runs|start|starts|begin|begins|do|does|did|can|could|may|would|will)\b|['’](?:m|s|re|ve|ll|d)\b/;
 
-const INTRO_PATTERN =
-  /\b(?:my name is|my name['’]s|i am|i['’]m|this is)\s+(?!a\b|an\b|the\b|not\b|here\b|writing\b|emailing\b|looking\b|hoping\b|interested\b|happy\b|glad\b|sorry\b|asking\b|new\b|good\b)[a-z]{2,}/i;
+const NON_NAME_WORDS = new Set([
+  "a", "an", "the", "not", "here", "writing", "emailing", "looking",
+  "hoping", "interested", "happy", "glad", "sorry", "asking", "new",
+  "good", "sure", "ready", "fine", "late", "busy", "free", "trying",
+  "calling", "friend", "friends", "neighbor", "neighbour", "neighbors",
+  "neighbours", "classmate", "classmates", "coworker", "coworkers",
+  "colleague", "colleagues", "member", "student", "teacher", "very",
+  "so", "really", "excited", "pleased", "thrilled", "club", "group",
+  "what", "when", "where", "which", "who", "how", "because", "and",
+  "from", "in", "at", "on", "to", "for", "with", "saturday",
+  "wednesday",
+]);
 
-const RELATIONSHIP_PATTERN =
-  /\b(?:friend|friends|neighbor|neighbour|neighbors|neighbours|classmate|classmates|cousin|cousins|colleague|colleagues|coworker|coworkers|teammate|teammates|roommate|roommates|brother|sister|member|know|knows|knew|study|studies|work|works|live|lives|met)\b/;
+const INTRO_PHRASE_PATTERN = /\b(?:my name is|my name['’]s|i am|i['’]m|this is)\s+/i;
+const INTRO_CONTINUATION_CONNECTOR = /^(?:and|from|in|at|on|who)\b/i;
 
-const REQUEST_FRAME_PATTERN =
-  /\b(?:could|can|may|would|please|do you know|can you|could you|let me know|i'd like to know|i would like to know|wonder(?:ing)?|what time|when does|when do|when is|where does|where do|where is)\b/;
+const RELATIONSHIP_PREDICATE_PATTERN =
+  /\b(?:(?:my|our|a|an|his|her|their|is|are|was|were)\s+(?:close\s+|good\s+|best\s+|old\s+|new\s+)?(?:friend|friends|neighbor|neighbours?|classmate|classmates|coworker|coworkers|colleague|colleagues|teammate|teammates|roommate|roommates|cousin|cousins|brother|sister)|(?:we|they)\s+(?:are|were|['’]re)\s+(?:friends|neighbors|neighbours|classmates|coworkers|colleagues|teammates|roommates|cousins)|(?:study|studies|studied|work|works|worked|live|lives|lived|met)\s+(?:with|together|near))\b/;
+
+const ACQUAINTANCE_ORIGIN_PATTERN =
+  /\b(?:know|knows|knew|met)\s+[a-z]+\s+(?:from|because|since|through)\s+(.+)/;
+
+const PROMPT_ONLY_ORIGIN_PATTERN =
+  /^(?:the\s+)?(?:photography\s+club|running\s+group|club|group|park|member)\b/;
+
+const QUESTION_INVERSION_OR_WH_PATTERN =
+  /(?:\b(?:what time|which time|when|where|which)\s+(?:do|does|did|is|are|am|will|would|can|could|should|we|you|they|it|the)\b|\b(?:do|does|did|is|are|can|could|would|will|may)\s+(?:you|we|they|it|the|i)\b[^.?!]*\?)/i;
+
+const POLITE_INFO_REQUEST_PATTERN =
+  /\b(?:(?:could|can|would)\s+you\s+(?:please\s+)?(?:tell|let\s+me\s+know|say|share|confirm|send)|(?:please\s+)?(?:tell\s+me|let\s+me\s+know)|do\s+you\s+know|i\s*(?:['’]d|would)\s+like\s+to\s+(?:know|ask)|i\s+want\s+to\s+(?:know|ask)|i(?:\s*['’]?m|\s+am)?\s+wonder(?:ing)?|(?:could|can|may)\s+i\s+ask)\b/i;
 
 function splitClauses(lines: readonly string[]): string[] {
-  return lines.flatMap((line) => line.split(/(?<=[.!?])\s+/)).map((c) => c.trim()).filter(Boolean);
+  return lines
+    .flatMap((line) => line.split(/(?<!\b(?:Mr|Ms|Mrs|Dr|Prof))(?<=[.!?])\s+/))
+    .map((c) => c.trim())
+    .filter(Boolean);
+}
+
+function hasPunctuation(clause: string): boolean {
+  return /[.!?,;:]/.test(clause);
+}
+
+function hasTerminalPunctuation(clause: string): boolean {
+  return /[.!?]$/.test(clause.trim());
+}
+
+function looksLikeKeywordStuffing(clause: string): boolean {
+  const norm = normalizeText(clause);
+  const words = norm.split(" ").filter(Boolean);
+  if (words.length === 0) return true;
+
+  const hasIntroCue = /\b(?:my name is|my name['’]s|i am|i['’]m|this is)\s+[a-z]{2,}/i.test(clause);
+  const hasConnectionCue =
+    /\b(?:friend|friends|neighbor|neighbour|neighbors|neighbours|classmate|classmates|coworker|coworkers|colleague|colleagues|teammate|teammates|roommate|roommates|cousin|cousins|brother|sister|tarek|dani)\b/.test(
+      norm,
+    );
+  const hasTimeOrPlaceCue =
+    /\b(?:what time|which time|when|where)\b/.test(norm) ||
+    (/\bmeet\b/.test(norm) && /\b(?:saturday|wednesday)\b/.test(norm));
+
+  const cueCount = Number(hasIntroCue) + Number(hasConnectionCue) + Number(hasTimeOrPlaceCue);
+  if (!hasPunctuation(clause) && cueCount >= 2) {
+    return true;
+  }
+  if (!hasTerminalPunctuation(clause) && words.length >= 8 && cueCount >= 2) {
+    return true;
+  }
+  return false;
 }
 
 function isRealClause(clause: string): boolean {
+  const norm = normalizeText(clause);
+  const words = norm.split(" ").filter(Boolean);
+  return words.length >= 4 && FINITE_VERB_PATTERN.test(norm) && !looksLikeKeywordStuffing(clause);
+}
+
+function isIntroClause(clause: string): boolean {
   const words = normalizeText(clause).split(" ").filter(Boolean);
-  return words.length >= 4 && FINITE_VERB_PATTERN.test(normalizeText(clause));
+  if (words.length < 2 || looksLikeKeywordStuffing(clause)) return false;
+
+  const match = INTRO_PHRASE_PATTERN.exec(clause);
+  if (!match) return false;
+
+  const rest = clause.slice(match.index + match[0].length).trim();
+  const firstTokenMatch = /^([a-zA-Z][a-zA-Z'’-]*)(.*)$/.exec(rest);
+  if (!firstTokenMatch) return false;
+
+  const firstName = firstTokenMatch[1].toLowerCase().replace(/^['’-]+|['’-]+$/g, "");
+  if (firstName.length < 2 || NON_NAME_WORDS.has(firstName)) return false;
+
+  let afterName = firstTokenMatch[2].trim();
+  if (!afterName || /^[.!?,;:-]/.test(afterName)) return true;
+  if (INTRO_CONTINUATION_CONNECTOR.test(afterName)) return true;
+
+  // Allow an optional second name token (surname) only when it is not a common non-name word
+  // and is followed by end-of-clause, punctuation, or a valid connector.
+  const secondTokenMatch = /^([a-zA-Z][a-zA-Z'’-]*)(.*)$/.exec(afterName);
+  if (!secondTokenMatch) return false;
+
+  const secondWord = secondTokenMatch[1].toLowerCase().replace(/^['’-]+|['’-]+$/g, "");
+  if (secondWord.length < 2 || NON_NAME_WORDS.has(secondWord)) return false;
+
+  afterName = secondTokenMatch[2].trim();
+  return !afterName || /^[.!?,;:-]/.test(afterName) || INTRO_CONTINUATION_CONNECTOR.test(afterName);
+}
+
+function isConnectionClause(clause: string, rubric: ServerWritingRubric): boolean {
+  if (!isRealClause(clause)) return false;
+  const norm = normalizeText(clause);
+  if (!rubric.connectionKeywords.test(norm)) return false;
+
+  if (RELATIONSHIP_PREDICATE_PATTERN.test(norm)) return true;
+
+  const originMatch = ACQUAINTANCE_ORIGIN_PATTERN.exec(norm);
+  if (originMatch && !PROMPT_ONLY_ORIGIN_PATTERN.test(originMatch[1].trim())) {
+    return true;
+  }
+
+  return false;
+}
+
+function isRequestClause(clause: string, rubric: ServerWritingRubric): boolean {
+  if (!isRealClause(clause)) return false;
+  const norm = normalizeText(clause);
+  const hasQuestionOrRequest =
+    (clause.trim().endsWith("?") && QUESTION_INVERSION_OR_WH_PATTERN.test(norm)) ||
+    POLITE_INFO_REQUEST_PATTERN.test(clause);
+  return hasQuestionOrRequest && rubric.requestDetailPattern.test(norm);
 }
 
 function evaluateWriting(serverForm: ServerAssessmentForm, draft: string): WritingEvaluation {
@@ -224,24 +337,26 @@ function evaluateWriting(serverForm: ServerAssessmentForm, draft: string): Writi
   const specificSubject = Boolean(subjectMatch && rubric.subjectTopic.test(normalizeText(subjectMatch[1])));
   const clauses = splitClauses(bodyLines);
 
-  const introClause = clauses.find(
-    (clause) => INTRO_PATTERN.test(clause) && isRealClause(clause),
+  const usedUnpunctuatedIndices = new Set<number>();
+
+  const introIdx = clauses.findIndex((clause) => isIntroClause(clause));
+  const introClause = introIdx >= 0 ? clauses[introIdx] : undefined;
+  if (introIdx >= 0 && !hasPunctuation(clauses[introIdx])) {
+    usedUnpunctuatedIndices.add(introIdx);
+  }
+
+  const connectionIdx = clauses.findIndex(
+    (clause, idx) => !usedUnpunctuatedIndices.has(idx) && isConnectionClause(clause, rubric),
   );
+  const connectionClause = connectionIdx >= 0 ? clauses[connectionIdx] : undefined;
+  if (connectionIdx >= 0 && !hasPunctuation(clauses[connectionIdx])) {
+    usedUnpunctuatedIndices.add(connectionIdx);
+  }
 
-  const connectionClause = clauses.find((clause) => {
-    const norm = normalizeText(clause);
-    return (
-      isRealClause(clause) &&
-      RELATIONSHIP_PATTERN.test(norm) &&
-      rubric.connectionKeywords.test(norm)
-    );
-  });
-
-  const requestClause = clauses.find((clause) => {
-    const norm = normalizeText(clause);
-    const hasQuestionOrRequest = REQUEST_FRAME_PATTERN.test(norm) || clause.trim().endsWith("?");
-    return isRealClause(clause) && hasQuestionOrRequest && rubric.requestKeywords.test(norm);
-  });
+  const requestIdx = clauses.findIndex(
+    (clause, idx) => !usedUnpunctuatedIndices.has(idx) && isRequestClause(clause, rubric),
+  );
+  const requestClause = requestIdx >= 0 ? clauses[requestIdx] : undefined;
 
   const contentPoints: WritingContentPointEvaluation[] = [
     {
@@ -307,7 +422,7 @@ function evaluateWriting(serverForm: ServerAssessmentForm, draft: string): Writi
 
   // Language evaluation
   const lowercaseI = clauses.find((clause) => /(?:^|\s)i(?:'m|’m)?(?=\s|[.,!?]|$)/.test(clause));
-  const realClausesCount = clauses.filter(isRealClause).length;
+  const realClausesCount = clauses.filter((clause) => isRealClause(clause) || isIntroClause(clause)).length;
   const hasSentenceLanguage = realClausesCount >= 2;
 
   let language: WritingNoteEvaluation;
