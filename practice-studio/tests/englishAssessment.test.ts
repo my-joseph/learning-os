@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
+import { act } from "react";
 import { sets as emailSets } from "../src/app/english/email-introductions/sets";
-import { ConnectionsAssessment } from "../src/app/english/assessment/connections/[form]/ConnectionsAssessment";
-import ConnectionsAssessmentPage from "../src/app/english/assessment/connections/[form]/page";
 import { GET, POST } from "../src/app/api/english-assessment/route";
 import {
   countWords,
@@ -57,10 +57,179 @@ const VALID_SAMPLE_EMAILS: Record<AssessmentFormId, string> = {
 };
 
 // ---------------------------------------------------------------------------
+// 0. Client UI exam-mode lock & non-spoiler post-submit view (must load react-dom after JSDOM)
+// ---------------------------------------------------------------------------
+
+test("UI locks form after one submit per page load, shows per-skill scores + wrong-pick traps only, and never marks correct options", async () => {
+  const { window } = new JSDOM("<!doctype html><div id='root'></div>", {
+    url: "http://localhost/english/assessment/connections/pre",
+    pretendToBeVisual: true,
+  });
+  const domGlobalKeys = [
+    "window", "IS_REACT_ACT_ENVIRONMENT", "document", "navigator",
+    "HTMLElement", "Element", "Node", "NodeFilter", "MutationObserver",
+    "Event", "CustomEvent", "getComputedStyle", "requestAnimationFrame",
+    "cancelAnimationFrame",
+  ] as const;
+  const savedDescriptors = Object.fromEntries(
+    domGlobalKeys.map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
+  );
+  Object.assign(globalThis, { window, IS_REACT_ACT_ENVIRONMENT: true });
+  for (const key of domGlobalKeys) {
+    if (key !== "window" && key !== "IS_REACT_ACT_ENVIRONMENT") {
+      Object.defineProperty(globalThis, key, { configurable: true, value: window[key] });
+    }
+  }
+
+  const preServer = getAllServerFormsForAudit().pre;
+  const prePublic = getPublicAssessmentForm("pre");
+  const firstMcWrongIdx = ([0, 1, 2] as const).find(
+    (idx) => preServer.readingItems[0].format === "mc" && idx !== preServer.readingItems[0].answerIndex,
+  )!;
+
+  // Build mixed answers: Q1 wrong, Q2-Q12 correct
+  const mixedAnswers = preServer.readingItems.map((item, idx) => {
+    if (idx === 0) return firstMcWrongIdx;
+    return item.format === "mc" ? item.answerIndex : item.acceptedWords[0];
+  });
+
+  const apiEvalResponse = await submitAssessment({
+    form: "pre",
+    readingAnswers: mixedAnswers,
+    writingText: VALID_SAMPLE_EMAILS.pre,
+  });
+  assert.equal(apiEvalResponse.status, 200);
+  const apiEvalJson = await apiEvalResponse.json();
+
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response(JSON.stringify(apiEvalJson), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  const { createRoot } = await import("react-dom/client");
+  const { ConnectionsAssessment } = await import(
+    "../src/app/english/assessment/connections/[form]/ConnectionsAssessment"
+  );
+  const rootEl = window.document.getElementById("root")!;
+  const root = createRoot(rootEl);
+
+  try {
+    await act(async () => {
+      root.render(createElement(ConnectionsAssessment, { form: prePublic }));
+    });
+
+    // Select all 10 MC options (Q1 wrong, Q2-Q10 right)
+    const radioGroups = Array.from(rootEl.querySelectorAll("[role='radiogroup']"));
+    assert.equal(radioGroups.length, 10);
+    for (let i = 0; i < radioGroups.length; i += 1) {
+      const radios = Array.from(radioGroups[i].querySelectorAll("button[role='radio']")) as HTMLButtonElement[];
+      const targetIdx = mixedAnswers[i] as number;
+      await act(async () => {
+        radios[targetIdx].click();
+      });
+      assert.equal(radios[targetIdx].getAttribute("aria-checked"), "true", `MC ${i + 1} should be checked`);
+    }
+
+    // Fill open-cloze inputs (Q11 & Q12) and writing textarea using React input value setter
+    const nativeInputSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+    const nativeTextAreaSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")!.set!;
+
+    const clozeInputs = Array.from(rootEl.querySelectorAll("input[id^='cloze-']")) as HTMLInputElement[];
+    assert.equal(clozeInputs.length, 2);
+    for (let i = 0; i < clozeInputs.length; i += 1) {
+      await act(async () => {
+        nativeInputSetter.call(clozeInputs[i], String(mixedAnswers[10 + i]));
+        clozeInputs[i].dispatchEvent(new window.Event("input", { bubbles: true }));
+      });
+      assert.equal(clozeInputs[i].value, String(mixedAnswers[10 + i]), `Cloze ${i + 1} value should update`);
+    }
+
+    const textarea = rootEl.querySelector("textarea") as HTMLTextAreaElement;
+    await act(async () => {
+      nativeTextAreaSetter.call(textarea, VALID_SAMPLE_EMAILS.pre);
+      textarea.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+
+    const formEl = rootEl.querySelector("form") as HTMLFormElement;
+    const submitBtn = rootEl.querySelector("button[type='submit']") as HTMLButtonElement;
+    assert.ok(submitBtn);
+    await act(async () => {
+      submitBtn.click();
+    });
+
+    const alertText = rootEl.querySelector("[role='alert']")?.textContent;
+    assert.equal(alertText, undefined, `Unexpected validation error: ${alertText}`);
+    assert.equal(fetchCalls, 1);
+
+    // Locked after submit: no Retake button, no Submit button, all inputs/radios disabled
+    assert.equal(rootEl.querySelector("button[type='submit']"), null);
+    assert.ok(!/retake/i.test(rootEl.textContent ?? ""), "Must not offer a retake button");
+    for (const radio of Array.from(rootEl.querySelectorAll("button[role='radio']")) as HTMLButtonElement[]) {
+      assert.equal(radio.disabled, true);
+    }
+    for (const input of Array.from(rootEl.querySelectorAll("input")) as HTMLInputElement[]) {
+      assert.equal(input.disabled, true);
+      assert.equal(input.readOnly, true);
+    }
+    assert.equal(textarea.disabled, true);
+    assert.equal(textarea.readOnly, true);
+
+    // Resubmitting the form programmatically is ignored (single submit per page load)
+    await act(async () => {
+      formEl.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    });
+    assert.equal(fetchCalls, 1);
+
+    // Shows per-skill scores and trap note ONLY for wrong pick (Item 1), never marks any option as correct
+    const readingResultsSection = rootEl.querySelector("[aria-labelledby='reading-results-title']")!;
+    const readingText = `${formEl.textContent ?? ""}\n${readingResultsSection.textContent ?? ""}`;
+    const readingHtml = `${formEl.innerHTML}\n${readingResultsSection.innerHTML}`;
+    assert.match(readingText, /11\s*\/\s*12/);
+    assert.match(readingText, /Main message\s*3\s*\/\s*4/);
+    assert.match(readingText, /Detail\s*4\s*\/\s*4/);
+    assert.match(readingText, /Vocabulary\s*2\s*\/\s*2/);
+    assert.match(readingText, /Grammar\s*2\s*\/\s*2/);
+
+    // Wrong pick trap note for Q1 is shown
+    const expectedQ1Trap = preServer.readingItems[0].format === "mc"
+      ? preServer.readingItems[0].traps[firstMcWrongIdx]
+      : undefined;
+    assert.ok(expectedQ1Trap && readingText.includes(expectedQ1Trap));
+
+    // Correct items/options must never be marked as correct (no green status-correct styling or "Correct" labels)
+    assert.ok(!/\bCorrect\b/.test(readingText), "Must not label reading items/options as Correct in the UI");
+    assert.ok(!readingHtml.includes("status-correct"), "Must not mark correct options with status-correct styling");
+    assert.ok(!/Item 2\s*·/.test(readingResultsSection.textContent ?? ""), "Correct items must not appear in the wrong-pick trap list");
+  } finally {
+    globalThis.fetch = originalFetch;
+    await act(async () => {
+      root.unmount();
+    });
+    window.close();
+    for (const key of domGlobalKeys) {
+      const descriptor = savedDescriptors[key];
+      if (descriptor) {
+        Object.defineProperty(globalThis, key, descriptor);
+      } else {
+        delete (globalThis as Record<string, unknown>)[key];
+      }
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
 // 1. Route helper & form validation
 // ---------------------------------------------------------------------------
 
-test("form id guard accepts only 'pre' and 'post' and page triggers 404 on unknown form", () => {
+test("form id guard accepts only 'pre' and 'post' and page triggers 404 on unknown form", async () => {
+  const { default: ConnectionsAssessmentPage } = await import(
+    "../src/app/english/assessment/connections/[form]/page"
+  );
   assert.equal(isAssessmentFormId("pre"), true);
   assert.equal(isAssessmentFormId("post"), true);
   assert.equal(isAssessmentFormId("guided"), false);
@@ -150,6 +319,129 @@ test("both pre and post forms match the 12-item blueprint with complete traps an
   }
 });
 
+test("MC answer keys are balanced per form (no letter > 4 of 10, Part 3 uses distinct letters)", () => {
+  const forms = getAllServerFormsForAudit();
+
+  for (const formId of ["pre", "post"] as const) {
+    const mcItems = forms[formId].readingItems.filter((item) => item.format === "mc");
+    assert.equal(mcItems.length, 10);
+
+    const counts = [0, 0, 0];
+    for (const item of mcItems) {
+      counts[item.answerIndex] += 1;
+    }
+    for (const [idx, count] of counts.entries()) {
+      assert.ok(
+        count <= 4,
+        `${formId} option ${["A", "B", "C"][idx]} is key ${count} times (must be <= 4)`,
+      );
+      assert.ok(
+        count >= 2,
+        `${formId} option ${["A", "B", "C"][idx]} is key ${count} times (must be >= 2)`,
+      );
+    }
+
+    const vocabItems = mcItems.filter((item) => item.skill === "vocabulary");
+    assert.equal(vocabItems.length, 2);
+    assert.notEqual(
+      vocabItems[0].answerIndex,
+      vocabItems[1].answerIndex,
+      `${formId} Part 3 vocabulary items must not share the same key letter`,
+    );
+  }
+});
+
+test("trap notes never reveal or quote the correct option or accepted words", async () => {
+  const forms = getAllServerFormsForAudit();
+  const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const normalizePhrase = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9' ]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  for (const formId of ["pre", "post"] as const) {
+    const form = forms[formId];
+    for (const item of form.readingItems) {
+      if (item.format === "mc") {
+        const keyText = item.options[item.answerIndex];
+        const normKey = normalizePhrase(keyText);
+        const keyWords = normKey.split(" ").filter(Boolean);
+
+        for (const [optIdx, trap] of Object.entries(item.traps)) {
+          assert.ok(trap, `${item.id} trap ${optIdx} must be non-empty`);
+          const normTrap = normalizePhrase(trap);
+          assert.ok(
+            !normTrap.includes(normKey),
+            `${item.id} trap ${optIdx} leaked full key text "${keyText}": "${trap}"`,
+          );
+
+          if (keyWords.length === 1) {
+            const wordPattern = new RegExp(`\\b${escapeRegExp(keyWords[0])}\\b`, "i");
+            assert.ok(
+              !wordPattern.test(normTrap),
+              `${item.id} trap ${optIdx} leaked single-word key "${keyWords[0]}": "${trap}"`,
+            );
+          } else {
+            for (let i = 0; i <= keyWords.length - 4; i += 1) {
+              const ngram = keyWords.slice(i, i + 4).join(" ");
+              assert.ok(
+                !normTrap.includes(ngram),
+                `${item.id} trap ${optIdx} echoed key phrase "${ngram}": "${trap}"`,
+              );
+            }
+          }
+        }
+      } else {
+        const normTip = normalizePhrase(item.grammarTip);
+        for (const accepted of item.acceptedWords) {
+          const clean = accepted.replace(/^'+|'+$/g, "");
+          if (clean.length >= 2) {
+            const wordPattern = new RegExp(`(?:^|\\s|')${escapeRegExp(accepted.toLowerCase())}(?:\\s|$)`, "i");
+            assert.ok(
+              !wordPattern.test(normTip),
+              `${item.id} grammarTip leaked accepted word "${accepted}": "${item.grammarTip}"`,
+            );
+          }
+          assert.ok(
+            !item.grammarTip.toLowerCase().includes(`'${accepted.toLowerCase()}'`),
+            `${item.id} grammarTip quoted accepted word "${accepted}": "${item.grammarTip}"`,
+          );
+        }
+      }
+    }
+
+    // Verify POST all-wrong response traps also contain zero key text / accepted words
+    const allWrongAnswers = form.readingItems.map((item) =>
+      item.format === "mc"
+        ? ([0, 1, 2] as const).find((idx) => idx !== item.answerIndex)!
+        : "wrongword",
+    );
+    const response = await submitAssessment({
+      form: formId,
+      readingAnswers: allWrongAnswers,
+      writingText: VALID_SAMPLE_EMAILS[formId],
+    });
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    for (const [idx, itemResult] of (data.reading.items as Array<{ trap: string | null }>).entries()) {
+      const serverItem = form.readingItems[idx];
+      assert.ok(itemResult.trap);
+      const normTrap = normalizePhrase(itemResult.trap);
+      if (serverItem.format === "mc") {
+        const normKey = normalizePhrase(serverItem.options[serverItem.answerIndex]);
+        assert.ok(!normTrap.includes(normKey));
+      } else {
+        for (const accepted of serverItem.acceptedWords) {
+          assert.ok(!itemResult.trap.toLowerCase().includes(`'${accepted.toLowerCase()}'`));
+        }
+      }
+    }
+  }
+});
+
 test("pre and post have no shared texts and do not reuse #423 email texts", () => {
   const forms = getAllServerFormsForAudit();
   const pre = forms.pre;
@@ -221,6 +513,9 @@ test("public form props and GET response never expose answerIndex, acceptedWords
     const serializedResponse = JSON.stringify(json);
     assert.equal(serializedResponse, JSON.stringify({ form: publicForm }));
 
+    const { ConnectionsAssessment } = await import(
+      "../src/app/english/assessment/connections/[form]/ConnectionsAssessment"
+    );
     const renderedHtml = renderToStaticMarkup(createElement(ConnectionsAssessment, { form: publicForm }));
     assert.match(renderedHtml, /Submit assessment/);
     assert.doesNotMatch(renderedHtml, /[\u0E00-\u0E7F]/);
@@ -378,21 +673,21 @@ test("short writing (< 25 words) is scored with a warning note and never blocked
   assert.match(data.writing.wordCountNote, /25\+/);
 });
 
-test("grammar open-cloze items in both forms have exactly one accepted word and reject ambiguous alternatives", async () => {
+test("grammar open-cloze items accept every grammatical single-word answer including contractions and reject ungrammatical ones", async () => {
   const forms = getAllServerFormsForAudit();
 
   for (const formId of ["pre", "post"] as const) {
     const clozeItems = forms[formId].readingItems.filter((item) => item.format === "open-cloze");
     assert.equal(clozeItems.length, 2);
     for (const item of clozeItems) {
-      assert.equal(item.acceptedWords.length, 1, `${item.id} must have exactly one accepted word`);
+      assert.ok(item.acceptedWords.length >= 1, `${item.id} must have at least one accepted word`);
       assert.ok(!item.prompt.includes("..."), `${item.id} prompt should include the full sentence`);
     }
   }
 
   assert.equal(forms.pre.readingItems[10].format, "open-cloze");
   assert.equal(forms.pre.readingItems[11].format, "open-cloze");
-  assert.deepEqual(forms.pre.readingItems[10].acceptedWords, ["is"]);
+  assert.deepEqual([...forms.pre.readingItems[10].acceptedWords].sort(), ["'s", "is"]);
   assert.deepEqual(forms.pre.readingItems[11].acceptedWords, ["his"]);
   assert.deepEqual(
     forms.post.readingItems[10].format === "open-cloze" ? forms.post.readingItems[10].acceptedWords : [],
@@ -403,8 +698,31 @@ test("grammar open-cloze items in both forms have exactly one accepted word and 
     ["their"],
   );
 
-  // Ambiguous words that previously could fit must be marked wrong
+  // Contraction "'s" (straight or curly apostrophe, padded/uppercase) is grammatical after "He" in pre-gram-1
   const preBaseMc = forms.pre.readingItems.slice(0, 10).map((i) => (i.format === "mc" ? i.answerIndex : 0));
+  for (const validPre11 of ["is", "'s", " 'S ", "’s"]) {
+    const res = await submitAssessment({
+      form: "pre",
+      readingAnswers: [...preBaseMc, validPre11, "his"],
+      writingText: VALID_SAMPLE_EMAILS.pre,
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.reading.items[10].correct, true, `pre-gram-1 must accept "${validPre11}"`);
+  }
+
+  // Ungrammatical or tense-mismatched words must still be marked wrong
+  for (const wrongPre11 of ["are", "am", "was", "he's"]) {
+    const res = await submitAssessment({
+      form: "pre",
+      readingAnswers: [...preBaseMc, wrongPre11, "his"],
+      writingText: VALID_SAMPLE_EMAILS.pre,
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.reading.items[10].correct, false, `pre-gram-1 must reject "${wrongPre11}"`);
+  }
+
   for (const wrongPre12 of ["the", "he's", "their"]) {
     const res = await submitAssessment({
       form: "pre",
@@ -420,6 +738,7 @@ test("grammar open-cloze items in both forms have exactly one accepted word and 
   for (const [g11, g12] of [
     ["seem", "their"],
     ["look", "their"],
+    ["'re", "their"],
     ["are", "her"],
     ["are", "the"],
     ["are", "they're"],
