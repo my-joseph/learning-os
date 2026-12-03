@@ -106,3 +106,31 @@ def test_cli_list_and_stats(tmp_path, monkeypatch, capsys):
     assert "run\tverb\tวิ่ง" in out and "(1 entries)" in out
     assert vb.main(["stats"]) == 0
     assert '"count": 2' in capsys.readouterr().out
+
+
+def test_same_word_with_different_pos_is_not_duplicate():
+    bank = vb.build_bank(
+        [
+            page("1", "Approach (v.)", meaning="m", sentence="s"),
+            page("2", "Approach (n.)", meaning="m", sentence="s"),
+            page("3", "Run (v.)", meaning="m", sentence="s"),
+            page("4", "Run", meaning="m", sentence="s"),
+            page("5", "Stop (v.)", meaning="m", sentence="s"),
+            page("6", "stop (v./n.)", meaning="m", sentence="s"),
+        ],
+        DICT,
+    )
+    dup = {e["id"] for e in bank["entries"] if "duplicate" in e["flags"]}
+    assert dup == {"3", "4", "5", "6"}
+
+
+def test_known_words_file_clears_spelling_flag(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    vb.known_words_path().parent.mkdir(parents=True)
+    vb.known_words_path().write_text("# confirmed\nClueless\n", encoding="utf-8")
+    known = vb.load_known_words()
+    bank = vb.build_bank(
+        [page("1", "Clueless", meaning="m", sentence="s"), page("2", "Zzyzx", meaning="m")], DICT, known
+    )
+    flags = {e["word"]: e["flags"] for e in bank["entries"]}
+    assert "check-spelling" not in flags["Clueless"] and "check-spelling" in flags["Zzyzx"]
