@@ -1,7 +1,8 @@
+import "server-only";
 import type { EnglishEvaluation, EnglishServerItem, EnglishServerUnit } from "./types";
 
 export function isAcceptedEvidence(answer: string, accepted: readonly string[]): boolean {
-  const normalize = (value: string) => value.trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "").toLocaleLowerCase("en");
+  const normalize = (value: string) => value.replace(/[’‘]/g, "'").replace(/\bi am\b/gi, "I'm").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "").trim().toLocaleLowerCase("en");
   const normalized = normalize(answer);
   return accepted.some((sentence) => normalize(sentence) === normalized);
 }
@@ -17,7 +18,7 @@ export function evaluateEnglishAnswers(unit: EnglishServerUnit, answers: unknown
   return unit.items.map((item, index) => {
     const answer = answers[index];
     const correct = itemCorrect(item, answer);
-    let feedback = "Correct.";
+    let feedback = "";
     if (!correct && item.skill === "reading-detail" && typeof answer === "number") {
       const wrongOptionIndexes = item.options.map((_, optionIndex) => optionIndex).filter((optionIndex) => optionIndex !== item.key);
       const trapIndex = wrongOptionIndexes.indexOf(answer);

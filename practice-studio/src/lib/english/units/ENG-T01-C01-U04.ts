@@ -1,3 +1,4 @@
+import "server-only";
 import type { EnglishServerUnit } from "../types";
 
 export const ENG_T01_C01_U04: EnglishServerUnit = {
@@ -6,7 +7,7 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
   stimulus: {
     id: "ENG-U04-PROFILE-01",
     title: "Maya's profile",
-    text: "Hi, I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Bangkok. I paint pictures of flowers. Nice to meet you!",
+    text: "Hi, I'm Maya Chen. I'm from Thailand. I'm an artist. I live in Bangkok. I paint pictures of flowers. Bye for now!",
   },
   items: [
     {
@@ -14,12 +15,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "What's my name?",
-      options: ["Ana Silva", "Maya Chen", "Ken Ito"],
+      prompt: "What is the name in this profile?",
+      options: ["Lina Park", "Maya Chen", "Ken Ito"],
       key: 1,
       traps: [
-        "This is a name from another profile. Read the first line again.",
-        "This is a name from another profile. Read the first line again.",
+        "Lina Park is not the name after 'I'm'.",
+        "Ken Ito is not the name after 'I'm'.",
       ],
     },
     {
@@ -27,12 +28,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "Where do I live?",
-      options: ["Bangkok", "Osaka", "Santiago"],
-      key: 0,
+      prompt: "Maya lives in …",
+      options: ["Lima", "Seoul", "Bangkok"],
+      key: 2,
       traps: [
-        "This place is in a different profile. Read the line about where I live.",
-        "This place is in a different profile. Read the line about where I live.",
+        "Lima is not the city after 'I live in'.",
+        "Seoul is not the city after 'I live in'.",
       ],
     },
     {
@@ -40,12 +41,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "What's my job?",
-      options: ["teacher", "nurse", "artist"],
-      key: 2,
+      prompt: "What is Maya's job?",
+      options: ["artist", "doctor", "chef"],
+      key: 0,
       traps: [
-        "This job is in a different profile. Read the job line again.",
-        "This job is in a different profile. Read the job line again.",
+        "Doctor is a job word, but it does not match this profile's job sentence.",
+        "Chef is a job word, but it does not match this profile's job sentence.",
       ],
     },
     {
@@ -53,12 +54,12 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-detail",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "What do I do?",
-      options: ["I paint pictures of flowers.", "I take photos of cats.", "I paint pictures of the sea."],
-      key: 0,
+      prompt: "Which sentence is in Maya's profile?",
+      options: ["My music is for class.", "I paint pictures of flowers.", "Books are fun after class."],
+      key: 1,
       traps: [
-        "This line is about a camera. Read the last two profile lines again.",
-        "This line gives a different picture topic. Read the last two profile lines again.",
+        "This sentence says 'My music', but that is not in this profile.",
+        "This sentence says 'Books are fun', but that is not in this profile.",
       ],
     },
     {
@@ -66,7 +67,7 @@ export const ENG_T01_C01_U04: EnglishServerUnit = {
       version: 1,
       skill: "reading-evidence",
       stimulusId: "ENG-U04-PROFILE-01",
-      prompt: "Copy the sentence that tells you where I am from.",
+      prompt: "Copy the sentence that tells you where Maya is from.",
       options: [],
       key: "I'm from Thailand.",
       traps: [],

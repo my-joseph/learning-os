@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Check, CircleHelp, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -36,6 +36,7 @@ function wordDiff(before: string, after: string) {
 export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
   const [unit, setUnit] = useState<EnglishPublicUnit | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [retryLoad, setRetryLoad] = useState(0);
   const [answers, setAnswers] = useState<(number | string | null)[]>([]);
   const [results, setResults] = useState<EnglishEvaluation | null>(null);
   const [checking, setChecking] = useState(false);
@@ -45,12 +46,13 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
   const [checks, setChecks] = useState<boolean[]>(CHECKLIST.map(() => false));
   useEffect(() => {
     let active = true;
+    setLoadError(false);
     fetch(`/api/english/${encodeURIComponent(unitCode)}`, { cache: "no-store" })
       .then(async (response) => { if (!response.ok) throw new Error("load"); return response.json() as Promise<EnglishPublicUnit>; })
       .then((data) => { if (active) { setUnit(data); setAnswers(data.items.map(() => null)); } })
       .catch(() => { if (active) setLoadError(true); });
     return () => { active = false; };
-  }, [unitCode]);
+  }, [unitCode, retryLoad]);
 
   const answered = unit !== null && answers.length === unit.items.length && answers.every((answer) => answer !== null && answer !== "");
   const diff = useMemo(() => wordDiff(draft, rewrite), [draft, rewrite]);
@@ -70,8 +72,8 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
       setResults(await response.json() as EnglishEvaluation);
     } catch { setCheckError(true); } finally { setChecking(false); }
   }
-  if (loadError) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><Card className="mx-auto max-w-practice p-6"><Heading>Could not load this unit</Heading></Card></main>;
-  if (!unit) return <main aria-live="polite" className="min-h-screen bg-background px-4 py-12 text-foreground"><p className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
+  if (loadError) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
+  if (!unit) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><p className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
 
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
@@ -95,17 +97,17 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
                   className="min-h-touch w-full rounded-lg border border-border-control bg-surface-raised px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
               </label> : <div className="grid gap-2 sm:grid-cols-3">
                 {item.options.map((option, optionIndex) => <label key={option} className={`flex min-h-touch cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-accent ${answers[index] === optionIndex ? "border-accent bg-accent-tint dark:bg-accent-tint/40" : "border-border-control bg-surface-raised"}`}>
-                  <input aria-label={option} type="radio" name={item.id} value={optionIndex} checked={answers[index] === optionIndex} onChange={() => updateAnswer(index, optionIndex)} className="size-4 accent-indigo-600" />
+                  <input aria-label={option} type="radio" name={item.id} value={optionIndex} checked={answers[index] === optionIndex} onChange={() => updateAnswer(index, optionIndex)} className="size-4 accent-accent-primary" />
                   <span>{option}</span>
                 </label>)}
               </div>}
               {result && <p role="status" className={`flex items-center gap-2 text-sm ${result.correct ? "text-status-correct-text" : "text-status-wrong"}`}>
                 {result.correct ? <Check aria-hidden="true" className="size-4" /> : <X aria-hidden="true" className="size-4" />}
-                <span>{result.correct ? "Correct." : "Not correct."} {result.feedback}</span>
+                <span>{result.correct ? "Correct." : `Not correct. ${result.feedback}`}</span>
               </p>}
             </fieldset>;
           })}
-          {!answered && <p className="text-sm text-foreground-secondary">Choose an answer for each item to check.</p>}
+          {!answered && <p className="text-sm text-foreground-secondary">Answer all 5 questions to check.</p>}
           {checkError && <p role="alert" className="text-sm text-status-wrong">Could not check. Your answers are kept. Try again.</p>}
           {results?.results.length === unit.items.length && <p aria-live="polite" className="font-semibold">{results.score}</p>}
           <Button type="submit" variant="primary" disabled={!answered || checking}>{checking ? "Checking…" : results ? "Check again" : "Check answers"}</Button>
@@ -113,15 +115,15 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
       </Card>
       <Card className="space-y-5 p-5 sm:p-6">
         <div className="space-y-2"><Heading variant="section">Write your profile</Heading>
-          <p className="text-sm leading-relaxed">Write a profile for the art class. Use 4–6 sentences and the five steps above. Made-up details are fine. Do not write a real email address or phone number.</p>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-secondary"><li>Greeting and name</li><li>Where I am from or where I live</li><li>Your job</li><li>One thing you like or do</li><li>A friendly end</li></ol>
+          <p className="text-sm leading-relaxed">Write a profile for the art class. Use 4–6 sentences and these five steps below. Made-up details are fine. Do not write a real email address or phone number.</p>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-secondary"><li>Greeting and name</li><li>Where I am from or where I live</li><li>My job</li><li>One thing I like or do</li><li>A friendly end</li></ol>
         </div>
         <label className="block space-y-2 text-sm font-semibold" htmlFor="draft-one">Draft 1
           <textarea id="draft-one" value={draft} onChange={(event) => { const next = event.target.value; setDraft(next); setRewrite((current) => current === draft ? next : current); }} rows={5} className="block min-h-32 w-full rounded-xl border border-border-control bg-surface-raised p-3 font-normal leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
         </label>
         <section aria-labelledby="check-yourself-title" className="space-y-2"><Heading id="check-yourself-title" variant="section">Check it yourself</Heading>
           <div className="space-y-2">{CHECKLIST.map((item, index) => <label key={item} className="flex min-h-touch items-start gap-3 rounded-lg py-2 text-sm">
-            <input type="checkbox" checked={checks[index]} onChange={(event) => setChecks((previous) => previous.map((value, itemIndex) => itemIndex === index ? event.target.checked : value))} className="mt-0.5 size-4 accent-indigo-600" /><span>{item}</span>
+            <input type="checkbox" checked={checks[index]} onChange={(event) => setChecks((previous) => previous.map((value, itemIndex) => itemIndex === index ? event.target.checked : value))} className="mt-0.5 size-4 accent-accent-primary" /><span>{item}</span>
           </label>)}</div>
         </section>
         <label className="block space-y-2 text-sm font-semibold" htmlFor="rewrite">Rewrite
@@ -129,7 +131,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
         </label>
         <section aria-labelledby="diff-title" className="space-y-2"><Heading id="diff-title" variant="section">Word changes</Heading>
           <p className="text-sm text-foreground-secondary">Words you removed have a line. New words are underlined.</p>
-          <p aria-live="polite" className="min-h-12 rounded-xl border border-border bg-surface-panel p-3 text-sm leading-relaxed">
+          <p className="min-h-12 rounded-xl border border-border bg-surface-panel p-3 text-sm leading-relaxed">
             {diff.length ? diff.map((word, index) => word.added ? <span key={`${index}-${word.text}`} className="underline decoration-accent decoration-2 underline-offset-2">{word.text} </span> : <span key={`${index}-${word.text}`} className={word.changed ? "line-through text-foreground-secondary" : ""}>{word.text} </span>)
               : <span className="inline-flex items-center gap-2 text-foreground-secondary"><CircleHelp aria-hidden="true" className="size-4" />Write a draft to see word changes.</span>}
           </p>

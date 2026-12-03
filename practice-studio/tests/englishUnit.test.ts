@@ -1,38 +1,29 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ENG_T01_C01_U04 } from "../src/lib/english/units/ENG-T01-C01-U04";
 import { evaluateEnglishAnswers, isAcceptedEvidence } from "../src/lib/english/evaluate";
 import { GET, POST } from "../src/app/api/english/[unit]/route";
 import { subjectOf, drillHref, resolveLandingDrill } from "../src/lib/routes";
 
-const publicItems = ENG_T01_C01_U04.items.map(({ id, version, skill, stimulusId, prompt, options }) => ({
-  id, version, skill, stimulusId, prompt, options,
-}));
-
 function post(body: unknown) {
   return POST(new Request("http://localhost/api/english/ENG-T01-C01-U04", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
   }), { params: { unit: "ENG-T01-C01-U04" } });
 }
 
 describe("English Stage B Unit 4", () => {
   it("keeps the public contract separate from server-only answers", async () => {
-    const response = await GET(new Request("http://localhost/api/english/ENG-T01-C01-U04"), {
-      params: { unit: "ENG-T01-C01-U04" },
-    });
+    const response = await GET(new Request("http://localhost/api/english/ENG-T01-C01-U04"), { params: { unit: "ENG-T01-C01-U04" } });
     assert.equal(response.status, 200);
     const body = await response.text();
-    for (const item of ENG_T01_C01_U04.items) {
-      for (const trap of item.traps) assert.ok(!body.includes(trap));
-    }
+    for (const item of ENG_T01_C01_U04.items) for (const trap of item.traps) assert.ok(!body.includes(trap));
     const publicBody = JSON.parse(body);
     for (const item of publicBody.items) assert.ok(!("key" in item || "traps" in item || "accepted" in item));
     assert.deepEqual(Object.keys(publicBody.items[0]).sort(), ["id", "options", "prompt", "skill", "stimulusId", "version"]);
   });
 
-  it("meets the content contract", () => {
+  it("meets the content contract and keeps every profile sentence original", () => {
     const items = ENG_T01_C01_U04.items;
     const mc = items.filter((item) => item.skill === "reading-detail");
     const evidence = items.find((item) => item.skill === "reading-evidence");
@@ -42,27 +33,55 @@ describe("English Stage B Unit 4", () => {
       assert.equal(item.options.length, 3);
       assert.equal(new Set(item.options).size, 3);
       assert.equal(item.traps.length, 2);
+      assert.equal(new Set(item.traps).size, item.traps.length);
       const counts = item.options.map((option) => option.trim().split(/\s+/).length);
       assert.ok(Math.max(...counts) - Math.min(...counts) <= 2);
     }
     assert.ok(new Set(mc.map((item) => Number(item.key))).size >= 2);
     assert.ok(evidence?.accepted?.length);
-    for (const accepted of evidence.accepted ?? []) assert.ok(ENG_T01_C01_U04.stimulus.text.includes(accepted));
+    assert.equal(evidence?.prompt, "Copy the sentence that tells you where Maya is from.");
+    for (const accepted of evidence?.accepted ?? []) assert.ok(ENG_T01_C01_U04.stimulus.text.includes(accepted));
     assert.doesNotMatch(ENG_T01_C01_U04.stimulus.text, /\b(he|she)\s+\w+s\b/i);
-    assert.ok((ENG_T01_C01_U04.stimulus.text.match(/[.!?](?:\s|$)/g) ?? []).length <= 6);
-    assert.notEqual(ENG_T01_C01_U04.stimulus.text, "Hi! I'm Lucas Reyes. I'm from Chile. I'm a teacher in Santiago. I paint pictures of the sea. My email address is lucas.reyes@example.com.");
+    const profileSentences = ENG_T01_C01_U04.stimulus.text.match(/[^.!?]+[.!?]/g) ?? [];
+    assert.ok(profileSentences.length >= 4 && profileSentences.length <= 6);
+    const lectureProfileSentences = [
+      "Hi!", "I'm Lucas Reyes.", "I'm from Chile.", "I'm a teacher in Santiago.",
+      "I paint pictures of the sea.", "My email address is lucas.reyes@example.com.",
+      "My name is Aiko Mori.", "I'm Japanese, and I live in Osaka.", "I'm a nurse.",
+      "I take photos of cats and flowers.", "Nice to meet you!",
+    ];
+    for (const sentence of profileSentences) {
+      assert.ok(!lectureProfileSentences.some((lectureSentence) => lectureSentence.toLowerCase() === sentence.trim().toLowerCase()), `Profile sentence repeats Lecture text: ${sentence}`);
+    }
+    const lectureFacts = ["Ana Silva", "Lucas", "Aiko", "Osaka", "Santiago", "teacher", "nurse", "cats", "sea"];
+    for (const item of mc) for (const option of item.options) {
+      assert.ok(!lectureFacts.some((fact) => option.toLowerCase().includes(fact.toLowerCase())), `Distractor repeats Lecture fact: ${option}`);
+    }
+    const r04 = mc.find((item) => item.id === "R04")!;
+    const keyWords = r04.options[Number(r04.key)].toLowerCase().match(/[a-z']+/g)!;
+    const stems = r04.options.map((option) => option.toLowerCase().match(/[a-z']+/g)!.slice(0, 2).join(" "));
+    assert.equal(new Set(stems).size, 3);
+    for (let optionIndex = 0; optionIndex < r04.options.length; optionIndex += 1) {
+      if (optionIndex === Number(r04.key)) continue;
+      const optionWords = r04.options[optionIndex].toLowerCase().match(/[a-z']+/g)!;
+      for (let start = 0; start <= optionWords.length - 3; start += 1) {
+        const phrase = optionWords.slice(start, start + 3).join(" ");
+        assert.ok(!keyWords.join(" ").includes(phrase), `R04 option shares a three-word phrase with the key: ${phrase}`);
+      }
+    }
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index];
       for (const trap of item.traps) {
-        for (let other = 0; other < items.length; other += 1) {
-          const keyText = items[other].skill === "reading-evidence" ? String(items[other].key) : items[other].options[Number(items[other].key)];
-          if (other !== index) assert.ok(!trap.toLowerCase().includes(keyText.toLowerCase()));
+        for (const other of items) {
+          const keyText = other.skill === "reading-evidence" ? String(other.key) : other.options[Number(other.key)];
+          assert.ok(!trap.toLowerCase().includes(keyText.toLowerCase()));
         }
+        assert.doesNotMatch(trap.toLowerCase(), /another profile|different profile|last two lines|camera/);
       }
     }
   });
 
-  it("grades current selections, including flexible evidence punctuation", () => {
+  it("grades current selections and normalizes evidence punctuation and long forms", () => {
     const answers = ENG_T01_C01_U04.items.map((item) => item.skill === "reading-evidence" ? item.accepted![0] : item.key);
     assert.equal(evaluateEnglishAnswers(ENG_T01_C01_U04, answers).filter((item) => item.correct).length, 5);
     const changed = [...answers];
@@ -73,7 +92,26 @@ describe("English Stage B Unit 4", () => {
     const evidence = ENG_T01_C01_U04.items.find((item) => item.skill === "reading-evidence")!;
     const accepted = evidence.accepted![0];
     assert.equal(isAcceptedEvidence(`  ${accepted.toUpperCase().replace(/\.$/, "")}  `, evidence.accepted!), true);
+    assert.equal(isAcceptedEvidence("I’m from Thailand.", evidence.accepted!), true);
+    assert.equal(isAcceptedEvidence("I'm from Thailand .", evidence.accepted!), true);
+    assert.equal(isAcceptedEvidence("I am from Thailand.", evidence.accepted!), true);
     assert.equal(isAcceptedEvidence("I live in Bangkok.", evidence.accepted!), false);
+  });
+
+  it("keeps bank content out of the client component and limits page props", () => {
+    const clientSource = readFileSync("src/components/english/EnglishUnitClient.tsx", "utf8");
+    const pageSource = readFileSync("src/app/english/[unit]/page.tsx", "utf8");
+    const englishImports = [...clientSource.matchAll(/^import\s+(.*?)\s+from\s+[\"'](@\/lib\/english\/[^\"']+)[\"'];?/gm)];
+    assert.ok(englishImports.length > 0);
+    assert.ok(englishImports.every(([, clause, source]) => clause.startsWith("type ") && source === "@/lib/english/types"), "Client component may import only types from the English namespace");
+    assert.match(pageSource, /<EnglishUnitClient unitCode=\{unit\.code\}\s*\/>/);
+    assert.doesNotMatch(pageSource, /key:|traps:|accepted:/);
+    for (const item of ENG_T01_C01_U04.items) {
+      for (const hidden of [...item.traps, ...(item.accepted ?? [])]) {
+        assert.ok(!clientSource.includes(hidden));
+        assert.ok(!pageSource.includes(hidden));
+      }
+    }
   });
 
   it("returns feedback only from POST and rejects malformed requests", async () => {
@@ -82,16 +120,13 @@ describe("English Stage B Unit 4", () => {
     assert.equal(good.status, 200);
     assert.match(await good.text(), /5 of 5 correct/);
     const invalidBodies = [
-      { answers: answers.slice(1) },
-      { answers, extra: true },
-      { answers: ["999", ...answers.slice(1)] },
-      { answers: ["", ...answers.slice(1)] },
-      { answers: [...answers.slice(0, 4), "x".repeat(501)] },
-      { answers: [3, ...answers.slice(1)] },
+      { answers: answers.slice(1) }, { answers, extra: true },
+      { answers: ["999", ...answers.slice(1)] }, { answers: ["", ...answers.slice(1)] },
+      { answers: [...answers.slice(0, 4), "x".repeat(501)] }, { answers: [3, ...answers.slice(1)] },
     ];
     for (const body of invalidBodies) assert.equal((await post(body)).status, 400);
     const tooLarge = new Request("http://localhost/api/english/ENG-T01-C01-U04", {
-      method: "POST", headers: { "content-type": "application/json" }, body: `{"answers":["${"x".repeat(10_240)}"]}`,
+      method: "POST", headers: { "content-type": "application/json" }, body: `${JSON.stringify({ answers })}${" ".repeat(10_240)}`,
     });
     assert.equal((await POST(tooLarge, { params: { unit: "ENG-T01-C01-U04" } })).status, 400);
     assert.equal((await GET(new Request("http://localhost/api/english/ENG-T01-C01-U99"), { params: { unit: "ENG-T01-C01-U99" } })).status, 404);

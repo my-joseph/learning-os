@@ -1,22 +1,16 @@
 import { evaluateEnglishUnit, publicEnglishUnit } from "@/lib/english/evaluate";
-import { ENG_T01_C01_U04 } from "@/lib/english/units/ENG-T01-C01-U04";
-import type { EnglishServerUnit } from "@/lib/english/types";
+import { getEnglishUnit } from "@/lib/english/units";
 
-const UNITS: Record<string, EnglishServerUnit> = { [ENG_T01_C01_U04.code]: ENG_T01_C01_U04 };
 const MAX_BODY_BYTES = 10 * 1024;
 
-function getUnit(code: string): EnglishServerUnit | null {
-  return Object.hasOwn(UNITS, code) ? UNITS[code] : null;
-}
-
 export async function GET(_request: Request, context: { params: { unit: string } }) {
-  const unit = getUnit(context.params.unit);
+  const unit = getEnglishUnit(context.params.unit);
   if (!unit) return Response.json({ error: "Unit not found." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   return Response.json(publicEnglishUnit(unit), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request, context: { params: { unit: string } }) {
-  const unit = getUnit(context.params.unit);
+  const unit = getEnglishUnit(context.params.unit);
   if (!unit) return Response.json({ error: "Unit not found." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > MAX_BODY_BYTES) return Response.json({ error: "Invalid answers." }, { status: 400 });
