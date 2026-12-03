@@ -117,3 +117,7 @@ One canonical rule drives every score, status, stepper circle, result card, Revi
 6. **Similar questions**: scored with the exact same rule as the main question (wrong → correct is `0.5` `assisted`, locked after correct), while remaining isolated from the main score and review schedule.
 
 - Secondary text uses the `foreground-secondary` token (`--foreground-secondary`; light zinc-500, dark #8a8a93, both AA); do not hard-code zinc greys for secondary text in new code.
+
+## English Stage B
+
+The English A1 profile practice page lives at `/english/[unit]`, with the Stage B unit code `ENG-T01-C01-U04`. Its public item types are in `practice-studio/src/lib/english/types.ts`; the answer key, option traps, and accepted evidence sentence stay in the server-only English unit bank and evaluator. The evidence rule accepts the exact sentence, ignoring case, extra spaces, curly apostrophes and final . ! ? marks; it rejects “I am from Thailand.” `GET` and `POST /api/english/[unit]` serve only this namespace and send `Cache-Control: no-store` on every response. English does not use `practice-studio/src/lib/routes.ts`, the MTH/PRG drills API, or the MTH/PRG review pipeline. Answers, checklist ticks, and both writing drafts stay in page state and clear on refresh; the page does not write learner data, call a model, or send text to analytics.
