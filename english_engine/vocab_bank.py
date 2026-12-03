@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-VOCAB_DB = os.environ.get("LEARNINGOS_VOCAB_DB", "4003818f-8ba0-8076-a962-f09533fdac45")
+VOCAB_DB = os.environ.get("LEARNINGOS_VOCAB_DB", "df93818f-8ba0-8208-bb98-011d524a2958")
 DICT_PATH = Path("/usr/share/dict/words")
 
 POS_ALIASES = {
