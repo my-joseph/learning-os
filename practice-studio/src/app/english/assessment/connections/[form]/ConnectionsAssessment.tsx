@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, type FormEvent } from "react";
-import { AlertTriangle, Check, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 import { FormattedText } from "@/components/FormattedText";
 import { Heading } from "@/components/ui/Heading";
 import { ListDot } from "@/components/ui/ListDot";
@@ -52,14 +52,7 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
   const liveWordCount = countDraftWords(writingText);
   const submitted = result !== undefined;
   const resultByItemId = new Map(result?.reading.items.map((item) => [item.id, item]) ?? []);
-
-  function resetForm() {
-    setMcAnswers({});
-    setClozeAnswers({});
-    setWritingText("");
-    setError(undefined);
-    setResult(undefined);
-  }
+  const wrongReadingItems = result?.reading.items.filter((item) => !item.correct && item.trap) ?? [];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,9 +107,6 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
   function renderMcQuestion(item: PublicMcItem) {
     const selected = mcAnswers[item.id];
     const itemResult = resultByItemId.get(item.id);
-    const outcomeTone = itemResult
-      ? (itemResult.correct ? statusTone.correct : statusTone.wrong)
-      : undefined;
 
     return (
       <div key={item.id} className="space-y-space-3 rounded-xl border border-border bg-surface-raised p-space-4">
@@ -127,14 +117,6 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
             </Badge>
             <span className="text-xs text-foreground-secondary">{SKILL_LABELS[item.skill]}</span>
           </div>
-          {itemResult && (
-            <Badge
-              variant="status"
-              className={itemResult.correct ? statusTone.correct.softCard : statusTone.wrong.softCard}
-            >
-              {itemResult.correct ? "Correct" : "Incorrect"}
-            </Badge>
-          )}
         </div>
 
         {item.context && (
@@ -150,15 +132,12 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
         <div role="radiogroup" aria-label={`Question ${item.number}`} className="grid grid-cols-1 gap-space-2">
           {item.options.map((option, optIndex) => {
             const isSelected = selected === optIndex;
-            const optionOutcome = isSelected && outcomeTone ? outcomeTone : null;
-            const buttonTone = optionOutcome
-              ? cn(optionOutcome.choiceCard, "text-foreground")
-              : isSelected
-                ? "bg-surface-hover border-accent-field text-foreground"
-                : "bg-surface-panel text-foreground-answer border-border hover:border-foreground-faint dark:hover:border-surface-hover-strong";
-            const badgeTone = optionOutcome?.solidBadge ?? (isSelected
+            const buttonTone = isSelected
+              ? "bg-surface-hover border-accent-field text-foreground"
+              : "bg-surface-panel text-foreground-answer border-border hover:border-foreground-faint dark:hover:border-surface-hover-strong";
+            const badgeTone = isSelected
               ? "bg-accent-field text-accent-on-primary"
-              : "bg-surface-raised text-muted border border-border");
+              : "bg-surface-raised text-muted border border-border";
             const disabledStyle = (pending || submitted) && (isSelected ? "cursor-default" : "opacity-secondary cursor-not-allowed");
 
             return (
@@ -181,7 +160,7 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
                     <FormattedText text={option} />
                   </div>
                 </div>
-                {isSelected && !submitted && (
+                {isSelected && (
                   <Check className="size-space-4 shrink-0 text-accent" aria-hidden="true" />
                 )}
               </Button>
@@ -213,14 +192,6 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
             </Badge>
             <span className="text-xs text-foreground-secondary">{SKILL_LABELS[item.skill]}</span>
           </div>
-          {itemResult && (
-            <Badge
-              variant="status"
-              className={itemResult.correct ? statusTone.correct.softCard : statusTone.wrong.softCard}
-            >
-              {itemResult.correct ? "Correct" : "Incorrect"}
-            </Badge>
-          )}
         </div>
 
         <label htmlFor={inputId} className="block space-y-space-2">
@@ -363,9 +334,9 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
               {pending ? "Submitting assessment…" : "Submit assessment"}
             </Button>
           ) : (
-            <Button type="button" variant="resultOutline" size="resultAction" onClick={resetForm}>
-              Retake this form
-            </Button>
+            <p className="text-sm text-foreground-secondary" role="status">
+              Assessment submitted. Responses are locked for this page load.
+            </p>
           )}
         </div>
       </form>
@@ -395,30 +366,31 @@ export function ConnectionsAssessment({ form }: { form: PublicAssessmentForm }) 
                 })}
               </div>
 
-              <ul className="space-y-space-2">
-                {result.reading.items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-space-3 rounded-lg border border-border bg-surface-raised p-space-3"
-                  >
-                    <div className="flex min-w-0 items-start gap-space-2">
-                      {item.correct ? (
-                        <CheckCircle2 className={cn("mt-space-0_5 size-space-4 shrink-0", statusTone.correct.text)} aria-hidden="true" />
-                      ) : (
-                        <XCircle className={cn("mt-space-0_5 size-space-4 shrink-0", statusTone.wrong.text)} aria-hidden="true" />
-                      )}
-                      <div className="space-y-space-1">
-                        <p className="text-sm font-semibold text-foreground">
-                          <Numeral variant="sm">Item {item.number}</Numeral> · {SKILL_LABELS[item.skill]} · {item.correct ? "Correct" : "Incorrect"}
-                        </p>
-                        {!item.correct && item.trap && (
-                          <p className="text-sm text-foreground-secondary">{item.trap}</p>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              {wrongReadingItems.length > 0 ? (
+                <div className="space-y-space-2">
+                  <h3 className="text-sm font-semibold text-foreground">Trap notes for wrong picks</h3>
+                  <ul className="space-y-space-2">
+                    {wrongReadingItems.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-start gap-space-2 rounded-lg border border-border bg-surface-raised p-space-3"
+                      >
+                        <AlertTriangle className={cn("mt-space-0_5 size-space-4 shrink-0", warningTone.text)} aria-hidden="true" />
+                        <div className="space-y-space-1">
+                          <p className="text-sm font-semibold text-foreground">
+                            <Numeral variant="sm">Item {item.number}</Numeral> · {SKILL_LABELS[item.skill]}
+                          </p>
+                          <div className="text-sm text-foreground-secondary">
+                            <FormattedText text={item.trap ?? ""} />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-sm text-foreground-secondary">No wrong picks on this attempt.</p>
+              )}
             </section>
           </Card>
 
