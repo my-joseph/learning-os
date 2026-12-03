@@ -141,3 +141,5 @@ Similar sessions are stored under `problems[qid].variants` in drill progress. `s
 ### 10. English Stage B Studio route
 
 The English A1 profile practice surface uses `/english/[unit]` and `GET` / `POST /api/english/[unit]`, with the curriculum code as the route parameter (currently `ENG-T01-C01-U04`). Keep English in `practice-studio/src/lib/english/` with separate public item types, a server-only unit bank, and its evaluator. Do not route English through `src/lib/routes.ts`, the MTH/PRG drills API, or MTH/PRG review and progress storage. Stage B answers, checklist choices, and writing drafts stay in page state and clear on refresh; this route does not write learner data, call a model, or send writing to analytics.
+
+For this English API, unknown unit codes return 404. The API bounds and validates submitted answers before evaluation and returns feedback only from POST.
