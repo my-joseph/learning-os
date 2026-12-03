@@ -34,7 +34,7 @@ function normalizeText(text: string): string {
 }
 
 function normalizeSingleWord(text: string): string {
-  return text.trim().toLowerCase();
+  return text.trim().replace(/[’‘]/g, "'").toLowerCase();
 }
 
 function isOptionIndex(value: unknown): value is OptionIndex {

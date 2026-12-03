@@ -110,14 +110,14 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
           "NEW STUDENTS' COFFEE MORNING\nFriday, 9:30 a.m. in Room 12\nCome and meet your new classmates and teachers!\nPlease bring your student card.",
         prompt: "What does this notice tell new students to do?",
         options: [
-          "Bring their student card to Room 12 on Friday morning.",
           "Ask their teachers for a new student card before Friday.",
           "Wait outside Room 12 until their classmates arrive at 9:30.",
+          "Bring their student card to Room 12 on Friday morning.",
         ],
-        answerIndex: 0,
+        answerIndex: 2,
         traps: {
-          1: "Misreads 'bring your student card' as needing to get a new card from teachers.",
-          2: "Invents a rule to wait outside instead of coming inside to meet people.",
+          0: "Chose an action about getting a new card from teachers instead of following the instruction for existing cards.",
+          1: "Chose a detail about waiting outside instead of joining the event inside.",
         },
       },
       {
@@ -137,7 +137,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         answerIndex: 0,
         traps: {
           1: "Confuses background context about a visiting cousin with an invitation to visit.",
-          2: "Misunderstands 'use your extra bike' as Samira buying a bike.",
+          2: "Misreads the mention of an extra bike as a recent purchase rather than a request.",
         },
       },
       {
@@ -157,7 +157,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         answerIndex: 1,
         traps: {
           0: "Picks a detail about Dan's work schedule rather than the task for Maya.",
-          2: "Confuses who needs the spare key (Chloe vs. Dan) and mixes up 'kitchen'.",
+          2: "Mixes up who the key is for and turns a mention of the kitchen into a drop-off spot.",
         },
       },
       {
@@ -230,7 +230,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         ],
         answerIndex: 2,
         traps: {
-          0: "Confuses Sofia's brother with the two close friends from work in the same sentence.",
+          0: "Picks another group of people introduced in the same sentence instead of the named person's family role.",
           1: "Mixes up Kenji (roommate in 3A) and Sofia (neighbor in 3B) with Tariq.",
         },
       },
@@ -259,11 +259,11 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         skill: "vocabulary",
         format: "mc",
         prompt: "Gap (9): You do not need to feel shy when you ___ a conversation with someone new.",
-        options: ["start", "speak", "listen"],
-        answerIndex: 0,
+        options: ["speak", "start", "listen"],
+        answerIndex: 1,
         traps: {
-          1: "Selects a communication verb ('speak') that does not collocate with 'a conversation'.",
-          2: "Confuses the passive role ('listen') with initiating a conversation ('start').",
+          0: "Selects a communication verb ('speak') that does not collocate with 'a conversation'.",
+          2: "Confuses listening to someone with actively opening a conversation.",
         },
       },
       {
@@ -273,11 +273,11 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         skill: "vocabulary",
         format: "mc",
         prompt: "Gap (10): Many people meet a good ___ at these weekly events and stay in touch for years.",
-        options: ["friend", "relative", "name"],
-        answerIndex: 0,
+        options: ["name", "relative", "friend"],
+        answerIndex: 2,
         traps: {
-          1: "Confuses a family member ('relative') with someone you meet at a social event ('friend').",
-          2: "Picks a noun from the previous sentence ('name') that does not fit 'meet a good ___'.",
+          0: "Picks a noun from the previous sentence ('name') that does not fit 'meet a good ___'.",
+          1: "Chooses a family relationship word instead of a social connection formed at an event.",
         },
       },
       {
@@ -287,8 +287,8 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         skill: "grammar",
         format: "open-cloze",
         prompt: "Gap (11): He ___ a close friend of my cousin Hana from university.",
-        acceptedWords: ["is"],
-        grammarTip: "Use the singular present form of 'be' after 'he'.",
+        acceptedWords: ["is", "'s"],
+        grammarTip: "Check subject-verb agreement with the singular third-person subject in the present tense.",
       },
       {
         id: "pre-gram-2",
@@ -298,7 +298,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         format: "open-cloze",
         prompt: "Gap (12): Ken arrived early today, and he brought ___ own tennis racket.",
         acceptedWords: ["his"],
-        grammarTip: "Use the singular possessive determiner before 'own' for Ken (not 'he's' or 'the').",
+        grammarTip: "Check how the determiner before 'own' agrees with the person mentioned earlier in the sentence.",
       },
     ],
     writing: {
@@ -361,8 +361,8 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         ],
         answerIndex: 0,
         traps: {
-          1: "Misreads 'No sign-up needed' as requiring a sign-up list.",
-          2: "Contradicts 'Open to all students who want to practice speaking.'",
+          1: "Reverses the notice's policy on registration and assumes a sign-up list is required.",
+          2: "Adds a restriction on who may attend that contradicts the open invitation in the notice.",
         },
       },
       {
@@ -415,13 +415,13 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
           "Subject: Saturday match ride\nHi Diego,\nMy neighbor, Coach Reed, is driving me to the sports park on Saturday morning. Would you like a ride with us? We leave at 8:15.\nLiam",
         prompt: "Why is Liam writing to Diego?",
         options: [
-          "To offer Diego a ride to the Saturday match.",
           "To ask Diego if he can drive Liam to the sports park.",
+          "To offer Diego a ride to the Saturday match.",
           "To change the match start time to 8:15 a.m.",
         ],
-        answerIndex: 0,
+        answerIndex: 1,
         traps: {
-          1: "Reverses who is offering the ride and who needs it.",
+          0: "Reverses the roles of driver and passenger in the message.",
           2: "Confuses the car departure time (8:15) with the match start time.",
         },
       },
@@ -452,13 +452,13 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         prompt: "Who are Clara and Lucas?",
         options: [
           "Neighbors who live behind the office building.",
-          "Two coworkers from the events team.",
           "Senior planners who share Victor's desk.",
+          "Two coworkers from the events team.",
         ],
-        answerIndex: 1,
+        answerIndex: 2,
         traps: {
           0: "Confuses eating in the park behind the building with living nearby.",
-          2: "Transfers Victor's role ('senior planner') onto Clara and Lucas.",
+          1: "Transfers Victor's role ('senior planner') onto Clara and Lucas.",
         },
       },
       {
@@ -504,11 +504,11 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         skill: "vocabulary",
         format: "mc",
         prompt: "Gap (9): Amir lives two streets away from his ___ Nadia, so they often walk to the market together.",
-        options: ["neighbor", "roommate", "stranger"],
-        answerIndex: 0,
+        options: ["stranger", "roommate", "neighbor"],
+        answerIndex: 2,
         traps: {
-          1: "Confuses someone living nearby ('neighbor') with someone sharing a home ('roommate').",
-          2: "Contradicts knowing Nadia well and walking together.",
+          0: "Contradicts knowing Nadia well and walking together.",
+          1: "Confuses someone living a short walk away with someone sharing the same home.",
         },
       },
       {
@@ -518,11 +518,11 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         skill: "vocabulary",
         format: "mc",
         prompt: "Gap (10): Even when work keeps them busy, they always ___ a short message on Sunday to plan coffee.",
-        options: ["send", "talk", "meet"],
-        answerIndex: 0,
+        options: ["talk", "send", "meet"],
+        answerIndex: 1,
         traps: {
-          1: "Uses an intransitive verb ('talk') that cannot take 'a short message' as an object.",
-          2: "Confuses the result ('meet' for coffee) with the verb for a message ('send').",
+          0: "Uses an intransitive verb ('talk') that cannot take 'a short message' as an object.",
+          2: "Confuses the planned activity ('meet' for coffee) with the action needed for a message.",
         },
       },
       {
@@ -533,7 +533,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         format: "open-cloze",
         prompt: "Gap (11): Both Farah and Leila ___ students at City College.",
         acceptedWords: ["are"],
-        grammarTip: "Use the plural present form of 'be' for two people ('Farah and Leila').",
+        grammarTip: "Check subject-verb agreement when two people form a plural subject in the present tense.",
       },
       {
         id: "post-gram-2",
@@ -543,7 +543,7 @@ const SERVER_FORMS: Record<AssessmentFormId, ServerAssessmentForm> = {
         format: "open-cloze",
         prompt: "Gap (12): Farah and Leila live together, and ___ own apartment is near the library.",
         acceptedWords: ["their"],
-        grammarTip: "Use the plural possessive determiner for Farah and Leila (not 'they're' or 'her').",
+        grammarTip: "Check the possessive determiner so it agrees with both people mentioned earlier in the sentence.",
       },
     ],
     writing: {
