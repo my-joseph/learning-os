@@ -33,6 +33,43 @@ test("content invariants: two original A1 profiles, 4 distinct MC items with var
     assert.equal(transfer.passage.includes(name), false, `transfer must not reuse Lecture name ${name}`);
   }
 
+  // Cross-set uniqueness: no MC option reused between guided and transfer
+  const guidedOptions = new Set(guided.questions.flatMap((q) => q.options.map((o) => o.trim().toLowerCase())));
+  const transferOptions = new Set(transfer.questions.flatMap((q) => q.options.map((o) => o.trim().toLowerCase())));
+  for (const opt of transferOptions) {
+    assert.equal(
+      guidedOptions.has(opt),
+      false,
+      `transfer must not reuse guided option "${opt}"`,
+    );
+  }
+  assert.equal(transferOptions.has("cooking and drawing fruit"), false);
+
+  const cities = new Set(["puebla", "monterrey", "mexico city", "chengdu", "santiago", "osaka", "bangkok"]);
+  const countries = new Set(["chile", "japan", "thailand", "brazil", "mexico", "china"]);
+  const jobs = new Set(["teacher", "nurse", "doctor", "student", "artist", "engineer", "chef", "driver"]);
+
+  const toWordBigrams = (text: string) => {
+    const tokens = text
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9'\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    const bigrams: string[] = [];
+    for (let i = 0; i < tokens.length - 1; i += 1) {
+      bigrams.push(`${tokens[i]} ${tokens[i + 1]}`);
+    }
+    return { tokens, bigrams };
+  };
+
+  const passageBigrams = new Set(
+    guided.passage
+      .split(/[.!?]+/)
+      .flatMap((sentence) => toWordBigrams(sentence).bigrams),
+  );
+  const evidenceWords = toWordBigrams(guided.evidenceItem.acceptedSentence);
+
   for (const [setKey, bank] of Object.entries(PROFILE_SETS_SERVER)) {
     assert.equal(bank.questions.length, 4, `${setKey} must have 4 MC items`);
     assert.deepEqual(
@@ -47,6 +84,31 @@ test("content invariants: two original A1 profiles, 4 distinct MC items with var
       assert.equal(q.options.length, 3, `${q.id} must have 3 options`);
       assert.equal(new Set(q.options.map((o) => o.trim().toLowerCase())).size, 3, `${q.id} options must be distinct`);
       assert.ok(Number.isInteger(q.key) && q.key >= 0 && q.key <= 2, `${q.id} key must be 0..2`);
+
+      // Category-matched distractors at the same granularity as the key
+      if (q.fact === "name") {
+        for (const opt of q.options) {
+          const lower = opt.toLowerCase();
+          assert.equal(cities.has(lower) || countries.has(lower) || jobs.has(lower), false, `${setKey} ${q.id} option "${opt}" is not a person name`);
+          assert.equal(opt.trim().split(/\s+/).length, 2, `${setKey} ${q.id} name option "${opt}" must be a person name`);
+        }
+      } else if (q.fact === "place") {
+        const keyLower = q.options[q.key].toLowerCase();
+        const group = cities.has(keyLower) ? cities : countries;
+        assert.ok(group.has(keyLower), `${setKey} ${q.id} key "${q.options[q.key]}" must be classified as city or country`);
+        for (const opt of q.options) {
+          assert.equal(group.has(opt.toLowerCase()), true, `${setKey} ${q.id} distractor "${opt}" must match place granularity`);
+        }
+      } else if (q.fact === "job") {
+        for (const opt of q.options) {
+          assert.match(opt, /^(?:A|An)\s+(?:teacher|nurse|doctor|student|artist|engineer|chef|driver)$/);
+        }
+      } else if (q.fact === "like") {
+        for (const opt of q.options) {
+          assert.ok(opt.trim().split(/\s+/).length >= 3, `${setKey} ${q.id} option "${opt}" must be an activity phrase`);
+        }
+      }
+
       const wrongIndices = [0, 1, 2].filter((idx) => idx !== q.key);
       assert.deepEqual(
         Object.keys(q.traps).map(Number).sort((a, b) => a - b),
@@ -65,10 +127,60 @@ test("content invariants: two original A1 profiles, 4 distinct MC items with var
       }
       if (setKey === "guided") {
         assert.ok(q.hint && q.hint.trim().length > 0, `${q.id} in guided must have a hint`);
-        assert.equal(q.hint.toLowerCase().includes(answerText), false, `${q.id} hint must not reveal the key`);
+        const hintLower = q.hint.toLowerCase().replace(/[’‘]/g, "'");
+        assert.equal(hintLower.includes(answerText), false, `${q.id} hint must not reveal the key`);
+        const keyTokens = toWordBigrams(q.options[q.key]).tokens.filter((t) => t.length > 2);
+        for (const token of keyTokens) {
+          assert.equal(
+            new RegExp(`\\b${token}\\b`, "i").test(hintLower),
+            false,
+            `${q.id} hint must not contain key word "${token}"`,
+          );
+        }
+        for (const bigram of passageBigrams) {
+          assert.equal(
+            hintLower.includes(bigram),
+            false,
+            `${q.id} hint must not quote passage phrase "${bigram}"`,
+          );
+        }
+        for (const bigram of evidenceWords.bigrams) {
+          assert.equal(
+            hintLower.includes(bigram),
+            false,
+            `${q.id} hint must not contain evidence phrase "${bigram}"`,
+          );
+        }
       } else {
         assert.equal(q.hint, undefined, `${q.id} in transfer must not have a hint`);
       }
+    }
+
+    if (setKey === "guided") {
+      const evidenceHint = bank.evidenceItem.hint ?? "";
+      assert.ok(evidenceHint.trim().length > 0, "guided evidenceItem must have a hint");
+      const evidenceHintLower = evidenceHint.toLowerCase().replace(/[’‘]/g, "'");
+      assert.equal(
+        evidenceHintLower.includes(bank.evidenceItem.acceptedSentence.toLowerCase().replace(/[.!?]+$/, "")),
+        false,
+        "guided evidence hint must not leak the accepted sentence",
+      );
+      for (const bigram of [...passageBigrams, ...evidenceWords.bigrams]) {
+        assert.equal(
+          evidenceHintLower.includes(bigram),
+          false,
+          `guided evidence hint must not contain phrase "${bigram}"`,
+        );
+      }
+      for (const token of evidenceWords.tokens.filter((t) => t.length > 2)) {
+        assert.equal(
+          new RegExp(`\\b${token}\\b`, "i").test(evidenceHintLower),
+          false,
+          `guided evidence hint must not contain evidence word "${token}"`,
+        );
+      }
+    } else {
+      assert.equal(bank.evidenceItem.hint, undefined, "transfer evidenceItem must not have a hint");
     }
   }
 });
@@ -261,6 +373,43 @@ test("writing evaluation: keyword list gets 0 content points", async () => {
     job: false,
     like: false,
   });
+});
+
+test("writing evaluation: allow-list rejects non-job phrases ('I'm a happy person') and nonsense likes ('I like xyz')", async () => {
+  const draft = [
+    "My name is Maya.",
+    "I'm from Brazil.",
+    "I'm a happy person.",
+    "I like xyz.",
+    "Nice to meet you!",
+  ].join(" ");
+  const res = await post({ set: "guided", skill: "writing", draft });
+  assert.equal(res.status, 200);
+  const { writing } = await res.json();
+
+  assert.equal(writing.contentBreakdown.name, true);
+  assert.equal(writing.contentBreakdown.place, true);
+  assert.equal(writing.contentBreakdown.job, false);
+  assert.equal(writing.contentBreakdown.like, false);
+  assert.equal(writing.contentScore, 2);
+
+  const jobCheck = writing.checks.find((c: { id: string }) => c.id === "contentJob");
+  const articleCheck = writing.checks.find((c: { id: string }) => c.id === "articleJob");
+  const likeCheck = writing.checks.find((c: { id: string }) => c.id === "contentLike");
+  assert.equal(jobCheck.passed, false);
+  assert.match(jobCheck.quote, /I'm a happy person\./);
+  assert.equal(articleCheck.passed, false);
+  assert.match(articleCheck.quote, /I'm a happy person\./);
+  assert.equal(likeCheck.passed, false);
+  assert.match(likeCheck.quote, /I like xyz\./);
+
+  const nonsenseVerb = evaluateProfileWriting("My name is Maya. I'm from Japan. I'm a chef. I paint xyz. Nice to meet you!");
+  assert.equal(nonsenseVerb.contentBreakdown.job, true);
+  assert.equal(nonsenseVerb.contentBreakdown.like, false);
+
+  const lectureLike = evaluateProfileWriting("My name is Maya. I'm from Chile. I'm a nurse. I take photos of cats and flowers. Nice to meet you!");
+  assert.equal(lectureLike.contentScore, 4);
+  assert.equal(lectureLike.checks.every((c) => c.passed), true);
 });
 
 test("writing evaluation: 2001+ characters returns 400", async () => {
