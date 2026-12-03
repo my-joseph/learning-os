@@ -497,6 +497,18 @@ function capitalizeWord(word: string): string {
   return word.length > 0 ? word[0].toUpperCase() + word.slice(1) : word;
 }
 
+/** All matches of a global regex, including zero-width ones (avoids String.matchAll for the TS target). */
+function allMatches(re: RegExp, text: string): RegExpExecArray[] {
+  const results: RegExpExecArray[] = [];
+  const global = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  let match: RegExpExecArray | null;
+  while ((match = global.exec(text)) !== null) {
+    results.push(match);
+    if (match[0].length === 0) global.lastIndex += 1;
+  }
+  return results;
+}
+
 /** True when every word is a known activity/function word and at least `minContent` are activity words. */
 function isActivityPhrase(text: string, minContent: number): boolean {
   const tokens = text
@@ -520,13 +532,13 @@ const ACTION_RE = /(?=\bi\s+(?:also\s+|really\s+|often\s+)?([a-z]+)\b(.*)$)/gi;
 
 function isAllowedLikeActivity(sentence: string): boolean {
   const clean = normalizeApostrophes(sentence);
-  for (const match of clean.matchAll(LIKE_RE)) {
+  for (const match of allMatches(LIKE_RE, clean)) {
     if (isActivityPhrase(match[1], 1)) return true;
   }
   const hobby = clean.match(HOBBY_RE);
   if (hobby && isActivityPhrase(hobby[1], 1)) return true;
 
-  for (const match of clean.matchAll(ACTION_RE)) {
+  for (const match of allMatches(ACTION_RE, clean)) {
     const verb = match[1].toLowerCase();
     if (!ACTION_VERBS.has(verb)) continue;
     if (isActivityPhrase(match[2], VERBS_NEEDING_MORE.has(verb) ? 1 : 0)) return true;
@@ -536,8 +548,8 @@ function isAllowedLikeActivity(sentence: string): boolean {
 
 function isLikeAttempt(sentence: string): boolean {
   const clean = normalizeApostrophes(sentence);
-  if (Array.from(clean.matchAll(LIKE_RE)).length > 0 || HOBBY_RE.test(clean)) return true;
-  for (const match of clean.matchAll(ACTION_RE)) {
+  if (allMatches(LIKE_RE, clean).length > 0 || HOBBY_RE.test(clean)) return true;
+  for (const match of allMatches(ACTION_RE, clean)) {
     if (ACTION_VERBS.has(match[1].toLowerCase())) return true;
   }
   return false;
@@ -589,7 +601,7 @@ function findName(sentence: string): boolean {
   const nameIs = clean.match(/\bmy\s+name\s+(?:is|'s)\s+([a-zA-Z]{2,})/i);
   if (nameIs && !NON_NAME_WORDS.has(nameIs[1].toLowerCase())) return true;
   // "I'm X": only a capitalized word counts, so "I'm friendly" or "I'm 25" are not names.
-  for (const match of clean.matchAll(/\b(?:i\s+am|i'm)\s+([a-zA-Z]{2,})/gi)) {
+  for (const match of allMatches(/\b(?:i\s+am|i'm)\s+([a-zA-Z]{2,})/gi, clean)) {
     const word = match[1];
     if (/^[A-Z]/.test(word) && !NON_NAME_WORDS.has(word.toLowerCase())) return true;
   }
