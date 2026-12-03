@@ -90,9 +90,9 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
         fact: "like",
         prompt: "4. Which sentence is true?",
         options: [
-          "He plays the guitar and sings.",
+          "He plays the guitar and sings every day.",
           "He makes bread and draws pictures of fruit.",
-          "He cooks fish and swims.",
+          "He cooks fish and swims in the sea every day.",
         ],
         key: 1,
         traps: {
@@ -127,7 +127,7 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
     title: "Practice without hints",
     guidance: "",
     passage:
-      "Hi! My name is Lin Mei. I'm from China. I live in Chengdu. I'm an engineer. I cook rice and take photos of birds. Nice to meet you!",
+      "Hi! My name is Lin Mei. I'm from China. I live in Chengdu. I'm a teacher. I cook rice and take photos of birds. Nice to meet you!",
     questions: [
       {
         id: "Q1",
@@ -155,11 +155,11 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
         id: "Q3",
         fact: "job",
         prompt: "3. What is her job?",
-        options: ["An engineer", "A doctor", "A student"],
+        options: ["A teacher", "A nurse", "An engineer"],
         key: 0,
         traps: {
           1: "That job is not in the profile. Read sentence 5 again.",
-          2: "She is not a student in this profile. Look at sentence 5 again.",
+          2: "She is not an engineer in this profile. Look at sentence 5 again.",
         },
       },
       {
@@ -167,8 +167,8 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
         fact: "like",
         prompt: "4. Which sentence is true?",
         options: [
-          "She plays tennis and reads books.",
-          "She sings and walks in the park.",
+          "She plays tennis and reads books every day.",
+          "She sings and walks in the park every day.",
           "She cooks rice and takes photos of birds.",
         ],
         key: 2,
@@ -648,11 +648,9 @@ function findPlace(sentences: string[]): PlaceFinding {
 
 export function evaluateProfileWriting(draft: string): WritingFeedback {
   const sentences = splitSentences(draft);
-  const lines = draft
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const fallbackQuote = sentences[0] ?? draft.trim().slice(0, 120);
+  // Passing whole-profile checks show a sample of the learner's words, never a greeting or a closing line.
+  const GREETING_RE = /^\s*(?:hi|hello|nice to meet you)\b/i;
+  const sampleQuote = sentences.find((s) => !GREETING_RE.test(s)) ?? sentences[0] ?? "";
 
   // 1. Sentence count (4-6)
   const sentenceCountPassed = sentences.length >= 4 && sentences.length <= 6;
@@ -660,7 +658,7 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     id: "sentenceCount",
     label: "Sentence count (4–6)",
     passed: sentenceCountPassed,
-    quote: sentences.join(" ").slice(0, 160) || fallbackQuote,
+    quote: sentenceCountPassed ? sampleQuote : "", // a failing count is about the whole profile: no sentence to quote
     detail: sentenceCountPassed
       ? `You wrote ${sentences.length} sentences (goal: 4–6 sentences).`
       : sentences.length < 4
@@ -674,10 +672,10 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     id: "contentName",
     label: "Content: Name",
     passed: Boolean(nameSentence),
-    quote: nameSentence ?? fallbackQuote,
+    quote: nameSentence ?? "",
     detail: nameSentence
       ? "You wrote your name."
-      : 'Write your name, for example "My name is Ana Silva." or "I\'m Ana Silva."',
+      : 'I cannot see your name in your profile. Write your name, for example "My name is Ana Silva." or "I\'m Ana Silva."',
   };
 
   // 3. Content: Where from or live (a place must be a Lecture place or start with a capital letter)
@@ -686,12 +684,12 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     id: "contentPlace",
     label: "Content: Where from or live",
     passed: Boolean(place.sentence),
-    quote: place.sentence ?? place.lowercaseAttempt ?? fallbackQuote,
+    quote: place.sentence ?? place.lowercaseAttempt ?? "",
     detail: place.sentence
       ? "You wrote where you are from or where you live."
       : place.lowercaseAttempt
         ? 'Write the name of the place with a capital letter, for example "I\'m from Brazil." or "I live in Bangkok."'
-        : 'Write where you are from or where you live, for example "I\'m from Brazil." or "I live in Bangkok."',
+        : 'I cannot see where you are from or live. Write it, for example "I\'m from Brazil." or "I live in Bangkok."',
   };
 
   // 4. Content: Job (Lecture job nouns, with an optional word like "art" before them)
@@ -707,11 +705,11 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     id: "contentJob",
     label: "Content: Job",
     passed: jobPhrases.length > 0,
-    quote: jobPhrases[0]?.sentence ?? jobAttemptSentence ?? fallbackQuote,
+    quote: jobPhrases[0]?.sentence ?? jobAttemptSentence ?? "",
     detail:
       jobPhrases.length > 0
         ? "You wrote your job."
-        : 'Write your job with one of these words: teacher, nurse, doctor, student, artist, engineer, chef, or driver. For example: "I\'m a teacher."',
+        : 'I cannot see your job in your profile. Write your job with one of these words: teacher, nurse, doctor, student, artist, engineer, chef, or driver. For example: "I\'m a teacher."',
   };
 
   // 5. Content: One thing you like or do (activity words from the Lecture and this unit)
@@ -721,10 +719,10 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     id: "contentLike",
     label: "Content: One like or activity",
     passed: Boolean(likeSentence),
-    quote: likeSentence ?? likeAttemptSentence ?? fallbackQuote,
+    quote: likeSentence ?? likeAttemptSentence ?? "",
     detail: likeSentence
       ? "You wrote one thing you like or do."
-      : 'Write one thing you like or do with words from this unit, for example "I like painting.", "I paint pictures.", or "I take photos of cats."',
+      : 'I cannot see one thing you like or do. Write it with words from this unit, for example "I like painting.", "I paint pictures.", or "I take photos of cats."',
   };
 
   // 6. Article a / an before a job noun
@@ -733,7 +731,7 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
   );
   const missingArticle = jobPhrases.find((item) => item.article === null);
   let articlePassed = false;
-  let articleQuote = jobPhrases[0]?.sentence ?? jobAttemptSentence ?? fallbackQuote;
+  let articleQuote = jobPhrases[0]?.sentence ?? jobAttemptSentence ?? "";
   let articleDetail =
     'Write your job with a or an, for example "I\'m a teacher." or "I\'m an artist."';
   if (missingArticle) {
@@ -756,7 +754,8 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     detail: articleDetail,
   };
 
-  // 7. Capital letters (sentence start, I, names after "My name is", Lecture countries/nationalities/cities)
+  // 7. Capital letters (sentence start, I, names after "My name is", Lecture countries/nationalities/cities).
+  // Each issue is tied to the sentence that has it, so the quote is always a sentence with a problem.
   const capIssues: { quote: string; message: string }[] = [];
   const seenCapMessages = new Set<string>();
   const addCapIssue = (quote: string, message: string) => {
@@ -765,48 +764,40 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
     capIssues.push({ quote, message });
   };
   const CAPITAL_I_MESSAGE = 'Always use a capital "I" for the word I (and "I\'m").';
+  const lowercaseIRe = /(?:^|[\s([{"'“‘])(i(?:['’](?:m|d|ve|ll))?)(?=[\s.,!?;:)\]}"'”’]|$)/;
 
-  // 7a. Sentence start
   for (const sentence of sentences) {
+    // 7a. Sentence start
     const trimmed = sentence.replace(/^["'“‘(\[]*/, "");
     if (/^[a-z]/.test(trimmed)) {
       const iStart = trimmed.match(/^(i(?:['’](?:m|d|ve|ll))?)(?=[\s.,!?;:)\]}"'”’]|$)/);
-      if (iStart) {
-        addCapIssue(iStart[1], CAPITAL_I_MESSAGE);
-      } else {
-        addCapIssue(sentence, `Start "${trimmed.slice(0, 32)}" with a capital letter.`);
+      if (iStart) addCapIssue(sentence, CAPITAL_I_MESSAGE);
+      else addCapIssue(sentence, `Start "${trimmed.slice(0, 32)}" with a capital letter.`);
+    }
+
+    // 7b. Lowercase "i" / "i'm" inside the sentence
+    if (lowercaseIRe.test(sentence)) addCapIssue(sentence, CAPITAL_I_MESSAGE);
+
+    // 7c. Lecture countries, nationalities, and cities
+    for (const canonical of [...LECTURE_COUNTRIES, ...LECTURE_NATIONALITIES, ...LECTURE_CITIES]) {
+      const wordRe = new RegExp(`\\b(${canonical})\\b`, "gi");
+      let wordMatch: RegExpExecArray | null;
+      while ((wordMatch = wordRe.exec(sentence)) !== null) {
+        const found = wordMatch[1];
+        if (found[0] !== canonical[0]) {
+          addCapIssue(sentence, `Write "${canonical}" with a capital letter (you wrote "${found}").`);
+        }
       }
     }
-  }
 
-  // 7b. Lowercase "i" / "i'm" inside a sentence
-  const lowercaseIRe = /(?:^|[\s([{"'“‘])(i(?:['’](?:m|d|ve|ll))?)(?=[\s.,!?;:)\]}"'”’]|$)/g;
-  let iMatch: RegExpExecArray | null;
-  while ((iMatch = lowercaseIRe.exec(draft)) !== null) {
-    addCapIssue(iMatch[1], CAPITAL_I_MESSAGE);
-  }
-
-  // 7c. Lecture countries, nationalities, and cities
-  for (const canonical of [...LECTURE_COUNTRIES, ...LECTURE_NATIONALITIES, ...LECTURE_CITIES]) {
-    const wordRe = new RegExp(`\\b(${canonical})\\b`, "gi");
-    let wordMatch: RegExpExecArray | null;
-    while ((wordMatch = wordRe.exec(draft)) !== null) {
-      const found = wordMatch[1];
-      if (found[0] !== canonical[0]) {
-        addCapIssue(found, `Write "${canonical}" with a capital letter (you wrote "${found}").`);
-      }
-    }
-  }
-
-  // 7d. Lowercase name after "My name is". The first word is the name; a second word counts only
-  // when the first is also lowercase and the sentence ends right after it ("my name is ana silva.").
-  for (const sentence of sentences) {
+    // 7d. Lowercase name after "My name is". The first word is the name; a second word counts only
+    // when the first is also lowercase and the sentence ends right after it ("my name is ana silva.").
     const normalized = normalizeApostrophes(sentence);
     const nameIntro = normalized.match(/\bmy\s+name\s+(?:is|'s)\s+([a-zA-Z]+)(?:\s+([a-zA-Z]+))?/i);
     if (!nameIntro) continue;
     const [whole, first, second] = nameIntro;
     if (NON_NAME_WORDS.has(first.toLowerCase()) || !/^[a-z]/.test(first)) continue;
-    addCapIssue(whole, `Write the name "${capitalizeWord(first)}" with a capital letter.`);
+    addCapIssue(sentence, `Write the name "${capitalizeWord(first)}" with a capital letter.`);
     const tail = normalized.slice((nameIntro.index ?? 0) + whole.length);
     if (
       second &&
@@ -814,21 +805,17 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
       !NON_NAME_WORDS.has(second.toLowerCase()) &&
       /^\s*[.!?,;]?\s*$/.test(tail)
     ) {
-      addCapIssue(whole, `Write the name "${capitalizeWord(second)}" with a capital letter.`);
+      addCapIssue(sentence, `Write the name "${capitalizeWord(second)}" with a capital letter.`);
     }
   }
 
   const capitalsPassed = capIssues.length === 0;
+  const capitalQuotes = Array.from(new Set(capIssues.map((item) => item.quote))).slice(0, 2);
   const capitalsCheck: WritingCheckResult = {
     id: "capitals",
     label: "Capital letters",
     passed: capitalsPassed,
-    quote: capitalsPassed
-      ? fallbackQuote
-      : capIssues
-          .slice(0, 2)
-          .map((item) => item.quote)
-          .join(" / "),
+    quote: capitalsPassed ? sampleQuote : capitalQuotes.join(" / "),
     detail: capitalsPassed
       ? 'Your sentences start with a capital letter. "I", names, cities, countries, and nationalities have capital letters.'
       : capIssues
@@ -837,17 +824,15 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
           .join(" "),
   };
 
-  // 8. Sentence-final punctuation (. ? !)
-  const unpunctuatedLine = lines.find((line) => !/[.!?]["'”’)\]]*$/.test(line));
-  const endsWithPunctuation = /[.!?]["'”’)\]]*$/.test(draft.trim());
-  const punctuationPassed = !unpunctuatedLine && endsWithPunctuation;
+  // 8. Sentence-final punctuation (. ? !): quote the sentences that have no ending mark
+  const endMarkRe = /[.!?]["'”’)\]]*$/;
+  const unpunctuated = sentences.filter((sentence) => !endMarkRe.test(sentence));
+  const punctuationPassed = unpunctuated.length === 0 && sentences.length > 0;
   const punctuationCheck: WritingCheckResult = {
     id: "punctuation",
     label: "Ending punctuation (. ? !)",
     passed: punctuationPassed,
-    quote: punctuationPassed
-      ? sentences[sentences.length - 1] ?? fallbackQuote
-      : unpunctuatedLine ?? sentences[sentences.length - 1] ?? fallbackQuote,
+    quote: punctuationPassed ? sampleQuote : unpunctuated.slice(0, 2).join(" / "),
     detail: punctuationPassed
       ? 'Every sentence ends with ".", "?", or "!".'
       : 'End every sentence with a period ("."), a question mark ("?"), or an exclamation mark ("!").',
@@ -879,10 +864,11 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
   }
   if (!punctuationCheck.passed) {
     rawCorrections.push(
-      `Add ".", "?", or "!" at the end of "${punctuationCheck.quote.slice(0, 50)}".`,
+      `Add ".", "?", or "!" at the end of "${unpunctuated[0].slice(0, 60)}".`,
     );
   }
-  if (!articleJobCheck.passed) {
+  // When no job was found, the "Add your job" note below covers it (no duplicate note).
+  if (!articleJobCheck.passed && jobPhrases.length > 0) {
     rawCorrections.push(articleJobCheck.detail);
   }
   if (!sentenceCountCheck.passed) {

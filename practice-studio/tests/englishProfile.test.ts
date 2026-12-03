@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { WritingResults } from "../src/app/english/a1/profile/[set]/WritingResults";
 import { GET, POST } from "../src/app/api/english-profile/route";
 import EnglishProfilePage from "../src/app/english/a1/profile/[set]/page";
 import { compareProfileDrafts } from "../src/lib/englishProfile/diff";
@@ -872,5 +874,136 @@ test("writing: a complete correct profile with the new checks passes every check
     for (const check of result.checks) assert.equal(check.passed, true, `${check.id}: ${check.detail} (${draft})`);
     assert.equal(result.contentScore, 4);
     assert.equal(result.corrections.length, 0);
+  }
+});
+
+type CheckLike = { id: string; passed: boolean; quote: string; detail: string };
+async function writingChecks(set: "guided" | "transfer", draft: string) {
+  const res = await post({ set, skill: "writing", draft });
+  assert.equal(res.status, 200);
+  const { writing } = await res.json();
+  const byId = (id: string) => writing.checks.find((c: CheckLike) => c.id === id) as CheckLike;
+  return { writing, byId };
+}
+
+test("revise flow: second submission recomputes feedback for the new text and shows the fixed check as met", async () => {
+  const firstDraft = "Hi! My name is Ana Silva. I'm from Brazil. I'm teacher. I like painting.";
+  const revisedDraft = "Hi! My name is Ana Silva. I'm from Brazil. I'm a teacher. I like painting.";
+  const first = await writingChecks("guided", firstDraft);
+  const revised = await writingChecks("guided", revisedDraft);
+  assert.equal(first.byId("articleJob").passed, false);
+  assert.equal(revised.byId("articleJob").passed, true, "revised draft must meet the a/an check");
+  assert.notEqual(first.writing.summary, revised.writing.summary);
+  assert.match(revised.byId("articleJob").quote, /I'm a teacher\./);
+
+  const markup = renderToStaticMarkup(
+    React.createElement(WritingResults, {
+      first: { draft: firstDraft, feedback: first.writing },
+      revision: { draft: revisedDraft, feedback: revised.writing },
+    }),
+  );
+  // The newest result and what changed come first; the first draft is collapsed (not in the markup).
+  assert.ok(markup.includes("What changed"));
+  assert.ok(markup.includes("latest result"));
+  assert.ok(markup.indexOf("What changed") < markup.indexOf("latest result"));
+  assert.ok(markup.includes("Show your first profile result"));
+  assert.ok(!markup.includes("Your first profile · demo checks"), "first draft feedback card must be collapsed");
+  assert.ok(markup.includes("Your new profile"));
+  assert.match(markup, /Job article \(a \/ an\) · Met/);
+  // Fixed list names the check, and nothing is still open.
+  assert.match(markup, /Fixed<\/p>[\s\S]*Job article \(a \/ an\)/);
+  assert.match(markup, /Nothing is open\. All checks are met\./);
+
+  // A check that is still wrong appears under "Still open".
+  const stillBad = await writingChecks("guided", "Hi! My name is Ana Silva. I'm from brazil. I'm a teacher. I like painting.");
+  const markupOpen = renderToStaticMarkup(
+    React.createElement(WritingResults, {
+      first: { draft: firstDraft, feedback: first.writing },
+      revision: { draft: "x", feedback: stillBad.writing },
+    }),
+  );
+  assert.match(markupOpen, /Still open<\/p>[\s\S]*Capital letters/);
+  assert.ok(!/Nothing is open/.test(markupOpen));
+});
+
+test("revise flow: before any revision only the first result is shown", () => {
+  const feedback = evaluateProfileWriting("Hi! I'm Ana. I'm from Brazil. I'm a nurse. I like art.");
+  const markup = renderToStaticMarkup(
+    React.createElement(WritingResults, { first: { draft: "x", feedback } }),
+  );
+  assert.ok(markup.includes("Your first profile"));
+  assert.ok(!markup.includes("What changed"));
+});
+
+test("feedback quotes: a failed check quotes the sentence with the problem, never a greeting or a passing sentence", async () => {
+  // Greeting is fine; the job sentence has no article.
+  const a = await writingChecks("guided", "Hi! My name is Ana Silva. I'm from Brazil. I'm teacher. I like painting.");
+  assert.equal(a.byId("articleJob").passed, false);
+  assert.equal(a.byId("articleJob").quote, "I'm teacher.");
+  assert.equal(a.byId("capitals").passed, true);
+  assert.equal(a.byId("punctuation").passed, true);
+
+  // Lowercase "brazil": quote the place sentence, not "Hi!".
+  const b = await writingChecks("guided", "Hi! My name is Ana Silva. I'm from brazil. I'm a teacher. I like painting.");
+  assert.equal(b.byId("capitals").passed, false);
+  assert.equal(b.byId("capitals").quote, "I'm from brazil.");
+  assert.ok(!b.byId("capitals").quote.includes("Hi!"));
+
+  // One sentence has no end mark: only that sentence is quoted, not the whole draft.
+  const c = await writingChecks("guided", "Hi! My name is Ana Silva.\nI'm from Brazil\nI'm a teacher. I like painting.");
+  assert.equal(c.byId("punctuation").passed, false);
+  assert.equal(c.byId("punctuation").quote, "I'm from Brazil");
+  assert.ok(c.writing.corrections.some((note: string) => note.includes("I'm from Brazil")));
+
+  // Two bad sentences among good ones: only the bad ones are quoted.
+  const d = await writingChecks("guided", "Hi! my name is ana silva. I'm from Brazil. I'm a teacher. I like painting.");
+  assert.equal(d.byId("capitals").quote, "my name is ana silva.");
+
+  // Greeting itself in lowercase is a real problem, so it may be quoted.
+  const e = await writingChecks("guided", "hi! My name is Ana Silva. I'm from Brazil. I'm a teacher. I like painting.");
+  assert.equal(e.byId("capitals").quote, "hi!");
+
+  // Passing checks never show a greeting as the sample.
+  const ok = await writingChecks("guided", "Hi! My name is Ana Silva. I'm from Brazil. I'm a teacher. I like painting.");
+  for (const id of ["sentenceCount", "capitals", "punctuation"]) {
+    assert.ok(!/^hi\b/i.test(ok.byId(id).quote), `${id} sample must not be the greeting`);
+    assert.ok(ok.byId(id).quote.length > 0);
+  }
+});
+
+test("feedback quotes: a missing point says what is missing instead of quoting", async () => {
+  const { byId, writing } = await writingChecks("guided", "Hi! I'm from Brazil. I'm a teacher. Nice to meet you!");
+  const name = byId("contentName");
+  assert.equal(name.passed, false);
+  assert.equal(name.quote, "");
+  assert.match(name.detail, /cannot see your name/i);
+  const like = byId("contentLike");
+  assert.equal(like.passed, false);
+  assert.equal(like.quote, "");
+  assert.match(like.detail, /cannot see one thing you like or do/i);
+  // Every failed check either quotes a sentence from the draft that is not a greeting/closing, or quotes nothing.
+  const sentences = ["Hi!", "I'm from Brazil.", "I'm a teacher.", "Nice to meet you!"];
+  for (const check of writing.checks as CheckLike[]) {
+    if (check.passed || check.quote === "") continue;
+    assert.ok(sentences.includes(check.quote), `${check.id} quote must be one sentence of the draft`);
+    assert.ok(!["Hi!", "Nice to meet you!"].includes(check.quote), `${check.id} must not quote a greeting`);
+  }
+  // Too few sentences is a count problem, not a reason to quote the whole draft.
+  const short = await writingChecks("guided", "I'm Ana.");
+  assert.equal(short.byId("sentenceCount").passed, false);
+  assert.equal(short.byId("sentenceCount").quote, "");
+  assert.ok(short.writing.corrections.length <= 2);
+});
+
+test("option length: no key is the longest option and options stay close in length", () => {
+  for (const bank of Object.values(PROFILE_SETS_SERVER)) {
+    for (const q of bank.questions) {
+      const lengths = q.options.map((option) => option.length);
+      const keyLength = lengths[q.key];
+      const longer = lengths.filter((length, index) => index !== q.key && length >= keyLength);
+      assert.ok(longer.length > 0, `${bank.set} ${q.id}: the key must not be uniquely the longest option (${lengths.join(",")})`);
+      const spread = Math.max(...lengths) - Math.min(...lengths);
+      assert.ok(spread <= 6, `${bank.set} ${q.id}: options differ by ${spread} characters (${lengths.join(",")})`);
+    }
   }
 });

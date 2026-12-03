@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, type FormEvent } from "react";
-import { AlertCircle, Check, ChevronDown, Lightbulb, X } from "lucide-react";
+import { Check, ChevronDown, Lightbulb, X } from "lucide-react";
 import { FormattedText } from "@/components/FormattedText";
 import { Heading } from "@/components/ui/Heading";
 import { ListDot } from "@/components/ui/ListDot";
@@ -16,18 +16,12 @@ import {
 } from "@/components/ui/shadcn/Collapsible";
 import { Input } from "@/components/ui/shadcn/Input";
 import { Textarea } from "@/components/ui/shadcn/Textarea";
-import { compareProfileDrafts } from "@/lib/englishProfile/diff";
-import type {
-  PublicProfileSet,
-  ReadingFeedback,
-  WritingComparison,
-  WritingFeedback,
-} from "@/lib/englishProfile/types";
+import type { PublicProfileSet, ReadingFeedback } from "@/lib/englishProfile/types";
 import { cn } from "@/lib/cn";
 import { statusTone, warningTone } from "@/lib/statusTone";
+import { WritingResults, type DraftSubmission } from "./WritingResults";
 
 type Skill = "reading" | "writing";
-type DraftSubmission = { draft: string; feedback: WritingFeedback };
 
 const OPTION_LETTERS = ["A", "B", "C"] as const;
 
@@ -80,11 +74,6 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
   const allMcSelected = answers.every((choice) => choice !== null);
   const readingReady = allMcSelected && evidence.trim().length > 0;
   const writingLocked = Boolean(revision);
-
-  const comparison: WritingComparison | undefined =
-    first && revision
-      ? compareProfileDrafts(first.draft, first.feedback, revision.draft, revision.feedback)
-      : undefined;
 
   async function submitReading(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -420,162 +409,9 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
             )}
           </form>
 
-          <div aria-live="polite" className="space-y-space-4">
-            {first && (
-              <WritingFeedbackCard title="First draft" result={first.feedback} />
-            )}
-            {revision && (
-              <WritingFeedbackCard title="New draft" result={revision.feedback} />
-            )}
-            {comparison && <RevisionComparisonCard comparison={comparison} />}
-          </div>
+          <WritingResults first={first} revision={revision} />
         </section>
       </Card>
     </div>
-  );
-}
-
-function WritingFeedbackCard({ title, result }: { title: string; result: WritingFeedback }) {
-  const passedChecks = result.checks.filter((check) => check.passed).length;
-
-  return (
-    <Card variant="assistStep" className="space-y-space-3">
-      <div className="flex flex-wrap items-center justify-between gap-space-2">
-        <h3 className="text-sm font-semibold text-foreground">
-          {title} · {result.label}
-        </h3>
-        <span className="text-xs text-foreground-secondary">
-          Content <Numeral variant="sm">{result.contentScore}/4</Numeral> · Checks{" "}
-          <Numeral variant="sm">
-            {passedChecks}/{result.checks.length}
-          </Numeral>
-        </span>
-      </div>
-
-      <p className="text-sm text-foreground">{result.summary}</p>
-
-      {result.corrections.length > 0 && (
-        <div className={cn("space-y-space-1_5 rounded-lg p-space-3", warningTone.softCard)}>
-          <p className={cn("text-xs font-semibold", warningTone.text)}>
-            What to fix (up to 2)
-          </p>
-          <ul className="space-y-space-1 text-xs text-foreground">
-            {result.corrections.map((note) => (
-              <li key={note} className="flex items-start gap-space-2">
-                <ListDot kind="task" />
-                <span>{note}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <ul className="space-y-space-2">
-        {result.checks.map((check) => (
-          <li
-            key={check.id}
-            className={cn(
-              "space-y-space-1 rounded-lg p-space-3 text-xs",
-              check.passed ? statusTone.correct.softCard : statusTone.wrong.softCard,
-            )}
-          >
-            <div className="flex items-center gap-space-2">
-              {check.passed ? (
-                <Check
-                  className={cn("size-4 shrink-0", statusTone.correct.text)}
-                  aria-hidden="true"
-                />
-              ) : (
-                <AlertCircle
-                  className={cn("size-4 shrink-0", statusTone.wrong.text)}
-                  aria-hidden="true"
-                />
-              )}
-              <span
-                className={cn(
-                  "font-semibold",
-                  check.passed ? statusTone.correct.text : statusTone.wrong.text,
-                )}
-              >
-                {check.label}
-              </span>
-            </div>
-            {check.quote && (
-              <blockquote className="break-words text-foreground-secondary">
-                “{check.quote}”
-              </blockquote>
-            )}
-            <p className="text-foreground">{check.detail}</p>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function RevisionComparisonCard({ comparison }: { comparison: WritingComparison }) {
-  return (
-    <Card variant="assistStep" className="space-y-space-3">
-      <div className="flex flex-wrap items-center justify-between gap-space-2">
-        <h3 className="text-sm font-semibold text-foreground">What changed</h3>
-        <span className="text-xs text-foreground-secondary">{comparison.summary}</span>
-      </div>
-
-      <ul className="grid gap-space-1_5 sm:grid-cols-2">
-        {comparison.checkChanges.map((change) => {
-          const isPositive = change.status === "fixed" || change.status === "still_passing";
-          const statusLabel =
-            change.status === "fixed"
-              ? "Fixed"
-              : change.status === "regressed"
-                ? "Not passing now"
-                : change.status === "still_passing"
-                  ? "Still passing"
-                  : "Needs work";
-          return (
-            <li
-              key={change.id}
-              className="flex items-center justify-between gap-space-2 rounded-md border border-border bg-surface-panel px-space-2_5 py-space-1_5 text-xs"
-            >
-              <span className="text-foreground">{change.label}</span>
-              <span className={isPositive ? statusTone.correct.text : statusTone.wrong.text}>
-                {statusLabel}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-
-      {(comparison.removedLines.length > 0 || comparison.addedLines.length > 0) && (
-        <div className="space-y-space-2 text-xs">
-          {comparison.removedLines.length > 0 && (
-            <div className="space-y-space-1">
-              <p className="font-semibold text-foreground-secondary">Before</p>
-              {comparison.removedLines.map((line, index) => (
-                <p
-                  key={`${line}-${index}`}
-                  className={cn("rounded-md px-space-2_5 py-space-1", statusTone.wrong.softCard)}
-                >
-                  − {line}
-                </p>
-              ))}
-            </div>
-          )}
-          {comparison.addedLines.length > 0 && (
-            <div className="space-y-space-1">
-              <p className="font-semibold text-foreground-secondary">After</p>
-              {comparison.addedLines.map((line, index) => (
-                <p
-                  key={`${line}-${index}`}
-                  className={cn("rounded-md px-space-2_5 py-space-1", statusTone.correct.softCard)}
-                >
-                  + {line}
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </Card>
   );
 }
