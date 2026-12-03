@@ -371,9 +371,9 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
             <label htmlFor="profile-draft" className="block space-y-space-1">
               <span className="text-sm font-semibold text-foreground">
                 {writingLocked
-                  ? "Your revised profile (1 revision complete)"
+                  ? "Your new profile (you changed it 1 time)"
                   : first
-                    ? "Revise your profile (1 revision allowed)"
+                    ? "Change your profile (1 change allowed)"
                     : "Your profile (4–6 sentences)"}
               </span>
               <Textarea
@@ -382,7 +382,7 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
                 required
                 maxLength={2000}
                 readOnly={pending === "writing" || writingLocked}
-                placeholder="Write 4–6 sentences using fictional details"
+                placeholder="Write 4–6 sentences. Use details that are not real."
                 value={draft}
                 onChange={(event) => setDraft(event.currentTarget.value)}
               />
@@ -403,9 +403,9 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
                 {pending === "writing"
                   ? "Running demo checks…"
                   : writingLocked
-                    ? "Revision submitted"
+                    ? "New profile sent"
                     : first
-                      ? "Submit revision"
+                      ? "Submit new profile"
                       : "Submit profile"}
               </Button>
               <span className="text-xs tabular-nums text-foreground-secondary">
@@ -425,7 +425,7 @@ export function ProfilePractice({ publicSet }: { publicSet: PublicProfileSet }) 
               <WritingFeedbackCard title="First draft" result={first.feedback} />
             )}
             {revision && (
-              <WritingFeedbackCard title="Revised draft" result={revision.feedback} />
+              <WritingFeedbackCard title="New draft" result={revision.feedback} />
             )}
             {comparison && <RevisionComparisonCard comparison={comparison} />}
           </div>
@@ -457,7 +457,7 @@ function WritingFeedbackCard({ title, result }: { title: string; result: Writing
       {result.corrections.length > 0 && (
         <div className={cn("space-y-space-1_5 rounded-lg p-space-3", warningTone.softCard)}>
           <p className={cn("text-xs font-semibold", warningTone.text)}>
-            Actionable notes (up to 2)
+            What to fix (up to 2)
           </p>
           <ul className="space-y-space-1 text-xs text-foreground">
             {result.corrections.map((note) => (
@@ -528,7 +528,7 @@ function RevisionComparisonCard({ comparison }: { comparison: WritingComparison 
             change.status === "fixed"
               ? "Fixed"
               : change.status === "regressed"
-                ? "Regressed"
+                ? "Not passing now"
                 : change.status === "still_passing"
                   ? "Still passing"
                   : "Needs work";
@@ -550,7 +550,7 @@ function RevisionComparisonCard({ comparison }: { comparison: WritingComparison 
         <div className="space-y-space-2 text-xs">
           {comparison.removedLines.length > 0 && (
             <div className="space-y-space-1">
-              <p className="font-semibold text-foreground-secondary">Removed or updated</p>
+              <p className="font-semibold text-foreground-secondary">Before</p>
               {comparison.removedLines.map((line, index) => (
                 <p
                   key={`${line}-${index}`}
@@ -563,7 +563,7 @@ function RevisionComparisonCard({ comparison }: { comparison: WritingComparison 
           )}
           {comparison.addedLines.length > 0 && (
             <div className="space-y-space-1">
-              <p className="font-semibold text-foreground-secondary">Added or revised</p>
+              <p className="font-semibold text-foreground-secondary">After</p>
               {comparison.addedLines.map((line, index) => (
                 <p
                   key={`${line}-${index}`}

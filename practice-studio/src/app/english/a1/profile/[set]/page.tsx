@@ -13,8 +13,8 @@ export default function EnglishProfilePage({ params }: { params: { set: string }
 
   const publicSet = getPublicProfileSet(key);
   const setLabels = {
-    guided: "Guided practice",
-    transfer: "Independent transfer",
+    guided: "Practice with hints",
+    transfer: "Practice without hints",
   } as const;
 
   return (
@@ -49,7 +49,7 @@ export default function EnglishProfilePage({ params }: { params: { set: string }
       </nav>
 
       <p className="text-sm text-foreground-secondary">
-        Local demo checks. Use fictional details. Refreshing or switching sets clears your work.
+        These are demo checks on your computer. Use details that are not real. If you refresh the page or change sets, your work is lost.
       </p>
 
       {publicSet.guidance && <FormattedText text={publicSet.guidance} block />}
