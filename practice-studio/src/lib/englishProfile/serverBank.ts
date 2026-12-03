@@ -50,60 +50,60 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
         id: "Q1",
         fact: "name",
         prompt: "1. What is his name?",
-        options: ["Puebla", "Mateo Cruz", "Chef"],
+        options: ["Carlos Vega", "Mateo Cruz", "Diego Morales"],
         key: 1,
         traps: {
-          0: "That is the city where he lives, not his name. Check the sentence right after Hi!.",
-          2: "That word tells his job, not his name. Read the first line again.",
+          0: "That name is not in this profile. Read the first sentence again.",
+          2: "That name does not appear in the profile. Check the greeting carefully.",
         },
-        hint: "Look at the words after 'My name is' at the start of the profile.",
+        hint: "Look for the greeting part where the writer introduces themselves.",
       },
       {
         id: "Q2",
         fact: "place",
-        prompt: "2. Where does Mateo live?",
-        options: ["Puebla", "Brazil", "Mexico City"],
+        prompt: "2. Where does he live?",
+        options: ["Puebla", "Monterrey", "Mexico City"],
         key: 0,
         traps: {
-          1: "That country is not in this profile. Look for the city after 'I live in'.",
-          2: "Read the second sentence carefully — that city is not written there.",
+          1: "That city is not in this profile. Check the second sentence again.",
+          2: "He does not live in that city. Look at the city name in the second sentence.",
         },
-        hint: "Find the words 'I live in' in the second sentence.",
+        hint: "Look for the part that tells the writer's home city.",
       },
       {
         id: "Q3",
         fact: "job",
-        prompt: "3. What is Mateo's job?",
+        prompt: "3. What is his job?",
         options: ["An artist", "A driver", "A chef"],
         key: 2,
         traps: {
-          0: "He is joining an art class, but that is not his job. Look for 'I'm a ...'.",
-          1: "That job is not in Mateo's profile. Check the third sentence.",
+          0: "He is joining an art class, but that is not his job. Read the third sentence again.",
+          1: "That job is not in this profile. Check the third sentence carefully.",
         },
-        hint: "Look for a short sentence that uses 'I'm a' before a job word.",
+        hint: "Look for the part where the writer tells what work they do.",
       },
       {
         id: "Q4",
         fact: "like",
-        prompt: "4. What does Mateo like?",
+        prompt: "4. What does he like?",
         options: [
-          "Taking photos of cats",
+          "Playing guitar and singing",
           "Cooking and drawing fruit",
-          "Teaching in a school",
+          "Baking bread and gardening",
         ],
         key: 1,
         traps: {
-          0: "That activity is not in this profile. Read the fourth sentence again.",
-          2: "The profile does not say he likes teaching. Check the 'I like ...' sentence.",
+          0: "Those activities are not in this profile. Read the fourth sentence again.",
+          2: "The profile does not say he likes baking or gardening. Check the fourth sentence.",
         },
-        hint: "Find the sentence that starts with 'I like'.",
+        hint: "Look for the part that tells about the writer's hobbies or free-time activities.",
       },
     ],
     evidenceItem: {
       id: "E1",
-      prompt: "5. Copy the sentence from the profile that tells Mateo's job.",
+      prompt: "5. Copy the sentence from the profile that tells his job.",
       placeholder: "Copy one exact sentence from the profile",
-      hint: "Copy one full sentence from the profile that uses 'a' before a job.",
+      hint: "Find the sentence about what work he does, and copy every word from start to finish.",
       acceptedSentence: "I'm a chef.",
     },
     writing: {
@@ -130,54 +130,54 @@ export const PROFILE_SETS_SERVER: Record<ProfileSetKey, ServerProfileSet> = {
         id: "Q1",
         fact: "name",
         prompt: "1. What is her name?",
-        options: ["Chengdu", "China", "Lin Mei"],
+        options: ["Zhang Min", "Wang Fang", "Lin Mei"],
         key: 2,
         traps: {
-          0: "That is the city where she lives, not her name. Check the sentence after Hi!.",
-          1: "That is a country, not a person's name. Look at the words right after 'I'm'.",
+          0: "That name is not in this profile. Check the opening sentence again.",
+          1: "That name does not appear in the profile. Re-read the first line carefully.",
         },
       },
       {
         id: "Q2",
         fact: "place",
-        prompt: "2. Where is Lin Mei from?",
+        prompt: "2. Where is she from?",
         options: ["Thailand", "China", "Japan"],
         key: 1,
         traps: {
-          0: "That country is not in Lin Mei's profile. Check the words after 'I'm from'.",
-          2: "That country is not in this profile. Read the second sentence again.",
+          0: "That country is not in this profile. Check the second sentence again.",
+          2: "She is not from that country. Read the second sentence carefully.",
         },
       },
       {
         id: "Q3",
         fact: "job",
-        prompt: "3. What is Lin Mei's job?",
+        prompt: "3. What is her job?",
         options: ["An engineer", "A doctor", "A student"],
         key: 0,
         traps: {
-          1: "That job is not in Lin Mei's profile. Check the third sentence.",
-          2: "She is not a student in this profile. Look for 'I'm an ...'.",
+          1: "That job is not in this profile. Check the third sentence.",
+          2: "She is not a student in this profile. Look closely at the third sentence.",
         },
       },
       {
         id: "Q4",
         fact: "like",
-        prompt: "4. What does Lin Mei like?",
+        prompt: "4. What does she like?",
         options: [
-          "Cooking and drawing fruit",
-          "Driving in the city",
+          "Listening to music and swimming",
+          "Walking in the park",
           "Painting birds and reading",
         ],
         key: 2,
         traps: {
-          0: "That activity is not in this profile. Read the fourth sentence carefully.",
-          1: "The profile does not say she likes driving. Check the 'I like ...' sentence.",
+          0: "Those activities are not in this profile. Read the fourth sentence carefully.",
+          1: "The profile does not mention walking in the park. Check what she says she likes.",
         },
       },
     ],
     evidenceItem: {
       id: "E1",
-      prompt: "5. Copy the sentence from the profile that tells what Lin Mei likes.",
+      prompt: "5. Copy the sentence from the profile that tells what she likes.",
       placeholder: "Copy one exact sentence from the profile",
       acceptedSentence: "I like painting birds and reading.",
     },
@@ -321,24 +321,138 @@ const NON_NAME_WORDS = new Set([
   ...ALL_JOBS,
 ]);
 
-const NON_JOB_WORDS = new Set([
-  "city",
-  "country",
-  "class",
-  "picture",
-  "photo",
-  "bit",
-  "lot",
-  "friend",
-  "person",
-  "member",
-  "fan",
-  "name",
-  "profile",
-  ...LECTURE_COUNTRIES.map((w) => w.toLowerCase()),
-  ...LECTURE_NATIONALITIES.map((w) => w.toLowerCase()),
-  ...LECTURE_CITIES.map((w) => w.toLowerCase()),
+// Allow-listed Lecture and A1 unit activity verbs, gerunds, and nouns
+const ACTIVITY_VERBS_INTRANSITIVE_OK = new Set([
+  "paint",
+  "draw",
+  "cook",
+  "read",
+  "sing",
+  "swim",
+  "run",
+  "study",
+  "write",
+  "bake",
+  "dance",
+  "walk",
+  "eat",
 ]);
+
+const ACTIVITY_VERBS_REQUIRING_OBJECT = new Set(["play", "watch", "make"]);
+
+const ACTIVITY_NOUNS_AND_GERUNDS = new Set([
+  "art",
+  "paint",
+  "painting",
+  "picture",
+  "pictures",
+  "draw",
+  "drawing",
+  "photo",
+  "photos",
+  "photography",
+  "cat",
+  "cats",
+  "flower",
+  "flowers",
+  "sea",
+  "cook",
+  "cooking",
+  "fruit",
+  "bird",
+  "birds",
+  "read",
+  "reading",
+  "book",
+  "books",
+  "music",
+  "song",
+  "songs",
+  "sing",
+  "singing",
+  "dance",
+  "dancing",
+  "swim",
+  "swimming",
+  "run",
+  "running",
+  "walk",
+  "walking",
+  "bake",
+  "baking",
+  "write",
+  "writing",
+  "study",
+  "studying",
+  "play",
+  "playing",
+  "football",
+  "soccer",
+  "tennis",
+  "sport",
+  "sports",
+  "game",
+  "games",
+  "movie",
+  "movies",
+  "food",
+  "coffee",
+  "tea",
+  "dog",
+  "dogs",
+  "animal",
+  "animals",
+  "nature",
+  "eat",
+  "eating",
+  "take photos",
+  "taking photos",
+  "listen to music",
+  "listening to music",
+]);
+
+function isAllowedLikeActivity(sentence: string): boolean {
+  const clean = normalizeApostrophes(sentence);
+  const likeMatch = clean.match(
+    /\b(?:i\s+(?:also\s+|really\s+)?(?:like|love|enjoy)|my\s+(?:hobby|favorite\s+activity)\s+is)\s+(?:to\s+|the\s+|a\s+|an\s+)?([a-z]+(?:\s+[a-z]+(?:\s+[a-z]+)?)?)\b/i,
+  );
+  if (likeMatch) {
+    const words = likeMatch[1].toLowerCase().split(/\s+/);
+    const first = words[0];
+    const firstTwo = words.slice(0, 2).join(" ");
+    const firstThree = words.slice(0, 3).join(" ");
+    return (
+      ACTIVITY_NOUNS_AND_GERUNDS.has(first) ||
+      ACTIVITY_NOUNS_AND_GERUNDS.has(firstTwo) ||
+      ACTIVITY_NOUNS_AND_GERUNDS.has(firstThree)
+    );
+  }
+
+  const takePhotosMatch = clean.match(/\bi\s+(?:also\s+|really\s+)?take\s+photos(?:\s+of\s+(?:the\s+|my\s+)?([a-z]+))?\b/i);
+  if (takePhotosMatch) {
+    const objectWord = takePhotosMatch[1]?.toLowerCase();
+    return !objectWord || ACTIVITY_NOUNS_AND_GERUNDS.has(objectWord);
+  }
+
+  const listenMatch = clean.match(/\bi\s+(?:also\s+|really\s+)?listen\s+to\s+(?:the\s+|my\s+)?([a-z]+)\b/i);
+  if (listenMatch) {
+    return ACTIVITY_NOUNS_AND_GERUNDS.has(listenMatch[1].toLowerCase());
+  }
+
+  const actionMatch = clean.match(
+    /\bi\s+(?:also\s+|really\s+)?([a-z]+)(?:\s+(?:of|the|a|an|my)?\s*([a-z]+))?(?=[\s.,!?;:]|$)/i,
+  );
+  if (!actionMatch) return false;
+  const verb = actionMatch[1].toLowerCase();
+  const objectWord = actionMatch[2]?.toLowerCase();
+  if (ACTIVITY_VERBS_INTRANSITIVE_OK.has(verb)) {
+    return !objectWord || ACTIVITY_NOUNS_AND_GERUNDS.has(objectWord);
+  }
+  if (ACTIVITY_VERBS_REQUIRING_OBJECT.has(verb)) {
+    return Boolean(objectWord && ACTIVITY_NOUNS_AND_GERUNDS.has(objectWord));
+  }
+  return false;
+}
 
 function splitSentences(draft: string): string[] {
   return draft
@@ -419,62 +533,53 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
       : 'Add where you are from or where you live (for example, "I\'m from Brazil." or "I live in Bangkok.").',
   };
 
-  // 4. Content: Job
+  // 4. Content: Job (strictly checked against Lecture job allow-list)
   const jobsPattern = ALL_JOBS.join("|");
-  const jobSentence = sentences.find((sentence) => {
-    const clean = normalizeApostrophes(sentence);
-    if (
-      new RegExp(
-        `\\b(?:i\\s+am|i'm|my\\s+job\\s+(?:is|'s))\\s+(?:(?:a|an)\\s+)?(?:${jobsPattern})\\b`,
-        "i",
-      ).test(clean)
-    ) {
-      return true;
-    }
-    const generalJob = clean.match(
-      /\b(?:i\s+am|i'm|my\s+job\s+(?:is|'s))\s+(?:a|an)\s+([a-z]{2,})\b/i,
-    );
-    return Boolean(generalJob && !NON_JOB_WORDS.has(generalJob[1].toLowerCase()));
-  });
+  const jobAttemptSentence = sentences.find((sentence) =>
+    /\b(?:i\s+am|i'm|my\s+job\s+(?:is|'s))\s+(?:a|an)\s+[a-z]{2,}\b/i.test(
+      normalizeApostrophes(sentence),
+    ),
+  );
+  const jobSentence = sentences.find((sentence) =>
+    new RegExp(
+      `\\b(?:i\\s+am|i'm|my\\s+job\\s+(?:is|'s))\\s+(?:(?:a|an)\\s+)?(?:${jobsPattern})\\b`,
+      "i",
+    ).test(normalizeApostrophes(sentence)),
+  );
   const contentJobCheck: WritingCheckResult = {
     id: "contentJob",
     label: "Content: Job",
     passed: Boolean(jobSentence),
-    quote: jobSentence ?? fallbackQuote,
+    quote: jobSentence ?? jobAttemptSentence ?? fallbackQuote,
     detail: jobSentence
       ? "You included your job in a complete sentence."
-      : 'State your job using "I\'m a ..." or "I\'m an ...".',
+      : 'State a job from the unit vocabulary using "I\'m a ..." or "I\'m an ..." (for example: teacher, nurse, doctor, student, artist, engineer, chef, or driver).',
   };
 
-  // 5. Content: One thing you like or do
-  const likeSentence = sentences.find((sentence) => {
-    const clean = normalizeApostrophes(sentence);
-    return (
-      /\b(?:i\s+(?:also\s+|really\s+)?(?:like|love|enjoy)|my\s+(?:hobby|favorite\s+activity)\s+is)\s+[a-z]{2,}/i.test(
-        clean,
-      ) ||
-      /\bi\s+(?:paint|draw|take\s+photos|cook|read|play|sing|swim|run|study|write|listen\s+to|watch|make|bake|dance|walk)\s+[a-z]{2,}/i.test(
-        clean,
-      )
-    );
-  });
+  // 5. Content: One thing you like or do (strictly checked against Lecture/unit activity allow-list)
+  const likeAttemptSentence = sentences.find((sentence) =>
+    /\b(?:i\s+(?:also\s+|really\s+)?(?:like|love|enjoy)|my\s+(?:hobby|favorite\s+activity)\s+is)\b/i.test(
+      normalizeApostrophes(sentence),
+    ),
+  );
+  const likeSentence = sentences.find((sentence) => isAllowedLikeActivity(sentence));
   const contentLikeCheck: WritingCheckResult = {
     id: "contentLike",
     label: "Content: One like or activity",
     passed: Boolean(likeSentence),
-    quote: likeSentence ?? fallbackQuote,
+    quote: likeSentence ?? likeAttemptSentence ?? fallbackQuote,
     detail: likeSentence
       ? "You shared one thing you like or do."
-      : 'Add one thing you like or do (for example, "I like painting." or "I take photos of flowers.").',
+      : 'Add a clear activity you like or do (for example, "I like painting.", "I paint pictures.", or "I take photos of cats.").',
   };
 
-  // 6. Article a / an before a job noun
+  // 6. Article a / an before a job noun (strictly checked against Lecture job allow-list)
   const jobsAPattern = JOBS_A.join("|");
   const jobsAnPattern = JOBS_AN.join("|");
   let articlePassed = false;
-  let articleQuote = jobSentence ?? fallbackQuote;
+  let articleQuote = jobSentence ?? jobAttemptSentence ?? fallbackQuote;
   let articleDetail =
-    'Include your job using "a" or "an" (for example, "I\'m a teacher." or "I\'m an artist.").';
+    'Include a unit job using "a" or "an" (for example, "I\'m a teacher." or "I\'m an artist.").';
 
   const missingArticleSentence = sentences.find((sentence) =>
     new RegExp(
@@ -496,7 +601,7 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
   );
   const validArticleSentence = sentences.find((sentence) => {
     const clean = normalizeApostrophes(sentence);
-    if (
+    return (
       new RegExp(
         `\\b(?:i\\s+am|i'm|my\\s+job\\s+(?:is|'s))\\s+a\\s+(?:${jobsAPattern})\\b`,
         "i",
@@ -505,15 +610,7 @@ export function evaluateProfileWriting(draft: string): WritingFeedback {
         `\\b(?:i\\s+am|i'm|my\\s+job\\s+(?:is|'s))\\s+an\\s+(?:${jobsAnPattern})\\b`,
         "i",
       ).test(clean)
-    ) {
-      return true;
-    }
-    const generic = clean.match(
-      /\b(?:i\s+am|i'm|my\s+job\s+(?:is|'s))\s+(a|an)\s+([a-z]{2,})\b/i,
     );
-    if (!generic || NON_JOB_WORDS.has(generic[2].toLowerCase())) return false;
-    const startsWithVowel = /^[aeiou]/i.test(generic[2]);
-    return (generic[1].toLowerCase() === "an") === startsWithVowel;
   });
 
   if (missingArticleSentence) {
