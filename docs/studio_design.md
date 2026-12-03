@@ -117,3 +117,9 @@ One canonical rule drives every score, status, stepper circle, result card, Revi
 6. **Similar questions**: scored with the exact same rule as the main question (wrong → correct is `0.5` `assisted`, locked after correct), while remaining isolated from the main score and review schedule.
 
 - Secondary text uses the `foreground-secondary` token (`--foreground-secondary`; light zinc-500, dark #8a8a93, both AA); do not hard-code zinc greys for secondary text in new code.
+
+## English A2 email pilot
+
+Run Studio locally and open `/english/email-introductions/guided`. The two opt-in routes offer guided and independent transfer sets. Each set submits reading and writing separately and shows its own demo feedback after submission. Edit the email after its first check to compare the first draft with the latest revision. Drafts and results last until the page is refreshed or the set changes. Use fictional details.
+
+The server evaluator uses limited phrase matching and simple form checks. It sends feedback for the submitted skill only. It makes no model calls, writes no progress, and has no Notion sync. The separate Notion block draft is in [english-email-lecture.json](../practice-studio/english-email-lecture.json). English registration and a deployed learner assessment are outside this trial.
