@@ -2579,5 +2579,297 @@
   "DRL-MTH-T02-C01-U01-06": {
     "id": "4293818f-8ba0-81c7-9665-e9decc0af6a8",
     "title": "Complex Numbers — Verified Math Drill (4 Qs · AI Synthesized Reasoning Mode)"
+  },
+  "ENG-T01": {
+    "id": "42b3818f-8ba0-819f-bfe8-c7b820f55bbc",
+    "title": "English A1 — Beginner"
+  },
+  "ENG-T01-C12": {
+    "id": "42b3818f-8ba0-8194-8a61-f1bf06c299c6",
+    "title": "Stop, eat, go"
+  },
+  "ENG-T01-C11": {
+    "id": "42b3818f-8ba0-81b8-ab19-cc3e2fa09521",
+    "title": "Colorful memories"
+  },
+  "ENG-T01-C10": {
+    "id": "42b3818f-8ba0-8144-8b15-e0bd494165c8",
+    "title": "Get ready"
+  },
+  "ENG-T01-C09": {
+    "id": "42b3818f-8ba0-81c7-af83-c93e57466649",
+    "title": "Places to go"
+  },
+  "ENG-T01-C08": {
+    "id": "42b3818f-8ba0-81cf-a3ab-ca1396794b72",
+    "title": "You're good!"
+  },
+  "ENG-T01-C07": {
+    "id": "42b3818f-8ba0-8189-9c72-ee1da02def26",
+    "title": "Now is good"
+  },
+  "ENG-T01-C06": {
+    "id": "42b3818f-8ba0-8161-9748-d4571906c0c0",
+    "title": "Zoom in, zoom out"
+  },
+  "ENG-T01-C05": {
+    "id": "42b3818f-8ba0-819f-b75c-cf92845d7555",
+    "title": "Mondays and fun days"
+  },
+  "ENG-T01-C04": {
+    "id": "42b3818f-8ba0-815d-aa02-dd3eb46948ca",
+    "title": "I love it"
+  },
+  "ENG-T01-C03": {
+    "id": "42b3818f-8ba0-8195-a1de-e733ed019222",
+    "title": "Come in"
+  },
+  "ENG-T01-C02": {
+    "id": "42b3818f-8ba0-8109-8530-e349f31b03fd",
+    "title": "Great people"
+  },
+  "ENG-T01-C01": {
+    "id": "42b3818f-8ba0-81ca-a503-db273d762f1f",
+    "title": "I am …"
+  },
+  "ENG-T01-C12-U05": {
+    "id": "42b3818f-8ba0-8193-b67b-f39ad8e2e453",
+    "title": "Create a menu for a restaurant"
+  },
+  "ENG-T01-C12-U04": {
+    "id": "42b3818f-8ba0-8183-864f-f20ec4b46a70",
+    "title": "Write a restaurant review"
+  },
+  "ENG-T01-C12-U03": {
+    "id": "42b3818f-8ba0-8151-a5fc-cb080f4addd9",
+    "title": "Offer and accept food and drink"
+  },
+  "ENG-T01-C12-U02": {
+    "id": "42b3818f-8ba0-8117-9072-c3f51aa63a90",
+    "title": "Talk about meals in restaurants"
+  },
+  "ENG-T01-C12-U01": {
+    "id": "42b3818f-8ba0-8104-ba37-dde1e1c656e5",
+    "title": "Talk about snacks and small meals"
+  },
+  "ENG-T01-C11-U05": {
+    "id": "42b3818f-8ba0-813d-8723-db9f6e6f2cb7",
+    "title": "Talk about TV shows from your childhood"
+  },
+  "ENG-T01-C11-U04": {
+    "id": "42b3818f-8ba0-8109-8de0-f3b431a3b1a9",
+    "title": "Write an email about things you keep from your past"
+  },
+  "ENG-T01-C11-U03": {
+    "id": "42b3818f-8ba0-810a-9b51-c6687da93fde",
+    "title": "Talk about movies and actors"
+  },
+  "ENG-T01-C11-U02": {
+    "id": "42b3818f-8ba0-81ae-89fd-d1d236020300",
+    "title": "Talk about colors and memories"
+  },
+  "ENG-T01-C11-U01": {
+    "id": "42b3818f-8ba0-81e1-9d10-cd7bf813a207",
+    "title": "Describe people, places, and things in the past"
+  },
+  "ENG-T01-C10-U05": {
+    "id": "42b3818f-8ba0-815c-b459-df7bcac361ab",
+    "title": "Plan and present a fun weekend in your city"
+  },
+  "ENG-T01-C10-U04": {
+    "id": "42b3818f-8ba0-8180-a17d-ceacd1cf1d6c",
+    "title": "Write an online invitation"
+  },
+  "ENG-T01-C10-U03": {
+    "id": "42b3818f-8ba0-81ba-bd84-cfdeb43d04bd",
+    "title": "Suggest plans for evening activities"
+  },
+  "ENG-T01-C10-U02": {
+    "id": "42b3818f-8ba0-815d-bc3d-e03014323618",
+    "title": "Discuss what clothes to wear for different trips"
+  },
+  "ENG-T01-C10-U01": {
+    "id": "42b3818f-8ba0-8166-9d67-dafb3f6e1257",
+    "title": "Make outdoor plans for the weekend"
+  },
+  "ENG-T01-C09-U05": {
+    "id": "42b3818f-8ba0-81af-8c84-f85dc5a2f7c6",
+    "title": "Plan a vacation for someone"
+  },
+  "ENG-T01-C09-U04": {
+    "id": "42b3818f-8ba0-81f3-9e13-ce80d6d6cc74",
+    "title": "Write a description of a place"
+  },
+  "ENG-T01-C09-U03": {
+    "id": "42b3818f-8ba0-81d7-8b1f-f03ae82a5060",
+    "title": "Ask for information in a store"
+  },
+  "ENG-T01-C09-U02": {
+    "id": "42b3818f-8ba0-81cb-b84e-e4e8eaecd6b8",
+    "title": "Make travel plans"
+  },
+  "ENG-T01-C09-U01": {
+    "id": "42b3818f-8ba0-815e-9a8f-e69554b67558",
+    "title": "Talk about travel and vacations"
+  },
+  "ENG-T01-C08-U05": {
+    "id": "42b3818f-8ba0-81d2-a2c5-dc6916351f8f",
+    "title": "Talk about what people in your country are good at"
+  },
+  "ENG-T01-C08-U04": {
+    "id": "42b3818f-8ba0-819a-8eed-d169f13006d5",
+    "title": "Write an online comment with your opinion"
+  },
+  "ENG-T01-C08-U03": {
+    "id": "42b3818f-8ba0-81fc-8a55-d13e4547dbd0",
+    "title": "Say why you're the right person for a job"
+  },
+  "ENG-T01-C08-U02": {
+    "id": "42b3818f-8ba0-816a-91f7-f59714e37319",
+    "title": "Say what you can and can't do at work or school"
+  },
+  "ENG-T01-C08-U01": {
+    "id": "42b3818f-8ba0-81b9-9937-d1d95934a5ed",
+    "title": "Talk about your skills and abilities"
+  },
+  "ENG-T01-C07-U05": {
+    "id": "42b3818f-8ba0-819d-9457-d891879a6d05",
+    "title": "Ask what people are doing these days"
+  },
+  "ENG-T01-C07-U04": {
+    "id": "42b3818f-8ba0-81e0-a420-cd59848afca0",
+    "title": "Write a blog about things happening now"
+  },
+  "ENG-T01-C07-U03": {
+    "id": "42b3818f-8ba0-811a-9ed2-d7b3c9b9b4a2",
+    "title": "Share news on the phone"
+  },
+  "ENG-T01-C07-U02": {
+    "id": "42b3818f-8ba0-813c-9dbb-ce1ba417df78",
+    "title": "Ask and answer questions about travel"
+  },
+  "ENG-T01-C07-U01": {
+    "id": "42b3818f-8ba0-817b-99f6-f6d780406f5e",
+    "title": "Talk about activities around the house"
+  },
+  "ENG-T01-C06-U05": {
+    "id": "42b3818f-8ba0-81c6-957f-d183966f0d9d",
+    "title": "Plan a new neighborhood for a city"
+  },
+  "ENG-T01-C06-U04": {
+    "id": "42b3818f-8ba0-8174-8118-dc73f1e262b1",
+    "title": "Write a fact sheet about a place in nature"
+  },
+  "ENG-T01-C06-U03": {
+    "id": "42b3818f-8ba0-81e1-8943-efd9f8f9a2ba",
+    "title": "Ask for and give directions"
+  },
+  "ENG-T01-C06-U02": {
+    "id": "42b3818f-8ba0-81e9-ad6c-dda69aa25981",
+    "title": "Talk about nature in your area"
+  },
+  "ENG-T01-C06-U01": {
+    "id": "42b3818f-8ba0-81d6-9ca6-f14f0cd0afc1",
+    "title": "Talk about places in the city"
+  },
+  "ENG-T01-C05-U05": {
+    "id": "42b3818f-8ba0-81e5-a93e-cd6ae3860db1",
+    "title": "Compare different work weeks"
+  },
+  "ENG-T01-C05-U04": {
+    "id": "42b3818f-8ba0-8199-95d1-cdcbe8ce2526",
+    "title": "Write a report about your activities"
+  },
+  "ENG-T01-C05-U03": {
+    "id": "42b3818f-8ba0-81f6-88fa-edbd2e841be1",
+    "title": "Show you agree and have things in common"
+  },
+  "ENG-T01-C05-U02": {
+    "id": "42b3818f-8ba0-817b-b6db-dbcedb6102dc",
+    "title": "Tell the time and talk about your routines"
+  },
+  "ENG-T01-C05-U01": {
+    "id": "42b3818f-8ba0-81dd-ab09-e87d13d0a594",
+    "title": "Talk about weekday and weekend activities"
+  },
+  "ENG-T01-C04-U05": {
+    "id": "42b3818f-8ba0-8155-b25d-dbea2ace33d3",
+    "title": "Talk about your favorite music"
+  },
+  "ENG-T01-C04-U04": {
+    "id": "42b3818f-8ba0-8169-9a66-e0761eb173fb",
+    "title": "Write product reviews"
+  },
+  "ENG-T01-C04-U03": {
+    "id": "42b3818f-8ba0-8111-a704-e42e1d059c95",
+    "title": "Talk about how you communicate"
+  },
+  "ENG-T01-C04-U02": {
+    "id": "42b3818f-8ba0-81d1-93e3-c82bf12d9cde",
+    "title": "Say how you use technology"
+  },
+  "ENG-T01-C04-U01": {
+    "id": "42b3818f-8ba0-812f-9ec2-ea9e28abccef",
+    "title": "Talk about your favorite things"
+  },
+  "ENG-T01-C03-U05": {
+    "id": "42b3818f-8ba0-8165-8bb3-dc093f094a62",
+    "title": "Choose things for a home"
+  },
+  "ENG-T01-C03-U04": {
+    "id": "42b3818f-8ba0-8168-8bef-f02945cb679d",
+    "title": "Write an email about a home-share"
+  },
+  "ENG-T01-C03-U03": {
+    "id": "42b3818f-8ba0-8192-9396-d0ab6892f245",
+    "title": "Offer and accept a drink and snack"
+  },
+  "ENG-T01-C03-U02": {
+    "id": "42b3818f-8ba0-81ee-8490-cbb44eefddee",
+    "title": "Talk about furniture"
+  },
+  "ENG-T01-C03-U01": {
+    "id": "42b3818f-8ba0-81d1-8198-cc5a439287d1",
+    "title": "Talk about your home"
+  },
+  "ENG-T01-C02-U05": {
+    "id": "42b3818f-8ba0-8170-89a4-d869e2180cd2",
+    "title": "Compare information about friends and family"
+  },
+  "ENG-T01-C02-U04": {
+    "id": "42b3818f-8ba0-81e0-be3d-d12ac869fe88",
+    "title": "Write a post about friends in a photo"
+  },
+  "ENG-T01-C02-U03": {
+    "id": "42b3818f-8ba0-81e3-aeed-c0f0dc7ae7a1",
+    "title": "Talk about ages and birthdays"
+  },
+  "ENG-T01-C02-U02": {
+    "id": "42b3818f-8ba0-81b2-975c-eac1f4e38958",
+    "title": "Describe friends and family"
+  },
+  "ENG-T01-C02-U01": {
+    "id": "42b3818f-8ba0-81a8-b319-de905d400f08",
+    "title": "Talk about your family"
+  },
+  "ENG-T01-C01-U05": {
+    "id": "42b3818f-8ba0-812d-8945-c9b3b7536800",
+    "title": "Meet new people"
+  },
+  "ENG-T01-C01-U04": {
+    "id": "42b3818f-8ba0-81c2-8422-cfa72c8a9f27",
+    "title": "Write a profile"
+  },
+  "ENG-T01-C01-U03": {
+    "id": "42b3818f-8ba0-8155-be06-debfa744c2a1",
+    "title": "Check into a hotel"
+  },
+  "ENG-T01-C01-U02": {
+    "id": "42b3818f-8ba0-813c-a786-f5b0102d1068",
+    "title": "Ask for and give personal information"
+  },
+  "ENG-T01-C01-U01": {
+    "id": "42b3818f-8ba0-81a4-abe2-e2b914f602c8",
+    "title": "Say where you're from"
   }
 }

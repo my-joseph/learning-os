@@ -148,3 +148,11 @@ def test_canonicalize_where_normalises_repo_paths_without_breaking_ids(log):
     (rec,) = il.issues(log)
     assert rec["id"] == iid
     assert rec["where"] == "DRL-MTH-T02-C04-U01-01/Q02"
+
+
+def test_parse_where_reference_recognizes_english_curriculum_scope():
+    assert il.parse_where_reference("ENG-T01-C01-U04")["scopes"] == ["ENG-T01-C01-U04"]
+    assert il.parse_where_reference("see ENG-T01-C01 and MTH-T02-C04-U01")["scopes"] == [
+        "ENG-T01-C01",
+        "MTH-T02-C04-U01",
+    ]

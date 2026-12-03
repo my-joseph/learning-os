@@ -56,7 +56,7 @@ _VAULT_FILE_PATH_RE = re.compile(
 )
 _LAB_FILE_PATH_RE = re.compile(r"(?:^|.*?/)labs/(LAB-[A-Za-z0-9-]+)(?:/(.+))?$")
 _SCOPE_CODE_RE = re.compile(
-    r"(?<![A-Za-z0-9-])((?:MTH|PRG|PHY)-(?:T\d+-C\d+(?:-U\d+)?|BRIDGE|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*))"
+    r"(?<![A-Za-z0-9-])((?:MTH|PRG|PHY|ENG)-(?:T\d+-C\d+(?:-U\d+)?|BRIDGE|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*))"
 )
 _DRILL_ID_RE = re.compile(r"\b(DRL-(?:MTH|PRG|PHY)-[A-Za-z0-9-]+)\b")
 _QID_RANGE_RE = re.compile(r"\bQ(\d{1,2})\s*[-–]\s*Q?(\d{1,2})\b")
