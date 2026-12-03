@@ -11,7 +11,9 @@ def rich(text):
     return [{"plain_text": text}] if text else []
 
 
-def page(pid, title, *, types=(), meaning="", sentence="", status="Learning", source=None, created="2026-01-01T00:00:00.000Z"):
+def page(
+    pid, title, *, types=(), meaning="", sentence="", status="Learning", source=None, created="2026-01-01T00:00:00.000Z"
+):
     return {
         "id": pid,
         "created_time": created,
@@ -67,8 +69,16 @@ def test_flags_duplicate_spelling_and_gaps():
 
 def test_select_filters_and_seeded_sample():
     bank = vb.build_bank(
-        [page(str(i), f"word{i} (v.)" if i % 2 else f"word{i} (n.)", meaning="m", sentence="s" if i < 6 else "",
-              status="Learning" if i < 4 else "Done") for i in range(10)],
+        [
+            page(
+                str(i),
+                f"word{i} (v.)" if i % 2 else f"word{i} (n.)",
+                meaning="m",
+                sentence="s" if i < 6 else "",
+                status="Learning" if i < 4 else "Done",
+            )
+            for i in range(10)
+        ],
         set(),
     )
     entries = bank["entries"]

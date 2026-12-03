@@ -27,14 +27,24 @@ VOCAB_DB = os.environ.get("LEARNINGOS_VOCAB_DB", "4003818f-8ba0-8076-a962-f09533
 DICT_PATH = Path("/usr/share/dict/words")
 
 POS_ALIASES = {
-    "n": "noun", "noun": "noun",
-    "v": "verb", "verb": "verb",
-    "adj": "adjective", "adjective": "adjective",
-    "adv": "adverb", "adverb": "adverb",
-    "phr": "phrase", "phrase": "phrase", "phrasal verb": "phrase", "idiom": "phrase",
-    "prep": "preposition", "preposition": "preposition",
-    "conj": "conjunction", "conjunction": "conjunction",
-    "pron": "pronoun", "pronoun": "pronoun",
+    "n": "noun",
+    "noun": "noun",
+    "v": "verb",
+    "verb": "verb",
+    "adj": "adjective",
+    "adjective": "adjective",
+    "adv": "adverb",
+    "adverb": "adverb",
+    "phr": "phrase",
+    "phrase": "phrase",
+    "phrasal verb": "phrase",
+    "idiom": "phrase",
+    "prep": "preposition",
+    "preposition": "preposition",
+    "conj": "conjunction",
+    "conjunction": "conjunction",
+    "pron": "pronoun",
+    "pronoun": "pronoun",
 }
 # One or more trailing tags such as "(v.)", "(n./v.)", "(adj)".
 _TAG_RE = re.compile(r"\s*\(([A-Za-z ./,&]+)\)\s*$")
@@ -241,8 +251,10 @@ def main(argv: list[str] | None = None) -> int:
             pages = fetch_pages(token)
         except RuntimeError as exc:
             if "accessible by this API bot" in str(exc) or "HTTP 404" in str(exc):
-                print("Cannot read the Vocabulary database: share it with the LearningOS integration in Notion "
-                      "(open the database > ... > Connections > add the integration), then run sync again.")
+                print(
+                    "Cannot read the Vocabulary database: share it with the LearningOS integration in Notion "
+                    "(open the database > ... > Connections > add the integration), then run sync again."
+                )
                 return 2
             raise
         bank = build_bank(pages)
@@ -255,14 +267,22 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(stats(bank), ensure_ascii=False, indent=2))
         return 0
     rows = select(
-        bank["entries"], pos=args.pos, status=args.status, flag=args.flag, has_sentence=args.has_sentence,
-        search=args.search, sample=args.sample, seed=args.seed,
+        bank["entries"],
+        pos=args.pos,
+        status=args.status,
+        flag=args.flag,
+        has_sentence=args.has_sentence,
+        search=args.search,
+        sample=args.sample,
+        seed=args.seed,
     )
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
         for e in rows:
-            print(f"{e['word']}\t{'/'.join(e['pos']) or '-'}\t{e['meaningTh']}\t{e['sentence']}\t{','.join(e['flags'])}")
+            print(
+                f"{e['word']}\t{'/'.join(e['pos']) or '-'}\t{e['meaningTh']}\t{e['sentence']}\t{','.join(e['flags'])}"
+            )
         print(f"({len(rows)} entries)")
     return 0
 
