@@ -1,0 +1,394 @@
+"""Tests for the "My words" session bridge. Synthetic words only: no real vocabulary, progress or learner text."""
+
+import io
+import json
+
+import pytest
+
+from english_engine import vocab_bank
+from english_engine import word_items as wi
+from english_engine import word_session as sess
+from english_engine import word_stages as ws
+
+DAY1, DAY2, DAY3 = "2030-01-01", "2030-01-02", "2030-01-10"
+SCENE = "SCENE-SENTINEL"
+LINE = "LINE-SENTINEL"
+THAI = "THAI-GLOSS-SENTINEL"
+SESSION = "session-aaaaaaaa"
+DEVICE = ws.opaque_id("device", "test-device")
+
+WORDS = [
+    ("zorbant", "adjective"), ("glimbar", "noun"), ("venzilo", "verb"), ("okdrun", "noun"),
+    ("tramby", "adjective"), ("quelmix", "verb"), ("praxon", "noun"), ("sundril", "adjective"),
+    ("wopfeld", "verb"), ("yarvish", "noun"), ("jenkort", "adjective"), ("mubleck", "verb"),
+    ("harnuvo", "noun"), ("pilzort", "adjective"), ("dexlamp", "verb"), ("fusnick", "noun"),
+]  # fmt: skip
+
+
+def make_entry(i, word, pos):
+    return {
+        "id": f"synthetic-page-{i:03d}",
+        "word": word,
+        "rawTitle": word,
+        "pos": [pos],
+        "meaningTh": f"{THAI}-{i}",
+        "sentence": f"The big dog had a {word} day at home.",
+        "note": "",
+        "metIn": f"{SCENE}-{i}",
+        "originalLine": f"{LINE}-{i}",
+        "useFor": f"a thing number {chr(97 + i)} for people in a quiet town",
+        "source": None,
+        "status": None,
+        "created": f"2030-01-{i + 1:02d}",
+        "flags": [],
+    }
+
+
+def write_bank(entries):
+    bank = {"source": {}, "syncedAt": "2030-01-01T00:00:00+00:00", "count": len(entries), "entries": entries}
+    vocab_bank.save_bank(bank)
+
+
+@pytest.fixture()
+def bank():
+    entries = [make_entry(i, w, p) for i, (w, p) in enumerate(WORDS)]
+    write_bank(entries)
+    return entries
+
+
+def wid(entry):
+    return ws.opaque_word_id(entry["id"])
+
+
+def meet_two(bank_entries, day=DAY1):
+    ids = [x["wordId"] for x in sess.plan(day)["new"]]
+    for n, w in enumerate(ids):
+        assert sess.meet(day, w, SESSION, f"meet-key-{day}-{n}-aaaa")["status"] == "recorded"
+    return ids
+
+
+def first_due(plan_out):
+    return plan_out["due"][0]
+
+
+def correct_text(word_id, item_id, today):
+    ctx = sess._load(today)
+    found = sess._find_item(ctx, word_id, item_id, None)
+    if found["options"]:
+        return sess._expected_text(ctx, found)
+    return found["accepted"][0]
+
+
+def do_answer(today, word_id, item_id, text, n, **kw):
+    return sess.answer(
+        today, word_id, item_id, text, session=kw.pop("session", SESSION), attempt_key=f"key-{n:06d}-aaaa", **kw
+    )
+
+
+# --- Empty states ---------------------------------------------------------------------------------------------------
+def test_no_bank_and_empty_bank_states():
+    assert sess.plan(DAY1)["state"] == "no_bank"
+    assert sess.summary(DAY1)["state"] == "no_bank"
+    write_bank([])
+    out = sess.plan(DAY1)
+    assert out["state"] == "empty_bank" and out["due"] == [] and out["new"] == []
+
+
+def test_fresh_plan_offers_at_most_two_new_words_and_nothing_due(bank):
+    out = sess.plan(DAY1)
+    assert out["state"] == "ok" and out["due"] == [] and len(out["new"]) == ws.MAX_NEW_PER_DAY
+    assert out["caps"]["maxNewPerDay"] == 2 and out["caps"]["maxDueItems"] == 12
+    assert not out["nothing"]
+
+
+def test_nothing_due_and_no_new_words_is_an_empty_state():
+    write_bank([make_entry(i, w, p) for i, (w, p) in enumerate(WORDS[:2])])
+    ids = meet_two([])
+    assert len(ids) == 2
+    out = sess.plan(DAY1)  # both are started; with two words there are no choice items, and the cap is used up
+    assert out["due"] == [] and out["new"] == [] and out["outOfItems"] == 2 and out["nothing"] is True
+
+
+# --- Privacy of the plan and of items ----------------------------------------------------------------------------------
+def test_plan_and_summary_carry_no_text(bank):
+    meet_two(bank)
+    blobs = json.dumps([sess.plan(DAY2), sess.summary(DAY2)])
+    for entry in bank:
+        assert entry["word"] not in blobs and entry["useFor"] not in blobs
+    for needle in (SCENE, LINE, THAI, "accepted", "alternatives"):
+        assert needle not in blobs
+
+
+def test_item_has_no_key_and_only_meet_card_has_scene_fields(bank):
+    ids = meet_two(bank)
+    due = sess.plan(DAY2)["due"]
+    assert due
+    out = sess.item(DAY2, due[0]["wordId"], due[0]["itemId"])
+    blob = json.dumps(out)
+    for key in ("accepted", "alternatives", "lemma", "inflectionsOk", "slipOk", "known"):
+        assert key not in out["item"]
+    for needle in (SCENE, LINE, THAI):
+        assert needle not in blob
+    meet_out = sess.item(DAY1, ids[0], None, 1)
+    assert meet_out["card"]["originalLine"].startswith(LINE) and meet_out["card"]["metIn"].startswith(SCENE)
+    assert meet_out["item"]["type"] == wi.T_MEET
+    assert "originalLine" not in json.dumps(meet_out["item"]).replace('"localOnly": ["metIn", "originalLine"]', "")
+
+
+def test_unknown_word_and_stale_item_are_short_codes(bank):
+    assert sess.dispatch({"cmd": "item", "today": DAY1, "wordId": ws.opaque_id("wordId", "nope"), "stage": 1}) == {
+        "error": "unknown_word"
+    }
+    some = wid(bank[0])
+    assert sess.dispatch({"cmd": "item", "today": DAY1, "wordId": some, "itemId": ws.opaque_id("itemId", "x")}) == {
+        "error": "stale_item"
+    }
+
+
+# --- Meet and caps --------------------------------------------------------------------------------------------------
+def test_meet_starts_the_word_and_the_cap_holds(bank):
+    first, second = meet_two(bank)
+    store = ws.load_store()
+    assert set(store["words"]) == {first, second}
+    third = next(wid(e) for e in bank if wid(e) not in store["words"])
+    with pytest.raises(sess.BridgeError) as exc:
+        sess.meet(DAY1, third, SESSION, "meet-key-third-aaaa")
+    assert exc.value.code == "cap"
+    assert third not in ws.load_store()["words"]
+    assert sess.meet(DAY1, first, SESSION, "meet-key-again-aaaa")["status"] == "exists"
+    assert len(ws.load_store()["words"][first]["attempts"]) == 1
+
+
+def test_started_words_are_due_for_a_same_day_retest(bank):
+    ids = meet_two(bank)
+    due = {d["wordId"] for d in sess.plan(DAY1)["due"]}
+    assert due == set(ids)
+
+
+# --- Answers --------------------------------------------------------------------------------------------------------
+def test_correct_answer_is_recorded_without_text(bank):
+    meet_two(bank)
+    d = first_due(sess.plan(DAY2))
+    out = do_answer(DAY2, d["wordId"], d["itemId"], correct_text(d["wordId"], d["itemId"], DAY2), 1, latency_ms=900)
+    assert out["result"] == "correct" and out["recorded"] == "recorded" and "expected" not in out
+    rec = ws.load_store()["words"][d["wordId"]]["attempts"][-1]
+    assert rec["result"] == "correct" and rec["latencyMs"] == 900
+    assert set(rec) <= ws.ATTEMPT_KEYS
+
+
+def test_wrong_answer_shows_the_answer_and_is_a_miss_that_does_not_drop(bank):
+    meet_two(bank)
+    d = first_due(sess.plan(DAY2))
+    out = do_answer(DAY2, d["wordId"], d["itemId"], "definitely not it", 2)
+    assert out["result"] == "wrong" and out["expected"]
+    assert out["stageBefore"] == out["stageAfter"]
+    assert ws.load_store()["words"][d["wordId"]]["attempts"][-1]["result"] == "miss"
+    # The retest uses the same item (not fresh now): the client requeues it by id and it is still gradable.
+    again = do_answer(DAY2, d["wordId"], d["itemId"], out["expected"], 3, first_try=False)
+    assert again["result"] == "correct" and again["stageAfter"] >= 1
+
+
+def stage3_item(entry):
+    """A typed stage-3 item for a started word (fixture helper: items are rebuilt on demand)."""
+    ctx = sess._load(DAY2)
+    return sess._build(ctx, wid(entry), 3)[0]
+
+
+def test_spelling_slip_is_neutral_and_retry_is_not_recorded(bank):
+    ids = meet_two(bank)
+    word_id = ids[0]
+    entry = next(e for e in bank if wid(e) == word_id)
+    item = stage3_item(entry)
+    slip = entry["word"][:-1] + ("x" if entry["word"][-1] != "x" else "y")
+    out = do_answer(DAY2, word_id, item["itemId"], slip, 4)
+    assert out["result"] == "spelling_slip" and "expected" not in out
+    assert out["stageBefore"] == out["stageAfter"]
+    assert ws.load_store()["words"][word_id]["attempts"][-1]["result"] == "spelling_slip"
+    count = len(ws.load_store()["words"][word_id]["attempts"])
+    retry = do_answer(DAY2, word_id, item["itemId"], "still wrong", 5, mode="retry")
+    assert retry["result"] == "wrong" and retry["recorded"] == "not_recorded" and retry["expected"]
+    ok = do_answer(DAY2, word_id, item["itemId"], entry["word"], 6, mode="retry")
+    assert ok["result"] == "correct"
+    assert len(ws.load_store()["words"][word_id]["attempts"]) == count
+
+
+def test_valid_alternative_is_neutral(bank, monkeypatch):
+    ids = meet_two(bank)
+    word_id = ids[0]
+    entry = next(e for e in bank if wid(e) == word_id)
+    base = sess._build
+
+    def with_alt(ctx, w, stage):
+        items = base(ctx, w, stage)
+        for it in items:
+            it["alternatives"] = ["gleeb"]
+        return items
+
+    monkeypatch.setattr(sess, "_build", with_alt)
+    item = stage3_item(entry)
+    out = do_answer(DAY2, word_id, item["itemId"], "gleeb", 7)
+    assert out["result"] == "valid_alternative" and out["expected"] == entry["word"]
+    assert out["stageBefore"] == out["stageAfter"]
+
+
+def test_two_misses_in_two_sessions_still_follow_the_engine_rule(bank):
+    ids = meet_two(bank)
+    word_id = ids[0]
+    entry = next(e for e in bank if wid(e) == word_id)
+    item = stage3_item(entry)
+    do_answer(DAY2, word_id, item["itemId"], "nope", 8, session="session-day-two-aaa")
+    do_answer(DAY3, word_id, item["itemId"], "nope", 9, session="session-day-ten-aaa")
+    assert ws.load_store()["words"][word_id]["attempts"][-1]["result"] == "miss"
+    assert ws.word_status(ws.load_store(), word_id)["stage"] >= 1  # a stage-1 word cannot drop below 1
+
+
+def test_bad_input_is_rejected_without_echoing_text(bank):
+    ids = meet_two(bank)
+    d = first_due(sess.plan(DAY1))
+    with pytest.raises(sess.BridgeError):
+        do_answer(DAY1, d["wordId"], d["itemId"], "x" * 500, 10)
+    with pytest.raises(sess.BridgeError):
+        sess.answer(DAY1, d["wordId"], d["itemId"], "a", session="short", attempt_key="key-000011-aaaa")
+    with pytest.raises(sess.BridgeError):
+        do_answer(DAY1, d["wordId"], d["itemId"], "a", 11, mode="nope")
+    with pytest.raises(sess.BridgeError):
+        do_answer(DAY1, d["wordId"], d["itemId"], "a", 12, latency_ms=-5)
+    with pytest.raises(sess.BridgeError):
+        do_answer(DAY1, d["wordId"], d["itemId"], "a", 13, device="my-laptop")
+    out = sess.dispatch(
+        {
+            "cmd": "answer",
+            "today": DAY1,
+            "wordId": ids[0],
+            "itemId": "nope",
+            "answer": entry_word(bank),
+            "session": SESSION,
+            "attemptKey": "key-000014-aaaa",
+        }
+    )
+    assert set(out) == {"error"} and entry_word(bank) not in json.dumps(out)
+
+
+def entry_word(bank):
+    return bank[0]["word"]
+
+
+# --- Caps and exhaustion --------------------------------------------------------------------------------------------
+def test_due_items_are_capped_at_twelve(bank):
+    # Introduce 14 words over 7 days with the 2-a-day cap, each with its meet record.
+    store = ws.new_store()
+    days = [f"2030-02-{d:02d}" for d in range(1, 8)]
+    n = 0
+    for k, entry in enumerate(bank[:14]):
+        day = days[k // 2]
+        assert ws.introduce_word(store, wid(entry), day) == "introduced"
+        item = wi.build_items(entry, 1)[0]
+        n += 1
+        assert (
+            ws.record_attempt(
+                store,
+                wi.attempt_for(item, "correct", session=f"sess-{n:04d}-aaaa", day=day, attempt_key=f"key-{n:06d}-aaaa"),
+            )
+            == "recorded"
+        )
+    ws.save_store(store)
+    out = sess.plan("2030-02-20")
+    assert len(out["due"]) == ws.MAX_DUE_ITEMS_PER_SESSION
+    assert out["deferred"] == 2
+    assert len(out["new"]) == 2
+
+
+def test_summary_counts_stages_and_flags_words_out_of_fresh_items(bank):
+    ids = meet_two(bank)
+    word_id = ids[0]
+    entry = next(e for e in bank if wid(e) == word_id)
+    ctx = sess._load(DAY2)
+    store = ws.load_store()
+    for n, it in enumerate(sess._build(ctx, word_id, 2)):  # a miss shows the answer: the item is used up
+        ws.record_attempt(
+            store, wi.attempt_for(it, "wrong", session=SESSION, day=DAY2, attempt_key=f"used-{n:06d}-aaaa")
+        )
+    ws.save_store(store)
+    out = sess.summary(DAY2)
+    assert out["started"] == 2 and out["byStage"]["1"] == 2 and out["fluent"] == 0
+    assert out["exhausted"] == 1 and out["needsItems"] is True and out["notStarted"] == len(bank) - 2
+    plan_out = sess.plan(DAY2)
+    assert plan_out["outOfItems"] == 1 and word_id not in {d["wordId"] for d in plan_out["due"]}
+    listed = sess.words(DAY2, "exhausted")["words"]
+    assert listed == [{"wordId": word_id, "word": entry["word"]}]
+    with pytest.raises(sess.BridgeError):
+        sess.words(DAY2, "everything")
+
+
+def test_summary_slipping_lists_recent_misses(bank):
+    meet_two(bank)
+    d = first_due(sess.plan(DAY2))
+    do_answer(DAY2, d["wordId"], d["itemId"], "nope", 20)
+    assert sess.summary(DAY2)["slipping"] == 1
+
+
+# --- Speed and calibration ------------------------------------------------------------------------------------------
+def test_calibration_counts_trials_and_needs_three(bank):
+    for n, ms in enumerate((420, 380, 400), start=1):
+        out = sess.calibrate(DAY1, DEVICE, ms)
+        assert out["trials"] == n and out["ready"] == (n >= 3)
+    with pytest.raises(sess.BridgeError):
+        sess.calibrate(DAY1, "my-laptop", 400)
+    with pytest.raises(sess.BridgeError):
+        sess.calibrate(DAY1, DEVICE, 0)
+    assert list(ws.english_dir().glob("*.tmp")) == []
+
+
+def test_speed_round_offers_only_stage_four_words_with_fresh_typed_items(bank, monkeypatch):
+    ids = meet_two(bank)
+    real = ws.evaluate_word
+
+    def stage_four_for_first(word, baselines=None):
+        out = real(word, baselines)
+        if word is ws.load_store()["words"].get(ids[0]) or word["attempts"] and word["attempts"][0]["wordId"] == ids[0]:
+            return {**out, "stage": 4}
+        return out
+
+    monkeypatch.setattr(ws, "evaluate_word", stage_four_for_first)
+    out = sess.plan(DAY2, DEVICE)
+    assert out["speed"]["eligible"] == 1 and [r["wordId"] for r in out["speed"]["ready"]] == [ids[0]]
+    assert out["speed"]["calibrationNeeded"] == 3
+    entry = next(e for e in bank if wid(e) == ids[0])
+    item_id = out["speed"]["ready"][0]["itemId"]
+    blob = json.dumps(out)
+    assert entry["word"] not in blob
+    res = do_answer(
+        DAY2, ids[0], item_id, entry["word"], 30, mode="speed", latency_ms=700, device=DEVICE, tab_switch=True
+    )
+    assert res["result"] == "correct"
+    rec = ws.load_store()["words"][ids[0]]["attempts"][-1]
+    assert rec["kind"] == "speed" and rec["device"] == DEVICE and rec["tabSwitch"] is True
+    miss = do_answer(DAY2, ids[0], stage3_item(entry)["itemId"], "nope", 31, mode="speed", device=DEVICE)
+    assert miss["result"] == "wrong" and miss["recorded"] == "recorded"
+
+
+# --- CLI ------------------------------------------------------------------------------------------------------------
+def run_cli(monkeypatch, capsys, payload):
+    monkeypatch.setattr("sys.stdin", io.StringIO(payload if isinstance(payload, str) else json.dumps(payload)))
+    code = sess.main([])
+    return code, json.loads(capsys.readouterr().out)
+
+
+def test_cli_round_trip_and_error_codes(bank, monkeypatch, capsys):
+    code, out = run_cli(monkeypatch, capsys, {"cmd": "plan", "today": DAY1})
+    assert code == 0 and out["state"] == "ok"
+    code, out = run_cli(monkeypatch, capsys, "not json")
+    assert code == 2 and out == {"error": "bad_request"}
+    code, out = run_cli(monkeypatch, capsys, {"cmd": "nope"})
+    assert code == 2 and out == {"error": "bad_request"}
+    code, out = run_cli(
+        monkeypatch, capsys, {"cmd": "item", "today": DAY1, "wordId": ws.opaque_id("wordId", "x"), "stage": 1}
+    )
+    assert code == 3 and out == {"error": "unknown_word"}
+
+
+def test_lock_file_stays_inside_the_english_folder(bank):
+    meet_two(bank)
+    base = ws.english_dir().resolve()
+    assert (base / ".word_stages.lock").exists()
+    assert all(p.resolve().is_relative_to(base) for p in base.rglob("*"))
