@@ -239,5 +239,18 @@
   "docs/english_source_backlog.md": [
     "docs/sources.md",
     "docs/english_format_extraction.md"
+  ],
+  "english_engine/archetype_*": [
+    "docs/english_archetypes.md",
+    "docs/english_format_extraction.md",
+    "rules/07_problem_generation.md"
+  ],
+  "english_engine/language_vault/**": [
+    "docs/english_archetypes.md",
+    "rules/07_problem_generation.md"
+  ],
+  "scripts/english_archetype_gap.py": [
+    "docs/english_archetypes.md",
+    "rules/07_problem_generation.md"
   ]
 }

@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LearningOS English language vault v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "chapterCode",
+    "archetypes"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "chapterCode": {
+      "type": "string",
+      "pattern": "^(ENG-T\\d{2}-C\\d{2}|cross-unit)$"
+    },
+    "archetypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/archetype"
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "band": {
+      "enum": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
+    "levelInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetBand",
+        "evidence"
+      ],
+      "properties": {
+        "targetBand": {
+          "$ref": "#/$defs/band"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "judged"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "if": {
+        "properties": {
+          "evidence": {
+            "const": "judged"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    "errorPattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trapTag",
+        "description",
+        "wrongForm",
+        "feedback"
+      ],
+      "properties": {
+        "trapTag": {
+          "$ref": "#/$defs/slug"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "wrongForm": {
+          "$ref": "#/$defs/text"
+        },
+        "feedback": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "formatBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formatId",
+        "role"
+      ],
+      "properties": {
+        "formatId": {
+          "$ref": "#/$defs/slug"
+        },
+        "role": {
+          "enum": [
+            "recognise",
+            "produce",
+            "use"
+          ]
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "purpose": {
+          "$ref": "#/$defs/text"
+        },
+        "applicability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "required",
+                "conditional"
+              ]
+            },
+            "notApplicableReason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "vocabSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "pos",
+        "level",
+        "meaningClass"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "#/$defs/text"
+        },
+        "pos": {
+          "$ref": "#/$defs/text"
+        },
+        "level": {
+          "$ref": "#/$defs/text"
+        },
+        "meaningClass": {
+          "$ref": "#/$defs/text"
+        },
+        "constraints": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "countability": {
+              "enum": [
+                "singular-countable",
+                "countable",
+                "uncountable",
+                "proper",
+                "not-applicable"
+              ]
+            },
+            "phoneticOnsetNote": {
+              "$ref": "#/$defs/text"
+            },
+            "inflection": {
+              "$ref": "#/$defs/text"
+            },
+            "incompatibleNote": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contractions",
+        "case",
+        "punctuation"
+      ],
+      "properties": {
+        "contractions": {
+          "$ref": "#/$defs/text"
+        },
+        "case": {
+          "$ref": "#/$defs/text"
+        },
+        "punctuation": {
+          "$ref": "#/$defs/text"
+        },
+        "alternativesNote": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "archetype": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "version",
+        "archetypeKey",
+        "name",
+        "unitCode",
+        "scope",
+        "kind",
+        "status",
+        "skill",
+        "level",
+        "languagePoint",
+        "pattern",
+        "decisionSteps",
+        "errorPatterns",
+        "formats",
+        "contexts",
+        "usedContexts",
+        "vocabSlots",
+        "acceptance",
+        "sourceCards",
+        "source"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "archetypeKey": {
+          "$ref": "#/$defs/slug"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "unitCode": {
+          "type": "string",
+          "pattern": "^(ENG-T\\d{2}-C\\d{2}-U\\d{2}|cross-unit)$"
+        },
+        "scope": {
+          "enum": [
+            "unit",
+            "cross-unit"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "language-point",
+            "composite-pack"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "reviewed",
+            "retired"
+          ]
+        },
+        "skill": {
+          "enum": [
+            "grammar",
+            "vocab",
+            "reading",
+            "writing"
+          ]
+        },
+        "level": {
+          "$ref": "#/$defs/levelInfo"
+        },
+        "languagePoint": {
+          "$ref": "#/$defs/text"
+        },
+        "pattern": {
+          "$ref": "#/$defs/text"
+        },
+        "decisionSteps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "errorPatterns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/errorPattern"
+          }
+        },
+        "formats": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/formatBinding"
+          }
+        },
+        "contexts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "usedContexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "vocabSlots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vocabSlot"
+          }
+        },
+        "acceptance": {
+          "$ref": "#/$defs/acceptance"
+        },
+        "sourceCards": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/slug"
+          }
+        },
+        "source": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

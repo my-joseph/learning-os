@@ -47,6 +47,10 @@ Verification cases for implementation include mixed Movers/Flyers selection, an 
 
 Compare the complete candidate item family locally against permitted source sections, including the stimulus, prompts, choices, keyed content and item arrangement. Short common A1 phrasing alone provides weak evidence. A distinctive short phrase or detail, corroborating similarities across components, and a distinctive arrangement each warrant independent review. Look for rearranged and translated copying during review. Rewrite distinctive matches from scratch and recheck. The included triage helper accepts synthetic comparison signals and returns a review flag. It does not compare corpora, detect translations, or certify originality. Never put source or learner text in failure output, examples, logs or public fixtures.
 
+## Cards, archetypes and items
+
+Format cards describe question shapes only. The language-vault archetype layer, described in [english_archetypes.md](english_archetypes.md), references cards by `formatId` and sits between card and item (card → archetype → item). Quarantine and migration of existing cards are deferred.
+
 ## Studio capability priorities
 
 | Priority | Capability | Formats and checks | Accessibility / dependencies |

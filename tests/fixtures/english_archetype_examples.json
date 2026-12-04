@@ -1,0 +1,335 @@
+{
+  "schemaVersion": 1,
+  "note": "Reviewed synthetic examples using public words and made-up names; not Studio items.",
+  "items": [
+    {
+      "exampleId": "ex-a-mc",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-form-choice",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Sami's profile: \"I'm ___ engineer.\"",
+      "answerKey": "an",
+      "options": [
+        "an",
+        "a",
+        "— (nothing)"
+      ],
+      "distractors": [
+        {
+          "option": "a",
+          "trapTag": "a-before-vowel-sound",
+          "feedback": "\"engineer\" starts with a vowel sound, so use \"an\"."
+        },
+        {
+          "option": "— (nothing)",
+          "trapTag": "missing-article",
+          "feedback": "Put \"a\" or \"an\" before a singular job."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-a-gap",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-typed-gap",
+      "role": "produce",
+      "status": "complete",
+      "prompt": "Hi! I'm Dara. I'm ___ chef in Phuket.",
+      "answerKey": "a",
+      "acceptedAlternatives": [
+        "a"
+      ],
+      "fallbackFeedback": "Use a before a consonant sound and an before a vowel sound."
+    },
+    {
+      "exampleId": "ex-a-edit",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-edit-mechanics",
+      "role": "use",
+      "status": "complete",
+      "prompt": "Fix: \"i'm teacher in hanoi\"",
+      "answerKey": "I'm a teacher in Hanoi.",
+      "options": [
+        "I'm a teacher in Hanoi.",
+        "I'm teacher in Hanoi.",
+        "i'm a teacher in hanoi"
+      ],
+      "acceptedAlternatives": [
+        "I'm a teacher in Hanoi.",
+        "I am a teacher in Hanoi."
+      ],
+      "fallbackFeedback": "Add a before teacher, capitalize I and Hanoi, and end with a period.",
+      "distractors": [
+        {
+          "option": "I'm teacher in Hanoi.",
+          "trapTag": "missing-article",
+          "feedback": "Put \"a\" before the singular job noun \"teacher\"."
+        },
+        {
+          "option": "i'm a teacher in hanoi",
+          "trapTag": "mechanics-capitalization-punctuation",
+          "feedback": "Capitalize I and Hanoi, and end the sentence with a period."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-mc",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-form-choice",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "\"I'm ___ Vietnam.\"",
+      "answerKey": "from",
+      "options": [
+        "from",
+        "— (nothing)",
+        "in"
+      ],
+      "distractors": [
+        {
+          "option": "— (nothing)",
+          "trapTag": "place-without-from",
+          "feedback": "Vietnam is a country. Use \"from\" before it."
+        },
+        {
+          "option": "in",
+          "trapTag": "home-vs-origin",
+          "feedback": "\"from\" tells where you come from."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-order",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-token-order",
+      "role": "produce",
+      "status": "complete",
+      "prompt": "Order the words (one extra tile is not needed): Italian / I'm / from / .",
+      "answerKey": "I'm Italian.",
+      "trapTiles": [
+        {
+          "tile": "from",
+          "trapTag": "from-plus-nationality",
+          "feedback": "\"Italian\" is a nationality adjective, so drop \"from\"."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-reading-supported",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji lives in Lyon.\"",
+      "answerKey": "supported",
+      "options": [
+        "supported",
+        "contradicted",
+        "not stated"
+      ],
+      "distractors": [
+        {
+          "option": "contradicted",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat says Kenji lives in Lyon, so the statement is supported."
+        },
+        {
+          "option": "not stated",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat does state where Kenji lives, so look again."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-reading-contradicted",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji is Italian.\"",
+      "answerKey": "contradicted",
+      "options": [
+        "contradicted",
+        "supported",
+        "not stated"
+      ],
+      "distractors": [
+        {
+          "option": "supported",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat says Kenji is from Japan, so Italian conflicts with it."
+        },
+        {
+          "option": "not stated",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat states his origin, so the statement is contradicted, not unstated."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-reading-not-stated",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji is a teacher.\"",
+      "answerKey": "not stated",
+      "options": [
+        "not stated",
+        "supported",
+        "contradicted"
+      ],
+      "distractors": [
+        {
+          "option": "supported",
+          "trapTag": "infers-unstated-fact",
+          "feedback": "The chat never gives Kenji's job, so do not assume it."
+        },
+        {
+          "option": "contradicted",
+          "trapTag": "infers-unstated-fact",
+          "feedback": "Nothing in the chat conflicts with this; it is simply not stated."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-c-match",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-question-reply-match",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Match \"What's your last name?\" and \"What's your phone number?\" to \"It's 555-0142.\" and \"It's Okafor.\"",
+      "answerKey": "last name -> It's Okafor.; phone number -> It's 555-0142.",
+      "options": [
+        "last name -> It's Okafor.; phone number -> It's 555-0142.",
+        "last name -> It's 555-0142."
+      ],
+      "distractors": [
+        {
+          "option": "last name -> It's 555-0142.",
+          "trapTag": "field-mismatch",
+          "feedback": "A phone number is digits; a last name is a word."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-c-transfer",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-transfer-record-to-form",
+      "role": "use",
+      "status": "complete",
+      "prompt": "Read: \"Hi! My first name is Lin. My last name is Wei. My phone number is 555-0108.\"",
+      "answerKey": "First name: Lin; Last name: Wei; Phone: 555-0108",
+      "options": [
+        "First name: Lin; Last name: Wei; Phone: 555-0108",
+        "First name: Wei; Last name: Lin"
+      ],
+      "distractors": [
+        {
+          "option": "First name: Wei; Last name: Lin",
+          "trapTag": "field-mismatch",
+          "feedback": "Check which name the text labels first name and which it labels last name."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-d-part1",
+      "archetypeKey": "vocab-word-pack",
+      "formatId": "vocab-meaning-in-context-mc",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Which meaning fits \"empty\"?",
+      "answerKey": "with nothing inside",
+      "options": [
+        "with nothing inside",
+        "full",
+        "heavy"
+      ],
+      "distractors": [
+        {
+          "option": "full",
+          "trapTag": "opposite-meaning",
+          "feedback": "\"full\" is the opposite."
+        },
+        {
+          "option": "heavy",
+          "trapTag": "same-field-confusion",
+          "feedback": "\"heavy\" is about weight."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-d-part2",
+      "archetypeKey": "vocab-word-pack",
+      "formatId": "grammar-form-choice",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Which word means \"with nothing inside\"?",
+      "answerKey": "empty",
+      "options": [
+        "empty",
+        "enemy",
+        "entry"
+      ],
+      "distractors": [
+        {
+          "option": "enemy",
+          "trapTag": "look-alike-spelling",
+          "feedback": "This word looks similar but means something else."
+        },
+        {
+          "option": "entry",
+          "trapTag": "look-alike-spelling",
+          "feedback": "This word looks similar but means something else."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-d-part3",
+      "archetypeKey": "vocab-word-pack",
+      "formatId": "vocab-cue-word-entry",
+      "role": "produce",
+      "status": "complete",
+      "prompt": "Type the word for \"with nothing inside\" (prior options hidden).",
+      "answerKey": "empty",
+      "acceptedAlternatives": [
+        "empty"
+      ],
+      "fallbackFeedback": "Check the spelling of the target word."
+    },
+    {
+      "exampleId": "ex-d-part4-complete",
+      "archetypeKey": "vocab-word-pack",
+      "formatId": "vocab-context-bank-gap",
+      "role": "use",
+      "status": "complete",
+      "prompt": "Bank: empty | heavy | full. \"There is no water in the bottle. It is ___.\"",
+      "answerKey": "empty",
+      "options": [
+        "empty",
+        "full",
+        "heavy"
+      ],
+      "distractors": [
+        {
+          "option": "full",
+          "trapTag": "opposite-meaning",
+          "feedback": "\"full\" is the opposite."
+        },
+        {
+          "option": "heavy",
+          "trapTag": "same-field-confusion",
+          "feedback": "\"heavy\" is about weight."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-d-part4-na",
+      "archetypeKey": "vocab-word-pack",
+      "formatId": "vocab-context-bank-gap",
+      "role": "use",
+      "status": "not-applicable",
+      "notApplicableReason": "No fitting context sentence exists for this sense."
+    }
+  ]
+}

@@ -46,6 +46,8 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 
 English source requests use the [format-card foundation](english_format_extraction.md) and [level backlog](english_source_backlog.md). The source planner and ledger design, Studio capabilities and local generation that mixes suitable personal-bank words with new words and varies selections remain deferred implementation. Keep bank-derived items on-device and out of commits, PRs and teammate messages. Review format-only work independently of Studio or learner practice. Check the [registered A1 sections and routes](sources.md#english-a1-expansion) before a worker pass. Reading or writing samples can use the current schema, while listening and speaking await skill support.
 
+English language-vault archetypes use the [archetype layer](english_archetypes.md) (`english_engine/language_vault/ENG-T01-C01.json`, `scripts.english_archetype_gap`); quarantine, migration, and Studio item generation remain deferred.
+
 ### Models and workers
 
 - Use `tools/agents/run-worker.sh`, the `dispatch-worker` skill, and `.claude/skills/dispatch-worker/common.md`.

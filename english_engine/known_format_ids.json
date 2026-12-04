@@ -1,0 +1,185 @@
+{
+  "catalogueSnapshot": "ENG-formats-v1 (45 formats)",
+  "formats": {
+    "grammar-choice-transcription-gap": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-exact"
+    },
+    "grammar-form-choice": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "grammar-open-text-cloze-a2": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "grammar-question-reply-match": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "grammar-sentence-half-match": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "grammar-token-order": {
+      "responseType": "ordering",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "grammar-typed-gap": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-exact"
+    },
+    "grammar-utterance-classification": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-choose-then-supply-replacement": {
+      "responseType": "structured-fields",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-claim-and-proof": {
+      "responseType": "structured-fields",
+      "checkMode": "human-advisory"
+    },
+    "reading-detail-answer-bank-copy": {
+      "responseType": "exact-copy",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-detail-gap": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-detail-grid": {
+      "responseType": "structured-fields",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-detail-mc": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-detail-multiselect": {
+      "responseType": "multi-select",
+      "checkMode": "auto-exact"
+    },
+    "reading-dialogue-order": {
+      "responseType": "ordering",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-dialogue-reply-mc": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-event-order": {
+      "responseType": "ordering",
+      "checkMode": "auto-exact"
+    },
+    "reading-find-rule-examples": {
+      "responseType": "structured-fields",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "reading-main-idea-mc": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-match-values-to-form-fields": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "reading-speaker-role-classification": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-statement-check": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "reading-text-visual-match": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "reading-timetable-pairing": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "reading-topic-evidence-sort": {
+      "responseType": "multi-select",
+      "checkMode": "auto-exact"
+    },
+    "reading-visual-detail-gap": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "vocab-context-bank-gap": {
+      "responseType": "gap-fill",
+      "checkMode": "auto-exact"
+    },
+    "vocab-cue-word-entry": {
+      "responseType": "typed-word",
+      "checkMode": "auto-exact"
+    },
+    "vocab-definition-bank-entry": {
+      "responseType": "typed-word",
+      "checkMode": "auto-exact"
+    },
+    "vocab-definition-pairing": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "vocab-field-question-match": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "vocab-meaning-category-sort": {
+      "responseType": "structured-fields",
+      "checkMode": "auto-exact"
+    },
+    "vocab-meaning-in-context-mc": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "vocab-picture-word-match": {
+      "responseType": "matching",
+      "checkMode": "auto-exact"
+    },
+    "writing-edit-mechanics": {
+      "responseType": "short-writing",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "writing-guided-dialogue": {
+      "responseType": "short-writing",
+      "checkMode": "human-advisory"
+    },
+    "writing-guided-mini-paragraph": {
+      "responseType": "short-writing",
+      "checkMode": "self-check"
+    },
+    "writing-mark-word-boundaries": {
+      "responseType": "short-writing",
+      "checkMode": "auto-exact"
+    },
+    "writing-picture-description": {
+      "responseType": "short-writing",
+      "checkMode": "human-advisory"
+    },
+    "writing-picture-sentence-with-cues": {
+      "responseType": "short-writing",
+      "checkMode": "human-advisory"
+    },
+    "writing-picture-sequence-a2": {
+      "responseType": "short-writing",
+      "checkMode": "human-advisory"
+    },
+    "writing-select-letter-conventions": {
+      "responseType": "mc",
+      "checkMode": "auto-exact"
+    },
+    "writing-transfer-record-to-form": {
+      "responseType": "structured-fields",
+      "checkMode": "auto-accepted-alternatives"
+    },
+    "writing-use-word-in-sentence": {
+      "responseType": "short-writing",
+      "checkMode": "human-advisory"
+    }
+  }
+}

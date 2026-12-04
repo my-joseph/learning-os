@@ -38,6 +38,7 @@ For observed distractor-provenance failures and authoring rules, see `docs/lesso
 - `[code]` **Reasoning Vault & Gap Analysis**:
   - **Math Vault (`math_engine/reasoning_vault/<unit_code>.json`)**: Novel mathematical structures are extracted into mental models, governing relations, and cognitive traps.
   - **Code Vault (`code_engine/reasoning_vault/<unit_code>.json`)**: Software engineering patterns are recorded with `archetypeKey`, `level`, `coreConcept`, `mentalModel`, `cognitiveTraps` (Bug/Smell Patterns with reproducers), `realWorldDomains`, and `usedContexts`.
+  - **English Language Vault (`english_engine/language_vault/<chapter_code>.json`)**: Source-free language points and composite packs follow the [archetype layer](../docs/english_archetypes.md) (`english_engine/archetype_schema.json`, `scripts.english_archetype_gap`). Every offered distractor maps to an `errorPattern` with corrective feedback, `vocabSlots` carry public constraints only, and quarantine/migration remain deferred.
   - When a problem does use a story (§4 item 8), the AI rotates contexts across domains and updates `usedContexts` to prevent repetition.
 - `[code]` **Mandatory AI Contract Guard for Math (`validate_ai_problem_contract`)**:
   1. **Typed Givens**: Every numeric literal appearing in `prompt` (excluding standard year tokens) must map directly to an entry in `givens` or `constants`, and every entry in `givens` must appear in `prompt` (exponents such as the `3` in `$2^3$` count as appearing).
