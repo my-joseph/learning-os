@@ -134,3 +134,53 @@ def test_known_words_file_clears_spelling_flag(tmp_path, monkeypatch):
     )
     flags = {e["word"]: e["flags"] for e in bank["entries"]}
     assert "check-spelling" not in flags["Clueless"] and "check-spelling" in flags["Zzyzx"]
+
+
+def test_normalize_reads_scene_fields_and_defaults_to_empty():
+    scene = {
+        "Where I met it": {"type": "rich_text", "rich_text": rich("synthetic scene")},
+        "Original line": {"type": "rich_text", "rich_text": rich("synthetic line")},
+        "What I’d use it for": {"type": "rich_text", "rich_text": rich("synthetic use")},  # curly apostrophe
+    }
+    full = page("1", "Alpha")
+    full["properties"].update(scene)
+    e = vb.normalize_page(full)
+    assert (e["metIn"], e["originalLine"], e["useFor"]) == ("synthetic scene", "synthetic line", "synthetic use")
+    empty = vb.normalize_page(page("2", "Beta"))
+    assert (empty["metIn"], empty["originalLine"], empty["useFor"]) == ("", "", "")
+
+
+def test_old_snapshot_without_scene_fields_still_loads(tmp_path):
+    path = tmp_path / "vocab.json"
+    path.write_text(json.dumps({"entries": [{"id": "1", "word": "alpha", "pos": [], "flags": [], "sentence": ""}]}))
+    bank = vb.load_bank(path)
+    entry = bank["entries"][0]
+    assert (entry["metIn"], entry["originalLine"], entry["useFor"]) == ("", "", "")
+
+
+def _entry_with_private_fields():
+    e = vb.normalize_page(page("1", "Alpha", meaning="synthetic meaning"))
+    e.update({"metIn": "SCENE-SENTINEL", "originalLine": "LINE-SENTINEL", "useFor": "USE-SENTINEL"})
+    return e
+
+
+def test_list_text_and_json_never_print_private_scene_fields(tmp_path, monkeypatch, capsys):
+    bank = {"entries": [_entry_with_private_fields()]}
+    path = tmp_path / "progress" / "_english" / "vocab.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(bank))
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
+    for argv in (["list"], ["list", "--json"], ["list", "--sample", "1", "--seed", "1", "--json"], ["stats"]):
+        assert vb.main(argv) == 0
+        out = capsys.readouterr().out
+        assert "SCENE-SENTINEL" not in out and "LINE-SENTINEL" not in out
+        assert "originalLine" not in out and "metIn" not in out
+    vb.main(["list", "--json"])
+    assert "USE-SENTINEL" in capsys.readouterr().out  # useFor may be shown
+
+
+def test_select_strips_private_fields_unless_asked():
+    entries = [_entry_with_private_fields()]
+    row = vb.select(entries)[0]
+    assert "metIn" not in row and "originalLine" not in row and row["useFor"] == "USE-SENTINEL"
+    assert vb.select(entries, include_private=True)[0]["originalLine"] == "LINE-SENTINEL"
