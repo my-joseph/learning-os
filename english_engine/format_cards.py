@@ -129,12 +129,6 @@ def merge_format_observations(current: dict, incoming: dict) -> dict:
     return result
 
 
-def vocabulary_shortfall(items: list[tuple[bool, bool]]) -> int:
-    """Count missed placements from (format eligible, meaningful private word used) flags."""
-    used = sum(eligible and uses_word for eligible, uses_word in items)
-    return max(0, len(items) // 2 - used)
-
-
 def write_migrated_pilot(
     source: Path, output: Path, *, verified_evidence: dict[tuple[str, str, str], dict] | None = None
 ) -> None:

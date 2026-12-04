@@ -61,8 +61,8 @@ Compare the complete candidate item family locally against permitted source sect
 
 Priority is a design recommendation, not an implementation order. The current English Studio supports detail choice, evidence copy and a bespoke profile draft/rewrite panel. Other capabilities in the matrix remain proposals. No Studio items or practice are created by this foundation.
 
-## Personal vocabulary target
+## Personal vocabulary in future practice
 
-LEAD set the accounting rule for the learner's 50% goal. The denominator `n` is every auto-generated top-level item in one practice set, including items whose formats are ineligible. The target is `floor(n / 2)`. Count an item once when its format has `personalVocabEligible=true` and the item meaningfully uses at least one approved, level-appropriate private-bank word in the intended sense. A four-part vocabulary item counts once. Attempts and subresponses do not count again. On a shortfall, fill the set with regular items and record the number of missed placements locally. Recompute for a newly generated set.
+Mix suitable words from the personal vocabulary bank with new words flexibly. Vary the selections to avoid repeating the same words. Choose words that fit the level, task and intended sense. `personalVocabEligible` identifies formats that can use a bank word naturally.
 
-Vocabulary-based items and counts belong only under gitignored `progress/_english/`. The bank, words, generated items, counts, derived identifiers and prompts must stay local and out of repository files, logs, PRs, telemetry and external model requests. Synthetic flags exercise the arithmetic without consulting the bank. Production use is deferred until explicitly authorized and local data handling is verified.
+Generate bank-derived practice locally and store it only under gitignored `progress/_english/`. Keep the bank, its words, derived prompts and items, and identifying metadata out of repository files, PRs, teammate messages, logs, telemetry and external model requests. Production use is deferred until explicitly authorized and local data handling is verified.
