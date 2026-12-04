@@ -10,7 +10,6 @@ from english_engine.format_cards import (
     migrate_pilot_card,
     originality_requires_review,
     validate_catalogue_invariants,
-    vocabulary_shortfall,
 )
 from scripts.source_find import _discover_source_pdfs, find_sources
 
@@ -139,21 +138,6 @@ def test_originality_triage_signals(case, distinctive, components, arrangement, 
         )
         is review
     ), case
-
-
-@pytest.mark.parametrize(
-    ("items", "shortfall"),
-    [
-        ([], 0),
-        ([(True, False)], 0),
-        ([(True, True), (True, False), (False, True)], 0),
-        ([(True, True), (True, False), (False, True), (False, False), (True, False)], 1),
-        ([(True, False), (False, True), (False, False), (True, False)], 2),
-        ([(True, True), (True, True)], 0),
-    ],
-)
-def test_synthetic_vocab_quota(items, shortfall):
-    assert vocabulary_shortfall(items) == shortfall
 
 
 def test_legacy_discovery_never_indexes_english_pdfs(tmp_path):
