@@ -10,6 +10,11 @@
       "status": "complete",
       "prompt": "Sami's profile: \"I'm ___ engineer.\"",
       "answerKey": "an",
+      "options": [
+        "an",
+        "a",
+        "— (nothing)"
+      ],
       "distractors": [
         {
           "option": "a",
@@ -31,7 +36,9 @@
       "status": "complete",
       "prompt": "Hi! I'm Dara. I'm ___ chef in Phuket.",
       "answerKey": "a",
-      "acceptedAlternatives": ["a"],
+      "acceptedAlternatives": [
+        "a"
+      ],
       "fallbackFeedback": "Use a before a consonant sound and an before a vowel sound."
     },
     {
@@ -42,7 +49,15 @@
       "status": "complete",
       "prompt": "Fix: \"i'm teacher in hanoi\"",
       "answerKey": "I'm a teacher in Hanoi.",
-      "acceptedAlternatives": ["I'm a teacher in Hanoi.", "I am a teacher in Hanoi."],
+      "options": [
+        "I'm a teacher in Hanoi.",
+        "I'm teacher in Hanoi.",
+        "i'm a teacher in hanoi"
+      ],
+      "acceptedAlternatives": [
+        "I'm a teacher in Hanoi.",
+        "I am a teacher in Hanoi."
+      ],
       "fallbackFeedback": "Add a before teacher, capitalize I and Hanoi, and end with a period.",
       "distractors": [
         {
@@ -65,6 +80,11 @@
       "status": "complete",
       "prompt": "\"I'm ___ Vietnam.\"",
       "answerKey": "from",
+      "options": [
+        "from",
+        "— (nothing)",
+        "in"
+      ],
       "distractors": [
         {
           "option": "— (nothing)",
@@ -95,18 +115,80 @@
       ]
     },
     {
-      "exampleId": "ex-b-reading",
+      "exampleId": "ex-b-reading-supported",
       "archetypeKey": "c01-from-vs-nationality",
       "formatId": "reading-statement-check",
       "role": "recognise",
       "status": "complete",
-      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji is from Lyon.\"",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji lives in Lyon.\"",
+      "answerKey": "supported",
+      "options": [
+        "supported",
+        "contradicted",
+        "not stated"
+      ],
+      "distractors": [
+        {
+          "option": "contradicted",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat says Kenji lives in Lyon, so the statement is supported."
+        },
+        {
+          "option": "not stated",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat does state where Kenji lives, so look again."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-reading-contradicted",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji is Italian.\"",
       "answerKey": "contradicted",
+      "options": [
+        "contradicted",
+        "supported",
+        "not stated"
+      ],
       "distractors": [
         {
           "option": "supported",
-          "trapTag": "home-vs-origin",
-          "feedback": "Living in Lyon does not mean Kenji is from Lyon; the chat says he is from Japan."
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat says Kenji is from Japan, so Italian conflicts with it."
+        },
+        {
+          "option": "not stated",
+          "trapTag": "overlooks-stated-detail",
+          "feedback": "The chat states his origin, so the statement is contradicted, not unstated."
+        }
+      ]
+    },
+    {
+      "exampleId": "ex-b-reading-not-stated",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "role": "recognise",
+      "status": "complete",
+      "prompt": "Chat: \"I'm Kenji. I'm from Japan. I live in Lyon.\" Statement: \"Kenji is a teacher.\"",
+      "answerKey": "not stated",
+      "options": [
+        "not stated",
+        "supported",
+        "contradicted"
+      ],
+      "distractors": [
+        {
+          "option": "supported",
+          "trapTag": "infers-unstated-fact",
+          "feedback": "The chat never gives Kenji's job, so do not assume it."
+        },
+        {
+          "option": "contradicted",
+          "trapTag": "infers-unstated-fact",
+          "feedback": "Nothing in the chat conflicts with this; it is simply not stated."
         }
       ]
     },
@@ -118,6 +200,10 @@
       "status": "complete",
       "prompt": "Match \"What's your last name?\" and \"What's your phone number?\" to \"It's 555-0142.\" and \"It's Okafor.\"",
       "answerKey": "last name -> It's Okafor.; phone number -> It's 555-0142.",
+      "options": [
+        "last name -> It's Okafor.; phone number -> It's 555-0142.",
+        "last name -> It's 555-0142."
+      ],
       "distractors": [
         {
           "option": "last name -> It's 555-0142.",
@@ -134,6 +220,10 @@
       "status": "complete",
       "prompt": "Read: \"Hi! My first name is Lin. My last name is Wei. My phone number is 555-0108.\"",
       "answerKey": "First name: Lin; Last name: Wei; Phone: 555-0108",
+      "options": [
+        "First name: Lin; Last name: Wei; Phone: 555-0108",
+        "First name: Wei; Last name: Lin"
+      ],
       "distractors": [
         {
           "option": "First name: Wei; Last name: Lin",
@@ -150,6 +240,11 @@
       "status": "complete",
       "prompt": "Which meaning fits \"empty\"?",
       "answerKey": "with nothing inside",
+      "options": [
+        "with nothing inside",
+        "full",
+        "heavy"
+      ],
       "distractors": [
         {
           "option": "full",
@@ -171,6 +266,11 @@
       "status": "complete",
       "prompt": "Which word means \"with nothing inside\"?",
       "answerKey": "empty",
+      "options": [
+        "empty",
+        "enemy",
+        "entry"
+      ],
       "distractors": [
         {
           "option": "enemy",
@@ -192,7 +292,9 @@
       "status": "complete",
       "prompt": "Type the word for \"with nothing inside\" (prior options hidden).",
       "answerKey": "empty",
-      "acceptedAlternatives": ["empty"],
+      "acceptedAlternatives": [
+        "empty"
+      ],
       "fallbackFeedback": "Check the spelling of the target word."
     },
     {
@@ -203,6 +305,11 @@
       "status": "complete",
       "prompt": "Bank: empty | heavy | full. \"There is no water in the bottle. It is ___.\"",
       "answerKey": "empty",
+      "options": [
+        "empty",
+        "full",
+        "heavy"
+      ],
       "distractors": [
         {
           "option": "full",

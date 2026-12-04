@@ -20,8 +20,8 @@ The [validator module](../english_engine/archetype_vault.py) checks:
 
 1. Structural schema, unique `archetypeKey`, unique `trapTag` per archetype, and `scope`/`unitCode` consistency.
 2. Format existence against the committed [known format IDs](../english_engine/known_format_ids.json) (45 format IDs from the v1 snapshot). Because CI has no gitignored `sources/_cores/` catalogue, CI validates against this committed list; local runs can also pass `ENG-formats-v1.jsonl` to cross-check contracts.
-3. Reviewed example items: every offered distractor (choice option or trap tile) must map to a `trapTag` in `errorPatterns` and carry corrective feedback. Typed items define accepted alternatives and a neutral fallback.
-4. Privacy: no private vocabulary-bank words or personal data may appear in tracked files.
+3. Reviewed example items: choice items carry an `options` list; the `answerKey` appears in it exactly once, options are unique, and every non-key option has one `distractors` entry whose `trapTag` maps to an `errorPatterns` entry with feedback. Trap tiles map the same way. Typed items define accepted alternatives and a neutral fallback.
+4. Privacy: tracked files must hold no private vocabulary-bank data. CI has no bank, so the scan is local-only: `python -m english_engine.archetype_vault --privacy-scan` compares tracked vault, fixture and doc files against `progress/_english/vocab.json`, prints counts only (never words), fails on a verbatim bank sentence or Thai meaning of 8+ characters, reports bank-word overlap as information because public words may legitimately appear, and prints SKIPPED when the bank is absent.
 5. Lifecycle: `select_active_archetypes` excludes `retired` archetypes so they are never silently selected.
 
 **Deferred:** English archetype quarantine and version migration are not defined yet and are not claimed to exist.

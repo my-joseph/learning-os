@@ -44,6 +44,12 @@
           "feedback": "The next word starts with a consonant sound, so use a."
         },
         {
+          "trapTag": "article-with-name",
+          "description": "Using a or an before a person's name instead of a job noun.",
+          "wrongForm": "I'm + a + [name]",
+          "feedback": "Do not use a or an before a name; use it before a job noun."
+        },
+        {
           "trapTag": "mechanics-capitalization-punctuation",
           "description": "Missing sentence-initial capital, proper-noun capital, or end period in editing items.",
           "wrongForm": "lowercase start or missing period",
@@ -143,6 +149,18 @@
           "description": "Writing a country, city, or nationality adjective in lowercase.",
           "wrongForm": "lowercase place or nationality",
           "feedback": "Capitalize countries, cities, and nationality adjectives."
+        },
+        {
+          "trapTag": "overlooks-stated-detail",
+          "description": "Judging a statement not stated or supported when the text states a conflicting or matching detail.",
+          "wrongForm": "supported / not stated chosen against the stated detail",
+          "feedback": "Reread the chat: it states this detail directly."
+        },
+        {
+          "trapTag": "infers-unstated-fact",
+          "description": "Judging a statement supported or contradicted when the text never mentions it.",
+          "wrongForm": "supported or contradicted chosen for an unmentioned fact",
+          "feedback": "The chat never mentions this, so it is not stated."
         },
         {
           "trapTag": "home-vs-origin",
@@ -331,7 +349,7 @@
       "pattern": "Part 1: meaning MC | Part 2: look-alike word MC | Part 3: typed spelling | Part 4: context gap (or not-applicable)",
       "decisionSteps": [
         "Select one unambiguous sense of the target word; hide prior answers before independent spelling.",
-        "Use public A1–A2 words or local bank words only at local generation time, with no repeated targets per set.",
+        "Use public A1–A2 words or local bank words only at local generation time, with each target once per set and avoided for the learner's last 3 sets.",
         "Mark Part 4 as not-applicable when no fitting context sentence exists."
       ],
       "errorPatterns": [
@@ -413,7 +431,7 @@
           "meaningClass": "single disambiguated sense",
           "constraints": {
             "inflection": "Specify base or inflected form expected in Part 3 and Part 4.",
-            "incompatibleNote": "Do not repeat a chosen target word within one practice set; keep bank words local only."
+            "incompatibleNote": "A target word appears once per set and is avoided for the learner's last 3 sets; keep bank words and that history local only."
           }
         }
       ],

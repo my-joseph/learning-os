@@ -9,10 +9,13 @@ from pathlib import Path
 import pytest
 
 from english_engine.archetype_vault import (
+    DEFAULT_BANK_PATH,
     VAULT_DIR,
     check_no_private_bank_leaks,
     load_known_formats,
+    scan_tracked_files_against_bank,
     select_active_archetypes,
+    tracked_archetype_files,
     validate_example_items,
     validate_vault,
 )
@@ -120,3 +123,75 @@ def test_privacy_check_detects_synthetic_private_bank_leak(tmp_path):
     leaked.write_text('{"word": "synthprivateword"}', encoding="utf-8")
     with pytest.raises(ValueError, match="leaked"):
         check_no_private_bank_leaks([leaked], forbidden_terms={"synthprivateword"})
+
+
+def _first_mc(examples: dict) -> dict:
+    return next(item for item in examples["items"] if item["exampleId"] == "ex-a-mc")
+
+
+def test_mc_without_distractors_or_options_fails():
+    vault = _load_seed_vault()
+    examples = _load_examples()
+    probe = copy.deepcopy(examples)
+    item = _first_mc(probe)
+    item["distractors"] = []
+    with pytest.raises(ValueError, match="every non-key option"):
+        validate_example_items(vault, probe)
+    probe = copy.deepcopy(examples)
+    item = _first_mc(probe)
+    del item["options"]
+    with pytest.raises(ValueError, match="needs an options list"):
+        validate_example_items(vault, probe)
+
+
+def test_key_equal_to_distractor_fails():
+    vault = _load_seed_vault()
+    probe = copy.deepcopy(_load_examples())
+    item = _first_mc(probe)
+    item["distractors"][0]["option"] = item["answerKey"]
+    with pytest.raises(ValueError, match="answerKey"):
+        validate_example_items(vault, probe)
+
+
+def test_duplicate_options_fail():
+    vault = _load_seed_vault()
+    probe = copy.deepcopy(_load_examples())
+    item = _first_mc(probe)
+    item["options"].append(item["options"][1])
+    with pytest.raises(ValueError, match="duplicate options"):
+        validate_example_items(vault, probe)
+
+
+def test_three_way_reading_examples_cover_all_judgements():
+    examples = _load_examples()
+    reading = [i for i in examples["items"] if i["formatId"] == "reading-statement-check"]
+    assert sorted(i["answerKey"] for i in reading) == ["contradicted", "not stated", "supported"]
+    for item in reading:
+        assert sorted(item["options"]) == ["contradicted", "not stated", "supported"]
+
+
+def test_synthetic_bank_scan_reports_counts_only(tmp_path):
+    bank = tmp_path / "vocab.json"
+    bank.write_text(
+        json.dumps({"entries": [{"word": "empty", "sentence": "Synthetic bank sentence alpha.", "meaningTh": "x"}]}),
+        encoding="utf-8",
+    )
+    counts = scan_tracked_files_against_bank(tracked_archetype_files(), bank)
+    assert counts is not None and counts["fragmentMatches"] == 0
+    leaked = tmp_path / "tracked.md"
+    leaked.write_text("Synthetic bank sentence alpha.", encoding="utf-8")
+    with pytest.raises(ValueError) as exc:
+        scan_tracked_files_against_bank([leaked], bank)
+    assert "alpha" not in str(exc.value).casefold()
+    assert "fragmentMatches" in str(exc.value)
+
+
+def test_bank_scan_skips_when_bank_absent(tmp_path):
+    assert scan_tracked_files_against_bank(tracked_archetype_files(), tmp_path / "missing.json") is None
+
+
+def test_real_bank_scan_when_present_local_only():
+    if not DEFAULT_BANK_PATH.exists():
+        pytest.skip("vocabulary bank absent (CI); local-only scan skipped")
+    counts = scan_tracked_files_against_bank(tracked_archetype_files(), DEFAULT_BANK_PATH)
+    assert counts["fragmentMatches"] == 0

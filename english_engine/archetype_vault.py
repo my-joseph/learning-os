@@ -12,7 +12,6 @@ from jsonschema import Draft202012Validator
 SCHEMA_PATH = Path(__file__).with_name("archetype_schema.json")
 KNOWN_FORMATS_PATH = Path(__file__).with_name("known_format_ids.json")
 VAULT_DIR = Path(__file__).with_name("language_vault")
-PRIVATE_DATA_PATTERN = re.compile(r"progress/_english/(?:vocab\.json|known_words\.txt)")
 
 
 def load_known_formats(
@@ -123,12 +122,30 @@ def validate_example_items(
             continue
 
         traps = {ep["trapTag"]: ep for ep in arch["errorPatterns"]}
-        for distractor in item.get("distractors", []) + item.get("trapTiles", []):
+        distractors = item.get("distractors", [])
+        for distractor in distractors + item.get("trapTiles", []):
             tag = distractor.get("trapTag")
             if tag not in traps:
                 raise ValueError(f"{item_id}: distractor trapTag '{tag}' missing from '{key}' errorPatterns")
             if not distractor.get("feedback") or not traps[tag].get("feedback"):
                 raise ValueError(f"{item_id}: distractor '{tag}' must carry feedback")
+
+        if distractors or "options" in item:
+            options = item.get("options")
+            if not options:
+                raise ValueError(f"{item_id}: item with distractors needs an options list")
+            if len(set(options)) != len(options):
+                raise ValueError(f"{item_id}: duplicate options")
+            if options.count(item["answerKey"]) != 1:
+                raise ValueError(f"{item_id}: answerKey must appear exactly once in options")
+            offered = [d["option"] for d in distractors]
+            if len(set(offered)) != len(offered):
+                raise ValueError(f"{item_id}: duplicate distractor option")
+            if item["answerKey"] in offered:
+                raise ValueError(f"{item_id}: answerKey is also offered as a distractor")
+            wrong = set(options) - {item["answerKey"]}
+            if wrong != set(offered):
+                raise ValueError(f"{item_id}: every non-key option needs exactly one distractor entry")
 
 
 def check_no_private_bank_leaks(
@@ -146,3 +163,85 @@ def check_no_private_bank_leaks(
         for term in sorted(terms):
             if re.search(rf"\b{re.escape(term)}\b", lowered):
                 raise ValueError(f"Private-bank term '{term}' leaked into tracked file {path}")
+
+
+MIN_PRIVATE_FRAGMENT_CHARS = 8
+
+
+def scan_tracked_files_against_bank(
+    tracked_paths: list[Path],
+    bank_path: Path,
+) -> dict[str, int] | None:
+    """Local-only scan of tracked files against the real vocabulary bank.
+
+    Returns None when the bank is absent (as in CI). Otherwise returns counts only and
+    raises ValueError, also with counts only, when a bank sentence or Thai meaning of
+    at least 8 characters appears verbatim. Bank words themselves are public vocabulary
+    that may legitimately appear, so word overlap is reported as information, not failure.
+    """
+    if not bank_path.exists():
+        return None
+    entries = json.loads(bank_path.read_text(encoding="utf-8")).get("entries", [])
+    fragments: set[str] = set()
+    words: set[str] = set()
+    for entry in entries:
+        for field in ("sentence", "meaningTh"):
+            value = (entry.get(field) or "").strip().casefold()
+            if len(value) >= MIN_PRIVATE_FRAGMENT_CHARS:
+                fragments.add(value)
+        word = (entry.get("word") or "").strip().casefold()
+        if word:
+            words.add(word)
+    fragment_hits = 0
+    word_hits: set[str] = set()
+    for path in tracked_paths:
+        text = path.read_text(encoding="utf-8").casefold()
+        fragment_hits += sum(1 for frag in fragments if frag in text)
+        tokens = set(re.findall(r"[a-z']+", text))
+        word_hits |= words & tokens
+    counts = {
+        "bankEntries": len(entries),
+        "filesScanned": len(tracked_paths),
+        "fragmentMatches": fragment_hits,
+        "wordOverlapInformational": len(word_hits),
+    }
+    if fragment_hits:
+        raise ValueError(f"Private-bank sentence or meaning found in tracked files; counts: {counts}")
+    return counts
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_BANK_PATH = REPO_ROOT / "progress" / "_english" / "vocab.json"
+
+
+def tracked_archetype_files() -> list[Path]:
+    """Tracked vault, fixture and doc files that must never hold private-bank data."""
+    files = sorted(VAULT_DIR.glob("*.json"))
+    files += [KNOWN_FORMATS_PATH, SCHEMA_PATH]
+    files += sorted((REPO_ROOT / "tests" / "fixtures").glob("english_archetype*.json"))
+    files += [REPO_ROOT / "docs" / "english_archetypes.md"]
+    return [path for path in files if path.exists()]
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Local-only privacy scan: ``python -m english_engine.archetype_vault --privacy-scan``."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Local-only scan of tracked archetype files against the vocab bank.")
+    parser.add_argument("--privacy-scan", action="store_true", required=True)
+    parser.add_argument("--bank", type=Path, default=DEFAULT_BANK_PATH)
+    args = parser.parse_args(argv)
+    try:
+        counts = scan_tracked_files_against_bank(tracked_archetype_files(), args.bank)
+    except ValueError as exc:
+        print(f"FAIL: {exc}")
+        return 1
+    if counts is None:
+        print("SKIPPED: vocabulary bank not found (expected in CI); no private-bank scan run.")
+        return 0
+    print(f"OK: {counts}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
