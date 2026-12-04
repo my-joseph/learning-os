@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 1,
+  "chapterCode": "ENG-T01-C01",
+  "archetypes": [
+    {
+      "schemaVersion": 1,
+      "version": 1,
+      "archetypeKey": "c01-a-an-job",
+      "name": "Use a or an before a singular job",
+      "unitCode": "ENG-T01-C01-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "observed",
+        "reason": "Publisher-labelled A1 in course outline and aligned format cards; CEFR band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use a or an before a singular countable occupational noun after I'm.",
+      "pattern": "I'm + a/an + [modifier] + [job]",
+      "decisionSteps": [
+        "Check that the target after I'm is a singular countable job noun.",
+        "Listen to the first spoken sound of the next word, including any modifier.",
+        "Use an before a vowel sound and a before a consonant sound; never omit the article."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "missing-article",
+          "description": "Omitting a or an before a singular countable job noun.",
+          "wrongForm": "I'm + [job]",
+          "feedback": "Put a or an before a singular job noun."
+        },
+        {
+          "trapTag": "a-before-vowel-sound",
+          "description": "Using a when the next spoken word starts with a vowel sound (e.g. engineer, honest).",
+          "wrongForm": "a + [vowel-sound word]",
+          "feedback": "The next word starts with a vowel sound, so use an."
+        },
+        {
+          "trapTag": "an-before-consonant-sound",
+          "description": "Using an when the next spoken word starts with a consonant sound (e.g. chef, university).",
+          "wrongForm": "an + [consonant-sound word]",
+          "feedback": "The next word starts with a consonant sound, so use a."
+        },
+        {
+          "trapTag": "mechanics-capitalization-punctuation",
+          "description": "Missing sentence-initial capital, proper-noun capital, or end period in editing items.",
+          "wrongForm": "lowercase start or missing period",
+          "feedback": "Check capital letters for I, names, and places, plus the end period."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "art-class profile",
+        "new-job introduction",
+        "club sign-up form",
+        "online game profile"
+      ],
+      "usedContexts": [
+        "art-class profile"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[job]",
+          "pos": "noun",
+          "level": "A1–A2",
+          "meaningClass": "occupation",
+          "constraints": {
+            "countability": "singular-countable",
+            "phoneticOnsetNote": "Check first sound of the next spoken word, including silent-h or /ju:/ words.",
+            "incompatibleNote": "Exclude plural-only or uncountable nouns."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept I'm and I am as equivalent unless an item tests contraction form.",
+        "case": "Case-insensitive for single-word gap; sentence-case required for editing items.",
+        "punctuation": "End period required in full-sentence editing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C01-U04 course map — Jobs and indefinite articles (a/an)"
+    },
+    {
+      "schemaVersion": 1,
+      "version": 1,
+      "archetypeKey": "c01-from-vs-nationality",
+      "name": "Distinguish from + place and nationality adjective",
+      "unitCode": "ENG-T01-C01-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "observed",
+        "reason": "Publisher-labelled A1 in course outline and aligned format cards."
+      },
+      "languagePoint": "Use from before a country or city; use a nationality adjective without from.",
+      "pattern": "I'm from + [place] | I'm + [nationality]",
+      "decisionSteps": [
+        "Identify whether the word is a place (country or city) or a nationality adjective.",
+        "Use from before a place name.",
+        "Use no from before a nationality adjective; never infer origin from current residence."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "from-plus-nationality",
+          "description": "Adding from before a nationality adjective.",
+          "wrongForm": "I'm from + [nationality]",
+          "feedback": "This is a nationality adjective, so drop from."
+        },
+        {
+          "trapTag": "place-without-from",
+          "description": "Omitting from before a country or city name.",
+          "wrongForm": "I'm + [place]",
+          "feedback": "This is a country or city, so use from before it."
+        },
+        {
+          "trapTag": "lowercase-proper",
+          "description": "Writing a country, city, or nationality adjective in lowercase.",
+          "wrongForm": "lowercase place or nationality",
+          "feedback": "Capitalize countries, cities, and nationality adjectives."
+        },
+        {
+          "trapTag": "home-vs-origin",
+          "description": "Confusing where someone lives with where they are from.",
+          "wrongForm": "I'm in + [place] for origin, or inferring origin from residence",
+          "feedback": "Living in a place does not tell where someone is from; use from for origin."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "class chat",
+        "language-exchange app",
+        "hostel sign-in board"
+      ],
+      "usedContexts": [
+        "class chat"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[place]",
+          "pos": "proper noun",
+          "level": "A1–A2",
+          "meaningClass": "country or city",
+          "constraints": {
+            "countability": "proper",
+            "incompatibleNote": "Keep country and nationality distinct in the same item."
+          }
+        },
+        {
+          "slot": "[nationality]",
+          "pos": "adjective",
+          "level": "A1–A2",
+          "meaningClass": "nationality"
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept I'm and I am unless an item tests contraction form.",
+        "case": "Capitalization required for proper place names and nationalities in typed items.",
+        "punctuation": "End period required in ordering and full-sentence writing."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-statement-check",
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C01-U01 course map — Countries, cities, and nationalities"
+    },
+    {
+      "schemaVersion": 1,
+      "version": 1,
+      "archetypeKey": "c01-whats-its",
+      "name": "Ask What's your and reply with It's",
+      "unitCode": "ENG-T01-C01-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "observed",
+        "reason": "Publisher-labelled A1 in course outline and aligned format cards."
+      },
+      "languagePoint": "Ask for personal details with What's your ...? and answer with It's ... when a full sentence is requested.",
+      "pattern": "What's your + [info]? -> It's + [value].",
+      "decisionSteps": [
+        "Match the question field to the requested type of information.",
+        "Start a full-sentence reply with It's (with an apostrophe) when requested.",
+        "End questions with a question mark and match form fields to explicit text labels."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "bare-value-when-sentence-requested",
+          "description": "Giving a bare value when the prompt specifically requests a full It's sentence.",
+          "wrongForm": "[value] without It's when full sentence is requested",
+          "feedback": "Short answers work in speech, but this task asks for a full sentence starting with It's."
+        },
+        {
+          "trapTag": "its-vs-its-possessive",
+          "description": "Writing Its without an apostrophe instead of It's.",
+          "wrongForm": "Its + [value].",
+          "feedback": "Use an apostrophe in It's (= It is)."
+        },
+        {
+          "trapTag": "question-missing-mark",
+          "description": "Omitting the question mark at the end of a What's your question.",
+          "wrongForm": "What's your + [info] without ?",
+          "feedback": "End the question with a question mark."
+        },
+        {
+          "trapTag": "field-mismatch",
+          "description": "Putting a value into the wrong field or inferring name order without explicit labels.",
+          "wrongForm": "value assigned to mismatched field",
+          "feedback": "Check the explicit field label in the text before placing the value."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-transfer-record-to-form",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "sports club desk",
+        "library card",
+        "clinic reception"
+      ],
+      "usedContexts": [
+        "sports club desk"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[info]",
+          "pos": "noun phrase",
+          "level": "A1",
+          "meaningClass": "personal-info field",
+          "constraints": {
+            "countability": "singular-countable",
+            "incompatibleNote": "Use fictional details only; never request real contact information."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept What's/What is and It's/It is unless an item tests contraction form.",
+        "case": "Case-insensitive for non-proper values; preserve proper-noun capitalization.",
+        "punctuation": "Question mark required on questions; form-transfer fields do not require periods."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "grammar-token-order",
+        "writing-transfer-record-to-form",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U02 course map — Asking for and giving personal details"
+    },
+    {
+      "schemaVersion": 1,
+      "version": 1,
+      "archetypeKey": "vocab-word-pack",
+      "name": "Four-part vocabulary pack (composite template)",
+      "unitCode": "cross-unit",
+      "scope": "cross-unit",
+      "kind": "composite-pack",
+      "status": "reviewed",
+      "skill": "vocab",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Cross-unit composite template judged suitable for A1–A2; each sub-item is reviewed independently."
+      },
+      "languagePoint": "Know a target word's meaning, written form, spelling, and contextual use across up to four sub-items.",
+      "pattern": "Part 1: meaning MC | Part 2: look-alike word MC | Part 3: typed spelling | Part 4: context gap (or not-applicable)",
+      "decisionSteps": [
+        "Select one unambiguous sense of the target word; hide prior answers before independent spelling.",
+        "Use public A1–A2 words or local bank words only at local generation time, with no repeated targets per set.",
+        "Mark Part 4 as not-applicable when no fitting context sentence exists."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "look-alike-spelling",
+          "description": "Choosing a visually or phonetically similar word with a different meaning.",
+          "wrongForm": "orthographic neighbour substituted for target",
+          "feedback": "This word looks similar, but it has a different meaning."
+        },
+        {
+          "trapTag": "same-field-confusion",
+          "description": "Choosing another word from the same semantic field that does not fit the definition or context.",
+          "wrongForm": "same-domain word substituted for target",
+          "feedback": "This word is in a related topic, but it does not match the exact meaning here."
+        },
+        {
+          "trapTag": "wrong-word-class",
+          "description": "Confusing the target's part of speech with another word class.",
+          "wrongForm": "mismatched part of speech",
+          "feedback": "Check whether the sentence or clue asks for a noun, verb, or adjective."
+        },
+        {
+          "trapTag": "opposite-meaning",
+          "description": "Selecting an antonym of the target word.",
+          "wrongForm": "antonym substituted for target",
+          "feedback": "That word has the opposite meaning."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "vocab-meaning-in-context-mc",
+          "role": "recognise",
+          "part": 1,
+          "purpose": "Meaning recognition from target word",
+          "applicability": {
+            "status": "required"
+          }
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "role": "recognise",
+          "part": 2,
+          "purpose": "Look-alike word discrimination from meaning cue",
+          "applicability": {
+            "status": "required"
+          }
+        },
+        {
+          "formatId": "vocab-cue-word-entry",
+          "role": "produce",
+          "part": 3,
+          "purpose": "Typed spelling retrieval (hide prior options or label as supported spelling)",
+          "applicability": {
+            "status": "required"
+          }
+        },
+        {
+          "formatId": "vocab-context-bank-gap",
+          "role": "use",
+          "part": 4,
+          "purpose": "Contextual gap-fill with disambiguating word bank",
+          "applicability": {
+            "status": "conditional",
+            "notApplicableReason": "not-applicable when no fitting context sentence exists"
+          }
+        }
+      ],
+      "contexts": [
+        "everyday objects",
+        "classroom routines",
+        "daily actions"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[word]",
+          "pos": "noun, verb, or adjective",
+          "level": "A1–A2",
+          "meaningClass": "single disambiguated sense",
+          "constraints": {
+            "inflection": "Specify base or inflected form expected in Part 3 and Part 4.",
+            "incompatibleNote": "Do not repeat a chosen target word within one practice set; keep bank words local only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable to single-word vocabulary items.",
+        "case": "Case-insensitive for typed spelling; exact spelling required.",
+        "punctuation": "Ignore leading or trailing spaces; no sentence punctuation required."
+      },
+      "sourceCards": [
+        "vocab-meaning-in-context-mc",
+        "grammar-form-choice",
+        "vocab-cue-word-entry",
+        "vocab-context-bank-gap"
+      ],
+      "source": "Cross-unit composite vocabulary template — public slot contract"
+    }
+  ]
+}
