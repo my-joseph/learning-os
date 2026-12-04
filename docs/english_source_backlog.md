@@ -4,6 +4,8 @@ Ranked research inventory for A1–C2, IELTS, TOEIC, CU-TEP and other exams. The
 
 The checklist records whether a pilot pass sampled the resource. **Level status** distinguishes reported pilot coverage from future ledger completion. Unlisted bands are unmapped. **Sampled** records pilot evidence for that band, **Pending** means a level is reported and extraction is not recorded, and **Unresolved** means the applicable sections or level mapping need review. Scope and no-automation entries remain excluded. **Not A1** means the entry is outside the A1 queue. For beginner and mixed candidates, **Unresolved** still permits a manual suitability check on a registered route. It supplies no verified A1 coverage. The [future ledger design](english_format_extraction.md#planned-level-selection-and-ledger) will derive fresh extracted status per section and level. Parent collections do not inherit their children's status.
 
+This backlog lists public sources only. The learner's personal vocabulary bank is not a backlog entry: bank-derived items stay local under `progress/_english/` and are mixed flexibly with new words per [the format extraction rule](english_format_extraction.md).
+
 ## Rights and terms evidence
 
 - **CCBY** — [CC BY book notice](https://openoregon.pressbooks.pub/esol23/). See processing conditions in the entry.
