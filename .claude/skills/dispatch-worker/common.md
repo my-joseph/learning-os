@@ -2,7 +2,7 @@
 
 ## Job spec quality
 
-- English source jobs use the [English format-card foundation](../../../docs/english_format_extraction.md). The source worker commands below are for Math and PRG. Use synthetic fixtures for English format work and keep source text and personal vocabulary out of worker output.
+- English source jobs use the [English format-card foundation](../../../docs/english_format_extraction.md). The source worker commands below are for Math and PRG. Use synthetic fixtures for English format work and keep source text and personal vocabulary out of worker output. A manual extraction brief specifies the [registered direct routes and activity boundaries](../../../docs/sources.md#english-a1-expansion) and whether each is publisher-labelled or requires a project judgment.
 - Assign one concern per job. Split a spec that covers multiple subsystems or more than about eight files to change into independently reviewable jobs; keep tightly coupled changes together when they cannot be verified separately.
 - Put exact file paths and evidence with line numbers near the start of every job spec so the worker can act without re-exploring the repository.
 - Every spec lists concrete acceptance criteria and the exact tests to add or run.
