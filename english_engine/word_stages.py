@@ -57,7 +57,7 @@ LONG_GAPS = (2, 5, 17, 45)  # stage 3 and above, in days
 
 # --- Load caps ----------------------------------------------------------------------------------------------------
 MAX_NEW_PER_DAY = 2
-MAX_DUE_PER_SESSION = 12
+MAX_DUE_ITEMS_PER_SESSION = 12  # items, not words (design v0.2)
 
 # --- Lapse rule ---------------------------------------------------------------------------------------------------
 LAPSE_SESSIONS = 2  # misses in this many separate sessions drop one stage
@@ -67,13 +67,25 @@ SPEED_MIN_TRIALS = 3
 SPEED_MIN_SESSIONS = 2
 SPEED_MAX_LATENCY_MS = 30_000  # trials over this are discarded
 CALIBRATION_MIN_TRIALS = 3
-# PROVISIONAL: stage-5 speed passes when the median first-keystroke latency of valid trials is at most this
-# multiple of the learner's own copy-type baseline on the same device. Needs the learner's real data to tune.
+SPEED_MIN_STAGE = 4  # speed trials count only once the word is at stage 4 (known and usable)
+# PROVISIONAL: stage-5 speed passes when the median of per-trial ratios (first-keystroke latency divided by the
+# baseline of the trial's own device) is at most this: "within 3x own copy-type baseline". Needs real data to tune.
 SPEED_RATIO_MAX = 3.0
 NOT_MEASURED = "not yet measured"
 
 # --- Record shape (no free text) ------------------------------------------------------------------------------------
-ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+# Every id is a typed 16-hex hash, so a raw word or sentence can never pass as an id.
+_HEX = "[0-9a-f]{16}"
+ID_PATTERNS = {
+    "wordId": re.compile(rf"^w_{_HEX}$"),
+    "itemId": re.compile(rf"^i_{_HEX}$"),
+    "promptId": re.compile(rf"^p_{_HEX}$"),
+    "attemptId": re.compile(rf"^a_{_HEX}$"),
+    "session": re.compile(rf"^s_{_HEX}$"),
+    "device": re.compile(rf"^d_{_HEX}$"),
+}
+ID_PREFIX = {"wordId": "w", "itemId": "i", "promptId": "p", "attemptId": "a", "session": "s", "device": "d"}
+ACTIVITY_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # fixed activity type token, never text
 ATTEMPT_KEYS = frozenset(
     {
         "attemptId",
@@ -94,13 +106,18 @@ ATTEMPT_KEYS = frozenset(
     }
 )
 _REQUIRED_KEYS = frozenset({"attemptId", "wordId", "itemId", "promptId", "session", "kind", "result", "help", "date"})
-_ID_FIELDS = ("attemptId", "wordId", "itemId", "promptId", "session", "device")
+_ID_FIELDS = tuple(ID_PATTERNS)
 _BOOL_FIELDS = ("help", "firstTry", "idle", "tabSwitch")
 
 
+def opaque_id(field: str, source: str) -> str:
+    """Typed opaque id (`w_`, `i_`, `p_`, `a_`, `s_`, `d_` + 16 hex of a hash) for a source id; reveals no text."""
+    return ID_PREFIX[field] + "_" + hashlib.sha256(f"{field}:{source}".encode()).hexdigest()[:16]
+
+
 def opaque_word_id(source_id: str) -> str:
-    """Stable opaque id for a vocab entry (hash of its Notion page id): reveals nothing about the word."""
-    return "w_" + hashlib.sha256(source_id.encode("utf-8")).hexdigest()[:16]
+    """Stable opaque word id from a vocab entry's Notion page id (never from the word itself)."""
+    return opaque_id("wordId", source_id)
 
 
 # --- Paths and persistence ------------------------------------------------------------------------------------------
@@ -166,8 +183,8 @@ def validate_attempt(rec: dict[str, Any]) -> None:
     if missing:
         raise ValueError(f"missing record keys: {sorted(missing)}")
     for key in _ID_FIELDS:
-        if key in rec and not (isinstance(rec[key], str) and ID_RE.match(rec[key])):
-            raise ValueError(f"{key} must be an opaque id ([A-Za-z0-9_-], up to 64 chars)")
+        if key in rec and not (isinstance(rec[key], str) and ID_PATTERNS[key].match(rec[key])):
+            raise ValueError(f"{key} must be a typed opaque id such as {ID_PREFIX[key]}_<16 hex>")
     for key in _BOOL_FIELDS:
         if key in rec and not isinstance(rec[key], bool):
             raise ValueError(f"{key} must be a boolean")
@@ -187,8 +204,8 @@ def validate_attempt(rec: dict[str, Any]) -> None:
 
 def validate_store(store: dict[str, Any]) -> None:
     for wid, word in store.get("words", {}).items():
-        if not ID_RE.match(wid):
-            raise ValueError("word ids must be opaque ids")
+        if not ID_PATTERNS["wordId"].match(wid):
+            raise ValueError("word ids must be opaque ids (w_<16 hex>)")
         _parse_date(word.get("introduced"))
         if set(word) - {"introduced", "attempts", "spontaneous"}:
             raise ValueError("unexpected word keys")
@@ -197,21 +214,28 @@ def validate_store(store: dict[str, Any]) -> None:
             if rec["wordId"] != wid:
                 raise ValueError("attempt stored under the wrong word")
         for use in word.get("spontaneous", []):
-            if set(use) != {"date", "activity"} or not ID_RE.match(use["activity"]):
+            if set(use) != {"date", "activity"} or not ACTIVITY_RE.match(use["activity"]):
                 raise ValueError("spontaneous entries hold only a date and an activity type id")
             _parse_date(use["date"])
     for device, trials in store.get("calibration", {}).items():
-        if not ID_RE.match(device) or not all(
-            isinstance(t, int) and not isinstance(t, bool) and t >= 0 for t in trials
-        ):
-            raise ValueError("calibration holds only device ids and integer latencies")
+        if not ID_PATTERNS["device"].match(device):
+            raise ValueError("calibration devices must be opaque ids")
+        for trial in trials:
+            ok = isinstance(trial, dict) and set(trial) == {"date", "ms"}
+            if not ok or not isinstance(trial["ms"], int) or isinstance(trial["ms"], bool) or trial["ms"] < 0:
+                raise ValueError("calibration holds only a date and an integer latency per trial")
+            _parse_date(trial["date"])
 
 
 # --- Replay: stage, schedule, speed ---------------------------------------------------------------------------------
-def calibration_baseline(store: dict[str, Any], device: str | None) -> float | None:
-    """Median copy-type latency for a device, or None with fewer than CALIBRATION_MIN_TRIALS valid trials."""
-    trials = [t for t in store.get("calibration", {}).get(device or "", []) if 0 < t <= SPEED_MAX_LATENCY_MS]
-    return float(statistics.median(trials)) if len(trials) >= CALIBRATION_MIN_TRIALS else None
+def calibration_baselines(store: dict[str, Any]) -> dict[str, float]:
+    """Per-device median copy-type latency, only for devices with >= CALIBRATION_MIN_TRIALS valid trials."""
+    out: dict[str, float] = {}
+    for device, trials in store.get("calibration", {}).items():
+        valid = [t["ms"] for t in trials if 0 < t["ms"] <= SPEED_MAX_LATENCY_MS]
+        if len(valid) >= CALIBRATION_MIN_TRIALS:
+            out[device] = float(statistics.median(valid))
+    return out
 
 
 def _gaps(stage: int) -> tuple[int, ...]:
@@ -231,18 +255,18 @@ def _valid_speed_trial(a: dict[str, Any]) -> bool:
     )
 
 
-def _speed_report(trials: list[dict[str, Any]], baseline: float | None) -> dict[str, Any]:
-    sessions = {a["session"] for a in trials}
-    if baseline is None or len(trials) < SPEED_MIN_TRIALS or len(sessions) < SPEED_MIN_SESSIONS:
-        return {"measured": False, "ok": False, "trials": len(trials), "sessions": len(sessions), "ratio": None}
-    ratio = statistics.median(a["latencyMs"] for a in trials) / baseline
-    return {
-        "measured": True,
-        "ok": ratio <= SPEED_RATIO_MAX,
-        "trials": len(trials),
-        "sessions": len(sessions),
-        "ratio": round(ratio, 2),
-    }
+def _speed_report(trials: list[dict[str, Any]], baselines: dict[str, float]) -> dict[str, Any]:
+    """Median of per-trial ratios (latency / the trial's own device baseline). Trials whose device has no baseline
+    are not counted. `trend` keeps (date, ratio) per counted trial so a later view can show change over weeks."""
+    counted = [a for a in trials if a.get("device") in baselines]
+    ratios = [a["latencyMs"] / baselines[a["device"]] for a in counted]
+    sessions = {a["session"] for a in counted}
+    trend = [{"date": a["date"], "ratio": round(r, 2)} for a, r in zip(counted, ratios, strict=True)]
+    base = {"trials": len(counted), "sessions": len(sessions), "trend": trend}
+    if len(counted) < SPEED_MIN_TRIALS or len(sessions) < SPEED_MIN_SESSIONS:
+        return {"measured": False, "ok": False, "ratio": None, **base}
+    ratio = statistics.median(ratios)
+    return {"measured": True, "ok": ratio <= SPEED_RATIO_MAX, "ratio": round(ratio, 2), **base}
 
 
 def _stage_from_evidence(window: list[dict[str, Any]], started: bool, floor: int = 1) -> int:
@@ -268,22 +292,25 @@ def _stage_from_evidence(window: list[dict[str, Any]], started: bool, floor: int
 
 
 def _fluent_evidence(
-    window: list[dict[str, Any]], speed_trials: list[dict[str, Any]], baseline: float | None, spont: list[str]
+    window: list[dict[str, Any]], speed_trials: list[dict[str, Any]], baselines: dict[str, float], spont: list[str]
 ) -> bool:
     """Stage 5: speed measured and ok, spontaneous use seen, and a fresh closed usage check passed since."""
-    if not spont or not _speed_report(speed_trials, baseline)["ok"]:
+    if not spont or not _speed_report(speed_trials, baselines)["ok"]:
         return False
     return any(a["kind"] == KIND_USAGE and a["date"] >= spont[0] for a in window)
 
 
-def evaluate_word(word: dict[str, Any], baseline: float | None = None) -> dict[str, Any]:
+def evaluate_word(word: dict[str, Any], baselines: dict[str, float] | None = None) -> dict[str, Any]:
     """Replay one word's records into its current status. Deterministic; ignores duplicate attempt ids."""
+    baselines = baselines or {}
     started = False
     floor = 1
     stage = 0
     reached5 = False
     window: list[dict[str, Any]] = []  # counted fresh correct attempts since the last drop
     seen_prompts: set[str] = set()
+    seen_items: set[str] = set()
+    pending_retest = False
     seen_ids: set[str] = set()
     open_miss_sessions: set[str] = set()
     speed_trials: list[dict[str, Any]] = []
@@ -318,14 +345,16 @@ def evaluate_word(word: dict[str, Any], baseline: float | None = None) -> dict[s
                 ignored += 1
                 continue
             seen_ids.add(a["attemptId"])
-            fresh = a["promptId"] not in seen_prompts
+            # Fresh = neither this prompt nor this item has been shown for the word before (a miss shows the answer).
+            fresh = a["promptId"] not in seen_prompts and a["itemId"] not in seen_items
             seen_prompts.add(a["promptId"])
+            seen_items.add(a["itemId"])
             last_date = on
             if not started:
                 started = True
                 reschedule(on, 0, 1, same_day=True)  # retest later in the first session
             if a["kind"] == KIND_SPEED:
-                if fresh and _valid_speed_trial(a):
+                if fresh and prev_stage >= SPEED_MIN_STAGE and a.get("device") in baselines and _valid_speed_trial(a):
                     speed_trials.append(a)
                 else:
                     discarded += 1
@@ -334,10 +363,16 @@ def evaluate_word(word: dict[str, Any], baseline: float | None = None) -> dict[s
             elif a["result"] == RESULT_CORRECT and not a["help"]:
                 if fresh:
                     window.append(a)
-                    open_miss_sessions.clear()
+                    # A correct fresh answer clears misses from EARLIER sessions only (a same-session one does not).
+                    open_miss_sessions.intersection_update({a["session"]})
+                    pending_retest = False
+                    reschedule(on, step + 1, max(stage, 1))
+                elif pending_retest:
+                    pending_retest = False  # correct retest after a miss: moves the shortened interval on, no credit
                     reschedule(on, step + 1, max(stage, 1))
             elif a["result"] == RESULT_MISS:
                 open_miss_sessions.add(a["session"])
+                pending_retest = True
                 reschedule(on, max(step - 1, 0), max(stage, 1), same_day=True)  # answer shown, retest this session
                 if len(open_miss_sessions) >= LAPSE_SESSIONS:
                     dropped = True
@@ -345,16 +380,20 @@ def evaluate_word(word: dict[str, Any], baseline: float | None = None) -> dict[s
                     open_miss_sessions.clear()
                     floor = max(1, stage - 1)
                     window = []
+                    speed_trials = []
                     reached5 = False
+                    pending_retest = False
             # spelling slip, valid alternative, correct with help: neutral (no credit, no drop, schedule unchanged)
         base = max(floor, _stage_from_evidence(window, started, floor)) if started else 0
-        if started and not reached5 and base >= 4 and _fluent_evidence(window, speed_trials, baseline, spont):
+        if started and not reached5 and base >= 4 and _fluent_evidence(window, speed_trials, baselines, spont):
             reached5 = True
         stage = 5 if reached5 else base
-        if dropped or (stage > prev_stage and prev_stage):
+        if dropped:
             reschedule(on, 0, stage)
+        elif stage > prev_stage and prev_stage:
+            reschedule(on, 1 if stage == 2 else 0, stage)  # stage 2 is due again +1 day; 3+ start the long schedule
 
-    report = _speed_report(speed_trials, baseline)
+    report = _speed_report(speed_trials, baselines)
     if stage == 5:
         fluent: str | None = "fluent"
     elif stage == 4:
@@ -387,8 +426,8 @@ def introduced_on(store: dict[str, Any], day: str) -> list[str]:
 
 def introduce_word(store: dict[str, Any], word_id: str, today: str) -> str:
     """Start a word. Returns 'introduced', 'exists' or 'cap' (already MAX_NEW_PER_DAY new words today)."""
-    if not ID_RE.match(word_id):
-        raise ValueError("word id must be opaque")
+    if not (isinstance(word_id, str) and ID_PATTERNS["wordId"].match(word_id)):
+        raise ValueError("word id must be an opaque id (w_<16 hex>), see opaque_word_id")
     _parse_date(today)
     if word_id in store["words"]:
         return "exists"
@@ -413,8 +452,7 @@ def record_attempt(store: dict[str, Any], attempt: dict[str, Any]) -> str:
         return "clock_backwards"
     rec = dict(attempt)
     word["attempts"].append(rec)
-    device = rec.get("device")
-    rec["stage"] = evaluate_word(word, calibration_baseline(store, device))["stage"]
+    rec["stage"] = evaluate_word(word, calibration_baselines(store))["stage"]
     return "recorded"
 
 
@@ -423,8 +461,8 @@ def record_spontaneous(store: dict[str, Any], word_id: str, day: str, activity: 
     word = store["words"].get(word_id)
     if word is None:
         return "unknown_word"
-    if not ID_RE.match(activity):
-        raise ValueError("activity must be an opaque type id")
+    if not ACTIVITY_RE.match(activity):
+        raise ValueError("activity must be a fixed type token")
     _parse_date(day)
     if any(u["date"] == day for u in word["spontaneous"]):
         return "duplicate"
@@ -432,33 +470,38 @@ def record_spontaneous(store: dict[str, Any], word_id: str, day: str, activity: 
     return "recorded"
 
 
-def record_calibration(store: dict[str, Any], device: str, latency_ms: int) -> None:
-    if not ID_RE.match(device) or not isinstance(latency_ms, int) or isinstance(latency_ms, bool) or latency_ms < 0:
-        raise ValueError("calibration needs a device id and an integer latency")
-    store["calibration"].setdefault(device, []).append(latency_ms)
+def record_calibration(store: dict[str, Any], device: str, latency_ms: int, day: str) -> None:
+    """One copy-type calibration trial for a device (kept with its date so baselines and trends stay traceable)."""
+    if not ID_PATTERNS["device"].match(device) or not isinstance(latency_ms, int) or isinstance(latency_ms, bool):
+        raise ValueError("calibration needs a device id (d_<16 hex>) and an integer latency")
+    if latency_ms < 0:
+        raise ValueError("latency must not be negative")
+    _parse_date(day)
+    store["calibration"].setdefault(device, []).append({"date": day, "ms": latency_ms})
 
 
-def word_status(store: dict[str, Any], word_id: str, device: str | None = None) -> dict[str, Any] | None:
+def word_status(store: dict[str, Any], word_id: str) -> dict[str, Any] | None:
+    """Current status of one word. Speed uses each trial's own device baseline, so no device argument exists."""
     word = store["words"].get(word_id)
-    return None if word is None else evaluate_word(word, calibration_baseline(store, device))
+    return None if word is None else evaluate_word(word, calibration_baselines(store))
 
 
-def plan_session(
-    store: dict[str, Any],
-    today: str,
-    new_candidates: list[str] | None = None,
-    *,
-    device: str | None = None,
-) -> dict[str, list[str]]:
-    """Due words (capped, oldest and weakest first, ties by id) and the new words that still fit today's cap."""
+def plan_session(store: dict[str, Any], today: str, new_candidates: list[str] | None = None, *, items_per_word=None):
+    """Due ITEMS (capped, oldest and weakest first, ties by word id) and the new words that fit today's cap.
+
+    Each due word yields one item unless `items_per_word` (word id -> count, set by the item builder) says more.
+    Items are `{"wordId", "slot"}`; items beyond MAX_DUE_ITEMS_PER_SESSION are returned as `deferred`.
+    """
     _parse_date(today)
+    baselines = calibration_baselines(store)
     due: list[tuple[str, int, str]] = []
     for wid, word in store["words"].items():
-        status = evaluate_word(word, calibration_baseline(store, device))
+        status = evaluate_word(word, baselines)
         if status["stage"] >= 1 and status["due"] is not None and status["due"] <= today:
             due.append((status["due"], status["stage"], wid))
     due.sort()
-    ids = [wid for _d, _s, wid in due]
+    counts = items_per_word or {}
+    items = [{"wordId": wid, "slot": n} for _d, _s, wid in due for n in range(max(1, int(counts.get(wid, 1))))]
     room = max(0, MAX_NEW_PER_DAY - len(introduced_on(store, today)))
     fresh = [w for w in (new_candidates or []) if w not in store["words"]][:room]
-    return {"due": ids[:MAX_DUE_PER_SESSION], "deferred": ids[MAX_DUE_PER_SESSION:], "new": fresh}
+    return {"due": items[:MAX_DUE_ITEMS_PER_SESSION], "deferred": items[MAX_DUE_ITEMS_PER_SESSION:], "new": fresh}

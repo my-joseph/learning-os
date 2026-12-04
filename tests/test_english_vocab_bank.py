@@ -156,3 +156,31 @@ def test_old_snapshot_without_scene_fields_still_loads(tmp_path):
     bank = vb.load_bank(path)
     entry = bank["entries"][0]
     assert (entry["metIn"], entry["originalLine"], entry["useFor"]) == ("", "", "")
+
+
+def _entry_with_private_fields():
+    e = vb.normalize_page(page("1", "Alpha", meaning="synthetic meaning"))
+    e.update({"metIn": "SCENE-SENTINEL", "originalLine": "LINE-SENTINEL", "useFor": "USE-SENTINEL"})
+    return e
+
+
+def test_list_text_and_json_never_print_private_scene_fields(tmp_path, monkeypatch, capsys):
+    bank = {"entries": [_entry_with_private_fields()]}
+    path = tmp_path / "progress" / "_english" / "vocab.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(bank))
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
+    for argv in (["list"], ["list", "--json"], ["list", "--sample", "1", "--seed", "1", "--json"], ["stats"]):
+        assert vb.main(argv) == 0
+        out = capsys.readouterr().out
+        assert "SCENE-SENTINEL" not in out and "LINE-SENTINEL" not in out
+        assert "originalLine" not in out and "metIn" not in out
+    vb.main(["list", "--json"])
+    assert "USE-SENTINEL" in capsys.readouterr().out  # useFor may be shown
+
+
+def test_select_strips_private_fields_unless_asked():
+    entries = [_entry_with_private_fields()]
+    row = vb.select(entries)[0]
+    assert "metIn" not in row and "originalLine" not in row and row["useFor"] == "USE-SENTINEL"
+    assert vb.select(entries, include_private=True)[0]["originalLine"] == "LINE-SENTINEL"

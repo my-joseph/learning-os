@@ -80,6 +80,15 @@ def _find_prop(props: dict, name: str) -> dict | None:
     return next((v for k, v in props.items() if _field_key(k) == wanted), None)
 
 
+# Never printed, listed, sampled or put in a model's context: the learner keeps these on this machine only.
+PRIVATE_FIELDS = ("originalLine", "metIn")
+
+
+def public_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """The entry without the private scene fields (use for any output or selection)."""
+    return {k: v for k, v in entry.items() if k not in PRIVATE_FIELDS}
+
+
 def split_pos(raw_word: str) -> tuple[str, list[str]]:
     """Return the word without trailing part-of-speech tags, plus the tags found ('Notice (v.)' -> 'Notice', ['verb'])."""
     word, found = raw_word.strip(), []
@@ -249,8 +258,11 @@ def select(
     search: str | None = None,
     sample: int | None = None,
     seed: int | None = None,
+    include_private: bool = False,
 ) -> list[dict]:
-    """Filter entries for a quiz or lesson. `sample` picks N at random (repeatable with `seed`)."""
+    """Filter entries for a quiz or lesson. `sample` picks N at random (repeatable with `seed`).
+
+    Entries come back without `originalLine` and `metIn` unless `include_private=True` (local code only)."""
     out = [
         e
         for e in entries
@@ -262,7 +274,7 @@ def select(
     ]
     if sample is not None and sample < len(out):
         out = random.Random(seed).sample(out, sample)
-    return out
+    return out if include_private else [public_entry(e) for e in out]
 
 
 def stats(bank: dict) -> dict[str, Any]:
