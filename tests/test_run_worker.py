@@ -228,3 +228,63 @@ def test_default_chain_is_claude_then_agy_without_codex() -> None:
     text = RUNNER.read_text()
     assert 'MODELS=${MODELS:-"claude-sonnet-5-5 gemini-4-hydrogen-high gemini-4-neon-high"}' in text
     assert "gpt-)" not in text.split("MODELS=${MODELS:-", 1)[1].split("\n", 1)[0]
+
+
+def _claude_script(worker_env: dict[str, Path | str], body: str) -> None:
+    Path(worker_env["pr_open"]).touch()
+    (Path(worker_env["bin"]) / "claude").write_text("#!/bin/sh\n" + body)
+
+
+def test_claude_flags_block_nested_agents_and_user_mcp(worker_env: dict[str, Path | str]) -> None:
+    invoke(worker_env, "readonly", models="claude-sonnet-5-5")
+    calls = _calls(worker_env)
+    assert "--disallowedTools Agent Task" in calls
+    assert "--strict-mcp-config" in calls
+
+
+def test_claude_tool_result_quota_text_does_not_fall_back(worker_env: dict[str, Path | str]) -> None:
+    _claude_script(
+        worker_env,
+        """cat <<'EOF'
+{"type":"user","message":{"content":[{"type":"tool_result","content":"the quota pool rule says 3"}]}}
+EOF
+printf 'some other error\\n' >&2
+exit 1
+""",
+    )
+    result = invoke(worker_env, "readonly", models="claude-sonnet-5-5 model2")
+    log = (Path(worker_env["tmp"]) / "worker.log").read_text()
+    assert result.returncode == 1
+    assert "failed rc=1 (not a quota error)" in log
+    assert "start model=model2" not in log
+
+
+def test_claude_rc0_is_error_limit_result_falls_back(worker_env: dict[str, Path | str]) -> None:
+    _claude_script(
+        worker_env,
+        """cat <<'EOF'
+{"type":"result","subtype":"success","is_error":true,"result":"Claude usage limit reached. Try later.","session_id":"s"}
+EOF
+exit 0
+""",
+    )
+    result = invoke(worker_env, "readonly", models="claude-sonnet-5-5 model2")
+    log = (Path(worker_env["tmp"]) / "worker.log").read_text()
+    assert result.returncode == 0, result.stderr
+    assert "hit a limit (rc=0 is_error result)" in log
+    assert "start model=model2" in log
+
+
+def test_claude_rc0_non_error_result_mentioning_limit_is_not_quota(worker_env: dict[str, Path | str]) -> None:
+    _claude_script(
+        worker_env,
+        """cat <<'EOF'
+{"type":"result","subtype":"success","is_error":false,"result":"documented the usage limit rule","session_id":"s"}
+EOF
+exit 0
+""",
+    )
+    result = invoke(worker_env, "readonly", models="claude-sonnet-5-5 model2")
+    log = (Path(worker_env["tmp"]) / "worker.log").read_text()
+    assert "start model=model2" not in log
+    assert result.returncode == 1  # existing PR not advanced

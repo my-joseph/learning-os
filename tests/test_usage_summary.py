@@ -122,3 +122,40 @@ def test_claude_killed_run_counts_each_message_once():
     rec = summarize(lines)
     assert rec["source"] == "steps"
     assert rec["total_tokens"] == 10
+
+
+def test_claude_killed_run_keeps_highest_usage_per_message_id():
+    def msg(mid, out):
+        return json.dumps(
+            {
+                "type": "assistant",
+                "session_id": "s3",
+                "message": {"id": mid, "usage": {"input_tokens": 3, "output_tokens": out}},
+            }
+        )
+
+    rec = summarize([msg("m1", 1), msg("m1", 9), msg("m1", 5), msg("m2", 2)])
+    assert rec["output_tokens"] == 11
+    assert rec["total_tokens"] == 3 + 9 + 3 + 2
+
+
+def test_claude_result_thinking_tokens_from_live_event_shape():
+    # Shape captured from a real `claude -p --output-format stream-json --verbose` result event (2026-12-04).
+    event = {
+        "type": "result",
+        "subtype": "success",
+        "is_error": False,
+        "session_id": "live",
+        "duration_ms": 6139,
+        "usage": {
+            "input_tokens": 4,
+            "cache_creation_input_tokens": 42777,
+            "cache_read_input_tokens": 61561,
+            "output_tokens": 377,
+            "output_tokens_details": {"thinking_tokens": 71},
+        },
+    }
+    rec = summarize([json.dumps(event)])
+    assert rec["thinking_tokens"] == 71
+    assert rec["output_tokens"] == 377
+    assert rec["total_tokens"] == 4 + 42777 + 61561 + 377

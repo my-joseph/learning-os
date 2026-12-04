@@ -137,6 +137,34 @@ if [ -z "$DONE_FILE" ]; then
   fi
 fi
 
+# For claude-* the limit text must come from stderr or the final error result event, never from tool results.
+limit_hit() { # <model> <start-offset>
+  case "$1" in
+    claude-*)
+      tail -c +"$(($2 + 1))" "$LOG" | python3 -c '
+import json, re, sys
+rx = re.compile(r"quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)", re.I)
+for line in sys.stdin:
+    line = line.strip()
+    if line.startswith("{"):
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            ev = None
+        if isinstance(ev, dict):
+            if ev.get("type") == "result" and ev.get("is_error"):
+                if rx.search(str(ev.get("result") or "") + " " + str(ev.get("subtype") or "")):
+                    sys.exit(0)
+            continue
+    if rx.search(line):
+        sys.exit(0)
+sys.exit(1)
+'
+      ;;
+    *) tail -c +"$(($2 + 1))" "$LOG" | grep -qiE 'quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)' ;;
+  esac
+}
+
 set -m # background jobs get their own process group, so stop_tree reaches children
 for MODEL in $MODELS; do
   START_OFFSET=$(file_size)
@@ -144,7 +172,7 @@ for MODEL in $MODELS; do
   case "$MODEL" in
     claude-*)
       PATH="$SHIM_DIR:$PATH" "$CLAUDE_BIN" -p "$PROMPT" --model "$MODEL" --dangerously-skip-permissions \
-        --output-format stream-json --verbose </dev/null >>"$LOG" 2>&1 &
+        --disallowedTools Agent Task --strict-mcp-config --output-format stream-json --verbose </dev/null >>"$LOG" 2>&1 &
       ;;
     gpt-*)
       PATH="$SHIM_DIR:$PATH" "$CODEX_BIN" exec --json -m "$MODEL" -c model_reasoning_effort="$CODEX_EFFORT" \
@@ -198,7 +226,12 @@ for MODEL in $MODELS; do
     log "stopped ($REASON) without a $artifact_label; not starting a fallback model"
     exit 1
   fi
+  # A claude -p run can exit 0 with an is_error result carrying a usage-limit message: that is a quota failure.
   if [ "$RC" -eq 0 ]; then
+    case "$MODEL" in claude-*) if limit_hit "$MODEL" "$START_OFFSET"; then
+      log "model $MODEL hit a limit (rc=0 is_error result); trying the next model"
+      continue
+    fi ;; esac
     if [ -z "$DONE_FILE" ] && [ "$INITIAL_PR_EXISTS" -eq 1 ]; then
       log "finished rc=0 without advancing the existing PR"
       exit 1
@@ -207,7 +240,7 @@ for MODEL in $MODELS; do
     exit 0
   fi
   # Fall back to the next model only for quota / rate-limit failures of THIS run.
-  if [ "$RC" -eq 3 ] || tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiE 'quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)'; then
+  if [ "$RC" -eq 3 ] || limit_hit "$MODEL" "$START_OFFSET"; then
     log "model $MODEL hit a limit (rc=$RC); trying the next model"
     continue
   fi

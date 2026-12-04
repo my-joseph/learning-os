@@ -23,7 +23,7 @@ def summarize(lines: list[str]) -> dict:
     claude_result: dict | None = None
     claude_status = None
     claude_duration = None
-    claude_seen: set = set()
+    claude_seen: dict = {}
     claude_steps = {k: 0 for k in KEYS}
     for line in lines:
         line = line.strip()
@@ -62,15 +62,15 @@ def summarize(lines: list[str]) -> dict:
             m = event["message"]
             u = m.get("usage")
             conversation = event.get("session_id", conversation)
-            if isinstance(u, dict) and m.get("id") not in claude_seen:
-                claude_seen.add(m.get("id"))
+            if isinstance(u, dict):
                 cache = int(u.get("cache_read_input_tokens") or 0)
                 fresh = int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
                 out = int(u.get("output_tokens") or 0)
-                claude_steps["input_tokens"] += fresh + cache
-                claude_steps["output_tokens"] += out
-                claude_steps["cache_read_tokens"] += cache
-                claude_steps["total_tokens"] += fresh + cache + out
+                cand = (fresh, cache, out)
+                prev = claude_seen.get(m.get("id"))
+                # Streaming repeats a message id with growing usage: keep the highest per id.
+                if prev is None or (cand[2], sum(cand)) >= (prev[2], sum(prev)):
+                    claude_seen[m.get("id")] = cand
         elif event.get("type") == "thread.started":
             conversation = event.get("thread_id", conversation)
         elif event.get("event") == "result":
@@ -91,6 +91,11 @@ def summarize(lines: list[str]) -> dict:
             "source": "result",
             **claude_result,
         }
+    for fresh, cache, out in claude_seen.values():
+        claude_steps["input_tokens"] += fresh + cache
+        claude_steps["output_tokens"] += out
+        claude_steps["cache_read_tokens"] += cache
+        claude_steps["total_tokens"] += fresh + cache + out
     if any(claude_steps.values()):
         steps = {k: steps[k] + claude_steps[k] for k in KEYS}
     if result and isinstance(result.get("usage"), dict):
