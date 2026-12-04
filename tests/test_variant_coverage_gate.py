@@ -48,13 +48,52 @@ def test_gate_warns_for_existing_drills_and_skips_prg(synthetic_repo: Path, caps
 
     assert variant_bank.main(["--coverage-gate", "--base-ref", "HEAD"]) == 0
     report = capsys.readouterr().out
-    assert f"trial minimum: {variant_bank.DEFAULT_MIN_VARIANTS} eligible variant per parent problem" in report
+    assert "Similars are optional" in report
+    assert f"target: {variant_bank.DEFAULT_MIN_VARIANTS} eligible variant per parent problem" in report
     for qid in ("Q01", "Q02"):
         assert f"WARNING Existing drill: {EXISTING_DRILL}/{qid} {ARCHETYPE} @ L2" in report
     assert "PRG-T99-C01" not in report
 
 
-def test_gate_requires_links_for_each_question_in_a_new_drill(synthetic_repo: Path) -> None:
+def test_new_drill_with_zero_similars_passes_the_gate_and_is_reported(
+    synthetic_repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_drill(synthetic_repo, UNIT, NEW_DRILL, problem_count=3)
+    assert not (synthetic_repo / "drills/variants").exists()
+
+    passed, report = variant_bank.check_coverage_gate(synthetic_repo, base_ref="HEAD")
+    assert passed, report
+    assert report.startswith("PASS Similar variant coverage report")
+    for qid in ("Q01", "Q02", "Q03"):
+        assert f"NOTE New drill: {NEW_DRILL}/{qid} {ARCHETYPE} @ L2" in report
+    assert "FAIL" not in report
+    assert variant_bank.main(["--coverage-gate", "--base-ref", "HEAD"]) == 0
+    assert f"NOTE New drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
+
+
+def test_invalid_similar_still_fails_even_though_coverage_is_optional(
+    synthetic_repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Coverage is optional, but a Similar that is present must still pass its own gates."""
+    _write_drill(synthetic_repo, UNIT, NEW_DRILL)
+    monkeypatch.setattr(variant_bank, "_run_problem_gates", lambda *args, **kwargs: None)
+    monkeypatch.setattr(variant_bank, "check_variant_uniqueness", lambda *args: [])
+    assert variant_bank.main(["--coverage-gate", "--base-ref", "HEAD"]) == 0
+    capsys.readouterr()
+
+    bank = synthetic_repo / "drills/variants" / f"{UNIT}.json"
+    bad = {
+        "variantId": f"VAR-{UNIT}-{ARCHETYPE}-01",
+        "archetypeKey": ARCHETYPE,
+        "sourceArchetype": ARCHETYPE,
+        "level": 2,
+    }  # no parentDrillId / parentProblemId
+    _write(bank, {"unitCode": UNIT, "variants": [bad]})
+    assert variant_bank.main(["--check", str(bank), "--base-ref", "HEAD", "--no-originality"]) == 1
+    assert "need both 'parentDrillId' and 'parentProblemId'" in capsys.readouterr().out
+
+
+def test_gate_reports_missing_links_for_each_question_in_a_new_drill(synthetic_repo: Path) -> None:
     _write_drill(synthetic_repo, UNIT, NEW_DRILL, problem_count=2)
     variant = {
         "variantId": "VAR-example-01",
@@ -67,12 +106,14 @@ def test_gate_requires_links_for_each_question_in_a_new_drill(synthetic_repo: Pa
     _write(bank, {"variants": [variant, variant | {"variantId": "VAR-example-02", "parentDrillId": EXISTING_DRILL}]})
 
     passed, report = variant_bank.check_coverage_gate(synthetic_repo, base_ref="HEAD")
-    assert not passed
-    assert f"FAIL New drill: {NEW_DRILL}/Q02 {ARCHETYPE} @ L2" in report
+    assert passed
+    assert f"NOTE New drill: {NEW_DRILL}/Q02 {ARCHETYPE} @ L2" in report
     assert f"{NEW_DRILL}/Q01" not in report
 
     _write(bank, {"variants": [variant, variant | {"variantId": "VAR-example-02", "parentProblemId": "Q02"}]})
-    assert variant_bank.check_coverage_gate(synthetic_repo, base_ref="HEAD")[0]
+    passed, report = variant_bank.check_coverage_gate(synthetic_repo, base_ref="HEAD")
+    assert passed
+    assert NEW_DRILL not in report
 
 
 def test_coverage_gate_uses_event_base_sha(synthetic_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -85,8 +126,8 @@ def test_coverage_gate_uses_event_base_sha(synthetic_repo: Path, capsys: pytest.
     )
     push_before = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 
-    assert variant_bank.main(["--coverage-gate", "--base-ref", pr_base]) == 1
-    assert f"FAIL New drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
+    assert variant_bank.main(["--coverage-gate", "--base-ref", pr_base]) == 0
+    assert f"NOTE New drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
     assert variant_bank.main(["--coverage-gate", "--base-ref", push_before]) == 0
     assert f"WARNING Existing drill: {NEW_DRILL}/Q01" in capsys.readouterr().out
 
@@ -95,8 +136,8 @@ def test_coverage_gate_uses_event_base_sha(synthetic_repo: Path, capsys: pytest.
 def test_coverage_gate_treats_initial_push_as_empty_base(
     synthetic_repo: Path, capsys: pytest.CaptureFixture[str], base_ref: str
 ) -> None:
-    assert variant_bank.main(["--coverage-gate", "--base-ref", base_ref]) == 1
-    assert f"FAIL New drill: {EXISTING_DRILL}/Q01" in capsys.readouterr().out
+    assert variant_bank.main(["--coverage-gate", "--base-ref", base_ref]) == 0
+    assert f"NOTE New drill: {EXISTING_DRILL}/Q01" in capsys.readouterr().out
 
 
 def test_check_canonical_bank_does_not_treat_new_unlinked_stock_as_legacy(

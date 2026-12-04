@@ -1433,7 +1433,11 @@ def _canonical_bank_base_variants(request: str, base_ref: Optional[str]) -> List
 
 
 def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[str] = None) -> Tuple[bool, str]:
-    """Warn for existing math drills and fail for insufficient coverage on newly added drills."""
+    """Report Similar coverage for every math drill. Informational only: Similars are optional (learner, 2026-12-04).
+
+    The first return value is always True; missing coverage never fails CI. Only the unrelated checks (variant
+    ``--check`` gates, quarantine, uniqueness) can block a PR.
+    """
     root = repo_root or Path(find_repo_root())
     base = _git_output(root, "merge-base", "HEAD", "origin/main").strip() if base_ref is None else base_ref
     tree = _comparison_tree(root, base)
@@ -1447,6 +1451,7 @@ def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[
     data_root = root / "drills" / "data"
     passed = True
     lines = []
+    new_gaps = existing_gaps = 0
     for path in sorted(data_root.glob("MTH-*/*.json")):
         drill_file = assert_safe_contained_path(path, data_root, suffixes=JSON_SUFFIXES)
         drill = json.loads(drill_file.read_text(encoding="utf-8"))
@@ -1454,17 +1459,21 @@ def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[
         gaps = compute_drill_coverage(drill, variants_dir=variants_dir)["uncoveredProblems"]
         existing = path.relative_to(root).as_posix() in base_paths
         for entry in gaps:
-            passed &= existing
-            status = "WARNING Existing drill" if existing else "FAIL New drill"
+            if existing:
+                existing_gaps += 1
+            else:
+                new_gaps += 1
+            status = "WARNING Existing drill" if existing else "NOTE New drill"
             lines.append(
                 f"{status}: {entry['drillId']}/{entry['problemId']} {entry['archetypeKey']} @ L{entry['level']} "
-                f"(have {entry['variantCount']}, need {entry['needed']} more)."
+                f"(have {entry['variantCount']}; optional target {DEFAULT_MIN_VARIANTS})."
             )
     lines.insert(
         0,
         (
-            f"{'PASS' if passed else 'FAIL'} Similar variant coverage gate "
-            f"(trial minimum: {DEFAULT_MIN_VARIANTS} eligible variant per parent problem)."
+            f"{'PASS' if passed else 'FAIL'} Similar variant coverage report "
+            f"(informational; Similars are optional, target: {DEFAULT_MIN_VARIANTS} eligible variant per parent "
+            f"problem; {new_gaps} new-drill and {existing_gaps} existing-drill problem(s) have fewer)."
         ),
     )
     orphans = find_orphaned_variant_banks(root)
@@ -1549,7 +1558,7 @@ def format_coverage_warning(
     min_variants: int = DEFAULT_MIN_VARIANTS,
     drill_path: Optional[str] = None,
 ) -> Optional[str]:
-    """Return a non-blocking single-line warning if ``drill_doc`` has uncovered parent problems, else None."""
+    """Return a non-blocking single-line note if ``drill_doc`` has parent problems without Similars, else None."""
     report = compute_drill_coverage(
         drill_doc,
         variants_dir=variants_dir,
@@ -1564,7 +1573,7 @@ def format_coverage_warning(
     return (
         f"WARNING: Similar variant bank has {len(uncovered)} uncovered parent problem(s) (< {min_variants} variant(s)): "
         f"{items}. Run: python -m math_engine.variant_bank --coverage {target_hint}. "
-        "Check CI readiness with: python -m math_engine.variant_bank --coverage-gate"
+        "Similars are optional; list every problem without one with: python -m math_engine.variant_bank --coverage-gate"
     )
 
 
@@ -1588,7 +1597,7 @@ def _build_parser() -> argparse.ArgumentParser:
     group.add_argument(
         "--coverage-gate",
         action="store_true",
-        help="Require Similar coverage for new math drills and warn for existing drills.",
+        help="Report Similar coverage for every math drill (informational; Similars are optional, never fails CI).",
     )
     group.add_argument(
         "--link-parents", metavar="UNIT_OR_ALL", help="Preview unique parent links for legacy variants or apply them."

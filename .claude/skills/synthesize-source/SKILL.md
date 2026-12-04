@@ -105,7 +105,7 @@ Record contributing card IDs in the archetype’s optional `sourceCards` list wh
 
 ## 6. Generate drills (or PRG labs)
 
-- **MTH/PHY:** Hand off to `new-math-drill` (`.claude/skills/new-math-drill/SKILL.md`) targeting the new/extended archetypes, traps, and missing moves (and optional TCAS-style choice sets). Complete its required Similar coverage and pass the gate in step 9 before opening the drill PR.
+- **MTH/PHY:** Hand off to `new-math-drill` (`.claude/skills/new-math-drill/SKILL.md`) targeting the new/extended archetypes, traps, and missing moves (and optional TCAS-style choice sets). Similars are optional; pass the tests in its step 9 before opening the drill PR.
 - **PRG:** Hand off to `new-code-drill` (`.claude/skills/new-code-drill/SKILL.md`) for unit/chapter drills — or `new-project` (`.claude/skills/new-project/SKILL.md`) for chapter labs / extra projects — targeting the new bug patterns, traps, `QC-*` checks, and missing archetype kinds/levels from step 4. *(Similar/variants for PRG are out of scope and not built yet.)*
 
 ## 7. Originality gate (mandatory)
