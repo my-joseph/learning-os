@@ -38,7 +38,7 @@ Record sources, pinned SHA, and freshness in `context.md`.
 
 ## 5. Propose the roadmap and stop for the learner
 
-- Write `roadmap.md` with phases as useful: quick wins/debt, structural improvements, and new or topic-gated capability. Each item states goal, exact evidence, measurable expected benefit, risk, size (`S`/`M`/`L`), model (`Luna`, `Sol`, `Hydrogen`, `Neon`, or `Carbon` per dispatch-worker), dependencies (including open PRs touching the files), and a test-first plan. Refactors start with characterization tests and before/after measures.
+- Write `roadmap.md` with phases as useful: quick wins/debt, structural improvements, and new or topic-gated capability. Each item states goal, exact evidence, measurable expected benefit, risk, size (`S`/`M`/`L`), model (`Sonnet`, `Opus`, `Haiku`, `Hydrogen`, `Neon`, or `Carbon` per dispatch-worker), dependencies (including open PRs touching the files), and a test-first plan. Refactors start with characterization tests and before/after measures.
 - List learner decisions, open-PR exclusions, and standing ON HOLD/deferred items separately; distinguish decisions needed now from standing decisions. Do not execute roadmap items before approval.
 - Give the learner a concise Thai summary of evidence, phases, trade-offs, and decisions needed. **Stop after read-only steps 1–5.** Continue to step 6 only with approved scope.
 

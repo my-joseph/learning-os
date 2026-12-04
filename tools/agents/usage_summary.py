@@ -50,7 +50,7 @@ def summarize(lines: list[str]) -> dict:
             claude_result = {
                 "input_tokens": fresh + cache,
                 "output_tokens": out,
-                "thinking_tokens": 0,
+                "thinking_tokens": int((u.get("output_tokens_details") or {}).get("thinking_tokens") or 0),
                 "cache_read_tokens": cache,
                 "total_tokens": fresh + cache + out,
             }
