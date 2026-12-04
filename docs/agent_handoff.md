@@ -44,6 +44,8 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 - Every PR needs a read-only Pipeline Keeper verdict of `SYNCED`, `NOT SYNCED`, or `NO RULE CHANGE`, recorded with the PR head SHA. The Keeper checks the change and its dependent places and rechecks after each new commit. Merge requires `SYNCED` or `NO RULE CHANGE` for the current SHA. A completed declaration still requires this check.
 - Job specs cite rule values from the authoritative code or policy at the target revision. The pilot in `docs/rule_facts.json` checks those authorities against the registry and marked documentation. Put `<!-- rule-fact:<name> -->` immediately before the integer in each documented statement of a pilot fact. For a policy authority, add the named HTML anchor immediately before its marker. For a code authority, cite the literal integer constant. CI warns about likely new unmarked statements on added doc lines.
 
+English source requests use the [format-card foundation](english_format_extraction.md) and [level backlog](english_source_backlog.md). The source planner and ledger design, Studio capabilities and LEAD's private vocabulary quota remain deferred implementation. Review format-only work independently of Studio or learner practice.
+
 ### Models and workers
 
 - Use `tools/agents/run-worker.sh`, the `dispatch-worker` skill, and `.claude/skills/dispatch-worker/common.md`.

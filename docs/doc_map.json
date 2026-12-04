@@ -229,5 +229,11 @@
   ".githooks/**": [
     "rules/00_core.md",
     "CLAUDE.md"
+  ],
+  "english_engine/format_*": [
+    "docs/english_format_extraction.md",
+    "docs/sources.md",
+    "docs/english_source_backlog.md",
+    "rules/07_problem_generation.md"
   ]
 }

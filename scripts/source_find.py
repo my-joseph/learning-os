@@ -63,6 +63,18 @@ from math_engine.source_cores.ledger import (
 
 DOCS_BACKLOG_PATH = os.path.join(REPO_ROOT, "docs", "source_backlog.md")
 
+# English PDFs from the local pilot predate the dedicated English root.
+_ENGLISH_SOURCE_ROOTS = frozenset(
+    {
+        "english",
+        "cambridge-evolve",
+        "cambridge-empower",
+        "cambridge-yle",
+        "britishcouncil-learnenglish",
+        "cuny-esol",
+    }
+)
+
 DEFAULT_BUDGET_PAGES = 30
 DEFAULT_BUDGET_ITEMS = 40
 DEFAULT_BATCH_SIZE = 10
@@ -739,7 +751,7 @@ def _discover_source_pdfs(
         if rel_dir == ".":
             kept: list[str] = []
             for d in sorted(dirnames):
-                if d.startswith("_") or d.startswith(".") or d.lower() == "prg":
+                if d.startswith(("_", ".")) or d.lower() == "prg" or d.lower() in _ENGLISH_SOURCE_ROOTS:
                     continue
                 if family_mode(d, registry_path=registry_path) == "no-automation":
                     skipped_no_auto.add(d.lower())
@@ -867,6 +879,8 @@ def find_sources(
     ocr: bool = True,
 ) -> dict[str, Any]:
     """Search PDFs (MTH/PHY) or code/markdown files under ``sources/prg/`` (PRG) and cache extracted text."""
+    if unit_code.strip().upper().split("-", 1)[0] == "ENG":
+        raise ValueError("English source planning is not implemented")
     sdir = resolve_sources_dir(sources_dir=sources_dir)
     if not os.path.isdir(sdir):
         raise FileNotFoundError(
