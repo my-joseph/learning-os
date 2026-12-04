@@ -74,7 +74,8 @@ export async function POST(request: Request) {
   }
   if (action === "hint") {
     if (!wordOk || typeof itemId !== "string" || !ITEM_ID.test(itemId)) return bad();
-    return call({ cmd: "hint", wordId, itemId });
+    if (typeof body.session !== "string" || !TOKEN.test(body.session)) return bad();
+    return call({ cmd: "hint", wordId, itemId, session: body.session });
   }
   if (action === "meet") {
     if (!wordOk || typeof body.session !== "string" || !TOKEN.test(body.session)) return bad();
@@ -89,13 +90,14 @@ export async function POST(request: Request) {
     if (typeof mode !== "string" || !MODES.has(mode)) return bad();
     if (latencyMs !== undefined && latencyMs !== null && !(isInt(latencyMs) && latencyMs >= 0 && latencyMs <= 600_000)) return bad();
     if (device !== undefined && !(typeof device === "string" && DEVICE_ID.test(device))) return bad();
-    for (const flag of ["firstTry", "idle", "tabSwitch", "help"] as const) {
+    // "help" is never read from the client: the server remembers hints per session and item.
+    for (const flag of ["firstTry", "idle", "tabSwitch"] as const) {
       if (body[flag] !== undefined && typeof body[flag] !== "boolean") return bad();
     }
     return call({
       cmd: "answer", wordId, itemId, answer, session, attemptKey, mode,
       ...(isInt(latencyMs) ? { latencyMs } : {}),
-      firstTry: body.firstTry !== false, idle: body.idle === true, tabSwitch: body.tabSwitch === true, help: body.help === true,
+      firstTry: body.firstTry !== false, idle: body.idle === true, tabSwitch: body.tabSwitch === true,
       ...(device ? { device } : {}),
     });
   }

@@ -18,6 +18,7 @@ export interface WordPlan {
     calibrationNeeded: number;
   } | null;
   nothing?: boolean;
+  usageChecks?: "missing" | "ok" | "invalid";
 }
 
 /** One item without its key (the output of `public_item`). */
@@ -77,6 +78,7 @@ export interface WordSummary {
   exhausted?: number;
   missing?: number;
   needsItems?: boolean;
+  usageChecks?: { status: "missing" | "ok" | "invalid"; words: number };
 }
 
 export interface WordListResponse {
@@ -95,6 +97,5 @@ export interface AnswerBody {
   firstTry: boolean;
   idle: boolean;
   tabSwitch: boolean;
-  help: boolean;
   device?: string;
 }

@@ -35,7 +35,7 @@ function writeBank(words = WORDS) {
 }
 
 /** Seed a synthetic word that reached stage 2 ten days ago (through the engine, never the real progress). */
-function seedStageTwo(index: number): string {
+function seedStage(index: number, stage: 2 | 3): string {
   const script = [
     "import sys", "from datetime import date, timedelta",
     "from english_engine import vocab_bank, word_items as wi, word_stages as ws",
@@ -48,13 +48,19 @@ function seedStageTwo(index: number): string {
     "rec(wi.build_items(e, 1)[0], d1, 'sess-seed-0001', 'key-seed-0001')",
     "g = wi.build_items(e, 2, pool=pool, days_since_meet=10)",
     "rec(g[0], d1, 'sess-seed-0001', 'key-seed-0002'); rec(g[1], d2, 'sess-seed-0002', 'key-seed-0003'); rec(g[2], d2, 'sess-seed-0002', 'key-seed-0004')",
+    "if sys.argv[2] == '3':",
+    "    r = wi.build_items(e, 3, pool=pool, days_since_meet=10)",
+    "    d3 = (today - timedelta(days=6)).isoformat(); d4 = (today - timedelta(days=4)).isoformat()",
+    "    rec(r[0], d3, 'sess-seed-0003', 'key-seed-0005'); rec(r[1], d4, 'sess-seed-0004', 'key-seed-0006')",
     "ws.save_store(store); print(wid)",
   ].join("\n");
   const root = path.resolve(process.cwd(), "..");
-  const run = spawnSync("python3", ["-c", script, String(index)], { cwd: root, env: { ...process.env, PYTHONPATH: root, PROGRESS_DIR: progressDir }, encoding: "utf8" });
+  const run = spawnSync("python3", ["-c", script, String(index), String(stage)], { cwd: root, env: { ...process.env, PYTHONPATH: root, PROGRESS_DIR: progressDir }, encoding: "utf8" });
   assert.equal(run.status, 0, "seeding failed");
   return run.stdout.trim();
 }
+const seedStageTwo = (index: number) => seedStage(index, 2);
+const seedStageThree = (index: number) => seedStage(index, 3);
 
 const readStore = () => JSON.parse(readFileSync(path.join(progressDir, "_english", "word_stages.json"), "utf8"));
 
@@ -207,6 +213,59 @@ describe("My words API", () => {
     assert.ok(!JSON.stringify(last).includes("glimbar"));
   });
 
+  it("accepts a retry only after a slip on that item in this session, and only the target-stage item", async () => {
+    writeBank();
+    const wordId = seedStageTwo(0);
+    const plan = await get(`?view=plan&device=${DEVICE}`);
+    const row = (plan.json.due as { wordId: string; itemId: string }[]).find((entry) => entry.wordId === wordId)!;
+    const before = JSON.stringify(readStore());
+    const probe = await answer(wordId, row.itemId, "zorbant", { mode: "retry" });
+    assert.equal(probe.status, 409);
+    assert.deepEqual(probe.json, { error: "retry_not_allowed" });
+    assert.equal(JSON.stringify(readStore()), before, "nothing was recorded and no answer came back");
+    const slip = await answer(wordId, row.itemId, "zorbanx");
+    assert.equal(slip.json.result, "spelling_slip");
+    const other = await post({ action: "answer", wordId, itemId: row.itemId, answer: "zorbant", session: "another-session-aaaa", attemptKey: key(), mode: "retry" });
+    assert.equal(other.status, 409);
+    assert.equal((await answer(wordId, row.itemId, "zorbant", { mode: "retry" })).json.result, "correct");
+    // A meet item is never answered.
+    const oldItem = await post({ action: "item", wordId, stage: 1 });
+    assert.equal(oldItem.status, 200);
+    const stale = await post({ action: "answer", wordId, itemId: oldItem.json.item.itemId, answer: "x", session: SESSION, attemptKey: key(), mode: "due" });
+    assert.equal(stale.status, 400, "a meet item is never answered");
+  });
+
+  it("tracks hints on the server per session and item", async () => {
+    writeBank();
+    const wordId = seedStageTwo(0);
+    const plan = await get(`?view=plan&device=${DEVICE}`);
+    const row = (plan.json.due as { wordId: string; itemId: string }[]).find((entry) => entry.wordId === wordId)!;
+    assert.equal((await post({ action: "hint", wordId, itemId: row.itemId })).status, 400, "a hint needs a session");
+    const hint = await post({ action: "hint", wordId, itemId: row.itemId, session: SESSION });
+    assert.equal(hint.status, 200);
+    assert.ok(String(hint.json.hint).startsWith(THAI));
+    await answer(wordId, row.itemId, "definitely not it");
+    assert.equal(readStore().words[wordId].attempts.at(-1).help, true);
+    const hints = readFileSync(path.join(progressDir, "_english", "hints.json"), "utf8");
+    for (const needle of [THAI, ...WORDS]) assert.ok(!hints.includes(needle), "the hint record holds opaque ids only");
+  });
+
+  it("builds stage-4 items from the learner's usage_checks.json and reports a malformed file", async () => {
+    writeBank();
+    const wordId = seedStageThree(0);
+    assert.equal((await get()).json.usageChecks, "missing");
+    const check = (n: number) => ({ prompt: `Which sentence is natural? (set ${n})`, options: ["She felt it today.", "It sat in the box.", "We ran to it."], answer: 0 });
+    writeFileSync(path.join(progressDir, "_english", "usage_checks.json"), JSON.stringify({ version: 1, checks: { zorbant: [check(1), check(2)] } }));
+    const plan = await get(`?view=plan&device=${DEVICE}`);
+    assert.equal(plan.json.usageChecks, "ok");
+    const row = (plan.json.due as { wordId: string; itemId: string }[]).find((entry) => entry.wordId === wordId)!;
+    const shown = await post({ action: "item", wordId, itemId: row.itemId });
+    assert.equal(shown.json.item.type, "usage_choice");
+    for (const name of [...KEY_NAMES, "answer"]) assert.ok(!(name in shown.json.item), name);
+    writeFileSync(path.join(progressDir, "_english", "usage_checks.json"), "{ not json");
+    assert.equal((await get("?view=summary")).json.usageChecks.status, "invalid");
+  });
+
   it("holds the new-word cap and rejects a third meet", async () => {
     writeBank();
     await meetTwo();
@@ -227,6 +286,7 @@ describe("My words API", () => {
     await meetTwo();
     const [due] = (await get(`?view=plan&device=${DEVICE}`)).json.due as { wordId: string; itemId: string }[];
     await answer(due.wordId, due.itemId, "something else entirely", { latencyMs: 640, help: true });
+    assert.equal(readStore().words[due.wordId].attempts.at(-1).help, false, "a client help flag is ignored");
     const raw = readFileSync(path.join(progressDir, "_english", "word_stages.json"), "utf8");
     for (const needle of [...WORDS, SCENE, LINE, THAI, "something else entirely", "a thing number"]) assert.ok(!raw.includes(needle), needle);
   });

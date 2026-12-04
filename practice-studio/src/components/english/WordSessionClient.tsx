@@ -175,7 +175,7 @@ export function WordSessionClient() {
 
   async function showHint() {
     if (!current || !entry || busy) return;
-    try { const data = await send<{ hint: string }>({ action: "hint", wordId: entry.wordId, itemId: current.item.itemId }); setHint(data.hint); } catch { setHint(""); }
+    try { const data = await send<{ hint: string }>({ action: "hint", wordId: entry.wordId, itemId: current.item.itemId, session: sessionRef.current }); setHint(data.hint); } catch { setHint(""); }
   }
 
   async function submit() {
@@ -187,7 +187,7 @@ export function WordSessionClient() {
     const mode: AnswerMode = entry.mode === "speed" ? "speed" : phase === "slip" ? "retry" : "due";
     const body: AnswerBody = {
       action: "answer", wordId: entry.wordId, itemId: current.item.itemId, answer, session: sessionRef.current, attemptKey: attemptKey.current, mode,
-      latencyMs: choices ? null : timing.latencyMs, firstTry: mode !== "retry" && !entry.retest, idle: timing.idle, tabSwitch: timing.tabSwitch, help: hint !== null,
+      latencyMs: choices ? null : timing.latencyMs, firstTry: mode !== "retry" && !entry.retest, idle: timing.idle, tabSwitch: timing.tabSwitch,
       ...(device ? { device } : {}),
     };
     setBusy(true); setSubmitError(false);
@@ -260,6 +260,7 @@ export function WordSessionClient() {
           <li><strong>Out of fresh items:</strong> {(summary.exhausted ?? 0) + (summary.missing ?? 0)} ({summary.exhausted} used up, {summary.missing} with no item yet)</li>
         </ul>
         {summary.needsItems && <p className="rounded-xl border border-border bg-surface-panel p-3 text-sm">Some words cannot earn more evidence yet. They need AI-written items or your own usage checks.</p>}
+        {summary.usageChecks?.status === "invalid" && <p role="alert" className={`rounded-xl border border-border bg-surface-panel p-3 text-sm ${statusTone.wrong.text}`}>Your usage_checks.json file could not be read, so stage 4 has no items. Check its format in the English word fluency doc.</p>}
         <div className="flex flex-wrap gap-2">{(Object.keys(LIST_LABEL) as ListKey[]).filter((key) => (summary[key] ?? 0) > 0).map((key) => <Button key={key} type="button" variant="outline" onClick={() => void showWords(key)}>Show: {LIST_LABEL[key]}</Button>)}</div>
         {(Object.keys(lists) as ListKey[]).map((key) => <section key={key} aria-label={LIST_LABEL[key]} className="space-y-1 text-sm"><h3 className="font-semibold">{LIST_LABEL[key]}</h3>{lists[key]?.length ? <ul className="list-disc pl-5">{lists[key]!.map((word) => <li key={word}>{word}</li>)}</ul> : <p className="text-foreground-secondary">None.</p>}</section>)}
       </Card>}

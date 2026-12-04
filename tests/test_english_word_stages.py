@@ -176,7 +176,7 @@ def test_two_misses_in_one_session_do_not_drop():
     assert stage(store) == 3
 
 
-def test_two_misses_in_two_sessions_drop_one_stage():
+def test_two_misses_on_two_days_drop_one_stage():
     store = store_with(WA)
     reach_stage3(store)
     add(store, kind="recall", result="miss", day="2030-01-10", session="s1")
@@ -185,7 +185,30 @@ def test_two_misses_in_two_sessions_drop_one_stage():
     assert st["stage"] == 2 and st["drops"] == 1 and st["state"] == "learning"
 
 
-def test_a_correct_answer_in_a_later_session_clears_the_lapse():
+def test_a_reload_on_the_same_day_is_not_a_second_lapse_session():
+    """Studio makes a new session token on every page load: a miss, a reload and a second miss on a fresh item the same
+    local day must not drop the word (only separate local days count)."""
+    store = store_with(WA)
+    reach_stage3(store)
+    add(store, kind="recall", result="miss", day="2030-01-10", session="before-reload")
+    add(store, kind="recall", result="miss", day="2030-01-10", session="after-reload")
+    st = ws.word_status(store, WA)
+    assert st["stage"] == 3 and st["drops"] == 0
+    add(store, kind="recall", result="miss", day="2030-01-11", session="next-day")
+    st = ws.word_status(store, WA)
+    assert st["stage"] == 2 and st["drops"] == 1
+
+
+def test_a_correct_answer_on_the_same_day_as_a_miss_does_not_clear_it():
+    store = store_with(WA)
+    reach_stage3(store)
+    add(store, kind="recall", result="miss", day="2030-01-10", session="s1")
+    add(store, kind="recall", day="2030-01-10", session="s2")  # fresh item, another session, same day
+    add(store, kind="recall", result="miss", day="2030-01-12", session="s3")
+    assert ws.word_status(store, WA)["drops"] == 1
+
+
+def test_a_correct_answer_on_a_later_day_clears_the_lapse():
     store = store_with(WA)
     reach_stage3(store)
     add(store, kind="recall", result="miss", day="2030-01-10", session="s1")

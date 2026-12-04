@@ -60,7 +60,7 @@ MAX_NEW_PER_DAY = 2
 MAX_DUE_ITEMS_PER_SESSION = 12  # items, not words (design v0.2)
 
 # --- Lapse rule ---------------------------------------------------------------------------------------------------
-LAPSE_SESSIONS = 2  # misses in this many separate sessions drop one stage
+LAPSE_DAYS = 2  # misses on this many separate local days drop one stage (a reload on the same day is not a new day)
 
 # --- Speed (stage 5, optional, never lowers a stage) ----------------------------------------------------------------
 SPEED_MIN_TRIALS = 3
@@ -312,7 +312,7 @@ def evaluate_word(word: dict[str, Any], baselines: dict[str, float] | None = Non
     seen_items: set[str] = set()
     pending_retest = False
     seen_ids: set[str] = set()
-    open_miss_sessions: set[str] = set()
+    open_miss_days: set[str] = set()
     speed_trials: list[dict[str, Any]] = []
     discarded = 0
     spont: list[str] = []
@@ -363,21 +363,21 @@ def evaluate_word(word: dict[str, Any], baselines: dict[str, float] | None = Non
             elif a["result"] == RESULT_CORRECT and not a["help"]:
                 if fresh:
                     window.append(a)
-                    # A correct fresh answer clears misses from EARLIER sessions only (a same-session one does not).
-                    open_miss_sessions.intersection_update({a["session"]})
+                    # A correct fresh answer clears misses from EARLIER days only (one on the same day as the miss does not).
+                    open_miss_days.intersection_update({a["date"]})
                     pending_retest = False
                     reschedule(on, step + 1, max(stage, 1))
                 elif pending_retest:
                     pending_retest = False  # correct retest after a miss: moves the shortened interval on, no credit
                     reschedule(on, step + 1, max(stage, 1))
             elif a["result"] == RESULT_MISS:
-                open_miss_sessions.add(a["session"])
+                open_miss_days.add(a["date"])
                 pending_retest = True
                 reschedule(on, max(step - 1, 0), max(stage, 1), same_day=True)  # answer shown, retest this session
-                if len(open_miss_sessions) >= LAPSE_SESSIONS:
+                if len(open_miss_days) >= LAPSE_DAYS:
                     dropped = True
                     drops += 1
-                    open_miss_sessions.clear()
+                    open_miss_days.clear()
                     floor = max(1, stage - 1)
                     window = []
                     speed_trials = []

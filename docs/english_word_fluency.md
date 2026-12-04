@@ -20,8 +20,8 @@ Stages are the detail inside the measurement draft's word states. Evidence count
 Until both speed and spontaneous-use evidence exist, stage 4 words show `not yet measured` for "fluent". Free sentences are "self-checked" and never advance a word.
 
 ## One lapse rule
-- A first miss keeps the stage, shows the answer, retests in the same session and shortens the interval.
-- Misses in **two separate sessions** drop the word one stage. A correct fresh answer clears earlier misses only when it comes in a **later** session than the miss; a correct answer in the same session does not. After a drop the next stage must be earned again with fresh items, and speed trials restart.
+- A first miss keeps the stage, shows the answer, retests in the same session and shortens the interval. (Changed from "two separate sessions" in the #435 wording: Studio starts a new session token on every page load, so sessions cannot be the unit.)
+- Misses on **two separate local days** (`LAPSE_DAYS`) drop the word one stage. A page reload or a new session token on the same day is not a new day, so a miss, a reload and a miss on a fresh item the same day do not drop the word. A correct fresh answer clears earlier misses only when it comes on a **later day** than the miss; a correct answer on the same day does not. After a drop the next stage must be earned again with fresh items, and speed trials restart.
 - A spelling slip, a valid alternative, help or slowness never drops a stage. Speed trials never lapse.
 
 ## Schedule and load (provisional vocab values, separate from math's)
@@ -39,7 +39,7 @@ Option A is the always-available base path and the **complete path for stages 1-
 | 1 Meet | `meet_display`: the word with its sentence and `useFor` | Display only, not evidence. A Thai gloss is allowed here. The item holds field names only; `meet_card(entry)` renders the local card, the only place `metIn` and `originalLine` may appear. |
 | 2 Grasp | `pick_situation` (word shown, pick the `useFor` that fits), `pick_word_for_situation` (`useFor` shown, pick the word), `pick_word_for_sentence` (sentence with a blank) | English cues only; the Thai gloss is a last hint that counts as help. Needs at least 2 distractors from the learner's other words; otherwise no item. `pick_word` and `pick_word_for_sentence` use different distractor sets when enough words exist. |
 | 3 Recall | `cloze_sentence` (own sentence with the target blanked), `cloze_intent` (`useFor` plus a part-of-speech-only frame such as `(adjective) _____`) | Typed, no options. The intent item never reuses the blanked sentence, so the two are independent prompts; two per word when `sentence` and `useFor` both allow it. |
-| 4 Use | `usage_choice` only from an authored closed usage check `{prompt, options (3+), answer}` passed in as `usage_checks` | The non-AI source is learner-authored checks; the AI step adds more later. The Notion fields cannot yield collocation or wrong-use checks on their own, so stage 4 has no item until checks exist and the gap report keeps showing `no_usage_checks`. |
+| 4 Use | `usage_choice` only from an authored closed usage check `{prompt, options (3+), answer}` passed in as `usage_checks` | The non-AI source is learner-authored checks; the AI step adds more later. The Notion fields cannot yield collocation or wrong-use checks on their own, so stage 4 has no item until checks exist and the gap report keeps showing `no_usage_checks`. Studio reads the learner's own checks from `progress/_english/usage_checks.json` (see below). |
 
 - **Distractors:** on the first day no look-alike word (edit distance <= 2 or 3 shared leading letters) and no word with the same Thai meaning is used; look-alikes (near words) come first only after a gap of `NEAR_AFTER_DAYS` day(s). Near-synonyms cannot be detected without sense data; the blind solve of a later step covers that.
 - **Leak check** (`leaks_target`): an item is dropped when its prompt or frame contains the target, a regular form of it, an irregular form from a small table of common verbs and nouns (`give/gave/given`, `run/ran`, `go/went`), any word that contains a target of 4+ letters (`unhappy` leaks `happy`), or a word sharing a long leading stem (`LEAK_PREFIX_MIN` letters and `LEAK_PREFIX_RATIO` of the target, e.g. `reluct` for `reluctant`). For a multi-word target any content word counts (`up`, `out` and other particles do not). Conservative on purpose.
@@ -49,6 +49,27 @@ Option A is the always-available base path and the **complete path for stages 1-
 - **Privacy:** item prompts hold learner text (local data); `public_item` strips the answer key, accepted alternatives and lemma and is the only form a client may receive. `originalLine` and `metIn` are never used in a prompt.
 - **Gap report:** `python -m english_engine.word_items gap` prints, per opaque word id, items built and fresh items **remaining** per stage (against the word-stage records, via `remaining_items` / `fresh_remaining`), the stages with none built, the stages used up and reason codes (`no_clean_use_for`, `no_sentence`, `sentence_lacks_target`, `ambiguous_sentence`, `too_few_distractors`, `no_usage_checks`, `leak`, `exhausted_option_a`): counts and codes only, never a word.
 - **Limit:** a word has only a few template items per stage. Freshness counts an item as used once it has been shown (a miss shows the answer), so without AI items a word can run out of fresh items after misses and then cannot earn more evidence at that stage (`exhausted_option_a`). More fresh items need the later AI step or more authored fields.
+
+### Learner-authored usage checks (`progress/_english/usage_checks.json`)
+Optional, local, gitignored and never committed. If the file is missing, stage 4 simply has no items. The bridge refuses a path outside `progress/_english/` (a symlink out is `invalid`), a file over 256 KB and any wrong shape; one bad entry makes the whole file `invalid` (the plan and the summary report the status, and the summary shows a warning) rather than silently skipping text the learner wrote. A single check that fails an item rule (its prompt leaks the target word, or has Thai text) is skipped.
+
+```json
+{
+  "version": 1,
+  "checks": {
+    "zorbant": [
+      {
+        "prompt": "Which sentence uses the new word in a natural way?",
+        "options": ["She felt zorbant about the party.", "The zorbant ran under the table.", "We zorbant to school today."],
+        "answer": 0
+      }
+    ]
+  }
+}
+```
+This example is synthetic. Keys are a word (case is ignored) or an opaque word id (`w_` + 16 hex). Each word has 1-20 checks; a check has exactly `prompt` (1-300 characters, no target word, no Thai), `options` (3-6 distinct strings, each up to 120 characters) and `answer` (the index of the one right option). Three different right checks move a word from stage 3 to stage 4.
+
+**Speed rounds and calibration:** these appear only once a word is at stage 4, so only once it has authored stage-4 checks and passes them, and then only if it still has a fresh typed item (a word uses its two recall items to reach stage 3). Until step 5 (AI items) exists they are mostly unreachable.
 
 ## Studio session: My words (`/english/words`, step 4)
 A time-boxed session of about 10 minutes in Practice Studio (`practice-studio/src/components/english/WordSessionClient.tsx`, page `/english/words`, API `/api/english/words`). It is a separate English namespace: it does not use the MTH/PRG drills API, route helpers or review pipeline, and it calls no model. The `/english` home links to it.
@@ -66,9 +87,11 @@ A time-boxed session of about 10 minutes in Practice Studio (`practice-studio/sr
 3. An optional speed round, only for words at stage 4 or higher that still have a fresh typed item (at most `SPEED_ROUND_MAX` = 6, provisional). If this device has fewer than 3 calibration trials, three copy-type words come first. The round is never shown as failure: a miss is neutral and only the word is shown.
 After the retrieval block and new words the client stops at about 10 minutes (the time box); unreached words stay due.
 
+**Answer rules (server side).** The bridge accepts an answer or a hint only for the item the plan would ask now: the word's target stage (stage + 1, at most 4), or a typed stage-3 item for a word at stage 4 or higher in a speed round (`not_target` otherwise). A retry is accepted only when the latest recorded attempt on that item in that session is a spelling slip (`retry_not_allowed` otherwise), so it cannot be used to read answers. "Help" is never taken from the client: the server keeps `progress/_english/hints.json` (opaque session and item ids only, newest 300) and marks the later answer as helped.
+
 **Feedback.** `correct`; `spelling_slip` ("Almost: check the spelling", the word stays hidden, the learner retypes and the retry is graded but never recorded, so it cannot become a miss); `valid_alternative` ("That works too. The word to practise is X", neutral); `wrong` (the answer is shown; the same item comes back once, a few steps later, as a retest; a second miss in the same session does not add a lapse). Every result has an icon and a text, never colour alone. The Thai gloss is a last hint that counts as help.
 
-**Speed capture.** For typed items the client sends the first-keystroke latency, plus flags for a tab or window switch and a pause longer than 20 s; the engine discards flagged trials. Total time stays on the page (the record has no field for it). The device id is a random local id kept in this browser's storage (`d_` + 16 hex), not a fingerprint. Calibration is three copy-type trials stored per device.
+**Speed capture.** For typed items the client sends the first-keystroke latency, plus flags for a tab or window switch and a pause longer than 30 s (`IDLE_MS`); the engine discards flagged trials. Total time stays on the page (the record has no field for it). The device id is a random local id kept in this browser's storage (`d_` + 16 hex), not a fingerprint. Calibration is three copy-type trials stored per device.
 
 **Summary view.** Words per stage, fluent count (and stage-4 words whose fluent status is `not yet measured`), slipping words (a recent miss or a dropped stage) and words out of fresh items (`exhausted_option_a`, or no item built yet), with the note that such words need AI items or the learner's own usage checks. Empty states: no snapshot (sync first), an empty list and nothing due.
 

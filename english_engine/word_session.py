@@ -17,6 +17,7 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -35,6 +36,14 @@ _TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _SKIP_FLAGS = ("duplicate", "check-spelling")  # not offered as new words until the learner has cleaned them up
 MODES = ("due", "speed", "retry")
 LISTS = ("slipping", "exhausted", "missing")
+USAGE_FILE = "usage_checks.json"  # learner-authored closed usage checks (stage 4), optional, under progress/_english/
+HINT_FILE = (
+    "hints.json"  # which items had a hint in which session (opaque ids): the server, not the client, decides "help"
+)
+MAX_USAGE_BYTES = 256 * 1024
+MAX_CHECK_WORDS = 2000
+MAX_CHECKS_PER_WORD = 20
+MAX_HINTS = 300
 
 
 class BridgeError(Exception):
@@ -52,6 +61,66 @@ class Context:
     entries: list[dict[str, Any]]
     by_id: dict[str, dict[str, Any]]
     store: dict[str, Any]
+    usage: dict[str, list[dict[str, Any]]]  # opaque word id -> authored closed usage checks
+    usage_status: str  # missing | ok | invalid
+
+
+def _valid_check(check: Any) -> bool:
+    if not isinstance(check, dict) or set(check) != {"prompt", "options", "answer"}:
+        return False
+    prompt, options, answer = check["prompt"], check["options"], check["answer"]
+    return (
+        isinstance(prompt, str)
+        and 1 <= len(prompt) <= 300
+        and isinstance(options, list)
+        and 3 <= len(options) <= 6
+        and all(isinstance(o, str) and 1 <= len(o) <= 120 for o in options)
+        and isinstance(answer, int)
+        and not isinstance(answer, bool)
+        and 0 <= answer < len(options)
+    )
+
+
+def _load_usage(by_id: dict[str, dict[str, Any]]) -> tuple[dict[str, list[dict[str, Any]]], str]:
+    """The learner's own closed usage checks from `progress/_english/usage_checks.json` (stage 4 has no other source yet).
+
+    Format: {"version": 1, "checks": {"<word or w_<16 hex> id>": [{"prompt": str, "options": [3-6 str], "answer": int}]}}.
+    A missing file means stage 4 has no items. A file outside `_english/` (a symlink), too large or of the wrong shape is
+    refused as a whole ("invalid"); a single check that fails an item rule (a leak, Thai text) is skipped later."""
+    try:
+        path = ws._assert_in_english_dir(ws.english_dir() / USAGE_FILE)
+    except ValueError:
+        return {}, "invalid"
+    if not path.exists():
+        return {}, "missing"
+    try:
+        if path.stat().st_size > MAX_USAGE_BYTES:
+            return {}, "invalid"
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, "invalid"
+    checks = data.get("checks") if isinstance(data, dict) else None
+    if (
+        not isinstance(checks, dict)
+        or set(data) != {"version", "checks"}
+        or data["version"] != 1
+        or len(checks) > MAX_CHECK_WORDS
+    ):
+        return {}, "invalid"
+    by_word: dict[str, list[str]] = {}
+    for wid, entry in by_id.items():
+        by_word.setdefault(wi.normalize(entry["word"]), []).append(wid)
+    out: dict[str, list[dict[str, Any]]] = {}
+    for key, items in checks.items():
+        if not isinstance(key, str) or not 1 <= len(key) <= 80 or not isinstance(items, list):
+            return {}, "invalid"
+        if not 1 <= len(items) <= MAX_CHECKS_PER_WORD or not all(_valid_check(c) for c in items):
+            return {}, "invalid"
+        targets = [key] if ws.ID_PATTERNS["wordId"].match(key) else by_word.get(wi.normalize(key), [])
+        for wid in targets:
+            if wid in by_id:
+                out.setdefault(wid, []).extend(items)
+    return out, "ok"
 
 
 def _load(today: str) -> Context:
@@ -60,10 +129,11 @@ def _load(today: str) -> Context:
     try:
         bank = vocab_bank.load_bank()
     except (FileNotFoundError, json.JSONDecodeError):
-        return Context("no_bank", today, [], {}, store)
+        return Context("no_bank", today, [], {}, store, {}, "missing")
     entries = [e for e in bank.get("entries", []) if e.get("id") and e.get("word")]
     by_id = {ws.opaque_word_id(e["id"]): e for e in entries}
-    return Context("ok" if entries else "empty_bank", today, entries, by_id, store)
+    usage, usage_status = _load_usage(by_id)
+    return Context("ok" if entries else "empty_bank", today, entries, by_id, store, usage, usage_status)
 
 
 @contextlib.contextmanager
@@ -90,7 +160,9 @@ def _days_since_meet(ctx: Context, word_id: str) -> int:
 def _build(ctx: Context, word_id: str, stage: int) -> list[dict[str, Any]]:
     entry = ctx.by_id[word_id]
     pool = [e for e in ctx.entries if e is not entry]
-    return wi.build_items(entry, stage, pool=pool, days_since_meet=_days_since_meet(ctx, word_id))
+    return wi.build_items(
+        entry, stage, pool=pool, days_since_meet=_days_since_meet(ctx, word_id), usage_checks=ctx.usage.get(word_id)
+    )
 
 
 def _target_stage(stage: int) -> int:
@@ -206,6 +278,7 @@ def plan(today: str, device: str | None = None) -> dict[str, Any]:
         "new": [{"wordId": w} for w in new],
         "speed": speed,
         "nothing": nothing,
+        "usageChecks": ctx.usage_status,
     }
 
 
@@ -220,12 +293,60 @@ def item(today: str, word_id: str, item_id: str | None = None, stage: int | None
     return out
 
 
-def hint(today: str, word_id: str, item_id: str) -> dict[str, Any]:
-    """The Thai gloss as a last hint (the client records the attempt as helped)."""
-    ctx = _load(today)
-    found = _find_item(ctx, word_id, item_id, None)
-    if not found.get("hasHint"):
-        raise BridgeError("no_hint")
+def _hint_path():
+    return ws._assert_in_english_dir(ws.english_dir() / HINT_FILE)
+
+
+def _load_hints() -> list[list[str]]:
+    """Pairs [session id, item id] that had a hint: opaque ids only, newest last."""
+    try:
+        raw = json.loads(_hint_path().read_text(encoding="utf-8"))["hints"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    ok = ws.ID_PATTERNS
+    return [p for p in raw if isinstance(p, list) and len(p) == 2 and all(isinstance(x, str) for x in p)
+            and ok["session"].match(p[0]) and ok["itemId"].match(p[1])]  # fmt: skip
+
+
+def _save_hints(pairs: list[list[str]]) -> None:
+    path = _hint_path()
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps({"version": 1, "hints": pairs[-MAX_HINTS:]}) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _check_target(ctx: Context, found: dict[str, Any], mode: str) -> dict[str, Any]:
+    """Answers and hints are accepted only for the item the plan would ask now: the word's target stage (stage + 1, at
+    most 4), or a typed stage-3 item for a word at stage 4 or higher in a speed round. Returns the word's status."""
+    word = ctx.store["words"].get(found["wordId"])
+    if word is None:
+        raise BridgeError("unknown_word")
+    status = ws.evaluate_word(word, ws.calibration_baselines(ctx.store))
+    if mode == "speed":
+        ok = status["stage"] >= ws.SPEED_MIN_STAGE and found["stage"] == 3 and found["options"] is None
+    else:
+        ok = found["stage"] == _target_stage(status["stage"])
+    if not ok:
+        raise BridgeError("not_target")
+    return status
+
+
+def hint(today: str, word_id: str, item_id: str, session: str) -> dict[str, Any]:
+    """The Thai gloss as a last hint. The server remembers it (per session and item), so the later answer counts as
+    helped whatever the client says."""
+    session_id = ws.opaque_id("session", _token(session))
+    with _locked():
+        ctx = _load(today)
+        found = _find_item(ctx, word_id, item_id, None)
+        if found["type"] == wi.T_MEET:
+            raise BridgeError("bad_request")
+        _check_target(ctx, found, "due")
+        if not found.get("hasHint"):
+            raise BridgeError("no_hint")
+        pairs = _load_hints()
+        if [session_id, item_id] not in pairs:
+            pairs.append([session_id, item_id])
+            _save_hints(pairs)
     return {"hint": ctx.by_id[word_id].get("meaningTh", "")}
 
 
@@ -289,6 +410,7 @@ def summary(today: str) -> dict[str, Any]:
         "exhausted": len(found["exhausted"]),
         "missing": len(found["missing"]),
         "needsItems": out_of_items > 0,
+        "usageChecks": {"status": ctx.usage_status, "words": len(ctx.usage)},
     }
 
 
@@ -343,13 +465,14 @@ def answer(
     first_try: bool = True,
     idle: bool = False,
     tab_switch: bool = False,
-    help: bool = False,
     device: str | None = None,
 ) -> dict[str, Any]:
     """Grade an answer on the server and record a text-free attempt.
 
     `due` records the graded attempt. `speed` records a speed trial (never a failure: a miss is neutral). `retry` is the
-    second try after a spelling slip: graded and shown, never recorded, so it cannot create a miss."""
+    second try after a spelling slip: graded and shown, never recorded, so it cannot create a miss; it is accepted only
+    when the latest recorded attempt on this item in this session is a spelling slip, so it is no answer oracle.
+    Only the word's target-stage item is accepted, and "help" comes from the server's own hint record."""
     if mode not in MODES or not isinstance(text, str) or len(text) > MAX_ANSWER_CHARS:
         raise BridgeError("bad_request")
     session, attempt_key = _token(session), _token(attempt_key)
@@ -364,20 +487,24 @@ def answer(
         found = _find_item(ctx, word_id, item_id, None)
         if found["type"] == wi.T_MEET:
             raise BridgeError("bad_request")
+        before = _check_target(ctx, found, mode)
+        session_id = ws.opaque_id("session", session)
+        if mode == "retry":
+            mine = [
+                a
+                for a in ctx.store["words"][word_id]["attempts"]
+                if a["itemId"] == item_id and a["session"] == session_id
+            ]
+            if not mine or mine[-1]["result"] != ws.RESULT_SLIP:
+                raise BridgeError("retry_not_allowed")
         detail = wi.check_detail(found, text)
         result = detail["result"]
-        before = (
-            ws.evaluate_word(ctx.store["words"][word_id], ws.calibration_baselines(ctx.store))
-            if word_id in ctx.store["words"]
-            else None
-        )
-        if before is None:
-            raise BridgeError("unknown_word")
+        helped = [session_id, item_id] in _load_hints()
         recorded = "not_recorded"
         if mode != "retry":
             rec = wi.attempt_for(
                 found, result, session=session, day=today, attempt_key=attempt_key,
-                help=help, latency_ms=latency_ms, first_try=bool(first_try),
+                help=helped, latency_ms=latency_ms, first_try=bool(first_try),
             )  # fmt: skip
             if mode == "speed":
                 rec["kind"] = ws.KIND_SPEED
@@ -438,7 +565,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
         if cmd == "item":
             return item(today, str(req.get("wordId")), req.get("itemId"), req.get("stage"))
         if cmd == "hint":
-            return hint(today, str(req.get("wordId")), str(req.get("itemId")))
+            return hint(today, str(req.get("wordId")), str(req.get("itemId")), req.get("session"))
         if cmd == "meet":
             return meet(today, str(req.get("wordId")), req.get("session"), req.get("attemptKey"))
         if cmd == "answer":
@@ -446,7 +573,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
                 today, str(req.get("wordId")), str(req.get("itemId")), req.get("answer", ""),
                 session=req.get("session"), attempt_key=req.get("attemptKey"), mode=req.get("mode", "due"),
                 latency_ms=req.get("latencyMs"), first_try=bool(req.get("firstTry", True)),
-                idle=bool(req.get("idle")), tab_switch=bool(req.get("tabSwitch")), help=bool(req.get("help")),
+                idle=bool(req.get("idle")), tab_switch=bool(req.get("tabSwitch")),
                 device=req.get("device"),
             )  # fmt: skip
         if cmd == "calibrate":
@@ -458,7 +585,10 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
     return {"error": "bad_request"}
 
 
-_EXIT = {"bad_request": 2, "unknown_word": 3, "stale_item": 4, "cap": 5, "no_hint": 6, "clock_backwards": 7}
+_EXIT = {
+    "bad_request": 2, "unknown_word": 3, "stale_item": 4, "cap": 5, "no_hint": 6, "clock_backwards": 7,
+    "retry_not_allowed": 8, "not_target": 9,
+}  # fmt: skip
 
 
 def main(argv: list[str] | None = None) -> int:

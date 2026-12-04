@@ -188,19 +188,54 @@ def test_wrong_answer_shows_the_answer_and_is_a_miss_that_does_not_drop(bank):
     assert again["result"] == "correct" and again["stageAfter"] >= 1
 
 
-def stage3_item(entry):
-    """A typed stage-3 item for a started word (fixture helper: items are rebuilt on demand)."""
+def stage3_item(entry, n=0):
+    """A typed stage-3 item for a word (fixture helper: items are rebuilt on demand)."""
     ctx = sess._load(DAY2)
-    return sess._build(ctx, wid(entry), 3)[0]
+    return sess._build(ctx, wid(entry), 3)[n]
+
+
+def seed_stage(entries, index, stage):
+    """Put a synthetic word at stage 2 or 3 through the engine, in dates well before the test days."""
+    assert stage in (2, 3)
+    e = entries[index]
+    store = ws.load_store()
+    word_id = wid(e)
+    n = len(store["words"]) * 10
+    ws.introduce_word(store, word_id, "2029-12-01")
+    pool = [x for x in entries if x is not e]
+
+    def rec(item, day, k):
+        assert (
+            ws.record_attempt(
+                store,
+                wi.attempt_for(item, "correct", session=f"seed-{day}-aaaa", day=day, attempt_key=f"seed-{n}-{k}-aaaa"),
+            )
+            == "recorded"
+        )
+
+    rec(wi.build_items(e, 1)[0], "2029-12-01", 0)
+    grasp = wi.build_items(e, 2, pool=pool, days_since_meet=10)
+    rec(grasp[0], "2029-12-01", 1)
+    rec(grasp[1], "2029-12-03", 2)
+    rec(grasp[2], "2029-12-03", 3)
+    if stage == 3:
+        recall = wi.build_items(e, 3, pool=pool, days_since_meet=10)
+        rec(recall[0], "2029-12-05", 4)
+        rec(recall[1], "2029-12-07", 5)
+    ws.save_store(store)
+    assert ws.word_status(store, word_id)["stage"] == stage
+    return word_id
+
+
+def typo(word):
+    return word[:-1] + ("x" if word[-1] != "x" else "y")
 
 
 def test_spelling_slip_is_neutral_and_retry_is_not_recorded(bank):
-    ids = meet_two(bank)
-    word_id = ids[0]
-    entry = next(e for e in bank if wid(e) == word_id)
+    word_id = seed_stage(bank, 0, 2)
+    entry = bank[0]
     item = stage3_item(entry)
-    slip = entry["word"][:-1] + ("x" if entry["word"][-1] != "x" else "y")
-    out = do_answer(DAY2, word_id, item["itemId"], slip, 4)
+    out = do_answer(DAY2, word_id, item["itemId"], typo(entry["word"]), 4)
     assert out["result"] == "spelling_slip" and "expected" not in out
     assert out["stageBefore"] == out["stageAfter"]
     assert ws.load_store()["words"][word_id]["attempts"][-1]["result"] == "spelling_slip"
@@ -212,10 +247,103 @@ def test_spelling_slip_is_neutral_and_retry_is_not_recorded(bank):
     assert len(ws.load_store()["words"][word_id]["attempts"]) == count
 
 
-def test_valid_alternative_is_neutral(bank, monkeypatch):
+def test_retry_is_not_an_answer_oracle(bank):
+    word_id = seed_stage(bank, 0, 2)
+    entry = bank[0]
+    first, second = stage3_item(entry, 0), stage3_item(entry, 1)
+    before = ws.load_store()
+    # An unseen item: rejected, no answer returned, nothing recorded.
+    with pytest.raises(sess.BridgeError) as exc:
+        do_answer(DAY2, word_id, first["itemId"], "guess", 40, mode="retry")
+    assert exc.value.code == "retry_not_allowed"
+    assert sess.dispatch(
+        {
+            "cmd": "answer",
+            "today": DAY2,
+            "wordId": word_id,
+            "itemId": first["itemId"],
+            "answer": "guess",
+            "session": SESSION,
+            "attemptKey": "key-000041-aaaa",
+            "mode": "retry",
+        }
+    ) == {"error": "retry_not_allowed"}
+    assert ws.load_store() == before
+    # A slip on one item does not open a retry on another, nor in another session.
+    do_answer(DAY2, word_id, first["itemId"], typo(entry["word"]), 42)
+    for item_id, session in ((second["itemId"], SESSION), (first["itemId"], "another-session-aaaa")):
+        with pytest.raises(sess.BridgeError) as exc:
+            do_answer(DAY2, word_id, item_id, "guess", 43, mode="retry", session=session)
+        assert exc.value.code == "retry_not_allowed"
+    # After a wrong answer the item is not retryable either (the answer was already shown).
+    do_answer(DAY2, word_id, second["itemId"], "nope", 44)
+    with pytest.raises(sess.BridgeError):
+        do_answer(DAY2, word_id, second["itemId"], "guess", 45, mode="retry")
+
+
+def test_only_the_target_stage_item_is_accepted(bank):
     ids = meet_two(bank)
     word_id = ids[0]
     entry = next(e for e in bank if wid(e) == word_id)
+    before = ws.load_store()
+    for mode in ("due", "speed"):
+        with pytest.raises(
+            sess.BridgeError
+        ) as exc:  # a stage-1 word works toward stage 2, not toward the stage-3 recall
+            do_answer(DAY2, word_id, stage3_item(entry)["itemId"], entry["word"], 50, mode=mode)
+        assert exc.value.code == "not_target"
+    with pytest.raises(sess.BridgeError) as exc:
+        sess.hint(DAY2, word_id, stage3_item(entry)["itemId"], SESSION)
+    assert exc.value.code == "not_target"
+    assert ws.load_store() == before
+    target = sess.plan(DAY2)["due"]
+    assert any(d["wordId"] == word_id for d in target)
+
+
+def test_hints_are_tracked_by_the_server_per_session_and_item(bank):
+    ids = meet_two(bank)
+    d = first_due(sess.plan(DAY2))
+    other = next(w for w in ids if w != d["wordId"])
+    out = sess.hint(DAY2, d["wordId"], d["itemId"], SESSION)
+    assert out["hint"].startswith(THAI)
+    assert [ws.opaque_id("session", SESSION), d["itemId"]] in sess._load_hints()
+    # The client has no say: a "help" field in the request is ignored; the hint record decides.
+    req = {
+        "cmd": "answer",
+        "today": DAY2,
+        "wordId": d["wordId"],
+        "itemId": d["itemId"],
+        "answer": "x",
+        "session": SESSION,
+        "attemptKey": "key-000051-aaaa",
+        "help": False,
+    }
+    assert "error" not in sess.dispatch(req)
+    assert ws.load_store()["words"][d["wordId"]]["attempts"][-1]["help"] is True
+    # Another session, or an item that had no hint, is not helped even if the client claims it.
+    other_due = next(x for x in sess.plan(DAY2)["due"] if x["wordId"] == other)
+    req2 = {**req, "wordId": other, "itemId": other_due["itemId"], "attemptKey": "key-000052-aaaa", "help": True}
+    assert "error" not in sess.dispatch(req2)
+    assert ws.load_store()["words"][other]["attempts"][-1]["help"] is False
+    req3 = {
+        **req,
+        "session": "another-session-aaaa",
+        "attemptKey": "key-000053-aaaa",
+        "wordId": d["wordId"],
+        "itemId": d["itemId"],
+    }
+    assert "error" not in sess.dispatch(req3)
+    assert ws.load_store()["words"][d["wordId"]]["attempts"][-1]["help"] is False
+    raw = (ws.english_dir() / "hints.json").read_text()
+    for needle in (THAI, SCENE, LINE, *[b["word"] for b in bank]):
+        assert needle not in raw
+    with pytest.raises(sess.BridgeError):
+        sess.hint(DAY2, d["wordId"], d["itemId"], "short")
+
+
+def test_valid_alternative_is_neutral(bank, monkeypatch):
+    word_id = seed_stage(bank, 0, 2)
+    entry = bank[0]
     base = sess._build
 
     def with_alt(ctx, w, stage):
@@ -231,15 +359,19 @@ def test_valid_alternative_is_neutral(bank, monkeypatch):
     assert out["stageBefore"] == out["stageAfter"]
 
 
-def test_two_misses_in_two_sessions_still_follow_the_engine_rule(bank):
-    ids = meet_two(bank)
-    word_id = ids[0]
-    entry = next(e for e in bank if wid(e) == word_id)
-    item = stage3_item(entry)
-    do_answer(DAY2, word_id, item["itemId"], "nope", 8, session="session-day-two-aaa")
-    do_answer(DAY3, word_id, item["itemId"], "nope", 9, session="session-day-ten-aaa")
-    assert ws.load_store()["words"][word_id]["attempts"][-1]["result"] == "miss"
-    assert ws.word_status(ws.load_store(), word_id)["stage"] >= 1  # a stage-1 word cannot drop below 1
+def test_lapse_counts_separate_local_days_not_page_loads(bank):
+    word_id = seed_stage(bank, 0, 2)
+    entry = bank[0]
+    a, b = stage3_item(entry, 0), stage3_item(entry, 1)
+    # A miss, a reload (a new session token) and a miss on a fresh item the same day: no drop.
+    do_answer(DAY2, word_id, a["itemId"], "nope", 8, session="session-before-reload")
+    do_answer(DAY2, word_id, b["itemId"], "nope", 9, session="session-after-reload")
+    status = ws.word_status(ws.load_store(), word_id)
+    assert status["drops"] == 0 and status["stage"] == 2
+    # A miss on a second local day: dropped one stage.
+    do_answer(DAY3, word_id, a["itemId"], "nope", 10, session="session-day-ten-aaa")
+    status = ws.word_status(ws.load_store(), word_id)
+    assert status["drops"] == 1 and status["stage"] == 1
 
 
 def test_bad_input_is_rejected_without_echoing_text(bank):
@@ -392,3 +524,122 @@ def test_lock_file_stays_inside_the_english_folder(bank):
     base = ws.english_dir().resolve()
     assert (base / ".word_stages.lock").exists()
     assert all(p.resolve().is_relative_to(base) for p in base.rglob("*"))
+
+
+# --- Learner-authored usage checks (stage 4) ------------------------------------------------------------------------
+def usage_file():
+    return ws.english_dir() / "usage_checks.json"
+
+
+def check(n, answer=0):
+    return {
+        "prompt": f"Which sentence uses the new word in a natural way? (set {n})",
+        "options": [f"She felt it on day {n}.", f"It stood in the box {n}.", f"We ran to {n} and back."],
+        "answer": answer,
+    }
+
+
+def write_usage(payload):
+    ws.english_dir().mkdir(parents=True, exist_ok=True)
+    usage_file().write_text(payload if isinstance(payload, str) else json.dumps(payload))
+
+
+def stage_four_ids(word_id):
+    ctx = sess._load(DAY2)
+    return [i["itemId"] for i in sess._build(ctx, word_id, 4)]
+
+
+def test_stage_four_has_no_items_without_the_usage_file(bank):
+    word_id = seed_stage(bank, 0, 3)
+    plan = sess.plan(DAY2)
+    assert plan["usageChecks"] == "missing"
+    assert word_id not in {d["wordId"] for d in plan["due"]}
+    assert plan["outOfItems"] == 1
+    assert sess.summary(DAY2)["usageChecks"] == {"status": "missing", "words": 0}
+    assert stage_four_ids(word_id) == []
+
+
+@pytest.mark.parametrize("key_kind", ["word", "id"])
+def test_authored_usage_checks_give_stage_four_items_and_move_the_word(bank, key_kind):
+    word_id = seed_stage(bank, 0, 3)
+    key = "Zorbant" if key_kind == "word" else word_id  # a word key ignores case
+    write_usage({"version": 1, "checks": {key: [check(1), check(2, 2), check(3, 1)]}})
+    plan = sess.plan(DAY2)
+    assert plan["usageChecks"] == "ok"
+    due = {d["wordId"]: d["itemId"] for d in plan["due"]}
+    assert word_id in due
+    shown = sess.item(DAY2, word_id, due[word_id])["item"]
+    assert shown["type"] == "usage_choice" and shown["stage"] == 4
+    blob = json.dumps(shown)
+    for name in ("accepted", "alternatives", "lemma", "answer"):
+        assert name not in shown
+    assert len(shown["options"]) == 3 and blob.count("Which sentence") == 1
+    ids = stage_four_ids(word_id)
+    assert len(ids) == 3 and len(set(ids)) == 3
+    for n, item_id in enumerate(ids):
+        found = sess._find_item(sess._load(DAY2), word_id, item_id, None)
+        out = do_answer(DAY2, word_id, item_id, sess._expected_text(sess._load(DAY2), found), 60 + n)
+        assert out["result"] == "correct"
+    assert ws.word_status(ws.load_store(), word_id)["stage"] == 4
+    assert ws.load_store()["words"][word_id]["attempts"][-1]["kind"] == "usage"
+    # Stage-4 words are eligible for the speed round, but it needs a fresh typed item: with both recall items used it
+    # offers nothing yet (more fresh items need the later AI step), so no calibration is asked either.
+    speed = sess.plan(DAY2, DEVICE)["speed"]
+    assert speed["eligible"] == 1 and speed["ready"] == [] and speed["calibrationNeeded"] == 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "not json",
+        [],
+        {"version": 2, "checks": {}},
+        {"checks": {}},
+        {"version": 1, "checks": [], "extra": 1},
+        {"version": 1, "checks": {"zorbant": "text"}},
+        {"version": 1, "checks": {"zorbant": []}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "p", "options": ["a", "b"], "answer": 0}]}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "p", "options": ["a", "b", "c"], "answer": 3}]}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "p", "options": ["a", "b", "c"], "answer": True}]}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "p", "options": ["a", "b", "c"], "answer": 0, "why": "x"}]}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "p", "options": ["a", "b", 3], "answer": 0}]}},
+        {"version": 1, "checks": {"zorbant": [{"prompt": "x" * 400, "options": ["a", "b", "c"], "answer": 0}]}},
+        {"version": 1, "checks": {"": [check(1)]}},
+    ],
+)
+def test_a_malformed_usage_file_is_refused_as_a_whole(bank, payload):
+    word_id = seed_stage(bank, 0, 3)
+    write_usage(payload)
+    plan = sess.plan(DAY2)
+    assert plan["state"] == "ok" and plan["usageChecks"] == "invalid"
+    assert sess.summary(DAY2)["usageChecks"] == {"status": "invalid", "words": 0}
+    assert stage_four_ids(word_id) == []
+
+
+def test_an_oversized_usage_file_is_refused(bank):
+    write_usage({"version": 1, "checks": {"zorbant": [check(1)]}, "pad": "x" * (sess.MAX_USAGE_BYTES + 10)})
+    assert sess.plan(DAY2)["usageChecks"] == "invalid"
+
+
+def test_a_usage_file_outside_the_english_folder_is_refused(bank, tmp_path):
+    outside = tmp_path / "elsewhere.json"
+    outside.write_text(json.dumps({"version": 1, "checks": {"zorbant": [check(1)]}}))
+    ws.english_dir().mkdir(parents=True, exist_ok=True)
+    usage_file().symlink_to(outside)
+    word_id = seed_stage(bank, 0, 3)
+    assert sess.plan(DAY2)["usageChecks"] == "invalid"
+    assert stage_four_ids(word_id) == []
+
+
+def test_a_check_that_leaks_the_word_is_skipped_not_fatal(bank):
+    word_id = seed_stage(bank, 0, 3)
+    leaky = {**check(9), "prompt": "Which sentence uses zorbant in a natural way?"}
+    write_usage({"version": 1, "checks": {"zorbant": [leaky, check(1)]}})
+    assert sess.plan(DAY2)["usageChecks"] == "ok"
+    assert len(stage_four_ids(word_id)) == 1
+
+
+def test_usage_checks_for_unknown_words_are_ignored(bank):
+    write_usage({"version": 1, "checks": {"not-in-the-bank": [check(1)], "w_" + "e" * 16: [check(2)]}})
+    out = sess.summary(DAY2)
+    assert out["usageChecks"] == {"status": "ok", "words": 0}

@@ -3,7 +3,7 @@
  * measure); total time is secondary and stays on the page (the record has no field for it). A tab or window switch and
  * a long pause both flag the trial, which the engine then discards; the flags never change a stage.
  */
-export const IDLE_MS = 20_000;
+export const IDLE_MS = 30_000;
 
 export interface ItemTiming {
   latencyMs: number | null;

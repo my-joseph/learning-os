@@ -85,7 +85,7 @@ describe("My words page", () => {
       assert.match(status.textContent ?? "", /The answer is “a tool for a garden”\. It will come back later in this session\./);
       assert.ok(status.querySelector("svg"), "status has an icon");
       const answerCall = t.calls.find((c) => c.body?.action === "answer")!;
-      assert.deepEqual(Object.keys(answerCall.body!).sort(), ["action", "answer", "attemptKey", "device", "firstTry", "help", "idle", "itemId", "latencyMs", "mode", "session", "tabSwitch", "wordId"]);
+      assert.deepEqual(Object.keys(answerCall.body!).sort(), ["action", "answer", "attemptKey", "device", "firstTry", "idle", "itemId", "latencyMs", "mode", "session", "tabSwitch", "wordId"]);
       assert.equal(answerCall.body!.mode, "due");
       assert.equal(answerCall.body!.latencyMs, null, "a choice item has no first-keystroke latency");
       assert.match(String(answerCall.body!.device), /^d_[0-9a-f]{16}$/);
@@ -181,7 +181,7 @@ describe("My words page", () => {
     } finally { await t.cleanup(); }
   });
 
-  it("offers the Thai hint only on request and sends it as help", async () => {
+  it("offers the Thai hint only on request and leaves the help flag to the server", async () => {
     const t = await mount((call) => {
       const summary = base(call);
       if (summary) return summary;
@@ -198,7 +198,11 @@ describe("My words page", () => {
       assert.match(t.el.textContent ?? "", /Thai hint \(counts as help\): คำใบ้/);
       await t.pick("very cold air");
       await t.click("Check");
-      assert.equal(t.calls.find((c) => c.body?.action === "answer")!.body!.help, true);
+      const hintCall = t.calls.find((c) => c.body?.action === "hint")!.body!;
+      assert.match(String(hintCall.session), /^[A-Za-z0-9_-]{8,64}$/, "the server tracks the hint per session and item");
+      const answerBody = t.calls.find((c) => c.body?.action === "answer")!.body!;
+      assert.equal(answerBody.session, hintCall.session);
+      assert.ok(!("help" in answerBody), "help is decided by the server, never sent by the client");
     } finally { await t.cleanup(); }
   });
 

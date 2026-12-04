@@ -74,6 +74,8 @@ export const BRIDGE_STATUS: Record<string, number> = {
   no_hint: 404,
   stale_item: 409,
   cap: 409,
+  retry_not_allowed: 409,
+  not_target: 409,
   clock_backwards: 409,
   timeout: 504,
   unavailable: 503,
