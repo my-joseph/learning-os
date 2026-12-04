@@ -39,6 +39,25 @@ Fetched 2026-11-20 for the PRG-T00-C03 pilot; licences re-verified with `gh api 
 | `javascript-koans/` | github.com/mrdavidlaing/javascript-koans | MIT | `reuse` | Fill-in assertions on JS semantics (PRG-T00-C03, T01-C01) |
 | `wtfjs/` | github.com/denysdovhan/wtfjs | WTFPL | `reuse` | Coercion and runtime edge-case puzzles (PRG-T00-C03, T01-C01) |
 
+## English Source Families
+
+The English foundation registers the following bounded sources for personal, non-commercial format research. **CORES** is the project use for each row. Only the abstract task format enters a card. Check the actual section, media asset and route before use. Manual access does not clear scraping, automatic caching or external model processing. The current Math/PRG finder skips English folders. A separate English planner remains proposed.
+
+| Resource family | Licence or rights basis | Processing and scope |
+| --- | --- | --- |
+| Portland Community College beginning ESOL | CC BY 4.0 except where noted | Workbook-authored HTML activities. Exclude third-party media. Publisher does not supply a CEFR band. |
+| BC Reads adult literacy | CC BY 4.0 except where noted | Course Pack 2 and the backlog's open course packs and readers. Review exact activity and asset. Adult literacy levels do not establish CEFR. |
+| Cambridge Evolve and American Empower | Publisher copyright | Listed Student Book and Workbook excerpts only. Manual local PDF review for personal study. Automated access and external processing require separate clearance. |
+| Cambridge Young Learners | Publisher copyright | Listed volume's A1 Movers and A2 Flyers reading/writing sections only. Manual local PDF review. Keys serve to confirm the check contract. |
+| British Council LearnEnglish | Publisher personal-use terms | Listed A1 worksheet only. Manual local PDF review. Other sections and processing routes need separate review. |
+| CUNY Ready for the Real Thing | CC BY-NC 4.0 | Activity set for personal, non-commercial use. Check separately licensed assets and exclude linked story/media. CEFR unverified. |
+| Open Oregon | CC BY 4.0 on the selected Portland People and Places and Seven Wonders books | Local review of publisher-authored, open exercise sections only. Level and asset checks still apply. |
+| VOA Learning English | Public-domain VOA-exclusive material under its copyright notice | Local, individual lesson review for the cleared open lesson collections in the backlog. Verify attribution and exclude third-party material. |
+| LibreTexts beginning English | CC BY 4.0 on the listed beginning listening/speaking book | Local review of individually licensed exercise sections. Embedded assets require separate clearance. |
+| Open English lexical references | NGSL, NAWL and TOEIC Service List CC BY-SA, WordNet licence, Wiktionary dual licences, Tatoeba per-item terms | Reference only for the foundation. A licence on a word list or corpus does not make it a bank of levelled question formats. Exclude separately licensed media and apply the applicable attribution terms. |
+
+See the [English source backlog](english_source_backlog.md) for the research entries, including exams and unverified candidates. Only the registered scope above is in the foundation. The backlog preserves **SCOPE** and **NO-AUTOMATION** restrictions. Conditional entries outside the registry remain pending. New local English assets go in gitignored `sources/english/`. Existing pilot assets in `sources/cambridge-evolve/`, `sources/cambridge-empower/`, `sources/cambridge-yle/`, `sources/britishcouncil-learnenglish/` and `sources/cuny-esol/` are also reserved for English. See the [format-card spec](english_format_extraction.md).
+
 ## Policy & Local Layout
 
 - **`scope` families (OpenStax):** Read only table-of-contents and learning-objective pages to set unit scope (`rules/07` §4). Never extract core cards or mine exercises.

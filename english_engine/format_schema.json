@@ -1,0 +1,386 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LearningOS English format card v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "formatId",
+    "name",
+    "skill",
+    "stimulusRelation",
+    "instructionPattern",
+    "responseType",
+    "check",
+    "traps",
+    "personalVocabEligible",
+    "accessibilityNotes",
+    "sourceRefs",
+    "observedLevels",
+    "judgedLevels"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "formatId": {
+      "$ref": "#/$defs/slug"
+    },
+    "name": {
+      "$ref": "#/$defs/text"
+    },
+    "skill": {
+      "enum": [
+        "reading",
+        "writing",
+        "vocab",
+        "grammar"
+      ]
+    },
+    "stimulusRelation": {
+      "$ref": "#/$defs/text"
+    },
+    "instructionPattern": {
+      "$ref": "#/$defs/text"
+    },
+    "responseType": {
+      "enum": [
+        "mc",
+        "multi-select",
+        "structured-fields",
+        "exact-copy",
+        "typed-word",
+        "gap-fill",
+        "ordering",
+        "matching",
+        "short-writing"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "case",
+        "punctuation",
+        "partialCredit",
+        "notes"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "enum": [
+            "auto-exact",
+            "auto-accepted-alternatives",
+            "self-check",
+            "human-advisory"
+          ]
+        },
+        "case": {
+          "enum": [
+            "preserve",
+            "fold",
+            "not-applicable",
+            "unverified"
+          ]
+        },
+        "punctuation": {
+          "enum": [
+            "preserve",
+            "ignore-terminal",
+            "not-applicable",
+            "unverified"
+          ]
+        },
+        "partialCredit": {
+          "enum": [
+            "none",
+            "per-component",
+            "rubric",
+            "unverified"
+          ]
+        },
+        "notes": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "traps": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "personalVocabEligible": {
+      "type": "boolean"
+    },
+    "accessibilityNotes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "sourceRefs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    },
+    "observedLevels": {
+      "type": "array",
+      "minItems": 0,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/level"
+      }
+    },
+    "judgedLevels": {
+      "type": "array",
+      "minItems": 0,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/judgment"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^https://(?:[A-Za-z0-9-]+\\.)+[A-Za-z0-9-]+(?::443)?(?:/[^\\s?#\\\\]*)?(?:\\?isAllowed=y&sequence=[0-9]+)?(?:#(?:page=[1-9][0-9]*|[A-Za-z][A-Za-z0-9._-]*))?$"
+    },
+    "level": {
+      "enum": [
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "sectionId",
+        "url",
+        "locator",
+        "allowedUse",
+        "rights",
+        "sourceBand",
+        "levelEvidence"
+      ],
+      "properties": {
+        "family": {
+          "$ref": "#/$defs/text"
+        },
+        "sectionId": {
+          "$ref": "#/$defs/slug"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "locator": {
+          "$ref": "#/$defs/text"
+        },
+        "allowedUse": {
+          "enum": [
+            "cores",
+            "reuse"
+          ]
+        },
+        "rights": {
+          "$ref": "#/$defs/text"
+        },
+        "sourceBand": {
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2",
+            "unlabelled"
+          ]
+        },
+        "levelEvidence": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "claim",
+                "url",
+                "coverage",
+                "status"
+              ],
+              "properties": {
+                "claim": {
+                  "$ref": "#/$defs/text"
+                },
+                "url": {
+                  "$ref": "#/$defs/url"
+                },
+                "coverage": {
+                  "$ref": "#/$defs/text"
+                },
+                "status": {
+                  "enum": [
+                    "unverified",
+                    "verified",
+                    "revoked"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sourceBand": {
+                "const": "unlabelled"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "levelEvidence": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "levelEvidence": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "reason",
+        "reviewer",
+        "mappingVersion",
+        "status"
+      ],
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/level"
+        },
+        "reason": {
+          "$ref": "#/$defs/text"
+        },
+        "reviewer": {
+          "$ref": "#/$defs/text"
+        },
+        "mappingVersion": {
+          "$ref": "#/$defs/slug"
+        },
+        "status": {
+          "enum": [
+            "unverified",
+            "approved",
+            "revoked"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "responseType": {
+            "enum": [
+              "mc",
+              "multi-select",
+              "matching"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "check": {
+            "properties": {
+              "mode": {
+                "const": "auto-exact"
+              },
+              "case": {
+                "const": "not-applicable"
+              },
+              "punctuation": {
+                "const": "not-applicable"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "responseType": {
+            "enum": [
+              "typed-word",
+              "exact-copy",
+              "gap-fill",
+              "ordering"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "check": {
+            "properties": {
+              "mode": {
+                "enum": [
+                  "auto-exact",
+                  "auto-accepted-alternatives"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
