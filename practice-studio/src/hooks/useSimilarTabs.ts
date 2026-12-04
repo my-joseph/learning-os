@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isSubstantiveVerdict,
@@ -774,7 +775,7 @@ export function useSimilarTabs({
           ? Math.max(0, Date.now() - similarTickStartRef.current)
           : 0;
       similarTickStartRef.current = null;
-      const unsent = Math.min(600_000, similarElapsedRef.current + tickDelta);
+      const unsent = Math.min(MAX_ATTEMPT_DURATION_MS, similarElapsedRef.current + tickDelta);
       setSimilarElapsedMs(0);
 
       if (!isUnlockedRef.current) {
@@ -1282,7 +1283,7 @@ export function useSimilarTabs({
       if (similarTickStartRef.current !== null) {
         const delta = Math.max(0, Date.now() - similarTickStartRef.current);
         similarTickStartRef.current = null;
-        setSimilarElapsedMs((prev) => Math.min(600_000, prev + delta));
+        setSimilarElapsedMs((prev) => prev + delta);
       }
       return;
     }
@@ -1293,7 +1294,7 @@ export function useSimilarTabs({
         if (similarTickStartRef.current !== null) {
           const delta = Math.max(0, Date.now() - similarTickStartRef.current);
           similarTickStartRef.current = null;
-          setSimilarElapsedMs((prev) => Math.min(600_000, prev + delta));
+          setSimilarElapsedMs((prev) => prev + delta);
         }
         return;
       }
@@ -1304,7 +1305,7 @@ export function useSimilarTabs({
       const now = Date.now();
       const delta = now - similarTickStartRef.current;
       similarTickStartRef.current = now;
-      setSimilarElapsedMs((prev) => Math.min(600_000, prev + delta));
+      setSimilarElapsedMs((prev) => prev + delta);
     }, 500);
 
     return () => {
@@ -1312,7 +1313,7 @@ export function useSimilarTabs({
       if (similarTickStartRef.current !== null) {
         const delta = Math.max(0, Date.now() - similarTickStartRef.current);
         similarTickStartRef.current = null;
-        setSimilarElapsedMs((prev) => Math.min(600_000, prev + delta));
+        setSimilarElapsedMs((prev) => prev + delta);
       }
     };
   }, [shouldTickSimilar, activeSimilarToken]);
@@ -1414,11 +1415,14 @@ export function useSimilarTabs({
         }));
       };
 
-      const attemptElapsed =
+      // Display clock is uncapped; the recorded attempt keeps the 10-minute cap.
+      const attemptElapsed = Math.min(
+        MAX_ATTEMPT_DURATION_MS,
         similarElapsedRef.current +
-        (similarTickStartRef.current !== null
-          ? Math.max(0, Date.now() - similarTickStartRef.current)
-          : 0);
+          (similarTickStartRef.current !== null
+            ? Math.max(0, Date.now() - similarTickStartRef.current)
+            : 0)
+      );
 
       try {
         const res = await fetch("/api/check-answer", {
@@ -1740,11 +1744,14 @@ export function useSimilarTabs({
       if (!snapProb) return;
       if (isLockedAfterCorrect(snapProb.state, { isVariant: true })) return;
       const targetQuestionKey = questionKeyRef.current;
-      const attemptElapsed =
+      // Display clock is uncapped; the recorded attempt keeps the 10-minute cap.
+      const attemptElapsed = Math.min(
+        MAX_ATTEMPT_DURATION_MS,
         similarElapsedRef.current +
-        (similarTickStartRef.current !== null
-          ? Math.max(0, Date.now() - similarTickStartRef.current)
-          : 0);
+          (similarTickStartRef.current !== null
+            ? Math.max(0, Date.now() - similarTickStartRef.current)
+            : 0)
+      );
       const countHint = Boolean(opts.countHint);
 
       try {

@@ -3,8 +3,9 @@
 import { Numeral } from "@/components/ui/Numeral";
 import React from "react";
 import { AnimatePresence, m } from "motion/react";
-import { Clock, Pause, Play } from "lucide-react";
-import { formatTimerClock } from "@/lib/telemetryTimer";
+import { AlarmClock, Clock, Pause, Play } from "lucide-react";
+import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
+import { statusTone } from "@/lib/statusTone";
 import { IconButton } from "@/components/ui/shadcn/Button";
 import { warningTone } from "@/lib/statusTone";
 import { fade, presence } from "@/lib/motion";
@@ -34,6 +35,10 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
 }) => {
   const questionClock = formatTimerClock(questionMs);
   const totalClock = formatTimerClock(totalMs);
+  // Over the 10-minute attempt cap the clock keeps counting real time; it turns red
+  // and adds a text cue so colour is never the only signal. Recording stays capped.
+  const isOver = isOverTimerCap(questionMs);
+  const overLabel = `over ${MAX_ATTEMPT_DURATION_MS / 60_000} min`;
   const pauseActionLabel = isPaused ? "Resume timer" : "Pause timer";
   const pauseTooltipLabel = isPaused ? "Resume timer (p)" : "Pause timer (p)";
 
@@ -41,17 +46,22 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
     <div className="inline-flex items-center gap-space-2 ml-auto shrink-0">
       <span
         className={`inline-flex items-center gap-space-1 text-xs transition-colors ${
-          isPaused ? warningTone.text : "text-muted"
+          isPaused ? warningTone.text : isOver ? statusTone.wrong.text : "text-muted"
         }`}
+        data-over-cap={isOver ? "true" : undefined}
       >
         <Tooltip>
           <TooltipTrigger asChild>
             <span
               className="relative inline-flex rounded-sm cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:focus-visible:ring-accent/60"
               tabIndex={0}
-              aria-label={`Total ${totalClock}`}
+              aria-label={isOver ? `Total ${totalClock}, this question is ${overLabel}` : `Total ${totalClock}`}
             >
-              <Clock className="size-space-3_5 shrink-0" aria-hidden="true" />
+              {isOver ? (
+                <AlarmClock className="size-space-3_5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Clock className="size-space-3_5 shrink-0" aria-hidden="true" />
+              )}
             </span>
           </TooltipTrigger>
           <TooltipContent
@@ -69,6 +79,7 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
             </m.span>
           )}
         </AnimatePresence>
+        {isOver && <span className="font-medium">{overLabel}</span>}
         <Numeral variant="lg" className="leading-none">{questionClock}</Numeral>
       </span>
 

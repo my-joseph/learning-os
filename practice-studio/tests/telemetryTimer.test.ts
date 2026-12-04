@@ -12,6 +12,8 @@ import {
   consumeAttempt,
   resetProblemTimer,
   getAttemptElapsedMs,
+  getAttemptRawElapsedMs,
+  isOverTimerCap,
   getProblemDisplayMs,
   getDrillTotalMs,
   formatTimerClock,
@@ -253,11 +255,22 @@ runCase("Display helpers: recorded + capped running time, drill total, mm:ss and
   let state = createTelemetryTimerState("Q01", true, false, t0);
   const t1 = t0 + 700_000; // exceeds 10-min cap per attempt
 
-  // Unconsumed attempt is capped at 600,000 ms
-  assert(getAttemptElapsedMs(state, "Q01", t1) === MAX_ATTEMPT_DURATION_MS, "Attempt display capped at 10 min");
+  // Display keeps counting real time past the cap; the recording helper stays capped.
+  assert(getAttemptRawElapsedMs(state, "Q01", t1) === 700_000, "Raw attempt display is uncapped");
+  assert(getAttemptElapsedMs(state, "Q01", t1) === MAX_ATTEMPT_DURATION_MS, "Recording helper capped at 10 min");
+  assert(isOverTimerCap(700_000) && !isOverTimerCap(MAX_ATTEMPT_DURATION_MS), "Over-cap only strictly past 10 min");
 
-  // Recorded 45s + capped 600s = 645s
-  assert(getProblemDisplayMs(45_000, state, "Q01", t1) === 645_000, "Recorded + running sum");
+  // Recorded 45s + real 700s = 745s
+  assert(getProblemDisplayMs(45_000, state, "Q01", t1) === 745_000, "Recorded + running sum");
+  assert(getProblemDisplayMs(0, state, "Q01", t0 + 1_200_000) === 1_200_000, "Display passes 20:00");
+
+  // Recorded duration stays capped when the attempt is consumed
+  const consumed = consumeAttempt(state, "Q01", t0 + 1_200_000);
+  assert(consumed.durationMs === MAX_ATTEMPT_DURATION_MS, "Recorded durationMs stays capped at 600000");
+
+  // Paused time is still not counted
+  const paused = pauseTimer(state, t0 + 100_000);
+  assert(getAttemptRawElapsedMs(paused, "Q01", t0 + 5_000_000) === 100_000, "Paused time not counted in raw display");
 
   // Drill total across multiple questions
   state = createTelemetryTimerState("Q01", true, false, t0);
