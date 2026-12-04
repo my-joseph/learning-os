@@ -248,3 +248,25 @@ def test_link_parents_dry_run_and_metadata_only_apply_use_current_drill_ids(tmp_
         "banks": {unit: [{"variantId": "common", "candidateProblemIds": [f"{current_id}/Q02", f"{current_id}/Q03"]}]}
     }
     assert variant_bank.link_variant_parents(unit, apply=True, **kwargs)[0]["linked"] == 0
+
+
+def test_duplicate_similar_still_fails_uniqueness_without_mocks() -> None:
+    """Real (non-mocked) probe: a Similar that copies a drill problem is rejected, whatever the coverage policy."""
+    drill_problem = {
+        "id": "Q01",
+        "archetypeKey": ARCHETYPE,
+        "level": 2,
+        "prompt": "Compute $2 + 3$.",
+        "plainText": "2 + 3",
+    }
+    copy = {
+        "variantId": f"VAR-{UNIT}-{ARCHETYPE}-01",
+        "archetypeKey": ARCHETYPE,
+        "level": 2,
+        "prompt": "Compute $2 + 3$.",
+        "plainText": "2 + 3",
+    }
+    errors = variant_bank.check_variant_uniqueness(copy, [(f"{EXISTING_DRILL}/Q01", drill_problem)])
+    assert errors and "duplicates" in errors[0]
+    fresh = copy | {"prompt": "Compute $4 + 9$.", "plainText": "4 + 9", "answerPlain": "13"}
+    assert variant_bank.check_variant_uniqueness(fresh, [(f"{EXISTING_DRILL}/Q01", drill_problem)]) == []

@@ -1449,7 +1449,6 @@ def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[
 
     variants_dir = str(root / "drills" / "variants")
     data_root = root / "drills" / "data"
-    passed = True
     lines = []
     new_gaps = existing_gaps = 0
     for path in sorted(data_root.glob("MTH-*/*.json")):
@@ -1471,7 +1470,7 @@ def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[
     lines.insert(
         0,
         (
-            f"{'PASS' if passed else 'FAIL'} Similar variant coverage report "
+            "PASS Similar variant coverage report "
             f"(informational; Similars are optional, target: {DEFAULT_MIN_VARIANTS} eligible variant per parent "
             f"problem; {new_gaps} new-drill and {existing_gaps} existing-drill problem(s) have fewer)."
         ),
@@ -1483,7 +1482,7 @@ def check_coverage_gate(repo_root: Optional[Path] = None, *, base_ref: Optional[
             f"Orphaned variant banks (read-only): {orphans['bankCount']} bank(s), "
             f"{orphans['variantCount']} variant(s): {summary}."
         )
-    return passed, "\n".join(lines)
+    return True, "\n".join(lines)
 
 
 def compute_coverage(

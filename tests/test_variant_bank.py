@@ -330,7 +330,7 @@ def test_coverage_report_and_ingest_warning(
     assert f"{p1['id']} (0/1)" in ingest_out[-1]
     assert "python -m math_engine.variant_bank --coverage-gate" in ingest_out[-1]
 
-    # One variant linked to the exact parent satisfies the trial minimum.
+    # One variant linked to the exact parent reaches the optional coverage target.
     saved_path = next(ingest_data_root.glob("*/*.json"))
     saved = json.loads(saved_path.read_text(encoding="utf-8"))
     covered_variants = tmp_path / "covered_variants"
