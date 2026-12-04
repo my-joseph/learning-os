@@ -235,5 +235,9 @@
     "docs/sources.md",
     "docs/english_source_backlog.md",
     "rules/07_problem_generation.md"
+  ],
+  "docs/english_source_backlog.md": [
+    "docs/sources.md",
+    "docs/english_format_extraction.md"
   ]
 }

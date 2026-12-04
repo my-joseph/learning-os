@@ -7,7 +7,7 @@ description: Synthesise original math or programming (MTH-* / PRG-*) problems an
 
 Goal: turn local raw material (`sources/`, gitignored) into original, verified reasoning-vault archetypes, drills (or PRG labs), and (for math) variants for one `<UNIT>` with zero copying, zero paraphrasing, zero reused numbers, and (for PRG) zero copied code, identifiers, test names, or string literals. The learner studies the resulting drills and labs, so **never show answers, drafts, or source excerpts to the learner**. Subagents write results to files and reply only `done`. Run everything from the repo root with `.venv/bin/python -m ...`. Talk to the learner in polite Thai; everything written to cards, vaults, drills, labs, and PRs is English.
 
-English format work follows the [English format extraction foundation](../../../docs/english_format_extraction.md). This skill's Math and PRG commands do not plan or extract English formats.
+English format work follows the [English format extraction foundation](../../../docs/english_format_extraction.md). This skill's Math and PRG commands do not plan or extract English formats. For an authorized manual English pass, use only the [registered activities and routes](../../../docs/sources.md#english-a1-expansion) and keep publisher A1 evidence separate from provisional beginner judgments.
 
 ## 1. Brief & policy check
 

@@ -2,6 +2,8 @@
 
 This foundation defines the format-card contract, local migration and catalogue checks. Section planning, extraction workers, persistent ledger, originality comparison, and Studio or practice generation are future work. The existing math and programming source commands do not support English, and their PDF discovery skips the English source folders.
 
+Use the [A1 route allowlist](sources.md#english-a1-expansion) for manual, source-free format review. Registered beginner or mixed sections require a task-level judgment. Registering a listening or speaking resource does not grant a supported skill value or convert it to reading.
+
 ## Format card v1
 
 The [JSON Schema](../english_engine/format_schema.json) governs the combined catalogue. The task description includes a stable kebab-case format ID, name, skill, stimulus relationship, instruction pattern, response type, checking contract, traps, accessibility notes and personal vocabulary eligibility. Each string is at most 200 Unicode code points, including nested entries. The schema rejects extra keys. Arrays that describe provenance, traps and access needs must be populated. An editorial review checks that descriptions convey reusable interactions and contain no source wording, text, translations, distinctive arrangements, names, numbers, options, images, audio or answers from the source.
