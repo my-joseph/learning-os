@@ -5,9 +5,8 @@ import React from "react";
 import { AnimatePresence, m } from "motion/react";
 import { AlarmClock, Clock, Pause, Play } from "lucide-react";
 import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
-import { statusTone } from "@/lib/statusTone";
 import { IconButton } from "@/components/ui/shadcn/Button";
-import { warningTone } from "@/lib/statusTone";
+import { timerTone, warningTone } from "@/lib/statusTone";
 import { fade, presence } from "@/lib/motion";
 import {
   Tooltip,
@@ -46,7 +45,7 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
     <div className="inline-flex items-center gap-space-2 ml-auto shrink-0">
       <span
         className={`inline-flex items-center gap-space-1 text-xs transition-colors ${
-          isPaused ? warningTone.text : isOver ? statusTone.wrong.text : "text-muted"
+          isPaused ? warningTone.text : isOver ? timerTone.overtime : "text-muted"
         }`}
         data-over-cap={isOver ? "true" : undefined}
       >

@@ -198,6 +198,7 @@ html.light {
   /* Non-status warning (sync degraded, timer paused, toast pending/warn, hint/trap border) */
   --warning: 180 83 9;                 /* amber-700   (#b45309) — AA text & icon */
   --warning-soft: 255 251 235;         /* amber-50    (#fffbeb) — soft warning banner */
+  --timer-overtime: 185 28 28;         /* red-700     (#b91c1c) — over-time timer text & icon, AA on light surface */
   --warning-border: 217 119 6;         /* amber-600   (#d97706) — hint & trap left-border */
 
   /* Brand accent */
@@ -251,6 +252,7 @@ html.dark,
   /* Non-status warning */
   --warning: 251 191 36;               /* amber-400   (#fbbf24) — AA text & icon */
   --warning-soft: 46 37 22;            /* amber-500/10 over zinc-900 (#2e2516) */
+  --timer-overtime: 248 113 113;       /* red-400     (#f87171) — over-time timer text & icon, AA on dark surface */
   --warning-border: 251 191 36;        /* amber-400   (#fbbf24) — hint & trap left-border */
 
   /* Brand accent */

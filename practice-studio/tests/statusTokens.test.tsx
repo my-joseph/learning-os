@@ -15,6 +15,7 @@ import {
   MUTED_UNTRIED_TAB_MARK,
   statusTone,
   warningTone,
+  timerTone,
   type StatusTone,
 } from "../src/lib/statusTone";
 
@@ -43,6 +44,7 @@ const REQUIRED_CSS_VARS = [
   "--warning",
   "--warning-soft",
   "--warning-border",
+  "--timer-overtime",
   "--accent",
 ] as const;
 
@@ -192,3 +194,29 @@ for (const file of walkSrc("src")) {
 }
 
 console.log("statusTokens tests passed");
+
+// Timer over-time token: dedicated red, distinct from answer-status wrong, AA contrast on the page surface.
+{
+  const channels = (block: string, name: string) =>
+    block.match(new RegExp(`${name}:\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)`))!.slice(1, 4).map(Number);
+  const lum = ([r, g, b]: number[]) => {
+    const f = (v: number) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const ratio = (a: number[], b: number[]) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  for (const [label, block] of [["light", lightBlockMatch[1]], ["dark", darkBlockMatch[1]]] as const) {
+    const overtime = channels(block, "--timer-overtime");
+    // Page backgrounds from globals.css: --background #fafafa (light), #18181b (dark).
+    const surface = label === "light" ? [250, 250, 250] : [24, 24, 27];
+    assert.notDeepEqual(overtime, channels(block, "--status-wrong"), `${label}: over-time red is not the answer-status token`);
+    assert.ok(ratio(overtime, surface) >= 4.5, `${label}: --timer-overtime must reach AA (4.5:1) on the page background`);
+  }
+  assert.match(tailwindConfig, /"timer-overtime":\s*"rgb\(var\(--timer-overtime\) \/ <alpha-value>\)"/);
+  assert.equal(timerTone.overtime, "text-timer-overtime");
+}

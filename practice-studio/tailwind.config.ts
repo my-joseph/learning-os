@@ -43,6 +43,7 @@ const config: Config = {
           panel: "rgb(var(--surface-panel) / <alpha-value>)",
         },
         accent: "rgb(var(--accent) / <alpha-value>)",
+        "timer-overtime": "rgb(var(--timer-overtime) / <alpha-value>)",
         warning: {
           DEFAULT: "rgb(var(--warning) / <alpha-value>)",
           soft: "rgb(var(--warning-soft) / <alpha-value>)",

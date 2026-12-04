@@ -70,7 +70,8 @@ const overHtml = renderToStaticMarkup(
   <QuestionTimer questionMs={1_205_000} totalMs={1_300_000} isPaused={false} onTogglePause={noop} />
 );
 assert.match(overHtml, />20:05</, "Display passes 20:00 instead of freezing");
-assert.match(overHtml, /text-status-wrong/, "Over-cap clock is red");
+assert.match(overHtml, /text-timer-overtime/, "Over-cap clock uses the dedicated over-time token");
+assert.doesNotMatch(overHtml, /text-status-wrong/, "Over-cap must not reuse the answer-status token");
 assert.match(overHtml, />over 10 min</, "Over-cap has a visible text cue, not colour alone");
 assert.match(overHtml, /lucide-alarm-clock/, "Over-cap swaps the icon");
 assert.match(overHtml, /this question is over 10 min/, "Over-cap has an accessible label");
@@ -78,7 +79,7 @@ assert.match(overHtml, /data-over-cap="true"/);
 const atCapHtml = renderToStaticMarkup(
   <QuestionTimer questionMs={600_000} totalMs={600_000} isPaused={false} onTogglePause={noop} />
 );
-assert.doesNotMatch(atCapHtml, /over 10 min|text-status-wrong/, "Exactly 10:00 is not over the cap");
+assert.doesNotMatch(atCapHtml, /over 10 min|text-timer-overtime/, "Exactly 10:00 is not over the cap");
 assert.doesNotMatch(runningHtml, /over 10 min/);
 
 // 2. MathWorkspace meta line renders per-question timer and total on the right

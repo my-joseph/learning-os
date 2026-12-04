@@ -165,3 +165,13 @@ export const warningTone = {
   /** Hint disclosure left-border (ProblemAssistSection). */
   leftBorder: "border-l-2 border-warning-border",
 } as const;
+
+/**
+ * Timer over-time recipe (red). Separate from `statusTone.wrong` (answer status only)
+ * and from `warningTone` (amber = paused). Always paired with the "over 10 min" text,
+ * an alarm icon and an aria label, so colour is never the only cue.
+ */
+export const timerTone = {
+  /** Over-time clock text and icon (QuestionTimer past the 10-minute attempt cap). */
+  overtime: "text-timer-overtime",
+} as const;
