@@ -65,6 +65,21 @@ def _select(prop: dict | None) -> str | None:
     return value.get("name") if isinstance(value, dict) else None
 
 
+_SCENE_FIELDS = (("metIn", "Where I met it"), ("originalLine", "Original line"), ("useFor", "What I'd use it for"))
+
+
+def _field_key(name: str) -> str:
+    return " ".join(name.replace("\u2019", "'").replace("\u2018", "'").split()).lower()
+
+
+def _find_prop(props: dict, name: str) -> dict | None:
+    """Property by name, tolerant of curly apostrophes and spacing in the Notion column title."""
+    if name in props:
+        return props[name]
+    wanted = _field_key(name)
+    return next((v for k, v in props.items() if _field_key(k) == wanted), None)
+
+
 def split_pos(raw_word: str) -> tuple[str, list[str]]:
     """Return the word without trailing part-of-speech tags, plus the tags found ('Notice (v.)' -> 'Notice', ['verb'])."""
     word, found = raw_word.strip(), []
@@ -102,6 +117,7 @@ def normalize_page(page: dict) -> dict[str, Any]:
         "meaningTh": _text(props.get("Meaning")),
         "sentence": _text(props.get("Sentence")),
         "note": _text(props.get("Description")),
+        **{key: _text(_find_prop(props, name)) for key, name in _SCENE_FIELDS},
         "source": _select(props.get("From")),
         "status": status.get("name"),
         "created": (props.get("Date") or {}).get("created_time") or page.get("created_time"),
@@ -215,7 +231,12 @@ def save_bank(bank: dict, path: Path | None = None) -> Path:
 
 
 def load_bank(path: Path | None = None) -> dict[str, Any]:
-    return json.loads((path or bank_path()).read_text(encoding="utf-8"))
+    """Load the snapshot. Snapshots written before the scene fields existed get them as empty strings."""
+    bank = json.loads((path or bank_path()).read_text(encoding="utf-8"))
+    for entry in bank.get("entries", []):
+        for key, _name in _SCENE_FIELDS:
+            entry.setdefault(key, "")
+    return bank
 
 
 def select(

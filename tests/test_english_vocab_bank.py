@@ -134,3 +134,25 @@ def test_known_words_file_clears_spelling_flag(tmp_path, monkeypatch):
     )
     flags = {e["word"]: e["flags"] for e in bank["entries"]}
     assert "check-spelling" not in flags["Clueless"] and "check-spelling" in flags["Zzyzx"]
+
+
+def test_normalize_reads_scene_fields_and_defaults_to_empty():
+    scene = {
+        "Where I met it": {"type": "rich_text", "rich_text": rich("synthetic scene")},
+        "Original line": {"type": "rich_text", "rich_text": rich("synthetic line")},
+        "What I’d use it for": {"type": "rich_text", "rich_text": rich("synthetic use")},  # curly apostrophe
+    }
+    full = page("1", "Alpha")
+    full["properties"].update(scene)
+    e = vb.normalize_page(full)
+    assert (e["metIn"], e["originalLine"], e["useFor"]) == ("synthetic scene", "synthetic line", "synthetic use")
+    empty = vb.normalize_page(page("2", "Beta"))
+    assert (empty["metIn"], empty["originalLine"], empty["useFor"]) == ("", "", "")
+
+
+def test_old_snapshot_without_scene_fields_still_loads(tmp_path):
+    path = tmp_path / "vocab.json"
+    path.write_text(json.dumps({"entries": [{"id": "1", "word": "alpha", "pos": [], "flags": [], "sentence": ""}]}))
+    bank = vb.load_bank(path)
+    entry = bank["entries"][0]
+    assert (entry["metIn"], entry["originalLine"], entry["useFor"]) == ("", "", "")
