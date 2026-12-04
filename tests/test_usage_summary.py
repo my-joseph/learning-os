@@ -73,3 +73,52 @@ def test_codex_turn_usage():
     assert rec["conversation_id"] == "t1"
     assert rec["total_tokens"] == 107
     assert rec["cache_read_tokens"] == 80 and rec["thinking_tokens"] == 3
+
+
+def test_claude_result_event_usage():
+    lines = [
+        json.dumps(
+            {
+                "type": "assistant",
+                "session_id": "s1",
+                "message": {"id": "m1", "usage": {"input_tokens": 1, "output_tokens": 1}},
+            }
+        ),
+        json.dumps(
+            {
+                "type": "result",
+                "subtype": "success",
+                "session_id": "s1",
+                "duration_ms": 2500,
+                "usage": {
+                    "input_tokens": 10,
+                    "cache_creation_input_tokens": 5,
+                    "cache_read_input_tokens": 20,
+                    "output_tokens": 7,
+                },
+            }
+        ),
+    ]
+    rec = summarize(lines)
+    assert rec["source"] == "result"
+    assert rec["input_tokens"] == 35
+    assert rec["cache_read_tokens"] == 20
+    assert rec["total_tokens"] == 42
+    assert rec["conversation_id"] == "s1"
+    assert rec["duration_seconds"] == 2.5
+
+
+def test_claude_killed_run_counts_each_message_once():
+    msg = {
+        "type": "assistant",
+        "session_id": "s2",
+        "message": {"id": "m1", "usage": {"input_tokens": 3, "output_tokens": 2}},
+    }
+    lines = [
+        json.dumps(msg),
+        json.dumps(msg),
+        json.dumps({**msg, "message": {"id": "m2", "usage": {"input_tokens": 4, "output_tokens": 1}}}),
+    ]
+    rec = summarize(lines)
+    assert rec["source"] == "steps"
+    assert rec["total_tokens"] == 10

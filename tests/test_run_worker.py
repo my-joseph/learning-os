@@ -67,6 +67,10 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
         "exit 0\n"
     )
     agy.chmod(0o755)
+    for name in ("claude", "codex"):
+        cli = bin_dir / name
+        cli.write_text(f'#!/bin/sh\necho "{name} $*" >> "$CLI_CALLS"\nexit 0\n')
+        cli.chmod(0o755)
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("worker prompt")
     return {
@@ -91,6 +95,7 @@ def invoke(
             "BARE_REPO": str(env_info["bare"]),
             "PR_OPEN": str(env_info["pr_open"]),
             "MODEL1_ACTION": action,
+            "CLI_CALLS": str(tmp_path / "cli-calls.txt"),
             "MODELS": models,
             "POLL": "1",
             "IDLE_AFTER_PR": "1",
@@ -103,6 +108,7 @@ def invoke(
     env.pop("LEARNINGOS_ROLE", None)
     env.pop("AGY_BIN", None)
     env.pop("CODEX_BIN", None)
+    env.pop("CLAUDE_BIN", None)
     if done_file:
         env["DONE_FILE"] = str(done_file)
     else:
@@ -189,3 +195,36 @@ def test_read_only_missing_done_file_does_not_log_report_written(worker_env: dic
     assert "finished rc=0 without a report" in log
     assert "done: report written" not in log
     assert "done: PR exists" not in log
+
+
+def _calls(env_info: dict[str, Path | str]) -> str:
+    path = Path(env_info["tmp"]) / "cli-calls.txt"
+    return path.read_text() if path.exists() else ""
+
+
+def test_claude_model_uses_claude_cli(worker_env: dict[str, Path | str]) -> None:
+    result = invoke(worker_env, "readonly", models="claude-sonnet-5-5")
+    calls = _calls(worker_env)
+    assert result.returncode == 0, result.stderr
+    assert "claude -p" in calls
+    assert "--model claude-sonnet-5-5" in calls
+    assert "--output-format stream-json" in calls
+    assert "--dangerously-skip-permissions" in calls
+    assert "codex" not in calls
+
+
+def test_claude_quota_failure_falls_back_to_next_model(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    bin_dir = Path(worker_env["bin"])
+    (bin_dir / "claude").write_text("#!/bin/sh\nprintf 'usage limit reached\\n' >&2\nexit 1\n")
+    result = invoke(worker_env, "readonly", models="claude-sonnet-5-5 model2")
+    log = (Path(worker_env["tmp"]) / "worker.log").read_text()
+    assert result.returncode == 0, result.stderr
+    assert "model claude-sonnet-5-5 hit a limit" in log
+    assert "start model=model2" in log
+
+
+def test_default_chain_is_claude_then_agy_without_codex() -> None:
+    text = RUNNER.read_text()
+    assert 'MODELS=${MODELS:-"claude-sonnet-5-5 gemini-4-hydrogen-high gemini-4-neon-high"}' in text
+    assert "gpt-)" not in text.split("MODELS=${MODELS:-", 1)[1].split("\n", 1)[0]

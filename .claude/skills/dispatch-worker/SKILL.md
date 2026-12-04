@@ -1,6 +1,6 @@
 ---
 name: dispatch-worker
-description: Delegate implementation, content, and audit jobs to worker models (Luna/Sol/Hydrogen/Neon/Carbon) through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion.
+description: Delegate implementation, content, and audit jobs to worker models (Sonnet/Opus/Haiku/Hydrogen/Neon/Carbon) through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion.
 ---
 
 # Dispatch worker
@@ -31,14 +31,16 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
 
   | Model | `MODELS` value | Use for |
   | :-- | :-- | :-- |
-  | GPT Luna (cheapest, own Codex quota) | `gpt-6-luna` | High-volume or simple work: card extraction, source download/registry, docs, specs naming exact files, small single-file fixes, simple tests, read-only audits. |
-  | GPT Sol (Codex pool) | `gpt-6.2-sol` | Medium coding and fixes when the agy pool is busy or out; second-opinion reviews of Gemini-authored PRs. |
+  | Claude Sonnet 5.5 (main worker, Claude pool) | `claude-sonnet-5-5` | Default for coding, UI, docs, tests, scripts, card extraction and most jobs. |
+  | Claude Opus 5.5 (Claude pool) | `claude-opus-5-5` | Hardest cross-cutting work and independent PR reviews (reviews of Sonnet- or Hydrogen-built work). |
+  | Claude Haiku 5.5 (Claude pool, cheapest) | `claude-haiku-5-5` | High-volume or simple work: source registry, records, specs naming exact files, small single-file fixes. |
+  | GPT Sol / Luna (Codex pool, retired from defaults) | `gpt-6.2-sol` / `gpt-6-luna` | Supported by the script only if the learner re-enables Codex; never in a default chain. |
   | Gemini Hydrogen (everyday coding) | `gemini-4-hydrogen-high` | A feature or UI component across a few files, focused bug hunts, new scripts with tests. |
   | Gemini Neon (hardest work) | `gemini-4-neon-high` | Architecture, multi-file refactors, cross-cutting bugs (scoring/save/sync parity), bugs other models failed on. |
   | Gemini Carbon (deepest thinking, slow) | `gemini-4-carbon-high` | Escalation tier: root-cause of hard cross-system bugs (races, concurrency), architecture/interface design, security audits, independent high-risk PR reviews, long background runs; or when Neon failed twice. Plan with Carbon, then hand the implementation to Hydrogen. |
 
-  Default (learner, 2026-11-25): the agy pool drains fast — route to the Codex pool first (Sol for coding/UI, Luna for simple work); use agy (Hydrogen/Neon/Carbon) only when a job clearly needs it (hardest cross-cutting work or a high-risk independent review). For Codex UI jobs, list every acceptance point, require self-verification screenshots (desktop + phone, light + dark, saved under pilot/, never committed) with a ✅ per point in the PR body, and review the screenshots and key component diff before merging.
-  Quota pools (2026-11-24): Neon, Hydrogen and Carbon share ONE agy pool; Sol (gpt-6.2-sol) and Luna use the Codex pool. Argon is retired (weaker than Hydrogen, pricier than Neon) — do not route to it. Spread parallel jobs across pools. For an independent reviewer prefer a different model from the author (author Hydrogen/Neon -> reviewer Carbon for high-risk, Sol otherwise). When the agy pool is out, fall back to the Codex pool (Sol, then Luna); narrow the spec when dropping to Luna.
+  Default (learner, 2026-12-04): Codex is out; Claude is the main worker and `agy` second. Default chain `MODELS="claude-sonnet-5-5 gemini-4-hydrogen-high gemini-4-neon-high"`. Use Opus for work Sonnet failed on or that is cross-cutting; use agy Neon/Carbon only when a job clearly needs it. For UI jobs, list every acceptance point, require self-verification screenshots (desktop + phone, light + dark, saved under pilot/, never committed) with a ✅ per point in the PR body, and review the screenshots and key component diff before merging.
+  Quota pools: Sonnet, Opus and Haiku share the Claude pool; Neon, Hydrogen and Carbon share ONE agy pool; Sol and Luna use the Codex pool (not in default chains). Argon is retired. Spread parallel jobs across pools (max 3 concurrent jobs per pool). Reviewer rule: always a different model from the builder's actual model; Sonnet-built and Hydrogen-built work are reviewed by Opus, Opus-built work by Sonnet or Carbon. When the Claude pool is out, the runner falls back to Hydrogen, then Neon; narrow the spec when dropping to a weaker model.
 - Set `MODELS` in fallback order, `MAX_SECS`, and `IDLE_AFTER_PR` as needed. The runner falls back on quota limits; model availability changes, so check memory/learner settings and do not hard-code one account. For continued work on a branch with an existing PR, use a large `IDLE_AFTER_PR` (for example `1500`) so a quiet log does not stop the worker early. An existing PR counts as done only after this run advances its PR head; a fresh branch counts as done when its PR appears.
 - Read-only jobs set a unique absolute `DONE_FILE` for each job. Code jobs on a fresh branch complete when their PR exists; continued jobs complete after this run pushes a new commit to the existing PR.
 - For runner jobs that must survive the launching session, use the documented platform-supported detached launch, absolute prompt/log paths and a unique completion marker; record the process and monitor its exit, timeout and cleanup. Resolve relative paths before the runner changes directory.

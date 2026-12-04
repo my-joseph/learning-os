@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one Gemini (agy) worker job in a git worktree, safely.
+# Run one worker job (Claude CLI, agy or Codex CLI, chosen by model name) in a git worktree, safely.
 #
 # Usage: tools/agents/run-worker.sh <worktree> <branch> <prompt-file> <log-file>
 #
@@ -11,12 +11,12 @@
 #     killed. Here the fallback model runs ONLY when the first run failed for quota /
 #     rate-limit reasons, never after a kill, a timeout, or once a PR exists.
 #
-# Env (optional): MODELS="gemini-4-neon-high gpt-6.2-sol gpt-6-luna",
+# Env (optional): MODELS="claude-sonnet-5-5 gemini-4-hydrogen-high gemini-4-neon-high",
 #                 MAX_SECS=7200, IDLE_AFTER_PR=300, POLL=20,
 #                 DONE_FILE=<report path for read-only jobs>,
 #                 USAGE_LOG=<jsonl path; default <main checkout>/pilot/agent-usage.jsonl>
 #
-# Output is agy stream-json, so the log grows while the worker runs (idle detection) and
+# Output is stream-json (claude, agy) or JSONL (codex), so the log grows while the worker runs (idle detection) and
 # every step carries token usage. After each model run the token totals are printed to the
 # log and appended to USAGE_LOG, also when the run was killed.
 set -u
@@ -32,8 +32,9 @@ LOG=$4
 # Resolve caller-relative paths before the runner changes into the worktree.
 case "$PROMPT_FILE" in /*) ;; *) PROMPT_FILE="$(cd "$(dirname "$PROMPT_FILE")" && pwd)/$(basename "$PROMPT_FILE")" ;; esac
 case "$LOG" in /*) ;; *) LOG="$(cd "$(dirname "$LOG")" && pwd)/$(basename "$LOG")" ;; esac
-# Neon first; GPT Luna (Codex pool) is the quota fallback. Hydrogen and Carbon share Neon's agy pool, so they are
-# useless as fallbacks for Neon. Argon is retired. gpt-* models run through the Codex CLI, everything else through agy.
+# Claude Sonnet first (learner 2026-12-04: Codex is out, Claude is the main worker, agy second); Hydrogen and Neon share
+# one agy pool. Argon is retired. claude-* models run through the Claude CLI, gpt-* through the Codex CLI (kept, not in
+# the default chain), everything else through agy.
 # A worker must never start another worker (nested dispatch burns quota and escapes review).
 if [ "${LEARNINGOS_ROLE:-}" = "worker" ]; then
   echo "run-worker.sh: refusing to start a worker from inside a worker (LEARNINGOS_ROLE=worker)" >&2
@@ -43,12 +44,13 @@ export LEARNINGOS_ROLE=worker
 # Resolve the real agent CLIs now, then put shims first on PATH so the worker itself cannot
 # start nested agents (it would otherwise call `agy`/`codex`/`claude` directly).
 AGY_BIN=${AGY_BIN:-$(command -v agy || echo agy)}
+CLAUDE_BIN=${CLAUDE_BIN:-$(command -v claude || echo claude)}
 SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lo-worker-shims.XXXXXX")
 for _cli in agy codex claude; do
   printf '#!/bin/sh\necho "%s is blocked inside a LearningOS worker (LEARNINGOS_ROLE=worker): workers never dispatch other agents" >&2\nexit 64\n' "$_cli" >"$SHIM_DIR/$_cli"
   chmod +x "$SHIM_DIR/$_cli"
 done
-MODELS=${MODELS:-"gemini-4-neon-high gpt-6.2-sol gpt-6-luna"}
+MODELS=${MODELS:-"claude-sonnet-5-5 gemini-4-hydrogen-high gemini-4-neon-high"}
 CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
 CODEX_EFFORT=${CODEX_EFFORT:-high}
 MAX_SECS=${MAX_SECS:-7200}
@@ -140,6 +142,10 @@ for MODEL in $MODELS; do
   START_OFFSET=$(file_size)
   log "start model=$MODEL branch=$BRANCH"
   case "$MODEL" in
+    claude-*)
+      PATH="$SHIM_DIR:$PATH" "$CLAUDE_BIN" -p "$PROMPT" --model "$MODEL" --dangerously-skip-permissions \
+        --output-format stream-json --verbose </dev/null >>"$LOG" 2>&1 &
+      ;;
     gpt-*)
       PATH="$SHIM_DIR:$PATH" "$CODEX_BIN" exec --json -m "$MODEL" -c model_reasoning_effort="$CODEX_EFFORT" \
         --dangerously-bypass-approvals-and-sandbox -C "$WT" "$PROMPT" </dev/null >>"$LOG" 2>&1 &

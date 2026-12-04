@@ -1,4 +1,4 @@
-"""Sum agy stream-json / codex --json token usage from a worker log segment (stdin).
+"""Sum claude / agy stream-json and codex --json token usage from a worker log segment (stdin).
 
 Prints one summary line and optionally appends a JSON record to a JSONL file.
 Uses the final `result` event when present; otherwise sums per-step usage
@@ -20,6 +20,11 @@ def summarize(lines: list[str]) -> dict:
     steps = {k: 0 for k in KEYS}
     result: dict | None = None
     conversation = None
+    claude_result: dict | None = None
+    claude_status = None
+    claude_duration = None
+    claude_seen: set = set()
+    claude_steps = {k: 0 for k in KEYS}
     for line in lines:
         line = line.strip()
         if not line.startswith("{"):
@@ -36,6 +41,36 @@ def summarize(lines: list[str]) -> dict:
             steps["thinking_tokens"] += int(u.get("reasoning_output_tokens") or 0)
             steps["cache_read_tokens"] += int(u.get("cached_input_tokens") or 0)
             steps["total_tokens"] += int(u.get("input_tokens") or 0) + int(u.get("output_tokens") or 0)
+        elif event.get("type") == "result" and "session_id" in event:
+            # Claude CLI final event: cumulative usage for the whole run.
+            u = event.get("usage") or {}
+            cache = int(u.get("cache_read_input_tokens") or 0)
+            fresh = int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
+            out = int(u.get("output_tokens") or 0)
+            claude_result = {
+                "input_tokens": fresh + cache,
+                "output_tokens": out,
+                "thinking_tokens": 0,
+                "cache_read_tokens": cache,
+                "total_tokens": fresh + cache + out,
+            }
+            conversation = event.get("session_id", conversation)
+            claude_status = event.get("subtype")
+            claude_duration = (event.get("duration_ms") or 0) / 1000 or None
+        elif event.get("type") == "assistant" and isinstance(event.get("message"), dict):
+            # Claude CLI per-message usage (a killed run has no result event); count each message id once.
+            m = event["message"]
+            u = m.get("usage")
+            conversation = event.get("session_id", conversation)
+            if isinstance(u, dict) and m.get("id") not in claude_seen:
+                claude_seen.add(m.get("id"))
+                cache = int(u.get("cache_read_input_tokens") or 0)
+                fresh = int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
+                out = int(u.get("output_tokens") or 0)
+                claude_steps["input_tokens"] += fresh + cache
+                claude_steps["output_tokens"] += out
+                claude_steps["cache_read_tokens"] += cache
+                claude_steps["total_tokens"] += fresh + cache + out
         elif event.get("type") == "thread.started":
             conversation = event.get("thread_id", conversation)
         elif event.get("event") == "result":
@@ -48,6 +83,16 @@ def summarize(lines: list[str]) -> dict:
             if step.get("state") == "DONE" and isinstance(usage, dict):
                 for k in KEYS:
                     steps[k] += int(usage.get(k) or 0)
+    if claude_result is not None:
+        return {
+            "conversation_id": conversation,
+            "status": claude_status,
+            "duration_seconds": claude_duration,
+            "source": "result",
+            **claude_result,
+        }
+    if any(claude_steps.values()):
+        steps = {k: steps[k] + claude_steps[k] for k in KEYS}
     if result and isinstance(result.get("usage"), dict):
         usage = {k: int(result["usage"].get(k) or 0) for k in KEYS}
         source = "result"
