@@ -140,7 +140,11 @@ def test_open_intent_without_a_sentence_frame_accepts_inflections_but_marks_it()
     e = {**TARGET, "sentence": ""}
     (item,) = items(3, e=e)
     assert item["type"] == wi.T_CLOZE_INTENT and item["inflectionsOk"] is True
-    assert wi.check(item, "Zorbantly") == wi.CORRECT
+    assert wi.check(item, "Zorbantly") == wi.WRONG  # generated forms must be real words: unknown here
+    assert wi.check_detail(item, "Zorbantly")["note"] == "wrong_form"
+    (known_form,) = wi.build_items(e, 3, pool=POOL + [entry("p9", "zorbantly", "adverb", "th-p9")])
+    assert wi.check(known_form, "Zorbantly") == wi.CORRECT  # a word the learner has (or the public list has)
+    assert wi.check(known_form, "zorbants") == wi.WRONG  # still not a real word
 
 
 def test_use_for_empty_thai_or_leaking_falls_back_to_sentence_or_no_item():
@@ -237,8 +241,9 @@ def test_checker_exact_case_whitespace_and_punctuation(typed):
 def test_checker_inflection_is_the_wrong_form_unless_allowed(typed):
     for given in ("zorbantly", "zorbants", "zorbanted"):
         assert wi.check_detail(typed, given) == {"result": wi.WRONG, "note": "wrong_form"}
-    allowed = {**typed, "inflectionsOk": True}
+    allowed = {**typed, "inflectionsOk": True, "known": ["zorbantly"]}
     assert wi.check(allowed, "zorbantly") == wi.CORRECT
+    assert wi.check({**allowed, "known": []}, "zorbantly") == wi.WRONG
 
 
 def test_checker_spelling_slip_is_edit_distance_one_only(typed):
@@ -348,3 +353,123 @@ def test_gap_cli_prints_counts_only(tmp_path, monkeypatch, capsys):
     assert wi.main(["gap"]) == 0
     out = capsys.readouterr().out
     assert "zorbant" not in out and SCENE_SENTINEL not in out and '"count": 5' in out
+
+
+# --- review round 1 ------------------------------------------------------------------------------------------------
+def plain(word, *, sentence="", use_for="", pos="adjective"):
+    return entry("x-" + word, word, pos, "th-x-" + word, sentence=sentence, use_for=use_for)
+
+
+def typed_item(word):
+    e = plain(word, sentence=f"It was very {word} to see.")
+    return by_type(wi.build_items(e, 3, pool=[]), wi.T_CLOZE_SENTENCE)[0]
+
+
+def test_slip_is_not_given_to_other_known_words():
+    then = typed_item("then")
+    for other in ("than", "them", "thin", "when", "the"):
+        assert wi.check(then, other) == wi.WRONG, other
+    assert wi.check_detail(then, "than")["note"] == "different_word"
+    assert wi.check(typed_item("reluctant"), "reluctnat") == wi.SLIP
+    assert wi.check(typed_item("reluctant"), "reluctent") == wi.SLIP
+
+
+def test_slip_treats_the_learners_own_words_as_known():
+    item = by_type(
+        wi.build_items(TARGET, 3, pool=POOL + [entry("p9", "zorbent", "adjective", "th-p9")]), wi.T_CLOZE_SENTENCE
+    )[0]
+    assert wi.check(item, "zorbent") == wi.WRONG  # another word in the learner's bank
+    assert wi.check(by_type(items(3), wi.T_CLOZE_SENTENCE)[0], "zorbent") == wi.SLIP
+    assert "known" not in wi.public_item(item)
+
+
+def test_multi_word_slip_needs_an_unknown_token():
+    e = entry("m2", "zib up", "phrasal verb", sentence="They will zib up the box.", use_for="to close a box")
+    item = by_type(wi.build_items(e, 3, pool=[]), wi.T_CLOZE_SENTENCE)[0]
+    assert wi.check(item, "zib op") == wi.SLIP
+    assert wi.check(item, "zib us") == wi.WRONG  # "us" is a known word: a different phrase
+
+
+@pytest.mark.parametrize(
+    ("text", "target"),
+    [
+        ("They gave up quickly", "give up"),
+        ("She had given it away", "give up"),
+        ("He ran home", "run"),
+        ("A running cat", "run"),
+        ("She went home", "go"),
+        ("An unhappy day", "happy"),
+        ("It was happily done", "happy"),
+        ("Better days", "good"),
+    ],
+)
+def test_leak_check_covers_irregular_forms_and_contained_targets(text, target):
+    assert wi.leaks_target(text, target)
+
+
+def test_leak_check_does_not_flag_unrelated_text_for_those_targets():
+    assert not wi.leaks_target("They stopped early", "give up")
+    assert not wi.leaks_target("A fast cat", "run")
+
+
+def test_cloze_intent_does_not_reuse_the_blanked_sentence():
+    found = items(3)
+    sentence_item = by_type(found, wi.T_CLOZE_SENTENCE)[0]
+    intent = by_type(found, wi.T_CLOZE_INTENT)[0]
+    assert "leave the box" in sentence_item["prompt"] and "leave the box" not in intent["prompt"]
+    assert "(adjective) _____" in intent["prompt"] and intent["frame"] == "adjective"
+    no_pos = wi.build_items({**TARGET, "pos": []}, 3, pool=POOL)
+    assert "\n_____\n" in by_type(no_pos, wi.T_CLOZE_INTENT)[0]["prompt"]
+
+
+def test_pick_word_and_pick_word_for_sentence_use_different_distractors_when_possible():
+    big = POOL + [
+        entry("p5", "brunda", "noun", "th-p5", use_for="a loud sound in the night"),
+        entry("p6", "quilot", "noun", "th-p6", use_for="a thing for a long walk"),
+        entry("p7", "snavel", "noun", "th-p7", use_for="a person who sells bread"),
+    ]
+    found = wi.build_items(TARGET, 2, pool=big)
+    pick = {wi.normalize(o) for o in by_type(found, wi.T_PICK_WORD)[0]["options"]} - {"zorbant"}
+    sent = {wi.normalize(o) for o in by_type(found, wi.T_PICK_WORD_SENTENCE)[0]["options"]} - {"zorbant"}
+    assert len(pick) == 3 and len(sent) >= 2 and not (pick & sent)
+    small = wi.build_items(TARGET, 2, pool=POOL[:3])  # not enough words for two disjoint sets: reuse is allowed
+    assert by_type(small, wi.T_PICK_WORD) and by_type(small, wi.T_PICK_WORD_SENTENCE)
+
+
+def test_public_word_list_is_small_public_data():
+    words = wi.public_words()
+    assert {"then", "than", "them", "happy", "gave", "ran"} <= words
+    assert "zorbant" not in words and "reluctant" not in words
+    text = wi.COMMON_WORDS_PATH.read_text(encoding="utf-8")
+    assert len(text) < 20_000 and text.lstrip().startswith("#")
+
+
+# --- exhaustion ----------------------------------------------------------------------------------------------------
+def test_remaining_items_drop_as_they_are_used_and_the_report_flags_exhaustion():
+    store = ws.new_store()
+    built = items(3)
+    wid = built[0]["wordId"]
+    ws.introduce_word(store, wid, "2030-01-01")
+    assert len(wi.remaining_items(built, store)) == 2 and wi.fresh_remaining(TARGET, 3, store, pool=POOL) == 2
+    wi_report = wi.gap_report([TARGET] + POOL, store=store)["words"][wid]
+    assert wi_report["remaining"]["3"] == 2 and wi_report["exhausted"] == []
+    wi_attempt = wi.attempt_for(built[0], wi.WRONG, session="s1", day="2030-01-01", attempt_key="e1")
+    assert ws.record_attempt(store, wi_attempt) == "recorded"
+    assert wi.fresh_remaining(TARGET, 3, store, pool=POOL) == 1  # a miss shows the answer: that item is used up
+    ws.record_attempt(store, wi.attempt_for(built[1], wi.CORRECT, session="s2", day="2030-01-02", attempt_key="e2"))
+    assert wi.fresh_remaining(TARGET, 3, store, pool=POOL) == 0
+    report = wi.gap_report([TARGET] + POOL, store=store)
+    row = report["words"][wid]
+    assert row["counts"]["3"] == 2 and row["remaining"]["3"] == 0
+    assert row["exhausted"] == [3] and row["reasons"]["3"] == ["exhausted_option_a"] and 3 not in row["missing"]
+    assert report["wordsExhausted"]["3"] == 1
+    other = report["words"][ws.opaque_word_id("p1")]
+    assert other["exhausted"] == []  # other words are untouched
+    assert "zorbant" not in json.dumps(report)
+
+
+def test_stage_4_without_authored_checks_still_reports_no_usage_checks():
+    row = wi.gap_report([TARGET] + POOL)["words"][ws.opaque_word_id("e1")]
+    assert row["reasons"]["4"] == ["no_usage_checks"] and 4 in row["missing"]
+    with_checks = wi.gap_report([TARGET] + POOL, usage_checks={ws.opaque_word_id("e1"): [GOOD_USAGE]})
+    assert with_checks["words"][ws.opaque_word_id("e1")]["counts"]["4"] == 1

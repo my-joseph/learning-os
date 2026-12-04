@@ -15,10 +15,12 @@ Design: docs/english_word_fluency.md. Item text is learner data: never write it 
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import re
 import unicodedata
+from pathlib import Path
 from typing import Any
 
 from english_engine import word_stages as ws
@@ -73,7 +75,8 @@ _STOP = frozenset(
     "into onto from as".split()
 )
 _PUNCT = " \t\r\n.,;:!?\"'()[]{}‘’“”"
-_PRIVATE_KEYS = frozenset({"accepted", "alternatives", "lemma", "inflectionsOk", "slipOk"})
+_PRIVATE_KEYS = frozenset({"accepted", "alternatives", "lemma", "inflectionsOk", "slipOk", "known"})
+COMMON_WORDS_PATH = Path(__file__).with_name("common_words.txt")
 
 
 # --- Text helpers ---------------------------------------------------------------------------------------------------
@@ -91,12 +94,112 @@ def has_thai(text: str) -> bool:
     return bool(_THAI_RE.search(text or ""))
 
 
+# Common irregular verbs and a few irregular nouns/adjectives: every form of a group counts as the same word.
+_IRREGULAR_GROUPS = [
+    g.split()
+    for g in (
+        "be am is are was were been being",
+        "have has had having",
+        "do does did done doing",
+        "go goes went gone going",
+        "give gives gave given giving",
+        "run runs ran running",
+        "take takes took taken taking",
+        "make makes made making",
+        "come comes came coming",
+        "see sees saw seen seeing",
+        "get gets got gotten getting",
+        "know knows knew known knowing",
+        "think thinks thought thinking",
+        "say says said saying",
+        "tell tells told telling",
+        "find finds found finding",
+        "leave leaves left leaving",
+        "feel feels felt feeling",
+        "keep keeps kept keeping",
+        "begin begins began begun beginning",
+        "write writes wrote written writing",
+        "speak speaks spoke spoken speaking",
+        "break breaks broke broken breaking",
+        "choose chooses chose chosen choosing",
+        "eat eats ate eaten eating",
+        "fall falls fell fallen falling",
+        "forget forgets forgot forgotten forgetting",
+        "hold holds held holding",
+        "bring brings brought bringing",
+        "buy buys bought buying",
+        "build builds built building",
+        "catch catches caught catching",
+        "draw draws drew drawn drawing",
+        "drink drinks drank drunk drinking",
+        "drive drives drove driven driving",
+        "fly flies flew flown flying",
+        "grow grows grew grown growing",
+        "hear hears heard hearing",
+        "hide hides hid hidden hiding",
+        "lead leads led leading",
+        "lose loses lost losing",
+        "mean means meant meaning",
+        "meet meets met meeting",
+        "pay pays paid paying",
+        "put puts putting",
+        "read reads reading",
+        "ride rides rode ridden riding",
+        "ring rings rang rung ringing",
+        "rise rises rose risen rising",
+        "sell sells sold selling",
+        "send sends sent sending",
+        "sing sings sang sung singing",
+        "sit sits sat sitting",
+        "sleep sleeps slept sleeping",
+        "stand stands stood standing",
+        "steal steals stole stolen stealing",
+        "swim swims swam swum swimming",
+        "teach teaches taught teaching",
+        "throw throws threw thrown throwing",
+        "understand understands understood understanding",
+        "wake wakes woke woken waking",
+        "wear wears wore worn wearing",
+        "win wins won winning",
+        "shake shakes shook shaken shaking",
+        "sweep sweeps swept sweeping",
+        "good better best",
+        "bad worse worst",
+        "child children",
+        "man men",
+        "woman women",
+        "foot feet",
+        "tooth teeth",
+        "mouse mice",
+        "person people",
+    )
+]
+_IRREGULAR: dict[str, frozenset[str]] = {f: frozenset(g) for g in _IRREGULAR_GROUPS for f in g}
+
+
+@functools.lru_cache(maxsize=1)
+def public_words() -> frozenset[str]:
+    """Small public list of common English words (`common_words.txt`) with their regular and irregular forms.
+    Used only to tell a spelling slip from a different real word and to filter generated forms."""
+    base: set[str] = set()
+    for line in COMMON_WORDS_PATH.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("#"):
+            base.update(line.split())
+    out = set(base)
+    for word in base:
+        out |= forms_of(word)
+    for group in _IRREGULAR_GROUPS:
+        out.update(group)
+    return frozenset(out)
+
+
 def forms_of(word: str) -> set[str]:
+    """Regular inflected and derived forms (s/es/ed/ing/ly/er/est) plus all forms of a listed irregular word."""
     """Regular inflected and derived forms of an English word (s/es/ed/ing/ly/er/est). Irregular forms are not covered."""
     w = normalize(word)
     if not w or " " in w:
         return {w} if w else set()
-    out = {w, w + "s", w + "ed", w + "ing", w + "ly", w + "er", w + "est"}
+    out = {w, w + "s", w + "ed", w + "ing", w + "ly", w + "er", w + "est"} | set(_IRREGULAR.get(w, ()))
     vowels = "aeiou"
     if w.endswith(("s", "x", "z", "ch", "sh")):
         out.add(w + "es")
@@ -148,6 +251,8 @@ def _word_leaks(prompt_word: str, target_word: str) -> bool:
         return True
     if len(target_word) < LEAK_PREFIX_MIN:
         return False
+    if target_word in prompt_word:
+        return True  # e.g. "unhappy" contains "happy"
     need = min(len(target_word), max(LEAK_PREFIX_MIN, math.ceil(LEAK_PREFIX_RATIO * len(target_word))))
     return _common_prefix(prompt_word, target_word) >= need
 
@@ -242,7 +347,7 @@ def _distractor_entries(entry: dict[str, Any], pool: list[dict[str, Any]], days_
         if word not in seen:
             seen.add(word)
             picked.append(other)
-    return picked[:MAX_DISTRACTORS]
+    return picked
 
 
 def _ordered(options: list[str], seed: str) -> list[str]:
@@ -267,6 +372,7 @@ def _base(entry: dict[str, Any], kind: str, variant: str, prompt: str, **extra: 
         "lemma": normalize(entry["word"]),
         "inflectionsOk": False,
         "slipOk": False,
+        "known": [],
         "hasHint": bool(entry.get("meaningTh")),
         "evidence": item_type != T_MEET,
         "quality": "template-unproven",
@@ -281,6 +387,22 @@ def _pos_label(entry: dict[str, Any]) -> str | None:
 
 
 def _build(
+    entry: dict[str, Any],
+    stage: int,
+    pool: list[dict[str, Any]],
+    days_since_meet: int,
+    usage_checks: list[dict[str, Any]] | None,
+    alternatives: list[str] | None,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    items, reasons = _build_core(entry, stage, pool, days_since_meet, usage_checks, alternatives)
+    # The learner's own words count as known words for the slip check (kept on the item, never sent to a client).
+    known = sorted({t for e in pool for t in tokens(e.get("word", ""))} | set(tokens(entry["word"])))
+    for item in items:
+        item["known"] = known
+    return items, reasons
+
+
+def _build_core(
     entry: dict[str, Any],
     stage: int,
     pool: list[dict[str, Any]],
@@ -316,9 +438,9 @@ def _build(
         return items, reasons
 
     if stage == 2:
-        n_pick = 0
+        word_set: list[dict[str, Any]] = []
         if use_ok:
-            others = _distractor_entries(entry, pool, days_since_meet, need_use_for=True)
+            others = _distractor_entries(entry, pool, days_since_meet, need_use_for=True)[:MAX_DISTRACTORS]
             if len(others) >= MIN_DISTRACTORS:
                 options = _ordered([use_for] + [o["useFor"].strip() for o in others], entry["id"])
                 prompt = f"Which situation fits the word “{target}”?"
@@ -331,14 +453,13 @@ def _build(
                         type=T_PICK_SITUATION,
                         options=options,
                         accepted=[normalize(use_for)],
-                    )
+                    )  # fmt: skip
                 )
-                n_pick += 1
             else:
                 reasons.append("too_few_distractors")
-            others = _distractor_entries(entry, pool, days_since_meet, need_use_for=False)
-            if len(others) >= MIN_DISTRACTORS:
-                options = _ordered([target] + [o["word"] for o in others], entry["id"])
+            word_set = _distractor_entries(entry, pool, days_since_meet, need_use_for=False)[:MAX_DISTRACTORS]
+            if len(word_set) >= MIN_DISTRACTORS:
+                options = _ordered([target] + [o["word"] for o in word_set], entry["id"])
                 prompt = f"Which word fits? {use_for}"
                 items.append(
                     _base(
@@ -350,19 +471,23 @@ def _build(
                         options=options,
                         accepted=[t_norm],
                         frame=pos,
-                    )
+                    )  # fmt: skip
                 )
-                n_pick += 1
             elif "too_few_distractors" not in reasons:
                 reasons.append("too_few_distractors")
         else:
             reasons.append("no_clean_use_for")
         if span and span[1] == t_norm:
-            others = _distractor_entries(entry, pool, days_since_meet, need_use_for=False)
+            everyone = _distractor_entries(entry, pool, days_since_meet, need_use_for=False)
             # Prefer other parts of speech so the grammar of the sentence leaves exactly one fitting word.
-            diff = [o for o in others if _pos_label(o) != pos or not pos] or others
-            if len(diff) >= MIN_DISTRACTORS:
-                options = _ordered([target] + [o["word"] for o in diff], entry["id"])
+            diff = [o for o in everyone if _pos_label(o) != pos or not pos] or everyone
+            used = {normalize(o["word"]) for o in word_set}
+            fresh = [
+                o for o in diff if normalize(o["word"]) not in used
+            ]  # a different set than pick_word when possible
+            chosen = (fresh if len(fresh) >= MIN_DISTRACTORS else diff)[:MAX_DISTRACTORS]
+            if len(chosen) >= MIN_DISTRACTORS:
+                options = _ordered([target] + [o["word"] for o in chosen], entry["id"])
                 prompt = f"Which word fits the blank? {span[0]}"
                 items.append(
                     _base(
@@ -373,7 +498,7 @@ def _build(
                         type=T_PICK_WORD_SENTENCE,
                         options=options,
                         accepted=[t_norm],
-                    )
+                    )  # fmt: skip
                 )
         items = [
             i
@@ -411,10 +536,9 @@ def _build(
         else:
             reasons.append("no_sentence")
         if use_ok:
-            frame = span[0] if span and span[2] == "" and not leaks_target(span[0], target) else None
-            prompt = f"You want to say: {use_for}" + (f"\n{frame}" if frame else "")
-            prompt += f"\nType the word{pos_text}."
-            accepted = [span[1]] if frame and span else [t_norm]
+            # Independent of the sentence cloze: the intent plus a part-of-speech-only frame, never the same blank.
+            frame_line = f"({pos}) _____" if pos else "_____"
+            prompt = f"You want to say: {use_for}\n{frame_line}\nType the word."
             items.append(
                 _base(
                     entry,
@@ -423,10 +547,10 @@ def _build(
                     prompt,
                     type=T_CLOZE_INTENT,
                     frame=pos,
-                    accepted=accepted,
+                    accepted=[t_norm],
                     alternatives=alts,
                     slipOk=True,
-                    inflectionsOk=frame is None,
+                    inflectionsOk=True,
                 )  # fmt: skip
             )
         else:
@@ -489,21 +613,32 @@ def public_item(item: dict[str, Any]) -> dict[str, Any]:
 
 
 # --- Checker --------------------------------------------------------------------------------------------------------
+def _known_for(item: dict[str, Any], dictionary: set[str] | None) -> set[str]:
+    return set(public_words()) | set(item.get("known", [])) | {normalize(w) for w in (dictionary or ())}
+
+
+def _is_known(answer: str, known: set[str]) -> bool:
+    parts = tokens(answer)
+    return bool(parts) and all(t in known for t in parts)
+
+
 def check_detail(item: dict[str, Any], answer: str, dictionary: set[str] | None = None) -> dict[str, str]:
     """Grade an answer: {"result": correct | spelling_slip | valid_alternative | wrong, "note": code}.
 
     Notes: exact, empty, slip, alternative, wrong_form (another inflection of the target), different_word, wrong.
-    Choice items grade by exact option text only. `dictionary` (optional set of real words) stops a different real
-    word one letter away from being treated as a slip."""
+    Choice items grade by exact option text only. A slip needs an answer that is NOT a known word: the public list
+    (`common_words.txt`), the learner's own words (kept on the item) and the optional `dictionary` set. So "than" and
+    "them" are wrong for "then", while "reluctnat" is a slip for "reluctant"."""
     if item["type"] == T_MEET:
         raise ValueError("display items have no answer to check")
     given = normalize(answer)
     if not given:
         return {"result": WRONG, "note": "empty"}
+    known = _known_for(item, dictionary)
     accepted = {normalize(a) for a in item["accepted"]}
     if item.get("inflectionsOk"):
         for a in list(accepted):
-            accepted |= forms_of(a)
+            accepted |= {f for f in forms_of(a) if f in known}  # generated forms must be real words
     if given in accepted:
         return {"result": CORRECT, "note": "exact"}
     if item["options"] is not None:
@@ -518,8 +653,8 @@ def check_detail(item: dict[str, Any], answer: str, dictionary: set[str] | None 
     if item.get("slipOk"):
         for a in sorted(accepted):
             if len(a) >= SLIP_MIN_LEN and edit_distance(given, a, 1) == 1:
-                if dictionary is not None and given in dictionary:
-                    return {"result": WRONG, "note": "different_word"}
+                if _is_known(given, known):
+                    return {"result": WRONG, "note": "different_word"}  # a real word, not a slip
                 return {"result": SLIP, "note": "slip"}
     return {"result": WRONG, "note": "wrong"}
 
@@ -564,32 +699,74 @@ def attempt_for(
     return rec
 
 
+# --- Fresh items remaining (exhaustion) -----------------------------------------------------------------------------
+def seen_ids(store: dict[str, Any], word_id: str) -> tuple[set[str], set[str]]:
+    """Item ids and prompt ids already shown for a word (any attempt: a miss shows the answer)."""
+    attempts = store.get("words", {}).get(word_id, {}).get("attempts", [])
+    return {a["itemId"] for a in attempts}, {a["promptId"] for a in attempts}
+
+
+def remaining_items(items: list[dict[str, Any]], store: dict[str, Any]) -> list[dict[str, Any]]:
+    """Items that are still fresh for their word: neither the item id nor the prompt id has been shown yet.
+    This mirrors the freshness rule of `word_stages`, so a used-up item can no longer carry exit evidence."""
+    out = []
+    for item in items:
+        seen_items, seen_prompts = seen_ids(store, item["wordId"])
+        if item["itemId"] not in seen_items and item["promptId"] not in seen_prompts:
+            out.append(item)
+    return out
+
+
+def fresh_remaining(entry: dict[str, Any], stage: int, store: dict[str, Any], **kwargs: Any) -> int:
+    """How many fresh Option A items a word still has at a stage (see `build_items` for the keyword arguments)."""
+    return len(remaining_items(build_items(entry, stage, **kwargs), store))
+
+
 # --- Gap report -----------------------------------------------------------------------------------------------------
 def gap_report(
     entries: list[dict[str, Any]],
     *,
+    store: dict[str, Any] | None = None,
     usage_checks: dict[str, list[dict[str, Any]]] | None = None,
     days_since_meet: int = NEAR_AFTER_DAYS,
 ) -> dict[str, Any]:
-    """Per opaque word id: item counts per stage, the stages with none and reason codes. Counts and codes only:
-    no word, prompt or answer appears. Stage 2 is built as after a day's gap (near words allowed)."""
+    """Per opaque word id: items built and fresh items REMAINING per stage (against `store`, the word-stage records),
+    the stages with none built, the stages used up (`exhausted_option_a`) and reason codes. Counts and codes only:
+    no word, prompt or answer appears. Stage 2 is built as after a day's gap (near words allowed). Without AI
+    items a word can run out of fresh items after misses; the report shows where."""
+    store = store if store is not None else ws.new_store()
     words: dict[str, Any] = {}
     totals = {str(s): 0 for s in STAGES}
+    used_up = {str(s): 0 for s in STAGES if s > 1}
     for entry in sorted(entries, key=lambda e: e["id"]):
         wid = ws.opaque_word_id(entry["id"])
         counts: dict[str, int] = {}
+        remaining: dict[str, int] = {}
         why: dict[str, list[str]] = {}
+        exhausted: list[int] = []
         for stage in STAGES:
             items, reasons = _build(
                 entry, stage, [e for e in entries if e is not entry], days_since_meet,
                 (usage_checks or {}).get(wid), None,
             )  # fmt: skip
+            fresh = remaining_items(items, store)
             counts[str(stage)] = len(items)
+            remaining[str(stage)] = len(fresh)
             if not items:
                 totals[str(stage)] += 1
                 why[str(stage)] = sorted(set(reasons))
-        words[wid] = {"counts": counts, "missing": [int(s) for s, n in counts.items() if n == 0], "reasons": why}
-    return {"words": words, "wordsWithoutItems": totals, "count": len(words)}
+            elif stage > 1 and not fresh:
+                exhausted.append(stage)
+                used_up[str(stage)] += 1
+                why[str(stage)] = ["exhausted_option_a"]
+        words[wid] = {
+            "counts": counts,
+            "remaining": remaining,
+            "missing": [int(s) for s, n in counts.items() if n == 0],
+            "exhausted": exhausted,
+            "reasons": why,
+        }
+    return {"words": words, "wordsWithoutItems": totals, "wordsExhausted": used_up, "count": len(words)}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -600,7 +777,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.parse_args(argv)
     from english_engine import vocab_bank
 
-    report = gap_report(vocab_bank.load_bank()["entries"])
+    report = gap_report(vocab_bank.load_bank()["entries"], store=ws.load_store())
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
 
