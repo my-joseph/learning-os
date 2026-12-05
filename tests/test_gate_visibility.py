@@ -87,7 +87,12 @@ def _prose_choice_problem() -> dict:
             {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$."},
             {"latex": "m = 8", "explain": "Equate the exponents."},
             {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-            {"latex": "n = 16", "explain": "Double the paired exponent to recover $n$.", "eq": ["(1 + I)**16", "256"]},
+            {
+                "latex": "n = 16",
+                "work": ["n = 2(8)"],
+                "explain": "Double the paired exponent to recover $n$.",
+                "eq": ["(1 + I)**16", "256"],
+            },
         ],
         "review": {"verdict": "pass", "note": "Verified choice problem with prose distractor provenance."},
     }
@@ -291,7 +296,7 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
         {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$."},
         {"latex": "m = 4", "explain": "Equate the exponents."},
         {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-        {"latex": "n = 8", "explain": "Double $m$ to obtain $n$.", "eq": ["(1 + I)**8", "16"]},
+        {"latex": "n = 8", "work": ["n = 2(4)"], "explain": "Double $m$ to obtain $n$.", "eq": ["(1 + I)**8", "16"]},
     ]
     var_draft_path = tmp_path / "var_draft.json"
     var_draft_path.write_text(json.dumps({"unitCode": "MTH-T02-C01-U01", "variants": [var]}), encoding="utf-8")
