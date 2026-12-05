@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Optional
 
@@ -32,7 +33,15 @@ from notion_sync.blocks import (
     replace_page_blocks,
     toggle_block,
 )
-from notion_sync.client import get_all_blocks, load_env, notion_request, retry_page_cleanup, sync_deadline
+from notion_sync.client import (
+    get_all_blocks,
+    load_env,
+    notion_request,
+    remaining_sync_seconds,
+    retry_page_cleanup,
+    sync_deadline,
+    sync_progress,
+)
 from notion_sync.id_map import save_id_map
 from progress_store import (
     apply_progress,
@@ -295,8 +304,22 @@ def _notion_attempt_evidence(state: dict | None, *, is_prg: bool) -> tuple[bool,
     return attempted, skipped
 
 
+def _is_timeout_failure(err: BaseException | str | None = None) -> bool:
+    if isinstance(err, TimeoutError):
+        return True
+    if isinstance(err, str) and "deadline exceeded" in err.lower():
+        return True
+    rem = remaining_sync_seconds()
+    return rem is not None and rem <= 0
+
+
 def _sync_drill_to_notion_with_deadline(
-    drill_doc: dict, path: str, *, content_only: bool = False, retry: dict | None = None
+    drill_doc: dict,
+    path: str,
+    *,
+    content_only: bool = False,
+    retry: dict | None = None,
+    progress_cb: Callable[[dict], None] | None = None,
 ) -> dict:
     env = load_env()
     token = env.get("NOTION_TOKEN")
@@ -360,30 +383,30 @@ def _sync_drill_to_notion_with_deadline(
 
     icon_color = "blue" if is_prg else "purple"
     icon_payload = {"type": "icon", "icon": {"name": "code" if is_prg else "target", "color": icon_color}}
-    if retry:
-        page_id = retry["drillPageId"]
-        id_map[drill_id] = {"id": page_id, "title": title}
-    else:
-        q = notion_request(
-            "POST",
-            f"databases/{drills_db_id}/query",
-            token,
-            {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}},
-        )
-        results = q.get("results", [])
-        if results:
-            page_id = results[0]["id"]
-            notion_request("PATCH", f"pages/{page_id}", token, {"icon": icon_payload, "properties": props})
-        else:
-            created = notion_request(
-                "POST",
-                "pages",
-                token,
-                {"parent": {"database_id": drills_db_id}, "icon": icon_payload, "properties": props},
+
+    parent_entry = id_map.get(unit_code) or id_map.get(chapter_code)
+    parent_page_id = parent_entry["id"] if isinstance(parent_entry, dict) else parent_entry
+    units_to_review = covered_units(drill_doc, unit_code, id_map) if (attempt_date and not content_only) else []
+    has_mistake_log = bool(attempt_date and parent_page_id and not content_only)
+    total_steps = 2 + (1 if units_to_review else 0) + (1 if has_mistake_log else 0)
+    progress_state = {"step": 1, "total": total_steps, "stage": "drillPage"}
+
+    def emit_progress(step: int, stage: str, label: str) -> None:
+        progress_state["step"] = step
+        progress_state["stage"] = stage
+        if progress_cb is not None:
+            progress_cb({"step": step, "total": total_steps, "stage": stage, "label": label})
+
+    def emit_retry_note(note: str) -> None:
+        if progress_cb is not None:
+            progress_cb(
+                {
+                    "step": progress_state["step"],
+                    "total": progress_state["total"],
+                    "stage": progress_state["stage"],
+                    "label": note,
+                }
             )
-            page_id = created["id"]
-        id_map[drill_id] = {"id": page_id, "title": title}
-        save_id_map(id_map)
 
     # Populate Notion Drill Page Body with clean 100% English formatting
     player_url = f"http://localhost:3000/?drill={drill_id}"
@@ -505,61 +528,114 @@ def _sync_drill_to_notion_with_deadline(
 
         blocks.append(toggle_block(header_line, children, id_map))
 
-    pending = set(retry["failedSteps"]) if retry else None
-    failed_steps = []
-    cleanup_ids = []
-    if pending is None or "pageContent" in pending:
-        try:
-            cleanup_ids = [block_id for block_id, _ in (replace_page_blocks(page_id, blocks, drill_id, token) or [])]
-        except (OSError, RuntimeError):
-            failed_steps.append("pageContent")
-    elif "blockCleanup" in pending:
-        cleanup_ids = retry["cleanupBlockIds"]
-        try:
-            cleanup_ids = [block_id for block_id, _ in retry_page_cleanup(page_id, cleanup_ids, token, drill_id)]
-        except (OSError, RuntimeError):
-            # A failed read cannot tell us which of the pending deletions already happened.
-            pass
-    if cleanup_ids:
-        failed_steps.append("blockCleanup")
-
-    # Also append attempt log to parent Unit or Chapter page if an attempt was made
-    parent_entry = id_map.get(unit_code) or id_map.get(chapter_code)
-    parent_page_id = parent_entry["id"] if isinstance(parent_entry, dict) else parent_entry
-    reviews = {}
-    if attempt_date and not content_only:
-        for unit in covered_units(drill_doc, unit_code, id_map):
-            step = f"unitReview:{unit}"
-            if pending is not None and step not in pending:
-                continue
-            try:
-                reviews.update(update_unit_reviews([unit], attempt_date, id_map, token))
-            except (OSError, RuntimeError, ValueError):
-                failed_steps.append(step)
-    if attempt_date and parent_page_id and not content_only and (pending is None or "mistakeLog" in pending):
-        if pilot_mode():
-            print(f"[PILOT] skipped Notion write: unit Mistake Log append ({unit_code})", file=sys.stderr)
+    with sync_progress(emit_retry_note if progress_cb is not None else None):
+        emit_progress(1, "drillPage", "Updating drill record…")
+        if retry:
+            page_id = retry["drillPageId"]
+            id_map[drill_id] = {"id": page_id, "title": title}
         else:
-            pct = summary.get("accuracyPct", 0)
-            mistakes_str = ", ".join(mistake_cats) if mistake_cats else "None"
-            log_line = (
-                f"**[{attempt_date}] [[{drill_id}]] ({diff_mode}, {q_count} Qs):** "
-                f"Score **{score}/{max_score} ({pct}%)** — Status: **{status}** | "
-                f"Mistake Tags: `{mistakes_str}` | Paper Divergence: {diverged_summary}"
+            q = notion_request(
+                "POST",
+                f"databases/{drills_db_id}/query",
+                token,
+                {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}},
             )
-            try:
-                # Results go at the end of the learner's "My Implementation & Mistake Log" section (rules/02 §7a),
-                # or at the end of the page if it has no such section.
-                from notion_sync.unit_page import insert_after, section_end
+            results = q.get("results", [])
+            if results:
+                page_id = results[0]["id"]
+                notion_request("PATCH", f"pages/{page_id}", token, {"icon": icon_payload, "properties": props})
+            else:
+                created = notion_request(
+                    "POST",
+                    "pages",
+                    token,
+                    {"parent": {"database_id": drills_db_id}, "icon": icon_payload, "properties": props},
+                )
+                page_id = created["id"]
+            id_map[drill_id] = {"id": page_id, "title": title}
+            save_id_map(id_map)
 
-                unit_blocks = get_all_blocks(parent_page_id, token)
-                anchor = section_end(unit_blocks, "Mistake Log")
-                if not _has_mistake_log_entry(unit_blocks, attempt_date, drill_id, id_map):
-                    insert_after(parent_page_id, anchor, [bullet(log_line, id_map)], token)
-            except (OSError, RuntimeError):
+        pending = set(retry["failedSteps"]) if retry else None
+        failed_steps = []
+        cleanup_ids = []
+        timed_out = False
+        emit_progress(2, "pageContent", "Updating drill page blocks…")
+        if pending is None or "pageContent" in pending:
+            try:
+                cleanup_failures = replace_page_blocks(page_id, blocks, drill_id, token) or []
+                cleanup_ids = [block_id for block_id, _ in cleanup_failures]
+                if any(_is_timeout_failure(msg) for _, msg in cleanup_failures):
+                    timed_out = True
+            except (OSError, RuntimeError) as err:
+                failed_steps.append("pageContent")
+                if _is_timeout_failure(err):
+                    timed_out = True
+        elif "blockCleanup" in pending:
+            cleanup_ids = retry["cleanupBlockIds"]
+            try:
+                cleanup_failures = retry_page_cleanup(page_id, cleanup_ids, token, drill_id) or []
+                cleanup_ids = [block_id for block_id, _ in cleanup_failures]
+                if any(_is_timeout_failure(msg) for _, msg in cleanup_failures):
+                    timed_out = True
+            except (OSError, RuntimeError) as err:
+                # A failed read cannot tell us which of the pending deletions already happened.
+                if _is_timeout_failure(err):
+                    timed_out = True
+        if cleanup_ids:
+            failed_steps.append("blockCleanup")
+
+        # Also append attempt log to parent Unit or Chapter page if an attempt was made
+        reviews = {}
+        next_step = 3
+        if units_to_review:
+            emit_progress(next_step, "unitReview", "Updating unit mastery & schedule…")
+            next_step += 1
+            for unit in units_to_review:
+                step = f"unitReview:{unit}"
+                if pending is not None and step not in pending:
+                    continue
+                if timed_out or _is_timeout_failure():
+                    timed_out = True
+                    failed_steps.append(step)
+                    continue
+                try:
+                    reviews.update(update_unit_reviews([unit], attempt_date, id_map, token))
+                except (OSError, RuntimeError, ValueError) as err:
+                    failed_steps.append(step)
+                    if _is_timeout_failure(err):
+                        timed_out = True
+        if has_mistake_log and (pending is None or "mistakeLog" in pending):
+            emit_progress(next_step, "mistakeLog", "Updating Mistake Log…")
+            if pilot_mode():
+                print(f"[PILOT] skipped Notion write: unit Mistake Log append ({unit_code})", file=sys.stderr)
+            elif timed_out or _is_timeout_failure():
+                timed_out = True
                 failed_steps.append("mistakeLog")
+            else:
+                pct = summary.get("accuracyPct", 0)
+                mistakes_str = ", ".join(mistake_cats) if mistake_cats else "None"
+                log_line = (
+                    f"**[{attempt_date}] [[{drill_id}]] ({diff_mode}, {q_count} Qs):** "
+                    f"Score **{score}/{max_score} ({pct}%)** — Status: **{status}** | "
+                    f"Mistake Tags: `{mistakes_str}` | Paper Divergence: {diverged_summary}"
+                )
+                try:
+                    # Results go at the end of the learner's "My Implementation & Mistake Log" section (rules/02 §7a),
+                    # or at the end of the page if it has no such section.
+                    from notion_sync.unit_page import insert_after, section_end
+
+                    unit_blocks = get_all_blocks(parent_page_id, token)
+                    anchor = section_end(unit_blocks, "Mistake Log")
+                    if not _has_mistake_log_entry(unit_blocks, attempt_date, drill_id, id_map):
+                        insert_after(parent_page_id, anchor, [bullet(log_line, id_map)], token)
+                except (OSError, RuntimeError) as err:
+                    failed_steps.append("mistakeLog")
+                    if _is_timeout_failure(err):
+                        timed_out = True
 
     result = {"ok": not failed_steps, "drillPageId": page_id, "parentPageId": parent_page_id, "unitReviews": reviews}
+    if timed_out:
+        result["timedOut"] = True
     if failed_steps:
         result.update(
             partial=True,
@@ -570,7 +646,12 @@ def _sync_drill_to_notion_with_deadline(
 
 
 def _sync_drill_to_notion_inner(
-    drill_doc: dict, path: str, *, content_only: bool = False, retry: dict | None = None
+    drill_doc: dict,
+    path: str,
+    *,
+    content_only: bool = False,
+    retry: dict | None = None,
+    progress_cb: Callable[[dict], None] | None = None,
 ) -> dict:
     """Run all Notion work under one bounded deadline (default 75s, always < 90s)."""
     try:
@@ -581,9 +662,12 @@ def _sync_drill_to_notion_inner(
         deadline_s = 0.001
     deadline_s = min(deadline_s, 89.0)
     with sync_deadline(deadline_s):
+        kwargs: dict = {"content_only": content_only}
         if retry:
-            return _sync_drill_to_notion_with_deadline(drill_doc, path, content_only=content_only, retry=retry)
-        return _sync_drill_to_notion_with_deadline(drill_doc, path, content_only=content_only)
+            kwargs["retry"] = retry
+        if progress_cb is not None:
+            kwargs["progress_cb"] = progress_cb
+        return _sync_drill_to_notion_with_deadline(drill_doc, path, **kwargs)
 
 
 def sync_drill_to_notion(
@@ -593,6 +677,7 @@ def sync_drill_to_notion(
     save_local: bool = True,
     studio_results: bool = False,
     retry: dict | None = None,
+    progress_cb: Callable[[dict], None] | None = None,
 ) -> dict:
     """Save locally (unless `content_only=True` or `save_local=False`), then sync to Notion.
 
@@ -646,23 +731,27 @@ def sync_drill_to_notion(
             "pilotSkipped": True,
         }
     try:
+        inner_kwargs: dict = {}
         if retry:
-            return _sync_drill_to_notion_inner(drill_doc, path, content_only=content_only, retry=retry)
-        return (
-            _sync_drill_to_notion_inner(drill_doc, path, content_only=True)
-            if content_only
-            else _sync_drill_to_notion_inner(drill_doc, path)
-        )
+            inner_kwargs["retry"] = retry
+        if progress_cb is not None:
+            inner_kwargs["progress_cb"] = progress_cb
+        if content_only:
+            inner_kwargs["content_only"] = True
+        return _sync_drill_to_notion_inner(drill_doc, path, **inner_kwargs)
     except (OSError, RuntimeError) as err:
         # notion_request raises RuntimeError for HTTP errors / MissingNotionToken, OSError for network.
         prefix = "Notion was not updated (content-only)" if content_only else "Saved locally; Notion was not updated"
-        return {
+        out: dict = {
             "ok": True,
             "localFilePath": path,
             "drillPageId": None,
             "degraded": True,
             "warning": f"{prefix}: {err}",
         }
+        if isinstance(err, TimeoutError) or "deadline exceeded" in str(err).lower():
+            out["timedOut"] = True
+        return out
     except Exception as err:  # noqa: BLE001 - surfaced to the Studio as a failure, not swallowed
         return {"ok": False, "localFilePath": path, "error": f"Notion sync failed: {type(err).__name__}: {err}"}
 

@@ -163,3 +163,108 @@ def test_plain_checkout_without_env_is_empty(tmp_path, monkeypatch):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     assert load_env() == {}
+
+
+def test_append_blocks_batches_up_to_100(monkeypatch):
+    batches = []
+
+    def fake_request(method, endpoint, token, payload=None):
+        batches.append((method, endpoint, len(payload["children"])))
+        return {"results": [{"id": f"b-{len(batches)}-{i}"} for i in range(len(payload["children"]))]}
+
+    monkeypatch.setattr(notion_client, "notion_request", fake_request)
+    blocks = [{"type": "divider", "divider": {}} for _ in range(250)]
+    notion_client.append_blocks("page-1", blocks, "tok")
+    assert batches == [
+        ("PATCH", "blocks/page-1/children", 100),
+        ("PATCH", "blocks/page-1/children", 100),
+        ("PATCH", "blocks/page-1/children", 50),
+    ]
+
+
+def test_delete_blocks_runs_concurrently_under_deadline(monkeypatch):
+    import threading
+    import time
+
+    seen_threads = set()
+    seen_deadlines = []
+    lock = threading.Lock()
+
+    def slow_delete(method, endpoint, token, payload=None):
+        with lock:
+            seen_threads.add(threading.get_ident())
+            seen_deadlines.append(notion_client.remaining_sync_seconds())
+        time.sleep(0.05)
+        return {}
+
+    monkeypatch.setattr(notion_client, "notion_request", slow_delete)
+    with notion_client.sync_deadline(5.0):
+        failed = notion_client.delete_blocks([f"b-{i}" for i in range(10)], "tok", "test")
+    assert failed == []
+    assert len(seen_threads) > 1
+    assert all(rem is not None and 0 < rem <= 5.0 for rem in seen_deadlines)
+
+
+def test_429_storm_with_long_retry_after_fails_fast_under_deadline(monkeypatch):
+    sleeps = []
+    calls = []
+
+    def storm(req, context=None, timeout=None):
+        calls.append(timeout)
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "30"},
+            io.BytesIO(b"busy"),
+        )
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", storm)
+    monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
+    with notion_client.sync_deadline(75.0), pytest.raises(TimeoutError, match="deadline exceeded"):
+        notion_request("GET", "pages/p1", "tok")
+    assert len(calls) == 1
+    assert sleeps == []
+
+
+def test_429_storm_stays_within_deadline(monkeypatch):
+    import time
+
+    def storm(req, context=None, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "0.15"},
+            io.BytesIO(b"busy"),
+        )
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", storm)
+    t0 = time.monotonic()
+    with notion_client.sync_deadline(0.4), pytest.raises(TimeoutError, match="deadline exceeded"):
+        notion_request("GET", "pages/p1", "tok")
+    elapsed = time.monotonic() - t0
+    assert elapsed < 0.8
+
+
+def test_upload_svg_clamps_timeout_to_sync_deadline(monkeypatch):
+    from notion_sync import figures as nf
+
+    seen_timeouts = []
+
+    def fake_urlopen(req, context=None, timeout=None):
+        seen_timeouts.append(timeout)
+        if req.full_url.endswith("/file_uploads"):
+            return FakeResp(b'{"id": "f1", "upload_url": "https://api.notion.com/v1/file_uploads/f1/send"}')
+        return FakeResp(b'{"status": "uploaded"}')
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(nf.urllib.request, "urlopen", fake_urlopen)
+
+    with notion_client.sync_deadline(0.5):
+        assert nf.upload_svg("<svg/>", "a.svg", "tok") == "f1"
+    assert len(seen_timeouts) == 2
+    assert all(0 < t <= 0.5 for t in seen_timeouts)
+
+    with notion_client.sync_deadline(0.0), pytest.raises(TimeoutError, match="deadline exceeded"):
+        nf.upload_svg("<svg/>", "a.svg", "tok")

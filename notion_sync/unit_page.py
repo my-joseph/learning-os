@@ -155,7 +155,7 @@ def section_end(blocks: list[dict], heading_contains: str) -> str | None:
     return blocks[end]["id"]
 
 
-def insert_after(parent_id: str, after_id: str | None, blocks: list[dict], token: str, chunk: int = 50) -> None:
+def insert_after(parent_id: str, after_id: str | None, blocks: list[dict], token: str, chunk: int = 100) -> None:
     """Insert blocks in order after `after_id` (append at the end when None)."""
     if _is_dry_run():
         return

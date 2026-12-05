@@ -667,3 +667,264 @@ def test_skipped_item_with_opened_solution_and_untried_item_omit_answer_blocks(e
         "SECRET_UNTRIED_ANSWER",
     ):
         assert secret not in published
+
+
+class _StatefulMockNotion:
+    def __init__(self, *, fail_429_until: int = 0):
+        self.pages = {
+            "u-1": {
+                "id": "u-1",
+                "properties": {
+                    "Mastery (0-4)": {"number": 1},
+                    "Last Reviewed": {"date": None},
+                    "Next Review": {"date": None},
+                },
+            }
+        }
+        self.blocks = {
+            "u-1": [
+                {"id": "u-h2", "type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "6. Mistake Log"}]}},
+            ]
+        }
+        self.calls = []
+        self._next = 1
+        self._fail_429_until = fail_429_until
+
+    def request(self, method, endpoint, token, payload=None):
+        self.calls.append((method, endpoint.split("?")[0]))
+        if len(self.calls) <= self._fail_429_until:
+            raise RuntimeError("HTTP 429 on mock")
+        if method == "POST" and endpoint.endswith("/query"):
+            return {"results": [p for p in self.pages.values() if p.get("_drill")]}
+        if method == "POST" and endpoint == "pages":
+            pid = f"drill-{self._next}"
+            self._next += 1
+            self.pages[pid] = {"id": pid, "_drill": True, "properties": payload["properties"]}
+            self.blocks[pid] = []
+            return {"id": pid}
+        if method == "GET" and endpoint.startswith("pages/"):
+            return self.pages[endpoint.split("/", 1)[1]]
+        if method == "PATCH" and endpoint.startswith("pages/"):
+            pid = endpoint.split("/", 1)[1]
+            self.pages[pid]["properties"].update(payload.get("properties", {}))
+            return {"id": pid}
+        if method == "GET" and "/children" in endpoint:
+            pid = endpoint.split("/")[1]
+            return {"results": list(self.blocks.get(pid, [])), "has_more": False}
+        if method == "PATCH" and "/children" in endpoint:
+            import copy
+
+            pid = endpoint.split("/")[1]
+            created = []
+            for ch in payload["children"]:
+                bid = f"blk-{self._next}"
+                self._next += 1
+                item = copy.deepcopy(ch)
+                item["id"] = bid
+                created.append(item)
+            lst = self.blocks.setdefault(pid, [])
+            after = payload.get("after")
+            if after:
+                idx = next((i for i, b in enumerate(lst) if b["id"] == after), len(lst) - 1)
+                for off, item in enumerate(created, 1):
+                    lst.insert(idx + off, item)
+            else:
+                lst.extend(created)
+            return {"results": created}
+        if method == "DELETE" and endpoint.startswith("blocks/"):
+            bid = endpoint.rsplit("/", 1)[-1]
+            for pid, lst in self.blocks.items():
+                self.blocks[pid] = [b for b in lst if b["id"] != bid]
+            return {"id": bid, "archived": True}
+        return {}
+
+
+def test_unchanged_resync_performs_same_writes_as_main_no_skip(no_disk, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "id_map.json").write_text(
+        json.dumps({"DRILLS_DB": {"id": "db-1"}, "MTH-T02-C01-U01": {"id": "u-1", "title": "Complex Numbers"}}),
+        encoding="utf-8",
+    )
+    mock = _StatefulMockNotion()
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
+    monkeypatch.setattr(
+        "scripts.weak_spots.review_update",
+        lambda u, m, d: {"mastery": 2, "lastReviewed": d, "nextReview": "2026-12-05"},
+    )
+    for mod in (client, drill_sync, unit_page):
+        monkeypatch.setattr(mod, "notion_request", mock.request)
+
+    base_prob = _doc()["problems"][0]
+    doc = _doc(
+        sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 2, "accuracyPct": 50.0},
+        problems=[
+            {**base_prob, "id": "Q01", "state": {"attempts": [{"verdict": "correct"}]}},
+            {**base_prob, "id": "Q02", "prompt": "Second prompt", "state": {"attempts": [{"verdict": "incorrect"}]}},
+        ],
+    )
+
+    res1 = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True)
+    assert res1["ok"] is True
+    page_id = res1["drillPageId"]
+    old_block_ids = [b["id"] for b in mock.blocks[page_id]]
+    assert old_block_ids
+
+    # Re-sync with zero changes must perform all main write calls (no hash/cache skip).
+    mock.calls.clear()
+    res2 = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True)
+    assert res2["ok"] is True
+    assert ("POST", "databases/db-1/query") in mock.calls
+    assert ("PATCH", f"pages/{page_id}") in mock.calls
+    assert ("GET", f"blocks/{page_id}/children") in mock.calls
+    assert ("PATCH", f"blocks/{page_id}/children") in mock.calls
+    for bid in old_block_ids:
+        assert ("DELETE", f"blocks/{bid}") in mock.calls
+    assert ("GET", "pages/u-1") in mock.calls
+    assert ("PATCH", "pages/u-1") in mock.calls
+    assert ("GET", "blocks/u-1/children") in mock.calls
+    # Mistake log dedup still avoids inserting a second same-day bullet.
+    assert ("PATCH", "blocks/u-1/children") not in mock.calls
+    assert len([b for b in mock.blocks["u-1"] if b["type"] == "bulleted_list_item"]) == 1
+
+
+def test_retry_after_partial_sync_has_no_duplicate_blocks_and_reports_progress(no_disk, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "id_map.json").write_text(
+        json.dumps({"DRILLS_DB": {"id": "db-1"}, "MTH-T02-C01-U01": {"id": "u-1"}}),
+        encoding="utf-8",
+    )
+    mock = _StatefulMockNotion()
+    mock.pages["existing-drill"] = {"id": "existing-drill", "_drill": True, "properties": {}}
+    mock.blocks["existing-drill"] = [{"id": "stale-1", "type": "paragraph", "paragraph": {"rich_text": []}}]
+
+    fail_cleanup_and_log = True
+
+    def flaky_request(method, endpoint, token, payload=None):
+        if fail_cleanup_and_log and method == "DELETE" and endpoint == "blocks/stale-1":
+            raise RuntimeError("transient delete error")
+        res = mock.request(method, endpoint, token, payload)
+        if fail_cleanup_and_log and method == "PATCH" and endpoint == "blocks/u-1/children":
+            raise OSError("lost append response")
+        return res
+
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
+    monkeypatch.setattr(
+        "scripts.weak_spots.review_update",
+        lambda u, m, d: {"mastery": 2, "lastReviewed": d, "nextReview": "2026-12-05"},
+    )
+    for mod in (client, drill_sync, unit_page):
+        monkeypatch.setattr(mod, "notion_request", flaky_request)
+
+    doc = _doc(
+        sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 1},
+        problems=[{**_doc()["problems"][0], "state": {"attempts": [{"verdict": "correct"}]}}],
+    )
+    events = []
+    partial = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True, progress_cb=events.append)
+    assert partial["partial"] is True
+    assert partial["failedSteps"] == ["blockCleanup", "mistakeLog"]
+    assert [e["stage"] for e in events] == ["drillPage", "pageContent", "unitReview", "mistakeLog"]
+    assert all(e["total"] == 4 for e in events)
+
+    fail_cleanup_and_log = False
+    done = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True, retry=partial["retry"])
+    assert done["ok"] is True and not done.get("partial")
+    assert all(b["id"] != "stale-1" for b in mock.blocks["existing-drill"])
+    # No duplicate toggles or duplicate mistake log entries.
+    assert len([b for b in mock.blocks["existing-drill"] if b["type"] == "toggle"]) == 1
+    assert len([b for b in mock.blocks["u-1"] if b["type"] == "bulleted_list_item"]) == 1
+
+
+def test_sync_drill_429_storm_stays_bounded_under_deadline(no_disk, tmp_path, monkeypatch):
+    import io
+    import time
+    import urllib.error
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "id_map.json").write_text(
+        json.dumps({"DRILLS_DB": {"id": "db-1"}, "MTH-T02-C01-U01": {"id": "u-1"}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
+    monkeypatch.setenv("NOTION_SYNC_DEADLINE_S", "0.5")
+
+    def storm_urlopen(req, context=None, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "0.15"},
+            io.BytesIO(b"rate limited"),
+        )
+
+    monkeypatch.setattr(client.urllib.request, "urlopen", storm_urlopen)
+    doc = _doc(
+        sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 1},
+        problems=[{**_doc()["problems"][0], "state": {"attempts": [{"verdict": "correct"}]}}],
+    )
+    t0 = time.monotonic()
+    res = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 1.2
+    assert res["ok"] is True and res.get("degraded") is True
+    assert "deadline exceeded" in res["warning"] or "HTTP 429" in res["warning"]
+
+
+def test_python_deadline_expiry_on_step1_sets_timed_out_on_degraded(no_disk, tmp_path, monkeypatch):
+    import io
+    import urllib.error
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "id_map.json").write_text(
+        json.dumps({"DRILLS_DB": {"id": "db-1"}, "MTH-T02-C01-U01": {"id": "u-1"}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
+    monkeypatch.setenv("NOTION_SYNC_DEADLINE_S", "0.1")
+
+    def slow_rate_limit(req, context=None, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "0.5"},
+            io.BytesIO(b"rate limited"),
+        )
+
+    monkeypatch.setattr(client.urllib.request, "urlopen", slow_rate_limit)
+    doc = _doc(
+        sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 1},
+        problems=[{**_doc()["problems"][0], "state": {"attempts": [{"verdict": "correct"}]}}],
+    )
+    res = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True)
+    assert res["ok"] is True and res.get("degraded") is True
+    assert res.get("timedOut") is True
+    assert "deadline exceeded" in res["warning"]
+
+
+def test_python_deadline_expiry_mid_sync_sets_timed_out_on_partial(no_disk, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "id_map.json").write_text(
+        json.dumps({"DRILLS_DB": {"id": "db-1"}, "MTH-T02-C01-U01": {"id": "u-1"}}),
+        encoding="utf-8",
+    )
+    mock = _StatefulMockNotion()
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
+    monkeypatch.setenv("NOTION_SYNC_DEADLINE_S", "0.2")
+
+    def slow_request(method, endpoint, token, payload=None):
+        if method == "PATCH" and "/children" in endpoint:
+            raise TimeoutError("Notion sync deadline exceeded")
+        return mock.request(method, endpoint, token, payload)
+
+    for mod in (client, drill_sync, unit_page):
+        monkeypatch.setattr(mod, "notion_request", slow_request)
+
+    doc = _doc(
+        sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 1},
+        problems=[{**_doc()["problems"][0], "state": {"attempts": [{"verdict": "correct"}]}}],
+    )
+    res = drill_sync.sync_drill_to_notion(doc, save_local=False, studio_results=True)
+    assert res["partial"] is True
+    assert res.get("timedOut") is True
+    assert "pageContent" in res["failedSteps"]
