@@ -130,7 +130,7 @@ const workspaceRoute = readFileSync("src/app/api/workspace/route.ts", "utf8");
 const runTestsRoute = readFileSync("src/app/api/run-tests/route.ts", "utf8");
 assert.match(codeDashboard, /hasCheckpointHint\(problem\.checkpointHint\)\s*&&\s*(?:\(\s*)?(?:<CollapsibleTrigger\s+asChild>\s*)?<button/);
 assert.match(problemAssistSection, /hasCheckpointHint\(problem\.checkpointHint\)\)?\s*&&\s*(?:\(\s*)?(?:<Collapsible\b[\s\S]*?<CollapsibleTrigger\s+asChild>\s*)?<Button/);
-assert.match(problemAssistSection, /<StepRow/);
+assert.match(problemAssistSection, /<StepList/);
 assert.doesNotMatch(codeDashboard, /Diverged here/);
 assert.match(answerResultCard, /FormattedText text=\{c\.label\}/);
 assert.doesNotMatch(answerResultCard, /border-l-/);

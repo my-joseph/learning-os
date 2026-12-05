@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FormattedText } from "@/components/FormattedText";
 import { MathFigure } from "@/components/MathFigure";
-import { StepRow } from "@/components/StepRow";
+import { StepList } from "@/components/StepList";
+import { givenLine } from "@/lib/stepGhost";
 import { Reveal } from "@/components/motion/Reveal";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -121,13 +122,7 @@ export const WorkedExampleView: React.FC<WorkedExampleViewProps> = ({
       <div className="space-y-space-4">
         {revealedCount > 0 && (
           <Card variant="assistPanel" className="space-y-space-2">
-            {steps.slice(0, revealedCount).map((st, sIdx) => (
-              <StepRow
-                key={sIdx}
-                step={st}
-                index={sIdx}
-              />
-            ))}
+            <StepList steps={steps} count={revealedCount} firstLine={givenLine(undefined, example.prompt)} />
           </Card>
         )}
 
@@ -253,13 +248,7 @@ export const WorkedExampleDisclosure: React.FC<WorkedExampleDisclosureProps> = (
               )}
 
               <div>
-                {(example.steps || []).map((st, sIdx) => (
-                  <StepRow
-                    key={sIdx}
-                    step={st}
-                    index={sIdx}
-                  />
-                ))}
+                <StepList steps={example.steps || []} firstLine={givenLine(undefined, example.prompt)} />
               </div>
             </Card>
           )}

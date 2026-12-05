@@ -4,7 +4,8 @@ import React from "react";
 import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { FormattedText } from "@/components/FormattedText";
-import { StepRow } from "@/components/StepRow";
+import { StepList } from "@/components/StepList";
+import { givenLine } from "@/lib/stepGhost";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import {
@@ -240,15 +241,14 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                   </div>
                 ) : (
                   <div>
-                    {(problem.steps || []).map((st, sIdx) => (
-                      <StepRow
-                        key={sIdx}
-                        step={st}
-                        index={sIdx}
-                        isDiverged={onMarkDivergedStep ? problem.state.divergedStep === sIdx : false}
-                        onMarkDiverged={onMarkDivergedStep ? () => onMarkDivergedStep(sIdx) : undefined}
-                      />
-                    ))}
+                    <StepList
+                      steps={problem.steps || []}
+                      firstLine={givenLine(problem.display, problem.prompt)}
+                      rowProps={(sIdx) => ({
+                        isDiverged: onMarkDivergedStep ? problem.state.divergedStep === sIdx : false,
+                        onMarkDiverged: onMarkDivergedStep ? () => onMarkDivergedStep(sIdx) : undefined,
+                      })}
+                    />
                   </div>
                 )}
               </Card>

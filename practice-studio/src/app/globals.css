@@ -37,16 +37,10 @@
     }
   }
 
-  @screen md {
-    .step-row[data-latex] {
-      grid-template-columns: 1.2fr 1fr;
-    }
-    .step-row[data-action] {
-      grid-template-columns: 1fr auto;
-    }
-    .step-row[data-latex][data-action] {
-      grid-template-columns: 1.2fr 1fr auto;
-    }
+  /* Working line on a worked step: SAME size and colour as the result (--step-ghost points at --foreground). The only
+     distinction is position (the result is the last line in the card) plus an aria label. */
+  .step-ghost {
+    color: rgb(var(--step-ghost));
   }
 
   .stepper-item {
@@ -199,6 +193,7 @@ html.light {
   --warning: 180 83 9;                 /* amber-700   (#b45309) — AA text & icon */
   --warning-soft: 255 251 235;         /* amber-50    (#fffbeb) — soft warning banner */
   --timer-overtime: 185 28 28;         /* red-700     (#b91c1c) — over-time timer text & icon, AA on light surface */
+  --step-ghost: 24 24 27;              /* = --foreground (#18181b); history: a faint 148 163 184 was tried */
   --warning-border: 217 119 6;         /* amber-600   (#d97706) — hint & trap left-border */
 
   /* Brand accent */
@@ -253,6 +248,7 @@ html.dark,
   --warning: 251 191 36;               /* amber-400   (#fbbf24) — AA text & icon */
   --warning-soft: 46 37 22;            /* amber-500/10 over zinc-900 (#2e2516) */
   --timer-overtime: 248 113 113;       /* red-400     (#f87171) — over-time timer text & icon, AA on dark surface */
+  --step-ghost: 244 244 245;           /* = --foreground (#f4f4f5); history: a faint 113 113 122 was tried */
   --warning-border: 251 191 36;        /* amber-400   (#fbbf24) — hint & trap left-border */
 
   /* Brand accent */
