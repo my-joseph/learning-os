@@ -128,7 +128,12 @@ def _valid_choice_problem(**overrides) -> dict:
             {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$."},
             {"latex": "m = 8", "explain": "Express $256$ as a power of $2$.", "eq": ["2**8", "256"]},
             {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-            {"latex": "n = 16", "explain": "Double the exponent of the squared base.", "eq": ["(1 + I)**16", "256"]},
+            {
+                "latex": "n = 16",
+                "work": ["n = 2(8)"],
+                "explain": "Double the exponent of the squared base.",
+                "eq": ["(1 + I)**16", "256"],
+            },
         ],
         "review": {"verdict": "pass", "note": "All distractor provenances and trapTags verified."},
     }
