@@ -496,6 +496,10 @@
           "description": "Uses the wrong conjugate sign or subtracts squares in the denominator while rationalising a quotient."
         },
         {
+          "trapTag": "t02-c01-u01-quotient-part-left-undivided-trap",
+          "description": "After multiplying a quotient by the denominator conjugate, divides only one part (real or imaginary) of the numerator by the real denominator c^2 + d^2 and leaves the other part undivided."
+        },
+        {
           "trapTag": "t02-c01-u01-divide-real-and-imag-parts-directly-trap",
           "description": "Divides real and imaginary components separately instead of multiplying numerator and denominator by the conjugate."
         },
