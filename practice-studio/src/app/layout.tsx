@@ -6,6 +6,7 @@ import "@fontsource-variable/roboto-slab";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { MotionProvider } from "@/components/motion/MotionProvider";
+import { MathCopyHandler } from "@/components/MathCopyHandler";
 import { THEME_INIT_SCRIPT } from "@/lib/studioRules";
 
 const geistMono = localFont({
@@ -41,7 +42,10 @@ export default function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          <MathCopyHandler />
+          {children}
+        </MotionProvider>
       </body>
     </html>
   );
