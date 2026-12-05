@@ -29,6 +29,30 @@ The fields are independent of ``steps[].unit`` (bridge drills) and of the L2 rea
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
     every step has one, the groups are contiguous (A, B, A is invalid), and there are at least 2 groups.
+
+``state`` gate (the "Current equations" box)
+    An optional list of 1-4 equations (each at most ``MAX_WORK_LINE_LEN`` characters) allowed ONLY on the LAST
+    step of a group. It is a display summary, not a step: it never counts toward the L2/G2 floor. The box lists
+    every equation still in play and every value found so far, after that step. Rules:
+
+    * Each line is side-wise equal (either orientation) to a given equation or to the ``latex`` of a step at or
+      before the group's last step, never to a ``work`` line. A true but underived line is rejected.
+    * Live equations: once a variable is solved (``var = number``) at or before that step, a state line may still
+      mention it only if it is a live equation, that is some LATER step has a proven source (``_prove_step_source``,
+      any equivalent proof) matching the line and the line is written like that source. Past use does not count, and
+      a substituted form from a later step is not a given or an earlier result, so it is rejected. Otherwise the
+      only line that may mention a solved variable is its ``var = value`` line.
+    * Required lines: an equation that a step in the NEXT group uses and that exists at or before the box must be in
+      the box ("line missing: equation used by step N"; "split the group" when the needed lines plus the found
+      values exceed 4). An equation used further on is allowed but not required. The last group needs only the found
+      values. An unreadable or unprovable later step contributes nothing (fail closed, never a crash).
+    * Incomplete: every solved variable must appear as its ``var = value`` line (a variable with two solved values,
+      such as the two roots of a quadratic, needs both lines). Conjugates use ``\\bar{z}`` and ``z`` as separate
+      symbols, the same notation as ``work``.
+    * Variables are checked as written (``x - x + y`` still uses ``x``; a value line is ``var = <expression free of var>``).
+      ``x = a \\pm b`` counts as both roots, and a box may give the ``\\pm`` line or both separate roots.
+      Group labels are compared trimmed, as in ``group_errors``.
+    * No duplicates, no unparseable lines (rejected, never skipped), at most 4 lines (split the group otherwise).
 """
 
 from __future__ import annotations
@@ -51,6 +75,7 @@ MAX_OP_LEN = 24
 MAX_GROUP_LEN = 40
 MAX_WORK_LINES = 6
 MAX_WORK_LINE_LEN = 200
+MAX_STATE_LINES = 4
 
 _OP_SYMBOLS = {"+": "+", "-": "-", "−": "-", "×": "*", "÷": "/"}
 _OP_RE = re.compile(r"^\s*([+\-−×÷])\s*(\S.*?)\s*$")
@@ -821,8 +846,216 @@ def work_errors(prob: Dict[str, Any], *, legacy: bool = False) -> List[str]:
 
 
 def step_field_errors(prob: Dict[str, Any], *, legacy_work: bool = False) -> List[str]:
-    """Return all operation, working and group field errors for one problem."""
-    return [*op_errors(prob), *work_errors(prob, legacy=legacy_work), *group_errors(prob)]
+    """Return all operation, working, group and state field errors for one problem."""
+    return [*op_errors(prob), *work_errors(prob, legacy=legacy_work), *group_errors(prob), *state_errors(prob)]
+
+
+def _group_last_steps(steps: List[Any]) -> set[int]:
+    """Indexes of the last step of each group (empty when the problem is ungrouped or has no group labels).
+
+    Labels are compared trimmed, like ``group_errors`` and the Studio renderer.
+    """
+    labels = [s.get("group") if isinstance(s, dict) else None for s in steps]
+    if not all(isinstance(label, str) and label.strip() for label in labels):
+        return set()
+    labels = [label.strip() for label in labels]
+    return {i for i, label in enumerate(labels) if i == len(labels) - 1 or labels[i + 1] != label}
+
+
+def _pm_lines(raw: Any) -> Optional[List[str]]:
+    """``x = a \\pm b`` stands for both roots: [raw] without a sign, two lines with one, None for more than one."""
+    if not isinstance(raw, str):
+        return None
+    count = len(re.findall(r"\\pm(?![A-Za-z])", raw))
+    if count == 0:
+        return [raw]
+    if count > 1:
+        return None
+    return [re.sub(r"\\pm(?![A-Za-z])", "+", raw), re.sub(r"\\pm(?![A-Za-z])", "-", raw)]
+
+
+def _given_pieces(prob: Dict[str, Any]) -> List[str]:
+    """Raw equation pieces of the givens (``display``, else the prompt's inline math), split like ``_known_equations``."""
+    pieces = [x for x in _split_equations_from_display(str(prob.get("display") or "")) if "=" in x]
+    if pieces:
+        return pieces
+    return [
+        piece
+        for inline in _INLINE_MATH_RE.findall(str(prob.get("prompt") or ""))
+        for piece in _split_equations_from_display(inline)
+        if "=" in piece
+    ]
+
+
+def _value_line(eq: Equation) -> Optional[Tuple[sp.Symbol, sp.Expr]]:
+    """``var = <expression free of var>`` as written (so ``x = 5 + x - x`` is not a value line)."""
+    return _solved(eq.written)
+
+
+def _solved_values(prob: Dict[str, Any], upto: int, imaginary: bool) -> Dict[sp.Symbol, List[sp.Expr]]:
+    found: Dict[sp.Symbol, List[sp.Expr]] = {}
+    for step in prob["steps"][: upto + 1]:
+        raw = step.get("latex") if isinstance(step, dict) else None
+        for piece in _pm_lines(raw) or []:
+            line = _read_line(piece, imaginary)
+            solved = _solved(line.evaluated) if line else None
+            if solved and not any(_exact_equal(solved[1], old) for old in found.get(solved[0], [])):
+                found.setdefault(solved[0], []).append(solved[1])
+    return found
+
+
+def _same_equation(a: MathLine, b: MathLine) -> bool:
+    return _same_sides(a, b) or _same_sides(a, b[::-1])
+
+
+def _step_proofs(prob: Dict[str, Any], index: int, imaginary: bool, limit: int = 8) -> List[Tuple[Equation, ...]]:
+    """Every distinct proven source set of step ``index`` (alternatives found by removing used equations).
+
+    An unreadable or unprovable step returns ``[]`` (it contributes nothing, it never raises).
+    """
+    step = prob["steps"][index]
+    raw = step.get("latex") if isinstance(step, dict) else None
+    current = _read_line(raw, imaginary) if isinstance(raw, str) else None
+    if current is None:
+        return []
+    preceding = _previous_latex(prob, index)
+    previous = _read_line(preceding, imaginary) if isinstance(preceding, str) else None
+    known = _known_equations(prob, index, imaginary)
+    proofs: List[Tuple[Equation, ...]] = []
+    seen: set = set()
+    stack: List[Tuple[Equation, ...]] = [()]
+    while stack and len(proofs) < limit:
+        removed = stack.pop()
+        key = frozenset(eq.evaluated for eq in removed)
+        if key in seen:
+            continue
+        seen.add(key)
+        gone = lambda eq: any(_same_equation(eq.evaluated, r.evaluated) for r in removed)  # noqa: E731
+        prev = None if previous is not None and gone(previous) else previous
+        try:
+            source = _prove_step_source(step, current, prev, [k for k in known if not gone(k)], imaginary)
+        except Exception:  # noqa: BLE001 - an unprovable step contributes nothing
+            source = None
+        if source is None:
+            continue
+        proofs.append(source.source_eqs)
+        for eq in source.source_eqs:
+            stack.append((*removed, eq))
+    return proofs
+
+
+def state_errors(prob: Dict[str, Any]) -> List[str]:
+    """Check the optional ``steps[].state`` "Current equations" box (last step of a group only)."""
+    steps = prob.get("steps")
+    if not isinstance(steps, list):
+        return []
+    pid = prob.get("id", "?")
+    last_steps = _group_last_steps(steps)
+    imaginary = _is_imaginary_problem(prob)
+    errors: List[str] = []
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict) or "state" not in step:
+            continue
+        label = f"[{pid}] Step {index + 1} state"
+        lines = step["state"]
+        if index not in last_steps:
+            errors.append(f"{label} is only allowed on the last step of a group (and the problem needs groups).")
+            continue
+        if not isinstance(lines, list) or not 1 <= len(lines) <= MAX_STATE_LINES:
+            errors.append(f"{label} must be a list of 1-{MAX_STATE_LINES} equations; split the group if it needs more.")
+            continue
+        if any(
+            not isinstance(x, str) or not x.strip() or len(x) > MAX_WORK_LINE_LEN or _CONTROL_RE.search(x)
+            for x in lines
+        ):
+            errors.append(f"{label} lines must be non-empty strings of at most {MAX_WORK_LINE_LEN} characters.")
+            continue
+        # One entry per written line; a \\pm line expands to its two roots.
+        groups = [[_read_line(piece, imaginary) for piece in (_pm_lines(x) or [""])] for x in lines]
+        bad = [i + 1 for i, g in enumerate(groups) if any(eq is None or len(eq.evaluated) != 2 for eq in g)]
+        if bad:
+            errors.append(f"{label} line(s) {', '.join(map(str, bad))} must be single equations that can be parsed.")
+            continue
+        read = [(number, eq) for number, g in enumerate(groups, 1) for eq in g]
+        sources = _known_equations(prob, index + 1, imaginary)
+        for prior in steps[: index + 1]:
+            raw = prior.get("latex") if isinstance(prior, dict) else None
+            pieces = _pm_lines(raw) or []
+            if len(pieces) == 2:
+                sources += [eq for piece in pieces if (eq := _read_line(piece, imaginary)) is not None]
+        for piece in _given_pieces(prob):
+            expanded = _pm_lines(piece) or []
+            if len(expanded) == 2:
+                sources += [eq for line in expanded if (eq := _read_line(line, imaginary)) is not None]
+        found = _solved_values(prob, index, imaginary)
+        proofs_of: Dict[int, List[Tuple[Equation, ...]]] = {}
+
+        def proofs(j: int) -> List[Tuple[Equation, ...]]:
+            if j not in proofs_of:
+                proofs_of[j] = _step_proofs(prob, j, imaginary)
+            return proofs_of[j]
+
+        later = lambda: [eq for j in range(index + 1, len(steps)) for proof in proofs(j) for eq in proof]  # noqa: E731
+        problems: List[str] = []
+        for number, eq in read:
+            if not any(_same_equation(eq.evaluated, src.evaluated) for src in sources):
+                problems.append(f"line {number} is not a given or an earlier step result")
+        for x, (na, a_eq) in enumerate(read):
+            for nb, b_eq in read[x + 1 :]:
+                if na != nb and _same_equation(a_eq.evaluated, b_eq.evaluated):
+                    problems.append(f"lines {na} and {nb} are duplicates")
+        for number, eq in read:
+            own = _value_line(eq)
+            is_value_line = own is not None and any(
+                own[0] == var and _exact_equal(own[1], value) for var, values in found.items() for value in values
+            )
+            stale = [str(v) for v in found if any(v in side.free_symbols for side in eq.written)]
+            if stale and not is_value_line:
+                # A live equation stays only while a later step still uses it (proven source, any equivalent proof).
+                # The line must be written like the equation the later step uses (no hidden cancelling terms).
+                key = _line_key(eq)
+                if not any(
+                    _same_equation(eq.evaluated, used.evaluated) and key in (_line_key(used), _line_key(used)[::-1])
+                    for used in later()
+                ):
+                    problems.append(
+                        f"line {number} uses solved variable {', '.join(stale)} and no later step uses this equation"
+                    )
+            elif not is_value_line and (own_eval := _solved(eq.evaluated)) and own_eval[0] in found:
+                problems.append(f"line {number} is not written as `{own_eval[0]} = <value>`")
+        for var, values in found.items():
+            for value in values:
+                if not any(
+                    (own := _value_line(eq)) and own[0] == var and _exact_equal(own[1], value) for _, eq in read
+                ):
+                    problems.append(f"the found value of {var} is missing")
+        # Completeness: an equation the NEXT group still needs from this point must be in the box.
+        next_end = next((i for i in sorted(last_steps) if i > index), None)
+        if next_end is not None:
+            at_box = [src for src in sources]
+            needed: List[Tuple[int, List[Equation]]] = []
+            for j in range(index + 1, next_end + 1):
+                best: Optional[List[Equation]] = None
+                for proof in proofs(j):
+                    missing = [
+                        eq
+                        for eq in proof
+                        if any(_same_equation(eq.evaluated, src.evaluated) for src in at_box)
+                        and not any(_same_equation(eq.evaluated, line.evaluated) for _, line in read)
+                    ]
+                    if best is None or len(missing) < len(best):
+                        best = missing
+                if best:
+                    needed.append((j, best))
+            distinct: List[Equation] = []
+            for _, eqs in needed:
+                distinct += [eq for eq in eqs if not any(_same_equation(eq.evaluated, d.evaluated) for d in distinct)]
+            extra = " (split the group)" if len(lines) + len(distinct) > MAX_STATE_LINES else ""
+            for j, _ in needed:
+                problems.append(f"line missing: equation used by step {j + 1}{extra}")
+        if problems:
+            errors.append(f"{label} rejected: {'; '.join(dict.fromkeys(problems))}.")
+    return errors
 
 
 def _solved(line: MathLine) -> Optional[Tuple[sp.Symbol, sp.Expr]]:

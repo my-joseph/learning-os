@@ -212,12 +212,82 @@ describe("group headings", () => {
   });
 });
 
+const STATE_STEPS: Step[] = [
+  { latex: "x = 4", explain: "Solve for x.", group: "Find x", state: ["x = 4", "y = x + 1"] },
+  { latex: "y = 2x + 1", explain: "Use x to find y.", group: "Find y" },
+  { latex: "y = 9", explain: "Substitute.", group: "Find y", state: ["x = 4", "y = 9"] },
+];
+
+describe("state: the Current equations box", () => {
+  it("renders once under the group's last step, as a labelled list with one KaTeX line per equation", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS} />));
+    const boxes = Array.from(doc.querySelectorAll("[data-step-state]"));
+    assert.equal(boxes.length, 2);
+    const first = boxes[0].querySelector("ul")!;
+    assert.equal(first.getAttribute("role"), "list");
+    assert.equal(first.getAttribute("aria-label"), "Current equations after Find x");
+    assert.equal(first.querySelectorAll("li .katex").length, 2);
+    const card = boxes[0].closest("[data-step-group-card]")!;
+    assert.equal(card.lastElementChild, boxes[0], "the box is after the group's last step row");
+    assert.ok(boxes[0].className.includes("select-none"));
+  });
+  it("is not a step: no step row, no Diverged-here button, steps keep their numbers", () => {
+    const html = renderToStaticMarkup(<StepList steps={STATE_STEPS} rowProps={() => ({ onMarkDiverged: () => {} })} />);
+    const doc = parse(html);
+    assert.equal(doc.querySelectorAll(".step-row").length, 3);
+    assert.equal(doc.querySelectorAll("[data-step-state] button").length, 0);
+    assert.doesNotMatch(doc.querySelector("[data-step-state]")!.textContent ?? "", /Step \d|Diverged/);
+  });
+  it("is hidden until the group's last step is revealed, and ungrouped lists never show it", () => {
+    const early = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS} count={2} />));
+    assert.equal(early.querySelectorAll("[data-step-state]").length, 1, "only the first group's box so far");
+    const none = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS.slice(0, 1).map((s) => ({ ...s, group: undefined }))} />));
+    assert.equal(none.querySelectorAll("[data-step-state]").length, 0);
+    const before = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS} count={1} />));
+    assert.equal(before.querySelectorAll("[data-step-state]").length, 1);
+    const hidden = parse(renderToStaticMarkup(<StepList steps={[{ ...STATE_STEPS[0], group: "G" }, STATE_STEPS[1]]} count={0} />));
+    assert.equal(hidden.querySelectorAll("[data-step-state]").length, 0);
+  });
+});
+
+describe("state: group boundary uses the full list and trimmed labels", () => {
+  const S: Step[] = [
+    { latex: "a = 1", explain: "One.", group: "Find x", state: ["EARLY = 1"] },
+    { latex: "a = 2", explain: "Two.", group: "Find x ", state: ["a = 2"] },
+    { latex: "b = 3", explain: "Three.", group: "Find y" },
+  ];
+  it("a group whose labels differ only by whitespace is one run: the box sits after its real last step", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={S} />));
+    assert.equal(doc.querySelectorAll("[data-step-group-card]").length, 2);
+    const boxes = doc.querySelectorAll("[data-step-state]");
+    assert.equal(boxes.length, 1);
+    assert.match(boxes[0].textContent ?? "", /a\s*=\s*2/);
+    assert.doesNotMatch(boxes[0].textContent ?? "", /EARLY/);
+  });
+  it("a half-revealed group never shows its box early", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={S} count={1} />));
+    assert.equal(doc.querySelectorAll("[data-step-state]").length, 0);
+    const done = parse(renderToStaticMarkup(<StepList steps={S} count={2} />));
+    assert.equal(done.querySelectorAll("[data-step-state]").length, 1);
+  });
+  it("the box wraps inside its card: min-w-0 and max-w-full on box, list and items", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS} />));
+    const box = doc.querySelector("[data-step-state]")!;
+    for (const el of [box, box.querySelector("ul")!, box.querySelector("li")!]) assert.match(el.className, /min-w-0/);
+  });
+});
+
 describe("redaction: steps (with op, work and group) are stripped before reveal", () => {
   it("a redacted problem carries no op, work or group", () => {
     const steps: Step[] = [...NEW_STEPS, { latex: "y = 9", explain: "Work it out.", work: ["SENTINEL_WORK_LINE", "y = 4 + 5"], group: "Find y" }];
     const problem: any = { id: "Q01", prompt: "Solve 3x + 8 = 20.", answer: { type: "number", value: 4 }, steps };
     const out = JSON.stringify(redactProblem(problem));
     assert.doesNotMatch(out, /"op"|"work"|"group"|Find x|SENTINEL_WORK_LINE/);
+  });
+  it("a redacted problem carries no state box", () => {
+    const steps: Step[] = [{ latex: "y = 9", explain: "Work.", group: "G", state: ["SENTINEL_STATE_LINE = 1"] }];
+    const out = JSON.stringify(redactProblem({ id: "Q01", prompt: "Solve.", answer: { type: "number", value: 4 }, steps } as any));
+    assert.doesNotMatch(out, /"state"|SENTINEL_STATE_LINE/);
   });
 });
 

@@ -50,13 +50,19 @@
             "9 * 7",
             "63"
           ],
-          "group": "Substitute"
+          "group": "Substitute",
+          "state": [
+            "A = 9 \\times 7"
+          ]
         },
         {
           "latex": "A = 63",
           "explain": "Multiply to get the area in square centimeters.",
           "val": "63",
-          "group": "Multiply"
+          "group": "Multiply",
+          "state": [
+            "A = 63"
+          ]
         }
       ],
       "review": {
