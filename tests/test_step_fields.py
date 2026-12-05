@@ -496,7 +496,7 @@ def _stated(**state) -> dict:
     return prob
 
 
-_GOOD = {"s2": ["2x - y = 6", "y = x - 1"], "s4": ["x = 5"], "s6": ["x = 5", "y = 4"]}
+_GOOD = {"s2": ["2x - y = 6", "y = x - 1"], "s4": ["x = 5", "y = x - 1"], "s6": ["x = 5", "y = 4"]}
 
 
 def test_state_accepts_live_equations_and_found_values() -> None:
@@ -514,7 +514,6 @@ def test_state_never_counts_toward_the_step_floor() -> None:
     [
         {"s2": ["2x - y = 7", "y = x - 1"]},  # wrong line
         {"s2": ["x + y = 9"]},  # true at the answer, never derived
-        {"s2": ["2x - y = 6", "y = x - 1"], "s4": ["x = 5", "y = x - 1"]},  # stale: x already solved
         {"s2": ["2x - y = 6", "y = x - 1"], "s4": ["x = 5"], "s6": ["y = 4"]},  # found value x missing
         {"s2": ["y = x - 1", "x - 1 = y"]},  # duplicate
         {"s2": [r"x = \frac{"]},  # unparseable
@@ -572,7 +571,7 @@ def test_state_keeps_conjugate_and_plain_variable_apart() -> None:
 
 
 def test_state_quad_separated_givens_are_all_available() -> None:
-    prob = _stated(s2=["2x - y = 6", "x - y = 1"])
+    prob = _stated(s2=["2x - y = 6", "x - y = 1", "y = x - 1"])
     assert state_errors(prob) == []
 
 
@@ -680,3 +679,123 @@ def test_state_repeats_a_plus_minus_given_from_a_quad_separated_display() -> Non
     assert state_errors(prob) == []
     prob["steps"][0]["state"] = [r"x = 1 \pm 3", "y = 3"]
     assert state_errors(prob)
+
+
+# ---------------------------------------------------------------------------
+# state liveness: an equation with a solved variable stays only while a later step uses it
+# ---------------------------------------------------------------------------
+
+
+def _live_system(**state) -> dict:
+    """Synthetic: x found in group A, the given 3x - y = 19 used in B, the given x + y = 9 used in C."""
+    steps = [
+        ("4x = 28", "A"),
+        ("x = 7", "A"),
+        ("3(7) - y = 19", "B"),
+        ("21 - y = 19", "B"),
+        ("7 + y = 9", "C"),
+        ("y = 2", "C"),
+    ]
+    prob = {
+        "id": "Q10",
+        "display": r"3x - y = 19 \quad x + y = 9",
+        "prompt": "Solve the system.",
+        "answerSpec": {"type": "number", "value": "7"},
+        "steps": [{"latex": latex, "explain": "Work.", "group": group} for latex, group in steps],
+    }
+    for number, lines in state.items():
+        prob["steps"][int(number[1:]) - 1]["state"] = lines
+    return prob
+
+
+_LIVE_GOOD = {"s2": ["x = 7", "3x - y = 19"], "s4": ["x = 7", "x + y = 9"], "s6": ["x = 7", "y = 2"]}
+
+
+def test_state_live_equation_stays_while_a_later_step_uses_it() -> None:
+    assert state_errors(_live_system(**_LIVE_GOOD)) == []
+    assert step_field_errors(_live_system(**_LIVE_GOOD)) == []
+
+
+def test_state_live_box_is_order_independent() -> None:
+    prob = _live_system(**{**_LIVE_GOOD, "s2": ["3x - y = 19", "x = 7"], "s4": ["x + y = 9", "x = 7"]})
+    assert state_errors(prob) == []
+
+
+def test_state_allows_a_far_use_but_does_not_require_it() -> None:
+    far = _live_system(**{**_LIVE_GOOD, "s2": ["x = 7", "3x - y = 19", "x + y = 9"]})
+    assert state_errors(far) == []  # x + y = 9 is used by step 5, two groups on
+
+
+def test_state_missing_next_group_equation_names_the_step() -> None:
+    errors = state_errors(_live_system(**{**_LIVE_GOOD, "s2": ["x = 7"]}))
+    assert any("line missing: equation used by step 3" in e for e in errors), errors
+    errors = state_errors(_live_system(**{**_LIVE_GOOD, "s4": ["x = 7"]}))
+    assert any("line missing: equation used by step 5" in e for e in errors), errors
+
+
+def test_state_rejects_stale_lines_no_later_step_uses() -> None:
+    # x + y = 9 is used later (step 5) but 4x = 28 only produced x: nobody uses it again.
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s2": ["x = 7", "3x - y = 19", "4x = 28"]}))
+    # Past use only: 3x - y = 19 was used by step 3, no step after the box at step 4 uses it.
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s4": ["x = 7", "x + y = 9", "3x - y = 19"]}))
+    # The last group box keeps only found values; 4x = 28 is past use only.
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s6": ["x = 7", "y = 2", "4x = 28"]}))
+
+
+def test_state_rejects_a_substituted_form_from_a_later_step() -> None:
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s2": ["x = 7", "3(7) - y = 19"]}))
+
+
+def test_state_last_group_needs_only_found_values() -> None:
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s6": ["y = 2", "x = 7"]})) == []
+    assert any("missing" in e for e in state_errors(_live_system(**{**_LIVE_GOOD, "s6": ["y = 2"]})))
+
+
+def test_state_value_line_may_be_written_reversed() -> None:
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s2": ["7 = x", "3x - y = 19"]})) == []
+
+
+def test_state_live_rule_does_not_allow_hidden_variables_as_written() -> None:
+    assert state_errors(_live_system(**{**_LIVE_GOOD, "s2": ["x = 7", "x - x + 3x - y = 19"]}))
+
+
+def test_state_fails_closed_on_an_unparseable_later_step() -> None:
+    prob = _live_system(**{**_LIVE_GOOD, "s2": ["x = 7", "3x - y = 19"]})
+    prob["steps"][2]["latex"] = r"3(7) - y = \frac{"
+    prob["steps"][3]["latex"] = r"21 - y = \frac{"  # step 4 would otherwise prove the same use
+    errors = state_errors(prob)
+    assert errors and all("rejected" in e for e in errors)
+
+
+def test_state_cap_overflow_says_split_the_group() -> None:
+    prob = _conj_system(s4=["x = 3", "y = 2", "x + y = 5"])
+    assert any("split the group" in e for e in state_errors(prob))
+
+
+def _conj_system(**state) -> dict:
+    steps = [
+        ("2x = 6", "A"),
+        ("x = 3", "A"),
+        ("3 + y = 5", "B"),
+        ("y = 2", "B"),
+        ("z = 3 + 2i", "C"),
+        (r"\bar{z} = 3 - 2i", "C"),
+    ]
+    prob = {
+        "id": "Q11",
+        "display": r"z = x + yi \quad \bar{z} = x - yi \quad x + y = 5 \quad x - y = 1",
+        "answerSpec": {"type": "complex", "value": "3+2i"},
+        "steps": [{"latex": latex, "explain": "Work.", "group": group} for latex, group in steps],
+    }
+    for number, lines in state.items():
+        prob["steps"][int(number[1:]) - 1]["state"] = lines
+    return prob
+
+
+def test_state_keeps_z_and_conjugate_equations_alive_for_the_next_group() -> None:
+    box = ["x = 3", "y = 2", "z = x + yi", r"\bar{z} = x - yi"]
+    assert state_errors(_conj_system(s2=["x = 3", "x + y = 5"])) == []
+    good = _conj_system(s4=box, s6=["x = 3", "y = 2", "z = 3 + 2i", r"\bar{z} = 3 - 2i"])
+    assert state_errors(good) == []
+    missing = _conj_system(s4=["x = 3", "y = 2", "z = x + yi"])
+    assert any("step 6" in e for e in state_errors(missing))
