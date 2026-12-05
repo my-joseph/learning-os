@@ -90,7 +90,11 @@
           "latex": "(3x) + (-y)i = 15 + 4i",
           "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
           "group": "Write z in parts",
-          "expand": "x + yi + 2x - 2yi = 15 + 4i"
+          "work": [
+            "x + yi + 2x - 2yi = 15 + 4i",
+            "(1 + 2)x + (1 - 2)yi = 15 + 4i",
+            "3x + (-1)yi = 15 + 4i"
+          ]
         },
         {
           "latex": "3x = 15",
@@ -105,7 +109,10 @@
             "5"
           ],
           "op": "÷3",
-          "group": "Find x"
+          "group": "Find x",
+          "work": [
+            "x = \\frac{15}{3}"
+          ]
         },
         {
           "latex": "-y = 4",
@@ -120,7 +127,10 @@
             "-4"
           ],
           "op": "×(-1)",
-          "group": "Find y"
+          "group": "Find y",
+          "work": [
+            "y = (-1)(4)"
+          ]
         },
         {
           "latex": "z = 5 - 4i",
@@ -278,7 +288,12 @@
           "latex": "(2x - y) + (x - 2y)i = -12 - 15i",
           "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
           "group": "Write z in parts",
-          "expand": "ix + yi^{2} + 2x - 2yi = -12 - 15i"
+          "work": [
+            "ix + yi^{2} + 2x - 2yi = -12 - 15i",
+            "ix + y(-1) + 2x - 2yi = -12 - 15i",
+            "2x + (-1)y + ix - 2yi = -12 - 15i",
+            "(2x + (-1)y) + (x + (-2)y)i = -12 - 15i"
+          ]
         },
         {
           "latex": "2x - y = -12",
