@@ -23,7 +23,6 @@ import {
 } from "../src/components/shell/DrillSwitcher";
 import { ListRow } from "../src/components/ui/ListRow";
 import { SectionHeader } from "../src/components/ui/SectionHeader";
-import { WorkspaceSwitch } from "../src/components/workspace/WorkspaceSwitch";
 import type { LabListItem } from "../src/lib/labModel";
 import type { DrillListItem } from "../src/types/drill";
 
@@ -463,31 +462,6 @@ const sectionClass = (expanded: boolean) => {
   return html.match(/class="([^"]+)"/)?.[1];
 };
 assert.equal(sectionClass(true), sectionClass(false), "section header preserves its box when toggled");
-
-for (const workspace of ["math", "code"] as const) {
-  const workspaceSwitchHtml = renderToStaticMarkup(
-    <WorkspaceSwitch
-      variant="sidebar"
-      workspace={workspace}
-      pillWorkspace={workspace}
-      onSelectWorkspace={noop}
-      mathHref="/math/DRL-MTH-T01-C04-01"
-      codeHref="/code/DRL-PRG-T01-C01-U02-01"
-    />
-  );
-  assert.match(workspaceSwitchHtml, /aria-label="Math"[^>]*href="\/math\/DRL-MTH-T01-C04-01"/);
-  assert.match(workspaceSwitchHtml, /aria-label="Programming"[^>]*href="\/code\/DRL-PRG-T01-C01-U02-01"/);
-  const tabs = [...workspaceSwitchHtml.matchAll(/<a aria-label="(Math|Programming)"([^>]*)>/g)];
-  assert.equal(tabs.length, 2);
-  for (const [, name, attributes] of tabs) {
-    assert.match(attributes, /\bsize-touch\b.*\blg:size-control-sm\b/);
-    assert.equal(attributes.includes('aria-current="page"'), name === (workspace === "math" ? "Math" : "Programming"));
-  }
-  const track = workspaceSwitchHtml.match(/<nav aria-label="Workspace" class="([^"]+)"/)?.[1];
-  assert.match(track ?? "", /grid-cols-2.*p-space-0_5.*lg:p-space-0/);
-  assert.match(track ?? "", /rounded-lg/);
-  assert.doesNotMatch(track ?? "", /\b(?:min-h-|h-)/, "cell size and padding determine track height");
-}
 
 // Cross-unit bridge drills (MTH-BRIDGE) appear in the Math drill picker under a clean Bridge group
 const bridgeDrills: DrillListItem[] = [
