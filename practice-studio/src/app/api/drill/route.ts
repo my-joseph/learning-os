@@ -12,7 +12,7 @@ import {
   remapWorkspaceFileForMode,
   resolveInsideDrillWorkspace,
 } from "@/lib/paths";
-import { applyProgress, readPendingNotionSync, readProgress } from "@/lib/progress";
+import { applyProgress, getSavedReviewCycle, readPendingNotionSync, readProgress } from "@/lib/progress";
 import { redactDrill, redactDrillForReview } from "@/lib/redact";
 import type { DrillDocument } from "@/types/drill";
 import { plainTitle } from "@/lib/titleText";
@@ -64,7 +64,8 @@ export async function GET(req: NextRequest) {
   const raw = loadDrillFromDisk(id);
   if (!raw) return NextResponse.json({ error: "Drill not found" }, { status: 404 });
 
-  const doc = applyProgress(raw as unknown as DrillDocument, readProgress(id));
+  const progress = readProgress(id);
+  const doc = applyProgress(raw as unknown as DrillDocument, progress);
   const pendingSync = readPendingNotionSync(id);
   if (pendingSync) doc.notionSyncProblems = pendingSync.retry.failedSteps;
 
@@ -111,5 +112,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json(isReview ? redactDrillForReview(doc) : redactDrill(doc));
+  const reviewQid = searchParams.get("reviewQid");
+  const redacted = isReview ? redactDrillForReview(doc) : redactDrill(doc);
+  if (!isReview && isSafeId(reviewQid)) {
+    return NextResponse.json({ ...redacted, reviewCycle: getSavedReviewCycle(progress, reviewQid) });
+  }
+  return NextResponse.json(redacted);
 }

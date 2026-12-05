@@ -174,6 +174,9 @@ function delayRoute(route: typeof fetch) {
 async function assistRoutes(drillId: string) {
   const reveal = await import("../src/app/api/reveal/route");
   const variant = await import("../src/app/api/variant/route");
+  const drill = await import("../src/app/api/drill/route");
+  const check = await import("../src/app/api/check-answer/route");
+  const reviewItems = await import("../src/app/api/review-items/route");
   const { readProgress } = await import("../src/lib/progress");
   const request = (input: RequestInfo | URL, init?: RequestInit) =>
     new NextRequest(new URL(String(input), "http://127.0.0.1:3000"), {
@@ -191,6 +194,17 @@ async function assistRoutes(drillId: string) {
   return {
     revealPostRequest,
     variantPostRequest,
+    fetch: (async (input, init) => {
+      const req = request(input, init);
+      switch (req.nextUrl.pathname) {
+        case "/api/drill": return drill.GET(req);
+        case "/api/variant": return req.method === "POST" ? variant.POST(req) : variant.GET(req);
+        case "/api/check-answer": return check.POST(req);
+        case "/api/review-items": return req.method === "POST" ? reviewItems.POST(req) : reviewItems.GET(req);
+        case "/api/reveal": return req.method === "POST" ? reveal.POST(req) : reveal.GET(req);
+        default: throw new Error(`Unexpected route: ${req.nextUrl.pathname}`);
+      }
+    }) as typeof fetch,
     revealGetRequest,
     revealPost,
     variantPost: (body: object) => post(variantPostRequest, "/api/variant", body),
@@ -738,7 +752,7 @@ describe("Studio assist controls root causes & hardening", () => {
 
     assert.match(
       container.textContent || "",
-      /Steps unlock after a substantive check in this cycle or after you skip/i,
+      /Steps unlock after you check an answer or skip/i,
       "Locked steps open attempt must explain why instead of silently doing nothing"
     );
   });
@@ -1475,6 +1489,7 @@ describe("Studio assist controls root causes & hardening", () => {
             archetypeKey: "tpl-frac",
             level: 1,
             prompt: "Simplify 4/8",
+            answerSpec: { type: "text" },
             answerPlain: "1/2",
             answerDisplay: "\\frac{1}{2}",
             checkpointHint: "Divide top and bottom by 4.",
@@ -1490,6 +1505,7 @@ describe("Studio assist controls root causes & hardening", () => {
             archetypeKey: "tpl-frac",
             level: 1,
             prompt: "Simplify 6/8",
+            answerSpec: { type: "text" },
             answerPlain: "3/4",
             answerDisplay: "\\frac{3}{4}",
             checkpointHint: "Divide top and bottom by 2.",
@@ -1669,6 +1685,200 @@ describe("Studio assist controls root causes & hardening", () => {
       assert.equal((await resetAll.deliver()).status, 409);
       assert.equal(routes.state().cycleStartedAt, newCycle);
       assert.equal(routes.state().skipped, true);
+    } finally {
+      fx.cleanup();
+    }
+  });
+
+  it("Similar Skip auto-reveals Steps and a later correct check records assisted evidence", async () => {
+    const fx = createTempRouteFixture();
+    try {
+      fs.symlinkSync(path.resolve(process.cwd(), "../math_engine"), path.join(fx.tmp, "math_engine"), "dir");
+      const routes = await assistRoutes(fx.drillId);
+      const { useSimilarTabs } = await import("../src/hooks/useSimilarTabs");
+      const cycle = await routes.reset(null);
+      await routes.revealPost({ action: "skip", cycleStartedAt: cycle });
+      const { token } = await (await routes.variantPost({ action: "open-next" })).json();
+      const problem = makeProblem("Q01", { hasVariants: true, state: routes.state() });
+      domWindow.history.replaceState(null, "", "/math/" + fx.drillId + "?tab=s1");
+      globalThis.fetch = routes.fetch;
+      let live: ReturnType<typeof useSimilarTabs>;
+      function Harness() {
+        live = useSimilarTabs({ drillId: fx.drillId, problem, questionNumber: 1 });
+        return null;
+      }
+      root = await mountRoot(document.getElementById("root")!);
+      await act(async () => root!.render(<Harness />));
+      assert.equal(live!.activeSimilarToken, token);
+      assert.equal((await routes.variantReveal(token, "steps")).status, 403);
+      await act(async () => { await live!.handleSimilarSkip(); });
+      await flushTicks();
+      assert.ok(live!.activeSimilarProblem?.steps?.length);
+      await act(async () => { await live!.handleSimilarCheckAnswer("1/2"); });
+      const saved = routes.state().variants?.[token];
+      assert.equal(saved?.attempts.at(-1)?.verdict, "correct");
+      assert.equal(saved?.attempts.at(-1)?.solutionRevealed, true);
+      assert.equal(saved?.stepsRevealed, true);
+      assert.deepEqual(saved?.recordedOpIds, ["steps"]);
+    } finally {
+      fx.cleanup();
+    }
+  });
+
+  for (const action of ["reset", "reset-all"] as const) {
+    it(`A late ${action} is replayed and the drill adopts the saved cycle without a refresh`, async () => {
+      const fx = createTempRouteFixture();
+      const realTimeout = globalThis.setTimeout;
+      try {
+        const routes = await assistRoutes(fx.drillId);
+        const { useDrill } = await import("../src/hooks/useDrill");
+        const initialCycle = await routes.reset(null);
+        await routes.revealPost({ action: "skip", cycleStartedAt: initialCycle });
+        const delayed = delayRoute(routes.revealPostRequest);
+        const resetBodies: Array<{ operationId?: string }> = [];
+        let recoveryReads = 0;
+        globalThis.fetch = async (input, init) => {
+          if (String(input).startsWith("/api/drill")) recoveryReads++;
+          if (String(input) === "/api/reveal" && init?.method === "POST") {
+            const body = JSON.parse(String(init.body));
+            if (body.action === action) {
+              resetBodies.push(body);
+              if (resetBodies.length === 1) return delayed.fetch(input, init);
+            }
+          }
+          return routes.fetch(input, init);
+        };
+        globalThis.setTimeout = ((cb, ms, ...args) =>
+          realTimeout(cb, ms === 8_000 ? 25 : ms, ...args)) as typeof setTimeout;
+        let live: ReturnType<typeof useDrill>;
+        function Harness() {
+          live = useDrill({ triggerAutoSave: () => {}, saveNow: async () => true, setStatus: () => {} });
+          return null;
+        }
+        root = await mountRoot(document.getElementById("root")!);
+        await act(async () => root!.render(<Harness />));
+        await act(async () => { await live!.loadDrill(fx.drillId); });
+        const reset = () => action === "reset" ? live!.handleResetProblem("Q01") : live!.handleResetAll();
+        await act(async () => { assert.equal(await reset(), false); });
+        assert.ok(recoveryReads > 1, "The timeout should trigger a saved-state read");
+        assert.equal(routes.state().cycleStartedAt, initialCycle);
+        assert.equal((await delayed.deliver()).status, 200);
+        const committedCycle = routes.state().cycleStartedAt;
+        await act(async () => { assert.equal(await reset(), true); });
+        assert.ok(resetBodies[0].operationId);
+        assert.equal(resetBodies[1].operationId, resetBodies[0].operationId);
+        assert.equal(routes.state().cycleStartedAt, committedCycle);
+        assert.equal(live!.getLatestDrill()?.problems[0].state.cycleStartedAt, committedCycle);
+        if (action === "reset-all") {
+          assert.equal(live!.getLatestDrill()?.problems[1].state.cycleStartedAt, committedCycle);
+        }
+        await act(async () => {
+          await live!.handleHintRevealed("Q01");
+          await live!.handleSetupRevealed("Q01");
+          await live!.handleSkipProblem("Q01");
+        });
+        assert.equal(routes.state().hintsRevealed, 1);
+        assert.equal(routes.state().setupRevealedBeforeAnswer, true);
+        assert.equal(routes.state().skipped, true);
+      } finally {
+        globalThis.setTimeout = realTimeout;
+        fx.cleanup();
+      }
+    });
+  }
+
+  it("Daily Review retries a timed-out Reset and uses the committed review cycle", async () => {
+    const fx = createTempRouteFixture();
+    const realTimeout = globalThis.setTimeout;
+    try {
+      const routes = await assistRoutes(fx.drillId);
+      const { normalizeReviewDate, addDays, writeReviewItemsStore } = await import("../src/lib/reviewItems");
+      const { MotionProvider } = await import("../src/components/motion/MotionProvider");
+      const { DailyReviewPage } = await import("../src/components/review/DailyReviewPage");
+      const { SearchParamsContext } = await import("next/dist/shared/lib/hooks-client-context.shared-runtime");
+      const today = normalizeReviewDate();
+      writeReviewItemsStore({
+        [`${fx.drillId}/Q01`]: {
+          drillId: fx.drillId, unitCode: fx.unitCode, qid: "Q01", subject: "MTH", level: 2,
+          lastReviewed: addDays(today, -1), dueDate: today, commonTrapTag: null,
+          archetypeKey: null, revisitNote: null,
+        },
+      });
+      const delayed = delayRoute(routes.revealPostRequest);
+      let resetRequests = 0;
+      const confirm = domWindow.confirm;
+      domWindow.confirm = () => true;
+      globalThis.fetch = async (input, init) => {
+        if (String(input) === "/api/reveal" && init?.method === "POST" &&
+            JSON.parse(String(init.body)).action === "reset-review" && ++resetRequests === 1) {
+          return delayed.fetch(input, init);
+        }
+        return routes.fetch(input, init);
+      };
+      globalThis.setTimeout = ((cb, ms, ...args) =>
+        realTimeout(cb, ms === 8_000 ? 25 : ms, ...args)) as typeof setTimeout;
+      const container = document.getElementById("root")!;
+      root = await mountRoot(container);
+      await act(async () => root!.render(
+        <SearchParamsContext.Provider value={new URLSearchParams()}>
+          <MotionProvider><DailyReviewPage /></MotionProvider>
+        </SearchParamsContext.Provider>
+      ));
+      await flushTicks();
+      const click = async (label: RegExp) => {
+        const button = [...container.querySelectorAll("button")].find((b) => label.test(b.textContent || ""));
+        assert.ok(button, `Missing button ${label}`);
+        await act(async () => button.click());
+        await flushTicks();
+      };
+      try {
+        await click(/Skip/);
+        assert.equal(routes.state().skipped, true);
+        await click(/^Reset$/);
+        assert.equal((await delayed.deliver()).status, 200);
+        const committed = routes.state().cycleStartedAt;
+        await click(/^Reset$/);
+        assert.equal(resetRequests, 2);
+        assert.equal(routes.state().cycleStartedAt, committed);
+        assert.doesNotMatch(container.textContent || "", /(^|\s)Skipped(\s|$)/);
+        await click(/^Hint$/);
+        await click(/Show equation set-up/);
+        await click(/Skip/);
+        assert.equal(routes.state().hintsRevealed, 1);
+        assert.equal(routes.state().setupRevealedBeforeAnswer, true);
+        assert.equal(routes.state().skipped, true);
+      } finally {
+        domWindow.confirm = confirm;
+      }
+    } finally {
+      globalThis.setTimeout = realTimeout;
+      fx.cleanup();
+    }
+  });
+
+  it("The first Similar Hint in a rolled-over cycle ignores prior-cycle operation IDs", async () => {
+    const fx = createTempRouteFixture();
+    try {
+      const routes = await assistRoutes(fx.drillId);
+      const { mutateProblemState } = await import("../src/lib/progress");
+      const oldCycle = await routes.reset(null);
+      await routes.revealPost({ action: "skip", cycleStartedAt: oldCycle });
+      const { token, session } = await (await routes.variantPost({ action: "open-next" })).json();
+      const url = routes.variantRevealUrl(token, "hint") + `&generation=${session.generation}&opId=hint`;
+      assert.equal((await routes.revealGetRequest(url)).status, 200);
+      const cycle = await routes.reset(oldCycle);
+      await routes.revealPost({ action: "skip", cycleStartedAt: cycle });
+      // A legacy session can belong to the new cycle by attempt time while its servedAt is older.
+      mutateProblemState(fx.drillId, fx.unitCode, "Q01", (state) => {
+        const record = state.variants![token];
+        state.similarSlots = [token];
+        record.attempts = [...record.attempts, { input: "test", verdict: "incorrect", kind: "variant", ts: cycle }];
+        record.hintsRevealed = 2;
+      });
+      const response = await routes.revealGetRequest(url);
+      assert.equal(response.status, 200);
+      assert.equal(routes.state().variants?.[token].generation, session.generation + 1);
+      assert.equal(routes.state().variants?.[token].hintsRevealed, 1);
     } finally {
       fx.cleanup();
     }
@@ -2641,7 +2851,7 @@ describe("Studio assist controls root causes & hardening", () => {
       ref.current?.openSteps();
     });
     const txt = container.textContent || "";
-    assert.match(txt, /substantive/i, "Lock copy must explain substantive check requirement");
+    assert.match(txt, /after you check an answer or skip/i);
     assert.match(txt, /invalid input/i, "Lock copy must state invalid input does not count");
     const retryButtons = Array.from(container.querySelectorAll("button")).filter(
       (b) => b.textContent?.trim() === "Retry"

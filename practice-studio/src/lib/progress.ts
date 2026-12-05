@@ -288,6 +288,12 @@ export function readProgress(drillId: string): ProgressFile | null {
   }
 }
 
+/** Return the timestamp of a saved review cycle without exposing its schedule metadata. */
+export function getSavedReviewCycle(progress: ProgressFile | null, qid: string): string | null {
+  const problem = progress?.problems?.[qid] as ProblemState | undefined;
+  return problem?.reviewBaseLevel === undefined ? null : problem.cycleStartedAt ?? null;
+}
+
 /** Overlay saved progress onto a content document (mutates and returns it). */
 export function applyProgress<T extends DocLike>(doc: T, progress: ProgressFile | null): T {
   if (!progress) return doc;
@@ -666,6 +672,8 @@ export function writeProgress(doc: DocLike, options: WriteProgressOptions = {}):
       delete st.activeVariant;
       if (prev?.recordedOpIds) st.recordedOpIds = prev.recordedOpIds;
       else delete st.recordedOpIds;
+      if (prev?.resetReceipts) st.resetReceipts = prev.resetReceipts;
+      else delete st.resetReceipts;
       if (prev && typeof prev.exampleViewedAt === "string" && prev.exampleViewedAt) {
         st.exampleViewedAt = prev.exampleViewedAt;
       }
@@ -1171,15 +1179,6 @@ export function updateVariantSession(
     const prev = st.variants[token];
     if (patch.expectedGeneration !== undefined && patch.expectedGeneration !== (prev.generation ?? 0)) return;
     const opId = patch.operationId;
-    if (
-      opId &&
-      !patch.reset &&
-      Array.isArray(prev.recordedOpIds) &&
-      prev.recordedOpIds.includes(opId)
-    ) {
-      updatedRecord = prev;
-      return;
-    }
     let nextRec: VariantSessionRecord = { ...prev };
     if (patch.reset) {
       nextRec = {
@@ -1214,6 +1213,10 @@ export function updateVariantSession(
         delete nextRec.mistakes;
         delete nextRec.mistakeNote;
         delete nextRec.revisitNote;
+      }
+      if (opId && nextRec.recordedOpIds?.includes(opId)) {
+        updatedRecord = nextRec;
+        return;
       }
       if (typeof patch.hintIncrement === "number" && patch.hintIncrement > 0) {
         nextRec.hintsRevealed = (nextRec.hintsRevealed || 0) + patch.hintIncrement;

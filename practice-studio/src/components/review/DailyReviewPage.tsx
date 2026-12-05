@@ -3,8 +3,8 @@
 import { Heading } from "@/components/ui/Heading";
 import { Numeral } from "@/components/ui/Numeral";
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { sendPracticeAction, sendPracticeActionDetailed } from "@/lib/practiceActions";
-import { fetchRevealJson } from "@/lib/revealClient";
+import { readSavedPracticeDrill, sendPracticeActionDetailed } from "@/lib/practiceActions";
+import { fetchRevealJson, needsPracticeRecovery } from "@/lib/revealClient";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -40,7 +40,8 @@ import { applyDivergedStep, toggleMistakeTag } from "@/lib/applyCheckResult";
 import { applySelfScore, isLockedAfterCorrect } from "@/lib/scoring";
 import { labToDrillDocument, type LabDetailResponse } from "@/lib/labModel";
 import { readLastDrillId } from "@/lib/lastDrillStorage";
-import { hasSubstantiveAttempt } from "@/lib/reviewGuard";
+import { compareIsoTimestamps, hasSubstantiveAttempt } from "@/lib/reviewGuard";
+import { redactProblemForReview } from "@/lib/redact";
 import { statusTone } from "@/lib/statusTone";
 import type { ReviewItem } from "@/lib/reviewItems";
 import {
@@ -67,6 +68,7 @@ import {
   pauseTimer,
   recordHint,
   resumeTimer,
+  resetProblemTimer,
   setActiveProblem,
   setVisibility,
   TelemetryTimerState,
@@ -995,6 +997,49 @@ export const DailyReviewPage: React.FC = () => {
     }));
   }, [currentKey]);
 
+  const recoverReviewState = useCallback(async (
+    item: ReviewItem, expectedCycle: string | null, startingReview = false,
+  ): Promise<boolean> => {
+    const { drillId, qid } = item;
+    const key = reviewItemKey(drillId, qid);
+    const before = liveDrills.current[key]?.problems.find((p) => p.id === qid);
+    if (!before || getReviewCycle(key, qid) !== expectedCycle) return false;
+    const raw = await readSavedPracticeDrill(drillId, qid);
+    if (!raw || getReviewCycle(key, qid) !== expectedCycle) return false;
+    const latest = liveDrills.current[key]?.problems.find((p) => p.id === qid);
+    const fresh = normalizeLoadedDrillDoc(raw.doc).problems.find((p) => p.id === qid);
+    if (!latest || !fresh) return false;
+    const cycle = fresh.state.cycleStartedAt ?? null;
+    if (expectedCycle && (!cycle || compareIsoTimestamps(cycle, expectedCycle) === -1)) return false;
+    const hasReviewCycle = Boolean(cycle && raw.reviewCycle === cycle);
+    if (startingReview && !hasReviewCycle) return false;
+    if (cycle === expectedCycle && latest !== before) return false;
+    let restored = hasReviewCycle ? fresh : redactProblemForReview(
+      fresh, item.subject === "PRG" ? "PRG" : "MATH", cycle ?? undefined,
+    );
+    if (!hasReviewCycle) restored.state.cycleStartedAt = cycle ?? undefined;
+    if (cycle === expectedCycle) {
+      const { userInput, userCode, mistakeNote, revisitNote } = latest.state;
+      restored = { ...restored, state: { ...restored.state, userInput, userCode, mistakeNote, revisitNote } };
+    }
+    if (hasReviewCycle) reviewCycles.current.set(key, Promise.resolve(cycle));
+    else reviewCycles.current.delete(key);
+    setDrillsByKey((prev) => ({
+      ...prev,
+      [key]: { ...prev[key], problems: prev[key].problems.map((p) => p.id === qid ? restored : p) },
+    }));
+    setHintsByKey((prev) => ({
+      ...prev,
+      [key]: (restored.state.hintsRevealed || 0) +
+        Number(Boolean(restored.state.setupRevealedBeforeAnswer)) +
+        Number(Boolean(restored.state.solutionRevealedBeforeAnswer)),
+    }));
+    if (cycle !== expectedCycle) {
+      commitTimerState(resetProblemTimer(timerStateRef.current, key, Date.now()));
+    }
+    return true;
+  }, [commitTimerState, getReviewCycle, setDrillsByKey]);
+
   const ensureReviewCycle = useCallback(async (item: ReviewItem, earnedOnly = false) => {
     const { drillId, qid } = item;
     const key = reviewItemKey(drillId, qid);
@@ -1008,12 +1053,19 @@ export const DailyReviewPage: React.FC = () => {
 
     let started = reviewCycles.current.get(key);
     if (!started) {
-      started = sendPracticeAction(drillId, qid, { action: "start-review" })
-        .then((result) => result?.cycleStartedAt ?? null);
+      started = sendPracticeActionDetailed(drillId, qid, { action: "start-review" })
+        .then(async (result) => {
+          if (needsPracticeRecovery(result) && await recoverReviewState(item, initialCycle, true)) {
+            return getReviewCycle(key, qid);
+          }
+          return result.data?.cycleStartedAt ?? null;
+        });
       reviewCycles.current.set(key, started);
     }
     const cycle = await started;
-    if (reviewCycles.current.get(key) !== started) return null;
+    if (reviewCycles.current.get(key) !== started) {
+      return cycle && getReviewCycle(key, qid) === cycle ? liveDrills.current[key] : null;
+    }
     if (!cycle) {
       reviewCycles.current.delete(key);
       return null;
@@ -1032,7 +1084,7 @@ export const DailyReviewPage: React.FC = () => {
       }));
     }
     return liveDrills.current[key];
-  }, [getReviewCycle, setDrillsByKey]);
+  }, [getReviewCycle, recoverReviewState, setDrillsByKey]);
 
   const pendingHints = useRef(new Set<string>());
   const handleHintRevealed = useCallback(async () => {
@@ -1043,8 +1095,10 @@ export const DailyReviewPage: React.FC = () => {
     try {
       const doc = await ensureReviewCycle(currentItem);
       const cycle = doc?.problems.find((p) => p.id === qid)?.state.cycleStartedAt;
-      if (!cycle || !await sendPracticeAction(drillId, qid, { action: "hint" }, cycle) ||
-          getReviewCycle(currentKey, qid) !== cycle) return;
+      if (!cycle) return;
+      const result = await sendPracticeActionDetailed(drillId, qid, { action: "hint" }, cycle);
+      if (needsPracticeRecovery(result)) await recoverReviewState(currentItem, cycle);
+      if (!result.ok || getReviewCycle(currentKey, qid) !== cycle) return;
       const latest = liveDrills.current[currentKey]?.problems.find((p) => p.id === qid);
       if (!latest || latest.state.hintsRevealed || isLockedAfterCorrect(latest.state)) return;
       timerStateRef.current = recordHint(timerStateRef.current, qid);
@@ -1060,7 +1114,7 @@ export const DailyReviewPage: React.FC = () => {
     } finally {
       pendingHints.current.delete(currentKey);
     }
-  }, [currentKey, currentItem, currentProblem, ensureReviewCycle, getReviewCycle, incrementHintsUsed, updateCurrentProblem]);
+  }, [currentKey, currentItem, currentProblem, ensureReviewCycle, getReviewCycle, incrementHintsUsed, recoverReviewState, updateCurrentProblem]);
 
   const handleExampleViewed = useCallback(
     (viewedAt: string) => {
@@ -1118,6 +1172,7 @@ export const DailyReviewPage: React.FC = () => {
       logContext: { action: "reveal", part, drillId, qid },
       fallbackError: part === "steps" ? "Couldn't load steps. Try again." : "Couldn't load equation set-up. Try again.",
     });
+    if (needsPracticeRecovery(result)) await recoverReviewState(item, cycle);
     if (getReviewCycle(key, qid) !== cycle) return null;
     const data = result.data;
     if (!result.ok || !data) return result.error;
@@ -1139,7 +1194,7 @@ export const DailyReviewPage: React.FC = () => {
       return merged ? { ...prev, [key]: merged } : prev;
     });
     return null;
-  }, [getReviewCycle, setDrillsByKey]);
+  }, [getReviewCycle, recoverReviewState, setDrillsByKey]);
 
   const revealReviewPart = useCallback(async (
     item: ReviewItem, part: "display" | "steps", automatic = false
@@ -1177,6 +1232,7 @@ export const DailyReviewPage: React.FC = () => {
         const outcome = await sendPracticeActionDetailed(
           drillId, qid, { action: part === "display" ? "setup" : "steps" }, cycle
         );
+        if (needsPracticeRecovery(outcome)) await recoverReviewState(item, cycle);
         if (getReviewCycle(key, qid) !== cycle) return;
         if (!outcome.ok) {
           error = outcome.error || fallback;
@@ -1196,7 +1252,7 @@ export const DailyReviewPage: React.FC = () => {
     } finally {
       setReviewRevealPart(statusKey, { loading: false, error });
     }
-  }, [ensureReviewCycle, fetchAndMergeReveal, getReviewCycle, setDrillsByKey, setReviewRevealPart]);
+  }, [ensureReviewCycle, fetchAndMergeReveal, getReviewCycle, recoverReviewState, setDrillsByKey, setReviewRevealPart]);
 
   const handleSetupRevealed = useCallback(() => {
     if (currentItem) void revealReviewPart(currentItem, "display");
@@ -1233,6 +1289,7 @@ export const DailyReviewPage: React.FC = () => {
         now,
         today: today || undefined,
         existingOutcome: outcomes[currentKey] ?? null,
+        recover: () => recoverReviewState(currentItem, cycle),
       });
       if (!res || getReviewCycle(currentKey, qid) !== cycle) return;
       const latest = liveDrills.current[currentKey];
@@ -1263,6 +1320,7 @@ export const DailyReviewPage: React.FC = () => {
       commitTimerState,
       ensureReviewCycle,
       getReviewCycle,
+      recoverReviewState,
       revealReviewPart,
       setDrillsByKey,
     ]
@@ -1286,6 +1344,7 @@ export const DailyReviewPage: React.FC = () => {
       now,
       today: today || undefined,
       existingOutcome: outcomes[currentKey] ?? null,
+      recover: () => recoverReviewState(currentItem, cycle),
     });
     if (!res || getReviewCycle(currentKey, qid) !== cycle) return;
     const applied = computeSkipProblemTransition(liveDrills.current[currentKey], qid, timer, now);
@@ -1293,7 +1352,7 @@ export const DailyReviewPage: React.FC = () => {
     commitTimerState(res.nextTimerState, now);
     setDrillsByKey((prev) => ({ ...prev, [currentKey]: applied.updatedDoc }));
     setOutcomes((prev) => ({ ...prev, [currentKey]: res.outcome }));
-  }, [currentDrill, currentItem, currentKey, hintsByKey, today, outcomes, commitTimerState, ensureReviewCycle, getReviewCycle, setDrillsByKey]);
+  }, [currentDrill, currentItem, currentKey, hintsByKey, today, outcomes, commitTimerState, ensureReviewCycle, getReviewCycle, recoverReviewState, setDrillsByKey]);
 
   const handleResetProblem = useCallback(async () => {
     if (!currentItem || !currentKey) return false;
@@ -1301,7 +1360,10 @@ export const DailyReviewPage: React.FC = () => {
     const doc = await ensureReviewCycle(currentItem);
     const initialCycle = doc?.problems.find((p) => p.id === qid)?.state.cycleStartedAt;
     if (!initialCycle || getReviewCycle(currentKey, qid) !== initialCycle) return false;
-    const reset = await sendPracticeAction(drillId, qid, { action: "reset-review" }, initialCycle);
+    const result = await sendPracticeActionDetailed(drillId, qid, { action: "reset-review" }, initialCycle);
+    if (needsPracticeRecovery(result)) await recoverReviewState(currentItem, initialCycle);
+    const reset = result.data;
+    if (reset?.replayed) return recoverReviewState(currentItem, initialCycle);
     if (!reset?.cycleStartedAt || getReviewCycle(currentKey, qid) !== initialCycle) return false;
     reviewCycles.current.set(currentKey, Promise.resolve(reset.cycleStartedAt));
 
@@ -1310,7 +1372,7 @@ export const DailyReviewPage: React.FC = () => {
     commitTimerState(transition.nextTimerState, now);
     setDrillsByKey((prev) => ({ ...prev, [currentKey]: transition.updatedDoc }));
     return true;
-  }, [currentItem, currentKey, commitTimerState, ensureReviewCycle, getReviewCycle, setDrillsByKey]);
+  }, [currentItem, currentKey, commitTimerState, ensureReviewCycle, getReviewCycle, recoverReviewState, setDrillsByKey]);
 
   const handleRevisitNoteChange = useCallback(
     (note: string) => {
@@ -1443,16 +1505,18 @@ export const DailyReviewPage: React.FC = () => {
       }
       onSetScore={(score) => {
         if (!currentDrill || !currentItem || !currentProblem) return;
-        void sendPracticeAction(currentDrill.drillId, currentItem.qid, { action: "self-score", score },
-          currentProblem.state.cycleStartedAt ?? null);
+        const cycle = currentProblem.state.cycleStartedAt ?? null;
+        void sendPracticeActionDetailed(currentDrill.drillId, currentItem.qid, { action: "self-score", score }, cycle)
+          .then((result) => { if (needsPracticeRecovery(result)) return recoverReviewState(currentItem, cycle); });
         updateCurrentProblem(
           (p) => ({ ...p, state: applySelfScore(p.state, score) })
         );
       }}
       onToggleMistakeTag={(tagId) => {
         if (!currentDrill || !currentItem || !currentProblem || tagId === "concept-gap") return;
-        void sendPracticeAction(currentDrill.drillId, currentItem.qid, { action: "toggle-mistake", tag: tagId },
-          currentProblem.state.cycleStartedAt ?? null);
+        const cycle = currentProblem.state.cycleStartedAt ?? null;
+        void sendPracticeActionDetailed(currentDrill.drillId, currentItem.qid, { action: "toggle-mistake", tag: tagId }, cycle)
+          .then((result) => { if (needsPracticeRecovery(result)) return recoverReviewState(currentItem, cycle); });
         updateCurrentProblem(
           (p) => ({ ...p, state: toggleMistakeTag(p.state, tagId) })
         );

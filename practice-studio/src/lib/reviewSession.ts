@@ -12,9 +12,10 @@ import { redactProblemForReview } from "@/lib/redact";
 import { hasSubstantiveAttempt, isSubstantiveVerdict } from "@/lib/reviewGuard";
 import type { ReviewItem } from "@/lib/reviewItems";
 import { drillHref } from "@/lib/routes";
-import { sendPracticeAction, waitForPracticeAction } from "@/lib/practiceActions";
+import { sendPracticeActionDetailed, waitForPracticeAction } from "@/lib/practiceActions";
 import { getAttemptElapsedMs, TelemetryTimerState } from "@/lib/telemetryTimer";
 import { plainTitle } from "@/lib/titleText";
+import { fetchRevealJson, needsPracticeRecovery } from "@/lib/revealClient";
 
 export const CLIENT_REVIEW_INTERVALS: Record<number, number> = {
   1: 1,
@@ -314,6 +315,7 @@ export async function executeReviewItemCheck(params: {
   today?: string;
   existingOutcome?: ReviewSessionItemOutcome | null;
   fetchFn?: typeof fetch;
+  recover?: () => Promise<unknown>;
 }): Promise<{
   updatedDoc: DrillDocument;
   nextTimerState: TelemetryTimerState;
@@ -331,6 +333,7 @@ export async function executeReviewItemCheck(params: {
     today,
     existingOutcome = null,
     fetchFn = fetch,
+    recover,
   } = params;
 
   const trimmed = inputVal.trim();
@@ -338,20 +341,24 @@ export async function executeReviewItemCheck(params: {
 
   const cycle = drillDoc.problems.find((p) => p.id === item.qid)?.state.cycleStartedAt ?? null;
   await waitForPracticeAction(drillDoc.drillId, item.qid);
-  const checkRes = await fetchFn("/api/check-answer", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      drillId: drillDoc.drillId,
-      problemId: item.qid,
-      subject: drillDoc.subject,
-      input: trimmed,
-      cycleStartedAt: cycle,
-      durationMs: getAttemptElapsedMs(timerState, item.qid, now),
-    }),
+  const checkRes = await fetchRevealJson<CheckResult>("/api/check-answer", {
+    fetchFn,
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        drillId: drillDoc.drillId,
+        problemId: item.qid,
+        subject: drillDoc.subject,
+        input: trimmed,
+        cycleStartedAt: cycle,
+        durationMs: getAttemptElapsedMs(timerState, item.qid, now),
+      }),
+    },
   });
-  if (!checkRes.ok) return null;
-  const rawResult: CheckResult = await checkRes.json();
+  if (needsPracticeRecovery(checkRes)) await recover?.();
+  const rawResult = checkRes.data;
+  if (!checkRes.ok || !rawResult) return null;
 
   const transition = computeCheckAnswerTransition(
     drillDoc,
@@ -453,6 +460,7 @@ export async function executeReviewItemSkip(params: {
   today?: string;
   existingOutcome?: ReviewSessionItemOutcome | null;
   fetchFn?: typeof fetch;
+  recover?: () => Promise<unknown>;
 }): Promise<{
   updatedDoc: DrillDocument;
   nextTimerState: TelemetryTimerState;
@@ -467,15 +475,18 @@ export async function executeReviewItemSkip(params: {
     today,
     existingOutcome = null,
     fetchFn = fetch,
+    recover,
   } = params;
 
   const problem = drillDoc.problems.find((p) => p.id === item.qid);
   if (!problem) return null;
-  const event = await sendPracticeAction(drillDoc.drillId, item.qid, {
+  const skip = await sendPracticeActionDetailed(drillDoc.drillId, item.qid, {
     action: "skip",
     input: problem.state.userInput,
     durationMs: getAttemptElapsedMs(timerState, item.qid, now),
   }, problem.state.cycleStartedAt ?? null, fetchFn);
+  if (needsPracticeRecovery(skip)) await recover?.();
+  const event = skip.data;
   if (!event?.eventId) return null;
 
   const transition = computeSkipProblemTransition(

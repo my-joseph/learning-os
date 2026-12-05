@@ -397,7 +397,12 @@ export async function POST(req: NextRequest) {
       const record = action === "reset" || (!hasCorrectInCycle && !resolved.record.stepsRevealed)
         ? updateVariantSession(drillId, unitCode, qid, variantToken, {
             expectedGeneration: generation,
-            ...(action === "reset" ? { reset: true } : { stepsRevealed: true }),
+            ...(action === "reset" ? { reset: true } : {
+              stepsRevealed: true,
+              operationId: isSafeId(body.operationId) && body.operationId.length <= 100
+                ? body.operationId
+                : undefined,
+            }),
           }).record
         : resolved.record;
       if (!record) {

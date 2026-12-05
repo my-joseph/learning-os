@@ -98,7 +98,12 @@ export function recordTestReport(
 export function resetPractice(
   doc: DrillDocument,
   problems: Problem[],
-  options: { resetSummary?: boolean; reviewBaseLevel?: number; keepReviewHelp?: boolean } = {}
+  options: {
+    resetSummary?: boolean;
+    reviewBaseLevel?: number;
+    keepReviewHelp?: boolean;
+    receiptKey?: string;
+  } = {}
 ): string {
   const now = Date.now();
   const saved = readProgress(doc.drillId);
@@ -142,6 +147,11 @@ export function resetPractice(
     const next = resetProblemForRetry({ ...problem, state }, cycle).state;
     delete next.reviewBaseLevel;
     delete next.recordedOpIds;
+    if (options.receiptKey && qid === problems[0]?.id) {
+      next.resetReceipts = [
+        ...(state.resetReceipts || []), { key: options.receiptKey, cycle },
+      ].slice(-64);
+    }
     if (options.reviewBaseLevel !== undefined) next.reviewBaseLevel = options.reviewBaseLevel;
     if (options.keepReviewHelp && state.cycleStartedAt) {
       if (isTimestampInCycle(state.reviewHintRevealedAt, state.cycleStartedAt)) {

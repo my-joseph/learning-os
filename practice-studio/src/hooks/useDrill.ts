@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
-import { getProblemCycles, sendPracticeAction, sendPracticeActionDetailed, waitForPracticeAction } from "@/lib/practiceActions";
-import { fetchRevealJson, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
+import { getProblemCycles, readSavedPracticeDrill, sendPracticeActionDetailed, waitForPracticeAction, type PracticeAction } from "@/lib/practiceActions";
+import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
 import {
   applyCheckResult,
@@ -101,6 +101,7 @@ export interface SaveAndRevealOutcome {
   patch: Partial<Problem>;
   errors: Partial<Record<RevealPart, string>>;
   timedOut: boolean;
+  cycleChanged?: boolean;
 }
 
 /** Save updated progress and fetch each requested `/api/reveal` part with a bounded timeout and structured per-part errors. */
@@ -133,6 +134,7 @@ export async function executeSaveAndRevealDetailed(
   const patch: Partial<Problem> = {};
   const errors: Partial<Record<RevealPart, string>> = {};
   let timedOut = false;
+  let cycleChanged = false;
   const cycle = updatedDoc.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? "";
   for (const part of parts) {
     if (!isCurrent()) break;
@@ -169,6 +171,7 @@ export async function executeSaveAndRevealDetailed(
           ? "Couldn't load equation set-up. Try again."
           : "Couldn't load steps. Try again.");
       if (res.timedOut) timedOut = true;
+      if (res.cycleChanged) cycleChanged = true;
       continue;
     }
     const data = res.data;
@@ -183,7 +186,7 @@ export async function executeSaveAndRevealDetailed(
       if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
     }
   }
-  return { patch, errors, timedOut };
+  return { patch, errors, timedOut, ...(cycleChanged ? { cycleChanged } : {}) };
 }
 
 /** Save updated progress (via the ordered save queue when supplied) and fetch each requested `/api/reveal` part, returning the problem patch. */
@@ -797,19 +800,75 @@ export function useDrill({
     [commitDrillUpdate]
   );
 
+  const recoverPracticeState = useCallback(async (
+    drillId: string, expectedCycles: Record<string, string | null>,
+  ): Promise<boolean> => {
+    const before = drillRef.current;
+    const loadSeq = loadSeqRef.current;
+    if (before?.drillId !== drillId) return false;
+    const raw = await readSavedPracticeDrill(drillId);
+    if (!raw || loadSeq !== loadSeqRef.current) return false;
+    const saved = normalizeLoadedDrillDoc(raw.doc);
+    const updatedCycles: string[] = [];
+    const updated = commitDrillUpdate(drillId, (latest) => {
+      const restored = new Map<string, Problem>();
+      for (const p of latest.problems) {
+        if (!(p.id in expectedCycles) || (p.state.cycleStartedAt ?? null) !== expectedCycles[p.id]) continue;
+        const fresh = saved.problems.find((item) => item.id === p.id);
+        if (!fresh) continue;
+        if ((fresh.state.cycleStartedAt ?? null) !== expectedCycles[p.id]) {
+          updatedCycles.push(p.id);
+          restored.set(p.id, fresh);
+        } else if (p === before.problems.find((item) => item.id === p.id)) {
+          // Keep unsaved drafts when the server is still on the same cycle.
+          const { userInput, userCode, mistakeNote, revisitNote } = p.state;
+          restored.set(p.id, { ...fresh, state: { ...fresh.state, userInput, userCode, mistakeNote, revisitNote } });
+        }
+      }
+      if (!restored.size) return null;
+      return {
+        ...latest,
+        sessionSummary: saved.sessionSummary,
+        problems: latest.problems.map((p) => restored.get(p.id) ?? p),
+      };
+    }, "none");
+    if (updatedCycles.length) {
+      const now = Date.now();
+      let timer = timerStateRef.current;
+      for (const qid of updatedCycles) timer = resetProblemTimer(timer, qid, now);
+      commitTimerState(timer, now);
+    }
+    return Boolean(updated);
+  }, [commitDrillUpdate, commitTimerState]);
+
+  const recoverProblemState = useCallback((drillId: string, qid: string, cycle: string | null) =>
+    recoverPracticeState(drillId, { [qid]: cycle }), [recoverPracticeState]);
+
+  const runPracticeAction = useCallback(async (
+    drillId: string, qid: string, action: PracticeAction, cycle?: string | null,
+  ) => {
+    const result = await sendPracticeActionDetailed(drillId, qid, action, cycle);
+    if (needsPracticeRecovery(result)) {
+      await recoverPracticeState(drillId, action.action === "reset-all"
+        ? action.problemCycles ?? {}
+        : { [qid]: cycle ?? null });
+    }
+    return result;
+  }, [recoverPracticeState]);
+
   const handleHintRevealed = useCallback(
     (probId: string) => {
       const doc = drillRef.current;
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target) return;
-      void sendPracticeAction(doc.drillId, probId, { action: "hint" }, target.state.cycleStartedAt ?? null);
+      void runPracticeAction(doc.drillId, probId, { action: "hint" }, target.state.cycleStartedAt ?? null);
       commitDrillUpdate(
         doc.drillId,
         (latest) => target.state.hintsRevealed ? null : computeHintRevealTransition(latest, probId),
         "debounce"
       );
     },
-    [commitDrillUpdate]
+    [commitDrillUpdate, runPracticeAction]
   );
 
   const loadDrill = useCallback(
@@ -898,9 +957,13 @@ export function useDrill({
           { loading: true, error: null }
         );
       }
-      const { patch, errors } = await executeSaveAndRevealDetailed(
+      const outcome = await executeSaveAndRevealDetailed(
         updatedDoc, probId, requested, fetch, persistNow, REVEAL_TIMEOUT_MS, isCurrent
       );
+      if (needsPracticeRecovery(outcome)) {
+        await recoverProblemState(updatedDoc.drillId, probId, expectedCycle);
+      }
+      const { patch, errors } = outcome;
       for (const part of requested) {
         const key = makeRevealKey(updatedDoc.drillId, probId, expectedCycle, part);
         const err = errors[part] ?? null;
@@ -915,7 +978,7 @@ export function useDrill({
         );
       }
     },
-    [commitDrillUpdate, makeRevealKey, persistNow, setPartRevealStatus]
+    [commitDrillUpdate, makeRevealKey, persistNow, recoverProblemState, setPartRevealStatus]
   );
 
   const handleCheckAnswer = useCallback(
@@ -935,7 +998,7 @@ export function useDrill({
 
       try {
         await waitForPracticeAction(targetDrillId, probId);
-        const res = await fetch("/api/check-answer", {
+        const res = await fetchRevealJson<CheckResult>("/api/check-answer", { init: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -946,10 +1009,14 @@ export function useDrill({
             cycleStartedAt: p.state.cycleStartedAt ?? null,
             durationMs: getAttemptElapsedMs(timerStateRef.current, probId, Date.now()),
           }),
-        });
+        } });
 
-        if (!res.ok) throw new Error("Could not record the answer check");
-        const rawResult: CheckResult = await res.json();
+        if (needsPracticeRecovery(res)) {
+          await recoverProblemState(targetDrillId, probId, p.state.cycleStartedAt ?? null);
+          return;
+        }
+        if (!res.ok || !res.data) throw new Error("Could not record the answer check");
+        const rawResult = res.data;
         if ((drillRef.current?.problems.find((item) => item.id === probId)?.state.cycleStartedAt ?? null)
             !== (p.state.cycleStartedAt ?? null)) return;
         const now = Date.now();
@@ -987,7 +1054,7 @@ export function useDrill({
         setStatus({ text: `SymPy Check error: ${errMsg}`, type: "fail" });
       }
     },
-    [commitDrillUpdate, commitTimerState, saveAndReveal, setStatus, triggerAutoSave]
+    [commitDrillUpdate, commitTimerState, recoverProblemState, saveAndReveal, setStatus, triggerAutoSave]
   );
 
   const handleInputChange = useCallback(
@@ -1038,7 +1105,7 @@ export function useDrill({
 
       let docForSave = latest;
       if (transition.shouldMarkAssisted) {
-        const outcome = await sendPracticeActionDetailed(
+        const outcome = await runPracticeAction(
           initial.drillId, probId, { action: part === "display" ? "setup" : "steps" }, cycle
         );
         if (!isCurrent()) return;
@@ -1064,7 +1131,7 @@ export function useDrill({
         setPartRevealStatus(key, { loading: false, error });
       }
     }
-  }, [commitDrillUpdate, makeRevealKey, saveAndReveal, setPartRevealStatus]);
+  }, [commitDrillUpdate, makeRevealKey, runPracticeAction, saveAndReveal, setPartRevealStatus]);
 
   const handleSetupRevealed = useCallback(
     (probId: string) => handleAssistReveal(probId, "display"), [handleAssistReveal]
@@ -1085,13 +1152,13 @@ export function useDrill({
       const doc = drillRef.current;
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target) return;
-      void sendPracticeAction(doc.drillId, probId, { action: "self-score", score }, target.state.cycleStartedAt ?? null);
+      void runPracticeAction(doc.drillId, probId, { action: "self-score", score }, target.state.cycleStartedAt ?? null);
       updateProblem(probId, (p) => ({
         ...p,
         state: applySelfScore(p.state, score),
       }));
     },
-    [updateProblem]
+    [runPracticeAction, updateProblem]
   );
 
   const handleTestReportChange = useCallback(
@@ -1110,10 +1177,10 @@ export function useDrill({
       const doc = drillRef.current;
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target || tagId === "concept-gap") return;
-      void sendPracticeAction(doc.drillId, probId, { action: "toggle-mistake", tag: tagId }, target.state.cycleStartedAt ?? null);
+      void runPracticeAction(doc.drillId, probId, { action: "toggle-mistake", tag: tagId }, target.state.cycleStartedAt ?? null);
       updateProblem(probId, (p) => ({ ...p, state: toggleMistakeTag(p.state, tagId) }));
     },
-    [updateProblem]
+    [runPracticeAction, updateProblem]
   );
 
   const handleSkipProblem = useCallback(
@@ -1122,7 +1189,7 @@ export function useDrill({
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target) return;
       const now = Date.now();
-      const event = await sendPracticeAction(doc.drillId, probId, {
+      const { data: event } = await runPracticeAction(doc.drillId, probId, {
         action: "skip",
         input: target.state.userInput,
         durationMs: getAttemptElapsedMs(timerStateRef.current, probId, now),
@@ -1153,7 +1220,7 @@ export function useDrill({
       commitTimerState(applied.nextTimerState, now);
       void saveAndReveal(nextDoc, probId, applied.partsToReveal);
     },
-    [commitDrillUpdate, commitTimerState, saveAndReveal]
+    [commitDrillUpdate, commitTimerState, runPracticeAction, saveAndReveal]
   );
 
   const handleResetProblem = useCallback(
@@ -1162,7 +1229,12 @@ export function useDrill({
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target) return false;
       const cycle = target.state.cycleStartedAt ?? null;
-      const reset = await sendPracticeAction(doc.drillId, probId, { action: "reset" }, cycle);
+      const { data: reset } = await runPracticeAction(doc.drillId, probId, { action: "reset" }, cycle);
+      if (reset?.replayed) {
+        const recovered = await recoverProblemState(doc.drillId, probId, cycle);
+        if (recovered) setStatus(null);
+        return recovered;
+      }
       if (!reset?.cycleStartedAt) {
         setStatus({ text: "Reset could not be saved. Try again.", type: "fail" });
         return false;
@@ -1188,16 +1260,22 @@ export function useDrill({
       const applied = computed as ReturnType<typeof computeResetProblemTransition> | null;
       if (!applied || !nextDoc) return false;
       commitTimerState(applied.nextTimerState, now);
+      setStatus(null);
       return true;
     },
-    [commitDrillUpdate, commitTimerState, setStatus]
+    [commitDrillUpdate, commitTimerState, recoverProblemState, runPracticeAction, setStatus]
   );
 
   const handleResetAll = useCallback(async () => {
     const doc = drillRef.current;
     if (!doc) return;
     const problemCycles = getProblemCycles(doc);
-    const reset = await sendPracticeAction(doc.drillId, "", { action: "reset-all", problemCycles });
+    const { data: reset } = await runPracticeAction(doc.drillId, "", { action: "reset-all", problemCycles });
+    if (reset?.replayed) {
+      const recovered = await recoverPracticeState(doc.drillId, problemCycles);
+      if (recovered) setStatus({ text: "Drill reset was saved.", type: "pass" });
+      return recovered;
+    }
     if (!reset?.cycleStartedAt) {
       setStatus({ text: "Reset could not be saved. Try again.", type: "fail" });
       return false;
@@ -1241,7 +1319,7 @@ export function useDrill({
     setStatus(applied.statusMessage);
     await persistNow(nextDoc);
     return true;
-  }, [commitDrillUpdate, commitTimerState, onQuestionChange, persistNow, setStatus]);
+  }, [commitDrillUpdate, commitTimerState, onQuestionChange, persistNow, recoverPracticeState, runPracticeAction, setStatus]);
 
   const selectQuestionIndex = useCallback(
     (nextIdx: number) => {
@@ -1398,6 +1476,7 @@ export function useDrill({
     handleTestReportChange,
     handleToggleMistakeTag,
     handleSkipProblem,
+    recoverProblemState,
     handleResetProblem,
     handleResetAll,
     handlePrevQuestion,

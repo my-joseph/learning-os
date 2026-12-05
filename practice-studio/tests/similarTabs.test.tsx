@@ -1808,6 +1808,7 @@ async function testExecuteSimilarStepsReveal() {
     variantToken: "vtok1",
     action: "reveal-steps",
     generation: 0,
+    operationId: "steps",
   });
 
   // 2. Cached steps + local solutionRevealedBeforeAnswer already true (e.g. retry after transient network error):

@@ -609,6 +609,7 @@ export function redactProblemStateForClient(
   delete copy.variantsSeen;
   delete copy.variantsAttempted;
   delete copy.recordedOpIds;
+  delete copy.resetReceipts;
   delete (copy as unknown as Record<string, unknown>).activeVariant;
   if (state.variants && typeof state.variants === "object") {
     const cleanVariants: Record<string, VariantSessionRecord> = {};

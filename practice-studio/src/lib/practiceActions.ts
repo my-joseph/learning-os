@@ -1,5 +1,7 @@
 import type { DrillDocument } from "@/types/drill";
 import { fetchRevealJson, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
+import { labToDrillDocument, type LabDetailResponse } from "@/lib/labModel";
+import { isLabId } from "@/lib/routes";
 
 type PracticeActionPayload =
   | { action: "reset" | "start-review" | "reset-review" | "hint" | "setup" | "steps" }
@@ -13,6 +15,7 @@ export type PracticeAction = PracticeActionPayload & { operationId?: string };
 export interface PracticeActionResult {
   ok?: boolean;
   cycleStartedAt?: string;
+  replayed?: boolean;
   eventId?: string;
   ts?: string;
 }
@@ -23,11 +26,32 @@ export interface PracticeActionOutcome {
   status: number | null;
   error: string | null;
   timedOut: boolean;
+  cycleChanged?: boolean;
 }
 
 export function getProblemCycles(doc: DrillDocument): Record<string, string | null> {
   return Object.fromEntries(doc.problems.map((p) => [p.id, p.state?.cycleStartedAt ?? null]));
 }
+
+/** Load the redacted saved state, without flushing the draft from a stale cycle. */
+export async function readSavedPracticeDrill(drillId: string, reviewQid?: string): Promise<{
+  doc: DrillDocument;
+  reviewCycle?: string | null;
+} | null> {
+  const isLab = isLabId(drillId);
+  const endpoint = isLab ? "/api/lab" : "/api/drill";
+  const query = new URLSearchParams({ id: drillId, ...(reviewQid ? { reviewQid } : {}) });
+  const result = await fetchRevealJson<(DrillDocument | LabDetailResponse) & { reviewCycle?: string | null }>(
+    `${endpoint}?${query}`, { init: { cache: "no-store" } },
+  );
+  if (!result.ok || !result.data) return null;
+  const doc = isLab ? labToDrillDocument(result.data as LabDetailResponse) : result.data as DrillDocument;
+  return doc.drillId === drillId && Array.isArray(doc.problems)
+    ? { doc, reviewCycle: result.data.reviewCycle }
+    : null;
+}
+
+const resetRetries = new Map<string, { cycleKey: string; operationId: string }>();
 
 const pending = new Map<string, Promise<PracticeActionOutcome>>();
 const pendingDrillAll = new Map<string, Promise<PracticeActionOutcome>>();
@@ -52,13 +76,20 @@ export function sendPracticeActionDetailed(
   fetchFn: typeof fetch = fetch,
   timeoutMs: number = REVEAL_TIMEOUT_MS
 ): Promise<PracticeActionOutcome> {
-  // A disclosure is one logical operation per problem and cycle, including retries.
-  const operationId = action.operationId ?? (
-    action.action === "hint" || action.action === "setup" || action.action === "steps"
-      ? action.action
-      : undefined
-  );
+  const isReset = action.action === "reset" || action.action === "reset-all" || action.action === "reset-review";
+  const retryKey = `${drillId}/${qid}/${action.action}`;
+  const cycleKey = action.action === "reset-all"
+    ? JSON.stringify(Object.entries(action.problemCycles ?? {}).sort())
+    : cycleStartedAt ?? "";
   const sendRequest = async (): Promise<PracticeActionOutcome> => {
+    const retry = isReset ? resetRetries.get(retryKey) : undefined;
+    // A help control records once per cycle. Separate resets use separate IDs.
+    const operationId = action.operationId ?? (
+      isReset ? (retry?.cycleKey === cycleKey ? retry.operationId : crypto.randomUUID())
+        : action.action === "hint" || action.action === "setup" || action.action === "steps"
+          ? action.action
+          : undefined
+    );
     const res = await fetchRevealJson<PracticeActionResult>("/api/reveal", {
       init: {
         method: "POST",
@@ -75,12 +106,23 @@ export function sendPracticeActionDetailed(
       },
       fallbackError: "Couldn't record this action right now. Please try again.",
     });
+    if (isReset && operationId) {
+      resetRetries.delete(retryKey);
+      if (res.timedOut) {
+        resetRetries.set(retryKey, { cycleKey, operationId });
+        if (resetRetries.size > 64) {
+          const oldest = resetRetries.keys().next().value;
+          if (oldest !== undefined) resetRetries.delete(oldest);
+        }
+      }
+    }
     return {
       ok: res.ok,
       data: res.ok ? res.data : null,
       status: res.status,
       error: res.error,
       timedOut: res.timedOut,
+      cycleChanged: res.cycleChanged,
     };
   };
 

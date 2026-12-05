@@ -370,6 +370,8 @@ export interface ProblemState {
   variantsAttempted?: string[];
   /** Server-side processed operation IDs for idempotent retries (stripped before sending to browser). */
   recordedOpIds?: string[];
+  /** Server-only receipts for committed Reset requests. */
+  resetReceipts?: Array<{ key: string; cycle: string }>;
 }
 
 export type EngineeringArchetype =

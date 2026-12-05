@@ -201,21 +201,35 @@ export async function POST(req: NextRequest) {
     if (!doc || (!problem && action !== "reset-all")) {
       return NextResponse.json({ error: "Drill or problem not found" }, { status: 404 });
     }
+    const savedProblems = readProgress(drillId)?.problems;
+    const operationId = isSafeId(body.operationId) && body.operationId.length <= 100
+      ? body.operationId
+      : undefined;
+    const receiptKey = operationId && (action === "reset" || action === "reset-all" || action === "reset-review")
+      ? `${action}:${operationId}`
+      : undefined;
+    if (receiptKey) {
+      const receiptQid = action === "reset-all" ? doc.problems[0]?.id : qid;
+      const saved = receiptQid ? savedProblems?.[receiptQid] as ProblemState | undefined : undefined;
+      const receipt = saved?.resetReceipts?.find(({ key }) => key === receiptKey);
+      if (receipt) {
+        return NextResponse.json({ cycleStartedAt: receipt.cycle, replayed: true });
+      }
+    }
     if (action === "reset-all") {
-      const saved = readProgress(drillId)?.problems;
       const cycles = body.problemCycles;
       if (!cycles || doc.problems.some((p) =>
-        cycles[p.id] !== ((saved?.[p.id] as ProblemState | undefined)?.cycleStartedAt ?? null)
+        cycles[p.id] !== ((savedProblems?.[p.id] as ProblemState | undefined)?.cycleStartedAt ?? null)
       )) {
         return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
       }
-      return NextResponse.json({ cycleStartedAt: resetPractice(doc, doc.problems, { resetSummary: true }) });
+      return NextResponse.json({ cycleStartedAt: resetPractice(doc, doc.problems, { resetSummary: true, receiptKey }) });
     }
     if (!problem) return NextResponse.json({ error: "Problem not found" }, { status: 404 });
     if (action === "start-review" || action === "reset-review") {
       const key = reviewItemKey(drillId, qid);
       const saved = loadSavedReviewItems();
-      const previous = readProgress(drillId)?.problems?.[qid] as ProblemState | undefined;
+      const previous = savedProblems?.[qid] as ProblemState | undefined;
       const cycle = previous?.cycleStartedAt;
       if (body.cycleStartedAt !== undefined && body.cycleStartedAt !== (cycle ?? null)) {
         return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
@@ -237,6 +251,7 @@ export async function POST(req: NextRequest) {
         cycleStartedAt: resetPractice(doc, [problem], {
           reviewBaseLevel: unfinished ? previous.reviewBaseLevel : item.level,
           keepReviewHelp: Boolean(unfinished),
+          receiptKey,
         }),
       });
     }
@@ -248,7 +263,7 @@ export async function POST(req: NextRequest) {
       if ((body.cycleStartedAt ?? null) !== cycle) {
         return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
       }
-      return NextResponse.json({ cycleStartedAt: resetPractice(doc, [problem]) });
+      return NextResponse.json({ cycleStartedAt: resetPractice(doc, [problem], { receiptKey }) });
     }
     if (action === "skip") {
       const input = typeof body.input === "string" ? body.input : "";
@@ -275,9 +290,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
     if (action === "hint" || action === "setup" || action === "steps") {
-      const operationId = isSafeId(body.operationId) && body.operationId.length <= 100
-        ? body.operationId as string
-        : undefined;
       if (!recordPracticeHelp(doc, qid, action, operationId)) {
         return NextResponse.json({ error: "Requested part is locked until earned" }, { status: 403 });
       }

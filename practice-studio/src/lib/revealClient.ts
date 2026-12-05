@@ -21,6 +21,11 @@ export interface RevealFetchResult<T = Record<string, unknown>> {
   data: T | null;
   error: string | null;
   timedOut: boolean;
+  cycleChanged?: boolean;
+}
+
+export function needsPracticeRecovery(result: Pick<RevealFetchResult<unknown>, "timedOut" | "cycleChanged">): boolean {
+  return result.timedOut || result.cycleChanged === true;
 }
 
 /**
@@ -99,8 +104,12 @@ export async function fetchRevealJson<T = Record<string, unknown>>(
     });
     if (timedOut) throw new Error("Reveal deadline expired");
     if (!res.ok) {
-      return fail(res.status < 500 ? "http_4xx" : "http_5xx", res.status,
+      const cycleChanged = res.status === 409 &&
+        (await res.json().catch(() => null))?.error === "The practice cycle has changed";
+      if (timedOut) throw new Error("Reveal deadline expired");
+      const result = fail(res.status < 500 ? "http_4xx" : "http_5xx", res.status,
         defaultErrorForStatus(res.status, fallbackError));
+      return cycleChanged ? { ...result, cycleChanged } : result;
     }
     const parsed: unknown = await res.json().catch(() => null);
     if (timedOut) throw new Error("Reveal deadline expired");

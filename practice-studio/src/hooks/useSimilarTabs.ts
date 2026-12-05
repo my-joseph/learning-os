@@ -527,6 +527,7 @@ export async function executeSimilarStepsReveal(params: {
           variantToken: token,
           action: "reveal-steps",
           generation,
+          operationId: "steps",
         }),
       },
       fetchFn,
@@ -1898,8 +1899,7 @@ export function useSimilarTabs({
     }
   }, [drillId, getVariantResetEpoch, problem.id, setVariantPartState, syncSimilarHelpStatus, updateTabProblem]);
 
-  const handleSimilarSolutionRevealed = useCallback(async () => {
-    const tok = activeTokenRef.current;
+  const revealSimilarSteps = useCallback(async (tok: string | null) => {
     if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
@@ -1971,6 +1971,10 @@ export function useSimilarTabs({
     }
   }, [drillId, getVariantResetEpoch, problem.id, setVariantPartState, syncSimilarHelpStatus, updateTabProblem]);
 
+  const handleSimilarSolutionRevealed = useCallback(
+    () => revealSimilarSteps(activeTokenRef.current), [revealSimilarSteps]
+  );
+
   const handleSimilarSkip = useCallback(
     async (opts: SkipOptions = {}) => {
       const tok = activeTokenRef.current;
@@ -2041,47 +2045,7 @@ export function useSimilarTabs({
         });
 
         if (!isReviewSession) {
-          if (needsSteps) {
-            setVariantPartState(tok, "steps", { loading: true, error: null });
-            const stepsQs = new URLSearchParams({
-              drillId,
-              qid: problem.id,
-              variantToken: tok,
-              part: "steps",
-              generation: String(variantGenerations.current[tok] ?? 0),
-            });
-            void fetchRevealJson<{
-              steps?: Step[];
-              answerDisplay?: string;
-              answerPlain?: string;
-            }>(`/api/reveal?${stepsQs.toString()}`, {
-              logContext: {
-                action: "reveal",
-                part: "steps",
-                drillId,
-                qid: problem.id,
-                isVariant: true,
-              },
-              fallbackError: "Couldn't load steps. Try again.",
-            }).then((stepsRes) => {
-              if (!isCurrent()) return;
-              if (!stepsRes.ok || !stepsRes.data) {
-                setVariantPartState(tok, "steps", {
-                  loading: false,
-                  error: stepsRes.error || "Couldn't load steps. Try again.",
-                });
-                return;
-              }
-              const stepsData = stepsRes.data;
-              updateTabProblem(tok, (cur) => ({
-                ...cur,
-                steps: Array.isArray(stepsData.steps) ? stepsData.steps : [],
-                answerDisplay: stepsData.answerDisplay || stepsData.answerPlain || "",
-                answerPlain: stepsData.answerPlain || "",
-              }));
-              setVariantPartState(tok, "steps", { loading: false, error: null });
-            });
-          }
+          if (needsSteps) void revealSimilarSteps(tok);
           if (needsDisplay) {
             setVariantPartState(tok, "display", { loading: true, error: null });
             const dispQs = new URLSearchParams({
@@ -2128,7 +2092,7 @@ export function useSimilarTabs({
         // ignore transient error
       }
     },
-    [drillId, getVariantResetEpoch, isReviewSession, problem.id, setVariantPartState, updateTabProblem]
+    [drillId, getVariantResetEpoch, isReviewSession, problem.id, revealSimilarSteps, setVariantPartState, updateTabProblem]
   );
 
   const buildVariantRecordSnapshot = useCallback(

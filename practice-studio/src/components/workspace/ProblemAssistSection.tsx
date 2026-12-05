@@ -19,7 +19,7 @@ import { Problem } from "@/types/drill";
 import { AssistErrorNotice } from "@/components/ui/AssistErrorNotice";
 
 const STEPS_LOCKED_COPY =
-  "Steps unlock after a substantive check in this cycle or after you skip. Invalid input doesn’t count.";
+  "Steps unlock after you check an answer or skip. Invalid input doesn’t count.";
 
 export interface CheckpointHintDisclosureProps {
   checkpointHint?: string;
