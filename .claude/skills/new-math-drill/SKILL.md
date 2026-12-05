@@ -159,7 +159,7 @@ Once step 9 passes, sync to Notion to add the drill's entry to `id_map.json`. Co
 - For a drill-only PR eligible for self-merge under §10, wait for CI to pass and confirm the Pipeline Keeper verdict for the current PR head SHA before merging. A PR that changes a variant bank follows the standard review and merge policy.
 - Ingest fills `topicCode`, `chapterCode` and missing `levelLabel`s. Do not patch drill fields by hand to make a sync pass: if the sync reports missing fields, fix the cause (ingest or the draft) and say so.
 - Register the new drill’s pristine overview and Practice Studio link in Notion once the tests pass. Question and solution blocks require saved attempt evidence. Run `.venv/bin/python -m notion_sync.drill_sync drills/data/<UNIT>/<DRILL_ID>.json` from the repo root. A worktree reads the main checkout's `.env` automatically. Report a result with `degraded: true` as pending Notion sync. Report a partial sync with the steps listed in `failedSteps`.
-- Drill files are content only: never add `state` or `sessionSummary` to them (learner progress lives in `progress/`).
+- Drill files are content only: never add a top-level `state` or `sessionSummary` to them (learner progress lives in `progress/`; the per-step `steps[].state` box is content and is allowed).
 
 ## Final documentation check
 
