@@ -1,8 +1,8 @@
 """Personal English vocabulary bank.
 
 Sync reads the learner's Notion Vocabulary database into a local snapshot at
-`<progress root>/_english/vocab.json` (gitignored learner data). Add creates a word in Notion and updates
-that snapshot, keeping private scene fields on-device. Quizzes and lessons read it through `load_bank` / `select`.
+`<progress root>/_english/vocab.json` (gitignored learner data). Add writes all entered columns to Notion
+and updates that snapshot. CLI output and default selections omit private scene fields.
 
 CLI (run from the repo root):
   python -m english_engine.vocab_bank sync [--dry-run]
@@ -167,7 +167,7 @@ def _notion_text(value: str) -> list[dict]:
 
 
 def build_notion_properties(validated: dict) -> dict:
-    """Map populated fields to the Vocabulary schema, including fields used only for local normalization."""
+    """Map populated fields to the Notion Vocabulary schema."""
     props = {
         "Word": {"title": _notion_text(validated["word"])},
         "Process": {"status": {"name": validated["status"]}},
@@ -332,7 +332,7 @@ def build_bank(pages: list[dict], dictionary: set[str] | None = None, known: set
     entries = add_flags([normalize_page(p) for p in pages], dictionary, known)
     entries.sort(key=lambda e: (e["created"] or "", e["word"].lower()))
     return {
-        "source": {"notionDatabase": VOCAB_DB, "readOnly": True},
+        "source": {"notionDatabase": VOCAB_DB},
         "syncedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "count": len(entries),
         "entries": entries,
@@ -436,12 +436,10 @@ def add_word(
             key = f"{validated['word']}|{sorted(validated['pos'])}|{now_iso}"
             entry["id"] = "pilot-" + hashlib.sha256(key.encode()).hexdigest()[:24]
         else:
-            notion_props = props.copy()
-            for key, name in _SCENE_FIELDS:
-                if key in PRIVATE_FIELDS:
-                    notion_props.pop(name, None)
-            entry = _create_notion_word(token, db_id, notion_props)
-            entry.update({key: validated[key] for key in PRIVATE_FIELDS})
+            entry = _create_notion_word(token, db_id, props)
+            for key in PRIVATE_FIELDS:
+                if not entry.get(key):
+                    entry[key] = validated[key]
 
         add_flags([*entries, entry], known=known)
         playable = bool(
@@ -453,7 +451,9 @@ def add_word(
 
         entries.append(entry)
         entries.sort(key=lambda e: (e.get("created") or "", e["word"].lower()))
-        bank.setdefault("source", {"notionDatabase": db_id})
+        source = bank.setdefault("source", {"notionDatabase": db_id})
+        if isinstance(source, dict):
+            source.pop("readOnly", None)
         bank.update(entries=entries, syncedAt=now_iso, count=len(entries))
         try:
             save_bank(bank, target_path)
@@ -468,19 +468,6 @@ def add_word(
             "entryCount": len(entries),
             **summary,
         }
-
-
-def _preserve_local_scenes(bank: dict, path: Path) -> None:
-    try:
-        previous = load_bank(path)
-    except (FileNotFoundError, ValueError, AttributeError, TypeError):
-        return
-    by_id = {entry["id"]: entry for entry in previous.get("entries", []) if entry.get("id")}
-    for entry in bank["entries"]:
-        old = by_id.get(entry["id"], {})
-        for key in PRIVATE_FIELDS:
-            if not entry[key] and key in old:
-                entry[key] = old[key]
 
 
 def select(
@@ -589,7 +576,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise
             bank = build_bank(pages, known=load_known_words())
             if not args.dry_run:
-                _preserve_local_scenes(bank, path)
                 print(f"saved {save_bank(bank, path)}")
         print(json.dumps(stats(bank), ensure_ascii=False, indent=2))
         return 0

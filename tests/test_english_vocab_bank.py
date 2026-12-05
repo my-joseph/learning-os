@@ -102,7 +102,9 @@ def test_save_and_load_use_progress_dir(tmp_path, monkeypatch):
     path = vb.save_bank(bank)
     assert path == tmp_path / "prog" / "_english" / "vocab.json"
     assert vb.load_bank()["entries"][0]["word"] == "run"
-    assert json.loads(path.read_text(encoding="utf-8"))["source"]["readOnly"] is True
+    source = json.loads(path.read_text(encoding="utf-8"))["source"]
+    assert source["notionDatabase"] == vb.VOCAB_DB
+    assert "readOnly" not in source
 
 
 def test_cli_list_and_stats(tmp_path, monkeypatch, capsys):
@@ -282,7 +284,8 @@ def fake_created_page(properties, page_id="new-page"):
     return {"id": page_id, "properties": response, "created_time": "2026-03-01T00:00:00.000Z"}
 
 
-def test_add_live_creates_bank_with_local_scenes_and_plan_entry(monkeypatch):
+@pytest.mark.parametrize("echo_scenes", [True, False])
+def test_add_live_syncs_scenes_and_creates_plan_entry(monkeypatch, capsys, caplog, echo_scenes):
     monkeypatch.setattr(vb, "_load_dictionary", lambda: set())
     payload = {
         "word": "run",
@@ -296,13 +299,22 @@ def test_add_live_creates_bank_with_local_scenes_and_plan_entry(monkeypatch):
     def create(method, endpoint, token, body, *, max_retries):
         assert (method, endpoint, token, max_retries) == ("POST", "pages", "test-token", 1)
         assert body["parent"] == {"database_id": "test-db"}
-        assert "Where I met it" not in body["properties"] and "Original line" not in body["properties"]
+        assert body["properties"]["Where I met it"] == {
+            "rich_text": [{"type": "text", "text": {"content": payload["metIn"]}}]
+        }
+        assert body["properties"]["Original line"] == {
+            "rich_text": [{"type": "text", "text": {"content": payload["originalLine"]}}]
+        }
         assert not vb.bank_path().exists()
         # A second open of the My words lock cannot acquire it during POST.
         with (vb.bank_path().parent / ".word_stages.lock").open("a") as lock:
             with pytest.raises(BlockingIOError):
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return fake_created_page(body["properties"])
+        response = fake_created_page(body["properties"])
+        if not echo_scenes:
+            del response["properties"]["Where I met it"]
+            del response["properties"]["Original line"]
+        return response
 
     monkeypatch.setattr(vb, "notion_request", create)
     result = vb.add_word(payload, token="test-token", db_id="test-db")
@@ -316,6 +328,8 @@ def test_add_live_creates_bank_with_local_scenes_and_plan_entry(monkeypatch):
         "flags": ["no-meaning"],
         "playableInMyWords": True,
     }
+    assert capsys.readouterr() == ("", "")
+    assert caplog.text == ""
     bank = vb.load_bank()
     assert bank["source"] == {"notionDatabase": "test-db"}
     assert bank["count"] == 1 and bank["syncedAt"]
@@ -332,7 +346,7 @@ def test_add_pilot_merges_legacy_bank_and_checks_duplicates(monkeypatch):
     bank = vb.build_bank([page("old", "Glorb (n.)")], set())
     for key in ("metIn", "originalLine", "useFor"):
         del bank["entries"][0][key]
-    source = bank["source"].copy()
+    bank["source"]["readOnly"] = True
     vb.save_bank(bank)
     vb.known_words_path().write_text("glorb\n", encoding="utf-8")
 
@@ -344,7 +358,8 @@ def test_add_pilot_merges_legacy_bank_and_checks_duplicates(monkeypatch):
     assert verb["entryCount"] == 2 and duplicate["entryCount"] == 3
     assert verb["wordId"] != duplicate["wordId"]
     bank = vb.load_bank()
-    assert bank["source"] == source
+    assert bank["source"]["notionDatabase"] == vb.VOCAB_DB
+    assert "readOnly" not in bank["source"]
     assert bank["count"] == 3
     old, first, second = bank["entries"]
     assert old["id"] == "old" and all(old[key] == "" for key in ("metIn", "originalLine", "useFor"))
@@ -425,16 +440,23 @@ def test_add_notion_failures_leave_bank_untouched(monkeypatch, failure, error):
     assert path.read_bytes() == original
 
 
-def test_sync_preserves_added_local_scenes(monkeypatch, capsys):
-    monkeypatch.setattr(vb, "notion_request", lambda *a, **k: fake_created_page(a[3]["properties"]))
+def test_sync_refreshes_scene_fields_from_notion(monkeypatch, capsys):
+    saved = page("new-page", "run")
+    saved["properties"]["Where I met it"] = {"type": "rich_text", "rich_text": rich("OLD-SCENE")}
+    saved["properties"]["Original line"] = {"type": "rich_text", "rich_text": rich("OLD-LINE")}
+    vb.save_bank(vb.build_bank([saved], DICT))
+    remote = page("new-page", "run")
+    remote["properties"]["Where I met it"] = {"type": "rich_text", "rich_text": rich("NEW-SCENE")}
+    remote["properties"]["Original line"] = {"type": "rich_text", "rich_text": []}
     monkeypatch.setenv("NOTION_TOKEN", "test-token")
-    vb.add_word({"word": "run", "metIn": "SCENE-SECRET", "originalLine": "LINE-SECRET"})
-    monkeypatch.setattr(vb, "fetch_pages", lambda token: [page("new-page", "run"), page("other", "stop")])
+    monkeypatch.setattr(vb, "fetch_pages", lambda token: [remote, page("other", "stop")])
     assert vb.main(["sync"]) == 0
-    assert "SCENE-SECRET" not in capsys.readouterr().out
+    out, err = capsys.readouterr()
+    assert err == ""
+    assert all(value not in out for value in ("OLD-SCENE", "OLD-LINE", "NEW-SCENE", "test-token"))
     by_id = {entry["id"]: entry for entry in vb.load_bank()["entries"]}
-    assert by_id["new-page"]["metIn"] == "SCENE-SECRET"
-    assert by_id["new-page"]["originalLine"] == "LINE-SECRET"
+    assert by_id["new-page"]["metIn"] == "NEW-SCENE"
+    assert by_id["new-page"]["originalLine"] == ""
     assert by_id["other"]["metIn"] == ""
 
 
