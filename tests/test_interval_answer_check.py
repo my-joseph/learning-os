@@ -109,7 +109,7 @@ def test_interval_match_trap_and_omission():
 def test_interval_ingest_contract():
     prob = {
         "id": "Q01",
-        "prompt": "Find the domain of $f(x) = \\sqrt{x - 3}$.",
+        "prompt": "Find the domain of $f(x) = \\sqrt{x - 3}$",
         "givens": {"a": 3},
         "display": "f(x) = \\sqrt{x - 3}",
         "plainText": "sqrt(x - 3)",
@@ -151,7 +151,7 @@ def test_selection_trap_metadata_alone_does_not_require_scalar_step_check():
 def test_solution_set_superset_trap_passes_ingest_contract():
     prob = {
         "id": "Q01",
-        "prompt": "Solve $x^2 - 8x + 15 = 0$.",
+        "prompt": "Solve $x^2 - 8x + 15 = 0$",
         "givens": {"a": 8, "b": 15},
         "display": "x^2 - 8x + 15 = 0",
         "plainText": "x^2 - 8x + 15 = 0",

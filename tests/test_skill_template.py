@@ -34,7 +34,7 @@ def test_template_ingests(tmp_path):
 @pytest.mark.parametrize(
     "explain",
     [
-        r"Use $i^2 = -1$ and keep $z \neq 0$.",
+        r"Use $i^2 = -1$ and keep $z \neq 0$",
         r"Subtract $\$5$ from the total.",
         "I use a substitution in this equation because it is simpler.",
         "In Line 1, use a 3D diagram. A diagram doesn't change the result.",
@@ -60,7 +60,7 @@ def test_step_math_accepts_formatted_math_and_english(explain):
         ("Name the coefficient a.", "coefficient a"),
         ("Solve for a.", "Solve for a"),
         ("Subtract a - A.", "a - A"),
-        ("Set a = $n$.", "="),
+        ("Set a = $n$", "="),
         (r"Compare $x$ and \$z\$.", "z"),
         *[(f"Use the symbol {symbol}.", symbol) for symbol in "≠≤≥±√"],
     ],
