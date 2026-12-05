@@ -108,6 +108,13 @@ describe("My words page", () => {
       assert.match(t.el.textContent ?? "", /2 answered · 1 correct · 0 spelling slips · 0 other words that work · 1 to see again · 1 new words met/);
       assert.match(t.el.textContent ?? "", /out of fresh items[\s\S]*1/i);
       assert.match(t.el.textContent ?? "", /AI-written items or your own usage checks/);
+      const sentences = t.el.querySelector<HTMLAnchorElement>('a[href="/english/sentences?from=words"]')!;
+      assert.ok(sentences);
+      sentences.addEventListener("click", (event) => event.preventDefault());
+      await act(async () => sentences.click());
+      const { readSentenceHandoff } = await import("../src/lib/english/sentenceHandoff");
+      assert.equal(readSentenceHandoff()?.wordDue, 2);
+      assert.equal(readSentenceHandoff()?.session, answerCall.body!.session);
     } finally { await t.cleanup(); }
   });
 

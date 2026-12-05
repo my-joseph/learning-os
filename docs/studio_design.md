@@ -156,7 +156,11 @@ The English A1 profile practice page lives at `/english/[unit]`, with the Stage 
 
 ### My words (word fluency session)
 
-`/english/words` is the learner's personal word session (page `practice-studio/src/app/english/words/page.tsx`, client `WordSessionClient.tsx`, models in `practice-studio/src/lib/english/words/`). `GET /api/english/words?view=plan|summary` and `POST /api/english/words` (`item`, `hint`, `meet`, `answer`, `calibrate`, `words`) call the Python engine through `english_engine.word_session`, send `Cache-Control: no-store`, forward only validated fields and never send an answer key, an accepted set or a learner word beyond the item being asked. Tests use synthetic words and a temporary `PROGRESS_DIR`. Rules, flow, caps and the privacy limits are in [English word fluency](english_word_fluency.md#studio-session-my-words-englishwords-step-4). `/english` is a small home that links to it and to the profile unit.
+`/english/words` is the learner's personal word session (page `practice-studio/src/app/english/words/page.tsx`, client `WordSessionClient.tsx`, models in `practice-studio/src/lib/english/words/`). `GET /api/english/words?view=plan|summary` and `POST /api/english/words` (`item`, `hint`, `meet`, `answer`, `calibrate`, `words`) call the Python engine through `english_engine.word_session`, send `Cache-Control: no-store`, forward only validated fields and never send an answer key, an accepted set or a learner word beyond the item being asked. Tests use synthetic words and a temporary `PROGRESS_DIR`. Rules, flow, caps and the privacy limits are in [English word fluency](english_word_fluency.md#studio-session-my-words-englishwords-step-4). `/english` is a small home that links to it, Sentence Builder and the profile unit.
+
+### Sentence Builder
+
+[Sentence Builder](english_sentence_builder.md) opens from the English home or from the end of My words with that round's remaining time and due slots. The first-use confirmation, chunk ordering, and writing each use a single task card. Chunks can be placed and removed by touch or keyboard, with arrow keys to move placed chunks. Controls keep 44 px targets and feedback is written out. The order check reveals the original and ends that item. The writing check displays its limited checks without retaining or returning the draft. The separate `GET` / `POST /api/english/sentences` route stores a text-free queue and record.
 
 ### Capture a new word
 

@@ -238,6 +238,11 @@
     "rules/00_core.md",
     "CLAUDE.md"
   ],
+  "english_engine/sentence_*.py": [
+    "docs/english_sentence_builder.md",
+    "docs/english_word_fluency.md",
+    "rules/01_arch.md"
+  ],
   "english_engine/format_*": [
     "docs/english_format_extraction.md",
     "docs/sources.md",

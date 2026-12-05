@@ -6,6 +6,7 @@ import { NewWordButton } from "@/components/english/NewWordDialog";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
+import { saveSentenceHandoff } from "@/lib/english/sentenceHandoff";
 import { statusTone } from "@/lib/statusTone";
 import { buildQueue, feedbackFor, requeueMissed, SPEED_INTRO, timeUp, type Feedback, type QueueEntry } from "@/lib/english/words/sessionModel";
 import { CALIBRATION_WORDS, getDeviceId, ItemTimer, makeToken } from "@/lib/english/words/timing";
@@ -93,6 +94,7 @@ export function WordSessionClient() {
   const [lists, setLists] = useState<Partial<Record<ListKey, string[]>>>({});
   const sessionRef = useRef(makeToken());
   const startedAt = useRef(0);
+  const wordDue = useRef(0);
   const timer = useRef<ItemTimer | null>(null);
   const continueRef = useRef<HTMLButtonElement | null>(null);
   const attemptKey = useRef(makeToken());
@@ -144,7 +146,7 @@ export function WordSessionClient() {
   function begin() {
     if (!plan) return;
     const built = buildQueue(plan);
-    sessionRef.current = makeToken(); startedAt.current = Date.now(); setStats(NO_STATS); setIndex(0);
+    sessionRef.current = makeToken(); startedAt.current = Date.now(); wordDue.current = 0; setStats(NO_STATS); setIndex(0);
     setSpeedLeft(built.speed);
     if (built.retrieval.length) { setQueue(built.retrieval); setView("run"); } else afterRetrieval(built.speed, false);
   }
@@ -164,8 +166,9 @@ export function WordSessionClient() {
       if (following >= queue.length || expired) void openSummary(expired && following < queue.length); else setIndex(following);
       return;
     }
+    if (entry?.mode === "due") wordDue.current += 1;
     if (following >= queue.length || expired) {
-      afterRetrieval(speedLeft, expired && following < queue.length);
+      afterRetrieval(speedLeft, expired);
     } else setIndex(following);
   }
 
@@ -271,7 +274,14 @@ export function WordSessionClient() {
         {(Object.keys(lists) as ListKey[]).map((key) => <section key={key} aria-label={LIST_LABEL[key]} className="space-y-1 text-sm"><h3 className="font-semibold">{LIST_LABEL[key]}</h3>{lists[key]?.length ? <ul className="list-disc pl-5">{lists[key]!.map((word) => <li key={word}>{word}</li>)}</ul> : <p className="text-foreground-secondary">None.</p>}</section>)}
       </Card>}
       {summary && summary.state !== "ok" && <Notice title="No words yet">Your word bank is empty.</Notice>}
-      <div className="flex flex-wrap gap-2"><Button type="button" variant="primary" onClick={() => { setPlan(null); setView("home"); setReload((value) => value + 1); }}>Back to start</Button></div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="primary" onClick={() => { setPlan(null); setView("home"); setReload((value) => value + 1); }}>Back to start</Button>
+        {startedAt.current > 0 && <Button asChild variant="outline">
+          <a href="/english/sentences?from=words" onClick={() => saveSentenceHandoff({
+            session: sessionRef.current, startedAt: startedAt.current, wordDue: Math.min(wordDue.current, plan.caps.maxDueItems),
+          })}>Practise sentences</a>
+        </Button>}
+      </div>
     </Shell>;
   }
 

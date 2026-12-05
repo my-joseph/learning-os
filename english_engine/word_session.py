@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from english_engine import vocab_bank
+from english_engine import sentence_progress, vocab_bank
 from english_engine import word_items as wi
 from english_engine import word_stages as ws
 
@@ -63,6 +63,7 @@ class Context:
     store: dict[str, Any]
     usage: dict[str, list[dict[str, Any]]]  # opaque word id -> authored closed usage checks
     usage_status: str  # missing | ok | invalid
+    seen_sentences: frozenset[str] = frozenset()
 
 
 def _valid_check(check: Any) -> bool:
@@ -133,7 +134,16 @@ def _load(today: str) -> Context:
     entries = [e for e in bank.get("entries", []) if e.get("id") and e.get("word")]
     by_id = {ws.opaque_word_id(e["id"]): e for e in entries}
     usage, usage_status = _load_usage(by_id)
-    return Context("ok" if entries else "empty_bank", today, entries, by_id, store, usage, usage_status)
+    return Context(
+        "ok" if entries else "empty_bank",
+        today,
+        entries,
+        by_id,
+        store,
+        usage,
+        usage_status,
+        sentence_progress.seen_sentences(),
+    )
 
 
 @contextlib.contextmanager
@@ -161,7 +171,12 @@ def _build(ctx: Context, word_id: str, stage: int) -> list[dict[str, Any]]:
     entry = ctx.by_id[word_id]
     pool = [e for e in ctx.entries if e is not entry]
     return wi.build_items(
-        entry, stage, pool=pool, days_since_meet=_days_since_meet(ctx, word_id), usage_checks=ctx.usage.get(word_id)
+        entry,
+        stage,
+        pool=pool,
+        days_since_meet=_days_since_meet(ctx, word_id),
+        usage_checks=ctx.usage.get(word_id),
+        seen_sentences=ctx.seen_sentences,
     )
 
 
@@ -207,9 +222,9 @@ def _new_candidates(ctx: Context, room: int) -> list[str]:
         if wid in ctx.store["words"] or any(f in entry.get("flags", []) for f in _SKIP_FLAGS):
             continue
         pool = [e for e in ctx.entries if e is not entry]
-        ready = wi.build_items(entry, 2, pool=pool, days_since_meet=wi.NEAR_AFTER_DAYS) or wi.build_items(
-            entry, 3, pool=pool
-        )
+        ready = wi.build_items(
+            entry, 2, pool=pool, days_since_meet=wi.NEAR_AFTER_DAYS, seen_sentences=ctx.seen_sentences
+        ) or _build(ctx, wid, 3)
         if ready:
             out.append(wid)
     return out

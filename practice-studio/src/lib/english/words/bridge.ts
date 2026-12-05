@@ -22,6 +22,14 @@ export function localToday(now: Date = new Date()): string {
 }
 
 export function runWordBridge(request: BridgeRequest): Promise<BridgeResult> {
+  return runBridge("english_engine.word_session", request);
+}
+
+export function runSentenceBridge(request: BridgeRequest): Promise<BridgeResult> {
+  return runBridge("english_engine.sentence_session", request);
+}
+
+function runBridge(module: "english_engine.word_session" | "english_engine.sentence_session", request: BridgeRequest): Promise<BridgeResult> {
   const rootDir = getWorkspaceRoot();
   const pythonPath = [rootDir, path.join(rootDir, "practice-studio")].join(path.delimiter);
   return new Promise<BridgeResult>((resolve) => {
@@ -32,7 +40,7 @@ export function runWordBridge(request: BridgeRequest): Promise<BridgeResult> {
       clearTimeout(timer);
       resolve(result);
     };
-    const proc = spawn(getPythonBin(rootDir), ["-m", "english_engine.word_session"], {
+    const proc = spawn(getPythonBin(rootDir), ["-m", module], {
       cwd: rootDir,
       detached: process.platform !== "win32",
       stdio: ["pipe", "pipe", "ignore"],
@@ -43,7 +51,8 @@ export function runWordBridge(request: BridgeRequest): Promise<BridgeResult> {
       finish({ ok: false, code: "timeout" });
     }, WORD_BRIDGE_TIMEOUT_MS);
     let stdout = "";
-    proc.stdout.on("data", (chunk: Buffer) => {
+    proc.stdout.setEncoding("utf8");
+    proc.stdout.on("data", (chunk: string) => {
       const next = appendBoundedOutput(stdout, chunk, MAX_BRIDGE_OUTPUT_BYTES);
       stdout = next.value;
       if (next.exceeded) {
