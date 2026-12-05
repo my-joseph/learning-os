@@ -23,7 +23,7 @@ from collections.abc import Callable
 from math_engine import figure_builder
 from math_engine.figure_svg import figure_to_svg
 from notion_sync.blocks import parse_rt
-from notion_sync.client import NOTION_VERSION, SSL_CTX, notion_request
+from notion_sync.client import NOTION_VERSION, SSL_CTX, notion_request, remaining_sync_seconds
 
 Uploader = Callable[[str, str], str]  # (svg, filename) -> file_upload id
 
@@ -77,7 +77,11 @@ def upload_svg(svg: str, filename: str, token: str) -> str:
             "Content-Type": f"multipart/form-data; boundary={boundary}",
         },
     )
-    with urllib.request.urlopen(req, context=SSL_CTX, timeout=60) as resp:
+    remaining = remaining_sync_seconds()
+    if remaining is not None and remaining <= 0:
+        raise TimeoutError("Notion sync deadline exceeded")
+    timeout = min(60.0, remaining) if remaining is not None else 60.0
+    with urllib.request.urlopen(req, context=SSL_CTX, timeout=timeout) as resp:
         status = json.loads(resp.read().decode("utf-8")).get("status")
     if status != "uploaded":
         raise RuntimeError(f"Notion file upload {created['id']} ended as {status!r}")

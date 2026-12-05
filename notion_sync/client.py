@@ -22,12 +22,17 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
 NOTION_VERSION = "2022-06-28"
 RETRYABLE_STATUS = {409, 429, 500, 502, 503, 504}
+RETRY_REQUEST_MARGIN_S = 0.1
 _sync_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar("notion_sync_deadline", default=None)
+_progress_callback: contextvars.ContextVar[Callable[[str], None] | None] = contextvars.ContextVar(
+    "notion_sync_progress", default=None
+)
 
 
 @contextmanager
@@ -39,6 +44,16 @@ def sync_deadline(timeout_s: float):
         yield
     finally:
         _sync_deadline.reset(token)
+
+
+@contextmanager
+def sync_progress(callback: Callable[[str], None] | None):
+    """Set a thread/task-local status callback for long retry waits."""
+    token = _progress_callback.set(callback)
+    try:
+        yield
+    finally:
+        _progress_callback.reset(token)
 
 
 def remaining_sync_seconds() -> float | None:
@@ -139,6 +154,8 @@ def notion_request(method: str, endpoint: str, token: str, payload: dict | None 
     for attempt in range(retry_limit):
         remaining = _ensure_sync_time()
         last = attempt == retry_limit - 1
+        rate_limited = False
+        retry_margin = 0.0
         try:
             req = urllib.request.Request(url, data=data, headers=headers, method=method)
             timeout = min(30.0, remaining) if remaining is not None else 30.0
@@ -151,16 +168,27 @@ def notion_request(method: str, endpoint: str, token: str, payload: dict | None 
             retry_after = e.headers.get("Retry-After") if e.headers else None
             try:
                 wait = float(retry_after) if retry_after else 1.5 * (2**attempt)
+                if retry_after:
+                    retry_margin = RETRY_REQUEST_MARGIN_S
             except ValueError:
                 wait = 1.5 * (2**attempt)
-            wait = min(wait, 60)
+            if remaining is None:
+                wait = min(wait, 60)
+            rate_limited = e.code == 429
         except (urllib.error.URLError, ConnectionResetError, ssl.SSLError, TimeoutError, OSError):
             if last:
                 raise
             wait = 1.5 * (2**attempt)
         remaining = _ensure_sync_time()
-        if remaining is not None and wait >= remaining:
+        if remaining is not None and wait + retry_margin >= remaining:
             raise TimeoutError("Notion sync deadline exceeded")
+        if wait >= 1.0:
+            cb = _progress_callback.get()
+            if cb is not None:
+                retry_note = "Temporary Notion error — retrying…"
+                if rate_limited:
+                    retry_note = f"Rate-limited by Notion — retrying in {max(1, round(wait))}s…"
+                cb(retry_note)
         time.sleep(wait)
 
 
@@ -179,7 +207,8 @@ def get_all_blocks(block_id: str, token: str) -> list[dict]:
     return blocks
 
 
-def append_blocks(page_id: str, blocks: list[dict], token: str, chunk_size: int = 50) -> None:
+def append_blocks(page_id: str, blocks: list[dict], token: str, chunk_size: int = 100) -> None:
+    """Append blocks to `page_id` in Notion API batches (up to 100 children per request)."""
     for i in range(0, len(blocks), chunk_size):
         _ensure_sync_time()
         notion_request("PATCH", f"blocks/{page_id}/children", token, {"children": blocks[i : i + chunk_size]})
@@ -204,21 +233,29 @@ def retry_page_cleanup(page_id: str, block_ids: list[str], token: str, label: st
 
 
 def delete_blocks(block_ids: list[str], token: str, label: str) -> list[tuple[str, str]]:
-    failed = []
-
-    def _delete(b_id):
-        try:
-            _ensure_sync_time()
-            notion_request("DELETE", f"blocks/{b_id}", token)
-        except Exception as exc:  # noqa: BLE001 - collect and report below
-            failed.append((b_id, str(exc)[:200]))
-
-    if remaining_sync_seconds() is not None:
-        for b_id in block_ids:
-            _delete(b_id)
+    """Delete blocks concurrently (up to 5 workers) while propagating deadline and progress context."""
+    if not block_ids:
+        return []
+    remaining = remaining_sync_seconds()
+    if remaining is not None and remaining <= 0:
+        failed = [(b_id, "Notion sync deadline exceeded") for b_id in block_ids]
     else:
-        with ThreadPoolExecutor(max_workers=5) as pool:
-            list(pool.map(_delete, block_ids))
+
+        def _delete(b_id: str) -> tuple[str, str] | None:
+            try:
+                _ensure_sync_time()
+                notion_request("DELETE", f"blocks/{b_id}", token)
+                return None
+            except Exception as exc:  # noqa: BLE001 - collect and report below
+                return (b_id, str(exc)[:200])
+
+        if len(block_ids) == 1:
+            res = _delete(block_ids[0])
+            failed = [res] if res is not None else []
+        else:
+            with ThreadPoolExecutor(max_workers=min(5, len(block_ids))) as pool:
+                futures = [pool.submit(contextvars.copy_context().run, _delete, b_id) for b_id in block_ids]
+                failed = [r for r in (fut.result() for fut in futures) if r is not None]
     if failed:
         print(
             f"  WARNING [{label}]: {len(failed)} old block(s) could not be deleted:",

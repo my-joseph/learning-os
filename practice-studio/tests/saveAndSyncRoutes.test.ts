@@ -1226,6 +1226,194 @@ async function main() {
       );
       assert.equal(pipedC05Doc.problems?.find((p) => p.id === "Q02")?.state?.skipped, true);
       assert.equal(pipedC05Doc.problems?.find((p) => p.id === "Q03")?.state?.attempts, undefined);
+
+      // Validation errors and pilot mode stay ordinary JSON even with Accept: application/x-ndjson
+      const badNdjsonRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson, application/json",
+          },
+          body: JSON.stringify({}),
+        })
+      );
+      assert.equal(badNdjsonRes.status, 400);
+      assert.match(badNdjsonRes.headers.get("content-type") || "", /application\/json/);
+
+      process.env.LEARNINGOS_PILOT = "1";
+      try {
+        const pilotNdjsonRes = await syncNotionPOST(
+          new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              accept: "application/x-ndjson, application/json",
+            },
+            body: JSON.stringify({
+              drillId: stampDrillId,
+              unitCode,
+              sessionSummary: updatedSummary,
+            }),
+          })
+        );
+        assert.equal(pilotNdjsonRes.status, 200);
+        assert.match(pilotNdjsonRes.headers.get("content-type") || "", /application\/json/);
+        const pilotBody = (await pilotNdjsonRes.json()) as { ok: boolean; pilotSkipped?: boolean };
+        assert.equal(pilotBody.ok, true);
+        assert.equal(pilotBody.pilotSkipped, true);
+      } finally {
+        delete process.env.LEARNINGOS_PILOT;
+      }
+
+      // Streaming NDJSON mode emits progress events and final stamped result
+      setNotionDrillSyncSpawnerForTests(async ({ onProgress }) => {
+        onProgress?.({ type: "progress", step: 1, total: 4, stage: "drillPage", label: "Updating drill record…" });
+        onProgress?.({ type: "progress", step: 2, total: 4, stage: "pageContent", label: "Updating drill page blocks…" });
+        return {
+          code: 0,
+          stderr: "",
+          stdout: JSON.stringify({ ok: true, drillPageId: "stream-notion-page-1", unitReviews: {} }),
+        };
+      });
+      const streamRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson, application/json",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(streamRes.status, 200);
+      assert.match(streamRes.headers.get("content-type") || "", /application\/x-ndjson/);
+      const streamLines = (await streamRes.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; step?: number; status?: number; body?: Record<string, unknown> });
+      assert.ok(streamLines.some((ev) => ev.type === "progress" && ev.step === 1));
+      assert.ok(streamLines.some((ev) => ev.type === "progress" && ev.step === 2));
+      const finalStreamEvent = streamLines[streamLines.length - 1];
+      assert.equal(finalStreamEvent.type, "result");
+      assert.equal(finalStreamEvent.status, 200);
+      assert.equal(finalStreamEvent.body?.ok, true);
+      assert.equal(finalStreamEvent.body?.notionPageId, "stream-notion-page-1");
+
+      // Streaming NDJSON mode also reports timed-out subprocess as status 504 result event
+      setNotionDrillSyncSpawnerForTests(async () => ({
+        code: null,
+        stdout: "",
+        stderr: "Notion sync timed out after 90s.",
+        timedOut: true,
+      }));
+      const streamTimeoutRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      const timeoutLines = (await streamTimeoutRes.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; status?: number; body?: Record<string, unknown> });
+      const timeoutEvent = timeoutLines[timeoutLines.length - 1];
+      assert.equal(timeoutEvent.type, "result");
+      assert.equal(timeoutEvent.status, 504);
+      assert.equal(timeoutEvent.body?.timedOut, true);
+
+      // P1-a: Cancelling an active stream keeps the per-drill lock until the helper settles,
+      // stops sending to the closed controller, and rejects a concurrent retry with 409 JSON.
+      let resolveFirstSync!: (val: { code: number; stdout: string; stderr: string }) => void;
+      let emitAfterCancel: ((ev: { type: "progress"; step: number; total: number; stage: string; label: string }) => void) | undefined;
+      let spawnerCalls = 0;
+      setNotionDrillSyncSpawnerForTests(async ({ onProgress }) => {
+        spawnerCalls += 1;
+        emitAfterCancel = onProgress;
+        if (spawnerCalls === 1) {
+          return new Promise((resolve) => {
+            resolveFirstSync = resolve;
+          });
+        }
+        return {
+          code: 0,
+          stderr: "",
+          stdout: JSON.stringify({ ok: true, drillPageId: "second-sync-page", unitReviews: {} }),
+        };
+      });
+      const cancelledStreamRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(cancelledStreamRes.status, 200);
+      const cancelReader = cancelledStreamRes.body!.getReader();
+      const firstChunk = await cancelReader.read();
+      assert.equal(firstChunk.done, false);
+      await cancelReader.cancel();
+
+      // Emitting progress after stream cancel must not throw on a closed controller.
+      emitAfterCancel?.({ type: "progress", step: 2, total: 4, stage: "pageContent", label: "After cancel" });
+
+      // Concurrent retry while the first helper is still settling must receive 409 JSON, not enter helper.
+      const concurrentRetryRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson, application/json",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(concurrentRetryRes.status, 409, "concurrent retry while first helper is settling must return 409");
+      assert.match(concurrentRetryRes.headers.get("content-type") || "", /application\/json/);
+      const concurrentRetryBody = (await concurrentRetryRes.json()) as { ok: boolean; error?: string };
+      assert.equal(concurrentRetryBody.ok, false);
+      assert.match(concurrentRetryBody.error || "", /already syncing/i);
+      assert.equal(spawnerCalls, 1, "second request must not launch a second helper while first is settling");
+
+      // Once the first helper settles, the lock is released and a subsequent sync succeeds.
+      resolveFirstSync({
+        code: 0,
+        stderr: "",
+        stdout: JSON.stringify({ ok: true, drillPageId: "real-notion-page-77", unitReviews: {} }),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const afterSettleRes = await syncNotionPOST(
+        makePostReq("http://127.0.0.1:3000/api/sync-notion", {
+          drillId: stampDrillId,
+          unitCode,
+          sessionSummary: updatedSummary,
+        })
+      );
+      assert.equal(afterSettleRes.status, 200);
+      assert.equal(spawnerCalls, 2);
     }
 
     console.log("save-state and sync-notion route tests passed");
