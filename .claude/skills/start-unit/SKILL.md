@@ -85,7 +85,7 @@ Write the page as a JSON spec in `scratch/pages/<UNIT>.json` (block types and te
 
 ## 6. First drill and Similar variants
 
-- **MTH:** Run the `new-math-drill` skill for the unit code (unit-only drill, default levels). Complete its required Similar coverage and pass the gate in step 9 before opening the drill PR.
+- **MTH:** Run the `new-math-drill` skill for the unit code (unit-only drill, default levels). Similars are optional; pass the tests in its step 9 before opening the drill PR.
 - **PRG:** Say that the `new-code-drill` skill comes next and stop there for now (do not hand-write drills).
 
 ## 7. Ship and report
