@@ -1,5 +1,6 @@
 """Notion client behavior (fully mocked: no network, no Notion writes)."""
 
+import http.client
 import io
 import json
 import urllib.error
@@ -83,7 +84,8 @@ def test_deadline_prevents_backoff_past_remaining_budget(monkeypatch):
     assert sleeps == []
 
 
-def test_deadline_caps_retries_and_rejects_long_retry_after(monkeypatch):
+@pytest.mark.parametrize(("budget", "retry_after"), [(0.05, 60), (12.05, 12), (55, 90)])
+def test_deadline_rejects_retry_after_without_room_for_request(monkeypatch, budget, retry_after):
     calls = []
     sleeps = []
 
@@ -93,14 +95,14 @@ def test_deadline_caps_retries_and_rejects_long_retry_after(monkeypatch):
             req.full_url,
             429,
             "rate limited",
-            {"Retry-After": "60"},
+            {"Retry-After": str(retry_after)},
             io.BytesIO(b"busy"),
         )
 
     monkeypatch.setattr(notion_client.urllib.request, "urlopen", rate_limited)
     monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
-    with notion_client.sync_deadline(0.05), pytest.raises(TimeoutError, match="deadline exceeded"):
-        notion_request("GET", "x", "t")
+    with notion_client.sync_deadline(budget), pytest.raises(TimeoutError, match="deadline exceeded"):
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
     assert len(calls) == 1
     assert sleeps == []
 
@@ -205,26 +207,99 @@ def test_delete_blocks_runs_concurrently_under_deadline(monkeypatch):
     assert all(rem is not None and 0 < rem <= 5.0 for rem in seen_deadlines)
 
 
-def test_429_storm_with_long_retry_after_fails_fast_under_deadline(monkeypatch):
+def test_slow_committed_append_is_sent_once_as_on_main(monkeypatch):
+    now = 0.0
+    timeouts = []
+    committed = []
+    blocks = [{"type": "divider", "divider": {}}]
+
+    def sleep(seconds):
+        nonlocal now
+        now += seconds
+
+    def slow_first_write(req, context=None, timeout=None):
+        assert req.get_method() == "PATCH" and req.full_url.endswith("/blocks/p1/children")
+        timeouts.append(timeout)
+        committed.extend(json.loads(req.data)["children"])
+        if len(timeouts) == 1:
+            sleep(min(20, timeout))
+            if timeout < 20:
+                raise TimeoutError("socket timed out after the write committed")
+        return FakeResp(b"{}")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", slow_first_write)
+    monkeypatch.setattr(notion_client.time, "monotonic", lambda: now)
+    monkeypatch.setattr(notion_client.time, "sleep", sleep)
+    with notion_client.sync_deadline(75):
+        notion_client.append_blocks("p1", blocks, "tok")
+    assert timeouts == [30.0]
+    assert committed == blocks
+    assert now == 20
+
+
+def test_incomplete_read_after_commit_is_surfaced_without_retry_as_on_main(monkeypatch):
+    committed = []
+    blocks = [{"type": "divider", "divider": {}}]
+    error = http.client.IncompleteRead(b"{", 1)
+
+    class IncompleteResponse(FakeResp):
+        def read(self):
+            raise error
+
+    def write(req, context=None, timeout=None):
+        assert req.get_method() == "PATCH" and req.full_url.endswith("/blocks/p1/children")
+        committed.extend(json.loads(req.data)["children"])
+        return IncompleteResponse() if len(committed) == 1 else FakeResp(b"{}")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", write)
+    monkeypatch.setattr(notion_client.time, "sleep", lambda _seconds: None)
+    with notion_client.sync_deadline(75), pytest.raises(http.client.IncompleteRead) as exc:
+        notion_client.append_blocks("p1", blocks, "tok")
+    assert exc.value is error
+    assert committed == blocks
+
+
+@pytest.mark.parametrize("retry_after", [12, 65])
+def test_retry_after_fits_budget_and_preserves_main_call_count(monkeypatch, retry_after):
     sleeps = []
     calls = []
 
-    def storm(req, context=None, timeout=None):
-        calls.append(timeout)
-        raise urllib.error.HTTPError(
-            req.full_url,
-            429,
-            "rate limited",
-            {"Retry-After": "30"},
-            io.BytesIO(b"busy"),
-        )
+    def once_rate_limited(req, context=None, timeout=None):
+        calls.append(req.get_method())
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                req.full_url, 429, "rate limited", {"Retry-After": str(retry_after)}, io.BytesIO(b"busy")
+            )
+        return FakeResp(b"{}")
 
-    monkeypatch.setattr(notion_client.urllib.request, "urlopen", storm)
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", once_rate_limited)
+    monkeypatch.setattr(notion_client.time, "monotonic", lambda: sum(sleeps))
     monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
-    with notion_client.sync_deadline(75.0), pytest.raises(TimeoutError, match="deadline exceeded"):
-        notion_request("GET", "pages/p1", "tok")
+    with notion_client.sync_deadline(75):
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
+    assert calls == ["PATCH", "PATCH"]
+    assert sleeps == [retry_after]
+
+
+def test_invalid_negative_retry_after_does_not_retry_as_on_main(monkeypatch):
+    sleeps = []
+    calls = []
+
+    def rate_limited(req, context=None, timeout=None):
+        calls.append(timeout)
+        raise urllib.error.HTTPError(req.full_url, 429, "rate limited", {"Retry-After": "-1"}, io.BytesIO(b"busy"))
+
+    def fake_sleep(seconds):
+        sleeps.append(seconds)
+        if seconds < 0:
+            raise ValueError("sleep length must be non-negative")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", rate_limited)
+    monkeypatch.setattr(notion_client.time, "sleep", fake_sleep)
+    with notion_client.sync_deadline(75), pytest.raises(ValueError, match="non-negative"):
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
     assert len(calls) == 1
-    assert sleeps == []
+    assert sleeps == [-1]
 
 
 def test_429_storm_stays_within_deadline(monkeypatch):
@@ -259,7 +334,11 @@ def test_upload_svg_clamps_timeout_to_sync_deadline(monkeypatch):
         return FakeResp(b'{"status": "uploaded"}')
 
     monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
-    monkeypatch.setattr(nf.urllib.request, "urlopen", fake_urlopen)
+
+    with notion_client.sync_deadline(75):
+        assert nf.upload_svg("<svg/>", "a.svg", "tok") == "f1"
+    assert seen_timeouts == [30.0, 60.0]
+    seen_timeouts.clear()
 
     with notion_client.sync_deadline(0.5):
         assert nf.upload_svg("<svg/>", "a.svg", "tok") == "f1"

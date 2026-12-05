@@ -14,7 +14,6 @@ Behaviour notes:
 """
 
 import contextvars
-import http.client
 import json
 import os
 import socket
@@ -29,7 +28,7 @@ from contextlib import contextmanager
 
 NOTION_VERSION = "2022-06-28"
 RETRYABLE_STATUS = {409, 429, 500, 502, 503, 504}
-MAX_DEADLINE_RETRY_WAIT_S = 10.0
+RETRY_REQUEST_MARGIN_S = 0.1
 _sync_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar("notion_sync_deadline", default=None)
 _progress_callback: contextvars.ContextVar[Callable[[str], None] | None] = contextvars.ContextVar(
     "notion_sync_progress", default=None
@@ -155,10 +154,11 @@ def notion_request(method: str, endpoint: str, token: str, payload: dict | None 
     for attempt in range(retry_limit):
         remaining = _ensure_sync_time()
         last = attempt == retry_limit - 1
-        retry_note = "Temporary Notion error — retrying…"
+        rate_limited = False
+        retry_margin = 0.0
         try:
             req = urllib.request.Request(url, data=data, headers=headers, method=method)
-            timeout = min(15.0, remaining) if remaining is not None else 30.0
+            timeout = min(30.0, remaining) if remaining is not None else 30.0
             with urllib.request.urlopen(req, context=SSL_CTX, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
@@ -166,44 +166,28 @@ def notion_request(method: str, endpoint: str, token: str, payload: dict | None 
             if e.code not in RETRYABLE_STATUS or last:
                 raise RuntimeError(f"HTTP {e.code} on {method} {endpoint}: {body}") from e
             retry_after = e.headers.get("Retry-After") if e.headers else None
-            has_retry_after = False
             try:
+                wait = float(retry_after) if retry_after else 1.5 * (2**attempt)
                 if retry_after:
-                    wait = max(0.0, float(retry_after))
-                    has_retry_after = True
-                else:
-                    wait = 1.5 * (2**attempt)
+                    retry_margin = RETRY_REQUEST_MARGIN_S
             except ValueError:
                 wait = 1.5 * (2**attempt)
-            if remaining is not None:
-                if has_retry_after and wait > MAX_DEADLINE_RETRY_WAIT_S:
-                    raise TimeoutError(
-                        f"Notion sync deadline exceeded (Retry-After {wait:g}s exceeds retry budget)"
-                    ) from e
-                wait = min(wait, MAX_DEADLINE_RETRY_WAIT_S)
-            else:
+            if remaining is None:
                 wait = min(wait, 60)
-            if e.code == 429:
-                retry_note = f"Rate-limited by Notion — retrying in {max(1, round(wait))}s…"
-        except (
-            urllib.error.URLError,
-            ConnectionResetError,
-            ssl.SSLError,
-            TimeoutError,
-            OSError,
-            http.client.HTTPException,
-        ):
+            rate_limited = e.code == 429
+        except (urllib.error.URLError, ConnectionResetError, ssl.SSLError, TimeoutError, OSError):
             if last:
                 raise
             wait = 1.5 * (2**attempt)
-            if remaining is not None:
-                wait = min(wait, MAX_DEADLINE_RETRY_WAIT_S)
         remaining = _ensure_sync_time()
-        if remaining is not None and wait >= remaining:
+        if remaining is not None and wait + retry_margin >= remaining:
             raise TimeoutError("Notion sync deadline exceeded")
         if wait >= 1.0:
             cb = _progress_callback.get()
             if cb is not None:
+                retry_note = "Temporary Notion error — retrying…"
+                if rate_limited:
+                    retry_note = f"Rate-limited by Notion — retrying in {max(1, round(wait))}s…"
                 cb(retry_note)
         time.sleep(wait)
 

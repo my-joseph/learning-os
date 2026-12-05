@@ -80,7 +80,7 @@ def upload_svg(svg: str, filename: str, token: str) -> str:
     remaining = remaining_sync_seconds()
     if remaining is not None and remaining <= 0:
         raise TimeoutError("Notion sync deadline exceeded")
-    timeout = min(30.0, remaining) if remaining is not None else 60.0
+    timeout = min(60.0, remaining) if remaining is not None else 60.0
     with urllib.request.urlopen(req, context=SSL_CTX, timeout=timeout) as resp:
         status = json.loads(resp.read().decode("utf-8")).get("status")
     if status != "uploaded":

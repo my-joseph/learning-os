@@ -870,7 +870,7 @@ def test_sync_drill_429_storm_stays_bounded_under_deadline(no_disk, tmp_path, mo
     assert "deadline exceeded" in res["warning"] or "HTTP 429" in res["warning"]
 
 
-def test_python_deadline_expiry_on_step1_sets_timed_out_on_degraded(no_disk, tmp_path, monkeypatch):
+def test_retry_after_exceeding_deadline_keeps_main_call_count_and_sets_timed_out(no_disk, tmp_path, monkeypatch):
     import io
     import urllib.error
 
@@ -880,18 +880,25 @@ def test_python_deadline_expiry_on_step1_sets_timed_out_on_degraded(no_disk, tmp
         encoding="utf-8",
     )
     monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "tok"})
-    monkeypatch.setenv("NOTION_SYNC_DEADLINE_S", "0.1")
+    monkeypatch.setenv("NOTION_SYNC_DEADLINE_S", "55")
+    calls = []
+    sleeps = []
 
     def slow_rate_limit(req, context=None, timeout=None):
+        calls.append((req.get_method(), req.full_url.removeprefix("https://api.notion.com/v1/")))
+        if req.full_url.endswith("/query"):
+            return io.BytesIO(b'{"results": []}')
         raise urllib.error.HTTPError(
             req.full_url,
             429,
             "rate limited",
-            {"Retry-After": "0.5"},
+            {"Retry-After": "80"},
             io.BytesIO(b"rate limited"),
         )
 
     monkeypatch.setattr(client.urllib.request, "urlopen", slow_rate_limit)
+    monkeypatch.setattr(client.time, "monotonic", lambda: sum(sleeps))
+    monkeypatch.setattr(client.time, "sleep", sleeps.append)
     doc = _doc(
         sessionSummary={"attemptDate": "2026-12-01", "score": 1, "maxScore": 1},
         problems=[{**_doc()["problems"][0], "state": {"attempts": [{"verdict": "correct"}]}}],
@@ -900,6 +907,8 @@ def test_python_deadline_expiry_on_step1_sets_timed_out_on_degraded(no_disk, tmp
     assert res["ok"] is True and res.get("degraded") is True
     assert res.get("timedOut") is True
     assert "deadline exceeded" in res["warning"]
+    assert calls == [("POST", "databases/db-1/query"), ("POST", "pages")]
+    assert sleeps == []
 
 
 def test_python_deadline_expiry_mid_sync_sets_timed_out_on_partial(no_disk, tmp_path, monkeypatch):
