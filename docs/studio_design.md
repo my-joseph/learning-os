@@ -113,7 +113,7 @@ The sidebar header (and the mobile drawer header) is a dropdown subject picker, 
 - **One config.** `practice-studio/src/lib/subjects.ts` holds `SUBJECTS`: `id`, `label`, `description`, `icon` and an `href` resolver. Adding a subject is one entry there; the picker, the English bar and the tests read the list. Current entries: Math ("Drills, review and mastery"), Programming ("Coding drills and project labs"), English ("Lessons and My words", `/english`).
 - **Keyboard.** Enter or Space on the trigger opens the list with focus on the current subject; Arrow Up/Down move (wrapping), Home/End jump, Esc closes and returns focus to the trigger, Enter follows the link.
 - **Last drill per subject is unchanged.** Math and Programming rows go to the learner's last drill (or the first one) as before. A subject with nothing to open yet shows a disabled row.
-- **English.** English is a subject but not a drill `Workspace` (`Workspace` stays `"math" | "code"`, so the drill routes, last-drill memory and the search palette's Switch action are unchanged). Every `/english/*` page renders a top bar (`app/english/layout.tsx`, `EnglishSubjectBar`) with the same picker and English as current.
+- **English.** English is a subject but not a drill `Workspace` (`Workspace` stays `"math" | "code"`, so the drill routes, last-drill memory and the search palette's Switch action are unchanged). Every `/english/*` page renders a top bar (`practice-studio/src/app/english/layout.tsx`, `EnglishSubjectBar`) with the same picker and English as current.
 - **Compact variant.** `variant="compact"` is an icon-plus-chevron trigger for narrow spaces. The old `rail` and `header` switch variants had no callers, so they were removed.
 
 ## Question timer
