@@ -77,6 +77,10 @@ export interface Step {
   unitCode?: string;
   eq?: string;
   val?: string | number;
+  /** Optional ghost operation applied to both sides of the previous line, e.g. "-8", "÷4", "×(3-4i)". Display only. */
+  op?: string;
+  /** Optional short heading shown above a contiguous run of steps. Independent of `unit`. */
+  group?: string;
 }
 
 export interface ChoiceOption {

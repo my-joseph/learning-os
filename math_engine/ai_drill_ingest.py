@@ -48,6 +48,7 @@ from math_engine.fmt import LEVEL_LABELS, unit_hierarchy
 from math_engine.latex_guard import KNOWN_MATH_FUNCTIONS, find_bare_words
 from math_engine.source_cores import index_dir, resolve_sources_dir
 from math_engine.source_cores.originality import check_document_originality, load_located_source_pages
+from math_engine.step_fields import step_field_errors
 from math_engine.verify import verify_problem
 from progress_store import strip_progress as strip_progress
 from quality_rules import (
@@ -596,6 +597,11 @@ def validate_ai_problem_contract(prob: Dict[str, Any], enforce_leak_gate: bool =
             raise AiContractError(
                 f"[{pid}] Step {s_idx + 1} 'latex' contains bare English words {bare_step}; wrap prose in \\text{{...}}: {repr(latex_str)}"
             )
+
+    # Optional display fields steps[].op (ghost operation) and steps[].group (heading): rules/03_stem.md §1.
+    step_field_issues = step_field_errors(prob)
+    if step_field_issues:
+        raise AiContractError(" ".join(step_field_issues))
 
     for field in ("display", "answerDisplay"):
         val = prob.get(field)
