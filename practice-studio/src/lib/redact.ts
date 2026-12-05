@@ -1079,6 +1079,7 @@ export function formatWorkedExampleVariant(
       ...(typeof st.latex === "string" ? { latex: st.latex } : {}),
       explain: typeof st.explain === "string" ? st.explain : "",
       ...(typeof st.op === "string" ? { op: st.op } : {}),
+      ...(typeof st.expand === "string" ? { expand: st.expand } : {}),
       ...(typeof st.group === "string" ? { group: st.group } : {}),
     }));
 

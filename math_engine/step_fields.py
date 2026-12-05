@@ -34,6 +34,7 @@ from math_engine._parse import WHITELIST_CONSTANTS, WHITELIST_FUNCS, SafeParseEr
 
 MAX_OP_LEN = 24
 MAX_GROUP_LEN = 40
+MAX_EXPAND_LEN = 200
 
 _OP_SYMBOLS = {"+": "+", "-": "-", "−": "-", "×": "*", "÷": "/"}
 _OP_RE = re.compile(r"^\s*([+\-−×÷])\s*(\S.*?)\s*$")
@@ -167,7 +168,7 @@ def _prepare_expr(plain: str, imaginary: bool) -> str:
     return plain
 
 
-def _to_expr(plain: str, imaginary: bool) -> Optional[sp.Expr]:
+def _to_expr(plain: str, imaginary: bool, evaluate: bool = True) -> Optional[sp.Expr]:
     plain = _prepare_expr(plain, imaginary)
     tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", plain))
     if imaginary:
@@ -175,7 +176,7 @@ def _to_expr(plain: str, imaginary: bool) -> Optional[sp.Expr]:
     else:
         variables = sorted(t for t in tokens if t not in _KNOWN_NAMES)
     try:
-        return safe_parse(plain, variables=variables, allow_i=imaginary)
+        return safe_parse(plain, variables=variables, allow_i=imaginary, evaluate=evaluate)
     except (SafeParseError, ValueError, TypeError, ZeroDivisionError):
         return None
     except Exception:  # noqa: BLE001 - any parser failure means "cannot parse", never "skip"
@@ -358,6 +359,140 @@ def group_errors(prob: Dict[str, Any]) -> List[str]:
     return errors
 
 
+# ---------------------------------------------------------------------------
+# expand: ghost expansion line shown between the previous line and the result
+# ---------------------------------------------------------------------------
+
+
+def _line_sides(latex: Any) -> Optional[List[str]]:
+    """Sides of a one-equation line (two items) or of a bare expression (one item); None when not readable."""
+    if not isinstance(latex, str) or not latex.strip():
+        return None
+    if "=" in latex:
+        sides = _split_equation(latex)
+        return list(sides) if sides else None
+    if "\\begin" in latex or "\\\\" in latex or "&" in latex or re.search(r"[<>]", latex):
+        return None
+    return [latex]
+
+
+def _line_exprs(latex: Any, imaginary: bool, evaluate: bool = True) -> Optional[List[sp.Expr]]:
+    sides = _line_sides(latex)
+    if sides is None:
+        return None
+    exprs = []
+    for side in sides:
+        plain = latex_to_plain(side)
+        expr = _to_expr(plain, imaginary, evaluate) if plain is not None else None
+        if expr is None:
+            return None
+        exprs.append(expr)
+    return exprs
+
+
+def _top_terms(expr: sp.Expr) -> int:
+    """Number of top-level additive terms of an UNEVALUATED expression (a product of sums counts as one term)."""
+    return len(expr.args) if isinstance(expr, sp.Add) else 1
+
+
+def _apply_op(side: sp.Expr, operator: str, operand: sp.Expr) -> sp.Expr:
+    if operator == "+":
+        return side + operand
+    if operator == "-":
+        return side - operand
+    if operator == "*":
+        return side * operand
+    return side / operand
+
+
+def _apply_op_unevaluated(side: sp.Expr, operator: str, operand: sp.Expr) -> sp.Expr:
+    if operator == "+":
+        return sp.Add(side, operand, evaluate=False)
+    if operator == "-":
+        return sp.Add(side, sp.Mul(-1, operand, evaluate=False), evaluate=False)
+    if operator == "*":
+        return sp.Mul(side, operand, evaluate=False)
+    return sp.Mul(side, sp.Pow(operand, -1, evaluate=False), evaluate=False)
+
+
+def expand_errors(prob: Dict[str, Any]) -> List[str]:
+    """Return one error per step whose ``expand`` line is invalid, unparseable or not a real expansion.
+
+    The source of step N is the previous line (step N-1's ``latex``; the given equation for step 1), with this
+    step's valid ``op`` applied to each side when ``op`` is present. ``expand`` must be the same shape as ``latex``
+    (one equation or one bare expression) and, side by side, equivalent to BOTH the source and the result, with more
+    top-level terms than the source on at least one side (so it is a real expansion), and it must not be identical to
+    the result. An unparseable line is rejected, never skipped. Complex numbers: keep ``i^{2}`` visible in
+    ``expand`` and apply ``i^{2} = -1`` in ``latex``; equivalence is checked with ``i`` as the imaginary unit.
+    """
+    steps = prob.get("steps")
+    if not isinstance(steps, list):
+        return []
+    pid = prob.get("id", "?")
+    imaginary = _is_imaginary_problem(prob)
+    errors: List[str] = []
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict) or "expand" not in step:
+            continue
+        label = f"[{pid}] Step {index + 1} expand"
+        line = step["expand"]
+        if not isinstance(line, str) or not line.strip():
+            errors.append(f"{label} must be a non-empty LaTeX string.")
+            continue
+        if len(line) > MAX_EXPAND_LEN or _CONTROL_RE.search(line):
+            errors.append(f"{label} rejected: longer than {MAX_EXPAND_LEN} characters or contains control characters.")
+            continue
+        expanded = _line_exprs(line, imaginary)
+        expanded_raw = _line_exprs(line, imaginary, evaluate=False)
+        result = _line_exprs(step.get("latex"), imaginary)
+        if expanded is None or expanded_raw is None:
+            errors.append(f"{label} rejected: the line cannot be read as one parseable equation or expression.")
+            continue
+        if result is None:
+            errors.append(f"{label} rejected: this step's latex cannot be read, so the expansion cannot be checked.")
+            continue
+        previous_latex = steps[index - 1].get("latex") if index else given_equation(prob)
+        source = _line_exprs(previous_latex, imaginary)
+        source_raw = _line_exprs(previous_latex, imaginary, evaluate=False)
+        if source is None or source_raw is None:
+            where = "the previous step" if index else "the given equation (display / prompt)"
+            errors.append(f"{label} rejected: {where} cannot be read as parseable math; omit expand on this step.")
+            continue
+        if "op" in step:
+            parsed, _reason = parse_op(step["op"])
+            operand = _to_expr(parsed[1], imaginary) if parsed else None
+            operand_raw = _to_expr(parsed[1], imaginary, evaluate=False) if parsed else None
+            if parsed is None or operand is None or operand_raw is None or parsed[0] in "*/" and operand == 0:
+                errors.append(
+                    f"{label} rejected: this step's op is invalid, so the source of the expansion is unknown."
+                )
+                continue
+            source = [_apply_op(side, parsed[0], operand) for side in source]
+            source_raw = [_apply_op_unevaluated(side, parsed[0], operand_raw) for side in source_raw]
+        if not (len(expanded) == len(result) == len(source)):
+            errors.append(
+                f"{label} rejected: it must have the same shape (equation or expression) as latex and its source."
+            )
+            continue
+        if not all(_equal(e, s) for e, s in zip(expanded, source)):
+            errors.append(
+                f"{label} does not match: it is not equivalent to the expression it expands (the previous line)."
+            )
+            continue
+        if not all(_equal(e, r) for e, r in zip(expanded, result)):
+            errors.append(f"{label} does not match: it is not equivalent to this step's result.")
+            continue
+        counts = [(_top_terms(e), _top_terms(s)) for e, s in zip(expanded_raw, source_raw)]
+        if not (all(e >= s for e, s in counts) and any(e > s for e, s in counts)):
+            errors.append(
+                f"{label} rejected: it is not a real expansion (it needs more terms than the expression it expands)."
+            )
+            continue
+        if re.sub(r"\s+", "", line) == re.sub(r"\s+", "", str(step.get("latex"))):
+            errors.append(f"{label} rejected: it is identical to the result; expand is the step before simplifying.")
+    return errors
+
+
 def step_field_errors(prob: Dict[str, Any]) -> List[str]:
     """All ``op`` and ``group`` errors for one problem (empty when valid or when neither field is used)."""
-    return [*op_errors(prob), *group_errors(prob)]
+    return [*op_errors(prob), *expand_errors(prob), *group_errors(prob)]

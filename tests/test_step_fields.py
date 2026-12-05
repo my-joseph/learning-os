@@ -9,6 +9,7 @@ import pytest
 from math_engine import ai_drill_ingest
 from math_engine.ai_drill_ingest import AiContractError, count_real_steps
 from math_engine.step_fields import (
+    expand_errors,
     given_equation,
     group_errors,
     op_errors,
@@ -179,3 +180,109 @@ def test_contract_gate_rejects_a_wrong_op_and_a_partial_group() -> None:
 def _contract_problem() -> dict:
     template = json.loads((ROOT / ".claude/skills/new-math-drill/template/draft.json").read_text(encoding="utf-8"))
     return copy.deepcopy(template["problems"][1])
+
+
+def _product() -> dict:
+    return {
+        "id": "Q03",
+        "display": "(a + b)(c + d) = 0",
+        "prompt": "Expand $(a + b)(c + d) = 0$.",
+        "answerSpec": {"type": "number", "value": "0"},
+        "steps": [
+            {
+                "latex": "a c + a d + b c + b d = 0",
+                "explain": "Expand the product.",
+                "expand": "(a)(c) + (a)(d) + (b)(c) + (b)(d) = 0",
+            }
+        ],
+    }
+
+
+def test_correct_expand_passes_and_does_not_count_toward_the_floor() -> None:
+    prob = _product()
+    assert expand_errors(prob) == []
+    without = copy.deepcopy(prob)
+    del without["steps"][0]["expand"]
+    assert count_real_steps(prob) == count_real_steps(without)
+
+
+def test_wrong_term_in_expand_fails() -> None:
+    prob = _product()
+    prob["steps"][0]["expand"] = "(a)(c) + (a)(d) + (b)(c) + (b)(e) = 0"
+    errors = expand_errors(prob)
+    assert len(errors) == 1 and "not equivalent" in errors[0]
+
+
+def test_expand_identical_to_result_or_not_an_expansion_is_rejected() -> None:
+    prob = _product()
+    prob["steps"][0]["expand"] = "a c + a d + b c + b d = 0"
+    assert any("identical to the result" in e for e in expand_errors(prob))
+    prob["steps"][0]["expand"] = "(a + b)(c + d) = 0"  # a copy of the source: fewer terms than the result
+    assert any("not a real expansion" in e for e in expand_errors(prob))
+
+
+def test_unparseable_expand_is_rejected_not_skipped() -> None:
+    prob = _product()
+    for bad in ["(a)(c) + \\bar{a} = 0", "a = b = c", "\\text{expand}", "(a)(c) + (a)(d", ""]:
+        prob["steps"][0]["expand"] = bad
+        errors = expand_errors(prob)
+        assert errors and ("parseable" in errors[0] or "non-empty" in errors[0]), bad
+    prob = _product()
+    prob["steps"][0]["latex"] = "a c + \\bar{a} = 0"
+    assert any("cannot be read" in e for e in expand_errors(prob))
+
+
+def test_expand_complex_keeps_i_squared_visible_and_uses_the_result_with_i_squared_applied() -> None:
+    prob = {
+        "id": "Q04",
+        "display": "w = (2 + 3i)(4 - i)",
+        "prompt": "",
+        "answerSpec": {"type": "complex", "value": "11 + 10*I"},
+        "steps": [
+            {
+                "latex": "w = 11 + 10i",
+                "explain": "Multiply out and use $i^{2} = -1$.",
+                "expand": "w = (2)(4) - 2i + 12i - 3i^{2}",
+            }
+        ],
+    }
+    assert expand_errors(prob) == []
+    prob["steps"][0]["expand"] = "w = (2)(4) - 2i + 12i + 3i^{2}"
+    assert expand_errors(prob)
+
+
+def test_expand_and_op_are_checked_independently_and_together() -> None:
+    prob = {
+        "id": "Q05",
+        "display": "2(x + 3) = 14",
+        "prompt": "",
+        "answerSpec": {"type": "number", "value": "4"},
+        "steps": [
+            {"latex": "2x + 6 = 14", "explain": "Distribute.", "expand": "2 x + 2*3 = 14"},
+            {"latex": "2x = 8", "explain": "Subtract $6$.", "op": "-6"},
+        ],
+    }
+    assert step_field_errors(prob) == []
+    prob["steps"][1]["op"] = "-5"  # op wrong, expand still fine
+    errors = step_field_errors(prob)
+    assert len(errors) == 1 and "op" in errors[0]
+    prob["steps"][1]["op"] = "-6"
+    prob["steps"][0]["expand"] = "2 x + 5 = 14"  # expand wrong, op still fine
+    errors = step_field_errors(prob)
+    assert len(errors) == 1 and "expand" in errors[0]
+    # both on one step: the source is the previous line with the op applied
+    both = {
+        "id": "Q06",
+        "display": "2(x + 3) + 1 = 15",
+        "prompt": "",
+        "answerSpec": {"type": "number", "value": "4"},
+        "steps": [
+            {
+                "latex": "2x + 6 = 14",
+                "explain": "Subtract $1$, then distribute.",
+                "op": "-1",
+                "expand": "2 x + 2*3 + 1 - 1 = 15 - 1",
+            }
+        ],
+    }
+    assert step_field_errors(both) == []
