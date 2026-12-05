@@ -574,3 +574,60 @@ def test_state_keeps_conjugate_and_plain_variable_apart() -> None:
 def test_state_quad_separated_givens_are_all_available() -> None:
     prob = _stated(s2=["2x - y = 6", "x - y = 1"])
     assert state_errors(prob) == []
+
+
+def test_state_group_labels_are_compared_trimmed() -> None:
+    prob = _stated(s2=["2x - y = 6", "y = x - 1"])
+    prob["steps"][0]["group"] = "A "  # same group as step 2 once trimmed
+    assert state_errors(prob) == []
+    early = _stated(s1=["x - y = 1"])
+    early["steps"][0]["group"] = "A "
+    assert any("last step of a group" in e for e in state_errors(early))
+
+
+def _live() -> dict:
+    return {
+        "id": "Q04",
+        "display": "x + y = 8",
+        "answerSpec": {"type": "number", "value": "3"},
+        "steps": [
+            {"latex": "x = 5", "explain": "Given.", "group": "A"},
+            {"latex": "5 + y = 8", "explain": "Substitute.", "group": "A"},
+            {"latex": "y = 3", "explain": "Solve.", "group": "B"},
+        ],
+    }
+
+
+def test_state_checks_solved_variables_as_written() -> None:
+    prob = _live()
+    prob["steps"][1]["state"] = ["x = 5", "5 + y = 8"]
+    assert state_errors(prob) == []
+    for bad in (["x = 5", "x - x + y + 5 = 8"], ["x = 5 + x - x", "5 + y = 8"], ["5 + x - x = 5", "5 + y = 8"]):
+        prob["steps"][1]["state"] = bad
+        assert state_errors(prob), bad
+
+
+def _roots() -> dict:
+    return {
+        "id": "Q05",
+        "display": "x^2 = 9",
+        "answerSpec": {"type": "number", "value": "3"},
+        "steps": [
+            {"latex": "x^2 = 9", "explain": "Given.", "group": "A"},
+            {"latex": r"x = \pm 3", "explain": "Roots.", "group": "B"},
+        ],
+    }
+
+
+@pytest.mark.parametrize("lines", [[r"x = \pm 3"], ["x = 3", "x = -3"]])
+def test_state_plus_minus_accepts_the_sign_line_or_both_roots(lines) -> None:
+    prob = _roots()
+    prob["steps"][1]["state"] = lines
+    assert state_errors(prob) == [], lines
+
+
+@pytest.mark.parametrize("lines", [["x = 3"], ["x = -3"], ["x^2 = 9"], [r"x = \pm 4"], [r"x = \pm 3", "x = 3"]])
+def test_state_plus_minus_rejects_omitted_or_wrong_roots(lines) -> None:
+    prob = _roots()
+    prob["steps"][1]["state"] = lines
+    assert state_errors(prob), lines

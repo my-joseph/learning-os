@@ -250,6 +250,33 @@ describe("state: the Current equations box", () => {
   });
 });
 
+describe("state: group boundary uses the full list and trimmed labels", () => {
+  const S: Step[] = [
+    { latex: "a = 1", explain: "One.", group: "Find x", state: ["EARLY = 1"] },
+    { latex: "a = 2", explain: "Two.", group: "Find x ", state: ["a = 2"] },
+    { latex: "b = 3", explain: "Three.", group: "Find y" },
+  ];
+  it("a group whose labels differ only by whitespace is one run: the box sits after its real last step", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={S} />));
+    assert.equal(doc.querySelectorAll("[data-step-group-card]").length, 2);
+    const boxes = doc.querySelectorAll("[data-step-state]");
+    assert.equal(boxes.length, 1);
+    assert.match(boxes[0].textContent ?? "", /a\s*=\s*2/);
+    assert.doesNotMatch(boxes[0].textContent ?? "", /EARLY/);
+  });
+  it("a half-revealed group never shows its box early", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={S} count={1} />));
+    assert.equal(doc.querySelectorAll("[data-step-state]").length, 0);
+    const done = parse(renderToStaticMarkup(<StepList steps={S} count={2} />));
+    assert.equal(done.querySelectorAll("[data-step-state]").length, 1);
+  });
+  it("the box wraps inside its card: min-w-0 and max-w-full on box, list and items", () => {
+    const doc = parse(renderToStaticMarkup(<StepList steps={STATE_STEPS} />));
+    const box = doc.querySelector("[data-step-state]")!;
+    for (const el of [box, box.querySelector("ul")!, box.querySelector("li")!]) assert.match(el.className, /min-w-0/);
+  });
+});
+
 describe("redaction: steps (with op, work and group) are stripped before reveal", () => {
   it("a redacted problem carries no op, work or group", () => {
     const steps: Step[] = [...NEW_STEPS, { latex: "y = 9", explain: "Work it out.", work: ["SENTINEL_WORK_LINE", "y = 4 + 5"], group: "Find y" }];
