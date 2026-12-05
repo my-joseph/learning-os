@@ -1,9 +1,17 @@
 # English word fluency loop: local word-stage engine
 
-Status: build steps 1-4 of the learner-approved design (v0.2, 2026-12-04): sync of the scene fields, the word-stage engine, Option A item templates with a checker, and the Studio "My words" session. No AI generation or spontaneous-use detection exist yet. Everything here is local: records live under `progress/_english/` (gitignored learner data, never committed) and hold no text.
+Status: build steps 1-4 of the learner-approved design (v0.2, 2026-12-04): sync of the scene fields, the word-stage engine, Option A item templates with a checker, and the Studio "My words" session. No AI generation or spontaneous-use detection exist yet. Local records live under `progress/_english/` (gitignored learner data, never committed). Word-stage records hold no text.
 
 ## Notion fields (step 1)
-`english_engine.vocab_bank` `normalize_page` reads three text fields of the learner's Vocabulary database into the local snapshot as `metIn` ("Where I met it"), `originalLine` ("Original line") and `useFor` ("What I'd use it for"). Empty values are `""`, and `load_bank` fills the keys for snapshots written before they existed. The original line and "Where I met it" are third-party and personal and never leave the machine: `vocab_bank list`, `--json`, `--sample` and `select()` omit `originalLine` and `metIn` (`PRIVATE_FIELDS`; only local code may pass `include_private=True`), and they must never be copied to the repo, reports, logs or teammate messages, or sent to a model. `useFor` may be shown.
+`english_engine.vocab_bank` `normalize_page` reads three text fields of the learner's Vocabulary database into the local snapshot as `metIn` ("Where I met it"), `originalLine` ("Original line") and `useFor` ("What I'd use it for"). Empty values are `""`, and `load_bank` fills the keys for snapshots written before they existed. The original line and "Where I met it" are private: `vocab_bank list`, `--json`, `--sample` and `select()` omit `originalLine` and `metIn` (`PRIVATE_FIELDS`; only local code may pass `include_private=True`), and they must never be copied to the repo, reports, logs or teammate messages, or sent to a model. `useFor` may be shown.
+
+## Add a word from the CLI
+
+Run `python -m english_engine.vocab_bank add --stdin-json [--dry-run]` from the repository root and provide one JSON object on stdin. `word` is required. Optional keys are `pos` (an array), `meaningTh`, `sentence`, `useFor`, `metIn`, `originalLine`, `note`, `source`, `status`, and `allowDuplicate`. The default status is `New word`. Same-spelling entries with overlapping or unspecified parts of speech require `allowDuplicate: true`.
+
+Add creates a page in the Notion Vocabulary database and merges it into the local snapshot under the My words lock. `metIn` and `originalLine` from add are stored only on this device. A later `sync` retains those values for matching pages whose Notion fields are blank. `--dry-run` and `NOTION_DRY_RUN=1` take precedence over pilot mode and check the request against the current snapshot without updating either copy. `LEARNINGOS_PILOT=1` adds the word to the isolated pilot snapshot without contacting Notion.
+
+The CLI returns one JSON response with sync status and, on a successful write, the word's opaque ID. If it reports `local_save_failed` with `notionSynced: true`, pull the local snapshot with `python -m english_engine.vocab_bank sync` after resolving the disk error to pick up the page already created in Notion.
 
 ## Stages (`english_engine/word_stages.py`)
 Stages are the detail inside the measurement draft's word states. Evidence counts only **fresh** items: neither the prompt id nor the item id has been shown for that word before (a miss shows the answer, so a retested item is not fresh). A repeat of the same prompt or item counts for nothing, so the recall gate needs a different item on each of its two days.
