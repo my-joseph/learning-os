@@ -429,8 +429,9 @@ body {
   color: inherit;
 }
 
-/* Step focus: hovering a step (learner 2026-11-20: hover, not click) dims its siblings. */
-*:has(> .step-row:hover) > .step-row:not(:hover):not(.step-row-active) {
+/* Step focus: hovering a step (learner 2026-11-20: hover, not click) dims the other steps across the whole step
+   list, also across group cards (StepList wraps everything in [data-step-list]). */
+[data-step-list]:has(.step-row:hover) .step-row:not(:hover):not(.step-row-active) {
   opacity: 0.45;
 }
 

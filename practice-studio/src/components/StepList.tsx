@@ -51,30 +51,41 @@ export const StepList: React.FC<StepListProps> = ({ steps, count, firstLine = nu
     />
   );
   return (
-    <>
+    // data-step-list: hovering a step dims the other steps across the whole list (globals.css).
+    <div data-step-list="">
       {segmentSteps(shown).map((segment) => {
         const rows = [];
         for (let index = segment.start; index < segment.end; index += 1) rows.push(row(index));
         if (!segment.group) return <React.Fragment key={segment.start}>{rows}</React.Fragment>;
         return (
-          <section
-            key={segment.start}
-            data-step-group-card=""
-            aria-label={segment.group}
-            className="mb-space-3 last:mb-0 rounded-2xl border border-border bg-surface-panel p-space-3"
-          >
-            <div
-              role="heading"
-              aria-level={4}
-              data-step-group=""
-              className="pb-space-2 text-sm font-semibold text-foreground"
-            >
-              {segment.group}
-            </div>
+          <GroupCard key={segment.start} heading={segment.group}>
             {rows}
-          </section>
+          </GroupCard>
         );
       })}
-    </>
+    </div>
+  );
+};
+
+/** Outer card for one `group` run; its heading names the section (aria-labelledby). */
+const GroupCard: React.FC<{ heading: string; children: React.ReactNode }> = ({ heading, children }) => {
+  const headingId = React.useId();
+  return (
+    <section
+      data-step-group-card=""
+      aria-labelledby={headingId}
+      className="mb-space-3 last:mb-0 rounded-2xl border border-border bg-surface-panel p-space-3"
+    >
+      <div
+        id={headingId}
+        role="heading"
+        aria-level={4}
+        data-step-group=""
+        className="pb-space-2 text-sm font-semibold text-foreground"
+      >
+        {heading}
+      </div>
+      {children}
+    </section>
   );
 };

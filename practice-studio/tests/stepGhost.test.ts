@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildGhost, buildWorkGhosts, ghostAriaLabel, givenLine, groupHeadingIndexes, parseOp, splitSides } from "../src/lib/stepGhost";
+import { buildGhost, buildWorkGhosts, ghostAriaLabel, givenLine, parseOp, splitSides } from "../src/lib/stepGhost";
 
 // Synthetic lines only.
 describe("parseOp", () => {
@@ -84,16 +84,6 @@ describe("buildGhost", () => {
   });
 });
 
-describe("groupHeadingIndexes", () => {
-  it("marks the first step of each contiguous run", () => {
-    assert.deepEqual(groupHeadingIndexes([{ group: "Find x" }, { group: "Find x" }, { group: "Find y" }, { group: "Answer" }]), [0, 2, 3]);
-  });
-  it("ignores steps without a group and repeats only on a change", () => {
-    assert.deepEqual(groupHeadingIndexes([{}, {}, {}]), []);
-    assert.deepEqual(groupHeadingIndexes([{ group: "A" }, { group: "" }, { group: "A" }]), [0, 2]);
-    assert.deepEqual(groupHeadingIndexes([]), []);
-  });
-});
 
 describe("givenLine (the line before step 1)", () => {
   it("prefers display when it is one equation", () => {

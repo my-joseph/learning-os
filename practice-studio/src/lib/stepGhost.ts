@@ -176,18 +176,6 @@ export function buildGhost(previousLatex: unknown, op: unknown): GhostLine | nul
   };
 }
 
-/** Where a heading goes: the indexes whose non-empty `group` differs from the step before them. */
-export function groupHeadingIndexes(steps: ReadonlyArray<{ group?: string | null }>): number[] {
-  const indexes: number[] = [];
-  let previous = "";
-  steps.forEach((step, index) => {
-    const label = typeof step.group === "string" ? step.group.trim() : "";
-    if (label && label !== previous) indexes.push(index);
-    previous = label;
-  });
-  return indexes;
-}
-
 /**
  * The line before step 1 (same rule as the engine gate, `math_engine/step_fields.py`):
  * `display` when it is one equation, otherwise the prompt's only inline `$...$` equation. Null when unclear.

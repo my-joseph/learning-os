@@ -23,15 +23,69 @@ const NEW_STEPS: Step[] = [
   { latex: "y = 9", explain: "Substitute x = 4.", group: "Find y" },
 ];
 
+/** Parse static markup so the tests can assert structure (cards, labels, borders), not strings. */
+function parse(html: string): Document {
+  return new JSDOM(`<body>${html}</body>`).window.document;
+}
+const isCard = (el: Element | null) => Boolean(el && el.className.includes("rounded-xl") && el.className.includes("bg-surface-raised"));
+
 describe("StepList: steps without group or op render as a plain list of step cards", () => {
-  it("matches a plain StepRow map and shows no ghost, heading or group card", () => {
-    const list = renderToStaticMarkup(<StepList steps={OLD_STEPS} />);
-    const manual = renderToStaticMarkup(
-      <>{OLD_STEPS.map((step, index) => <StepRow key={index} step={step} index={index} />)}</>
+  it("old drills: one card per step, the explanation above the card, the result in the card, no ghost, heading or group card", () => {
+    const html = renderToStaticMarkup(<StepList steps={OLD_STEPS} />);
+    const doc = parse(html);
+    const rows = Array.from(doc.querySelectorAll(".step-row"));
+    assert.equal(rows.length, OLD_STEPS.length);
+    rows.forEach((row, i) => {
+      const cards = Array.from(row.children).filter(isCard);
+      assert.equal(cards.length, 1, `step ${i + 1} has exactly one card`);
+      assert.match(row.textContent ?? "", new RegExp(`Step ${i + 1}:`));
+      assert.ok(!cards[0].textContent?.includes(`Step ${i + 1}:`), "with latex, the label sits above the card");
+      assert.ok(cards[0].querySelector(".katex"), "the result is inside the card");
+      assert.equal(cards[0].querySelectorAll("[data-step-ghost]").length, 0);
+    });
+    assert.equal(doc.querySelectorAll("[data-step-group], [data-step-group-card]").length, 0);
+  });
+  it("an explain-only step (no latex) is ONE card that holds its own 'Step N: explanation' line", () => {
+    const steps: Step[] = [{ latex: "3x = 12", explain: "Subtract 8." }, { explain: "Say it in words: divide by three." }];
+    const doc = parse(renderToStaticMarkup(<StepList steps={steps} />));
+    const row = doc.querySelectorAll(".step-row")[1];
+    const cards = Array.from(row.children).filter(isCard);
+    assert.equal(cards.length, 1);
+    assert.match(cards[0].textContent ?? "", /Step 2:\s*Say it in words/);
+    assert.equal(row.textContent?.match(/Step 2:/g)?.length, 1, "the explanation is not duplicated");
+    assert.equal(row.getAttribute("data-latex"), null);
+  });
+  it("a diverged step keeps the red border on its card, with and without latex, and its button", () => {
+    const steps: Step[] = [{ latex: "3x = 12", explain: "A." }, { explain: "B (words only)." }];
+    const html = renderToStaticMarkup(
+      <StepList steps={steps} rowProps={(i) => ({ isDiverged: true, onMarkDiverged: () => {} })} />
     );
-    assert.equal(list, manual);
-    assert.doesNotMatch(list, /data-step-ghost|data-step-group|step-ghost/);
-    assert.doesNotMatch(list, /data-step-group-card/);
+    const rows = Array.from(parse(html).querySelectorAll(".step-row"));
+    rows.forEach((row, i) => {
+      const card = Array.from(row.children).find(isCard)!;
+      assert.match(card.className, /border-status-wrong\/40/, `step ${i + 1} card has the diverged border`);
+      assert.match(row.textContent ?? "", new RegExp(`Diverged at step ${i + 1}`));
+    });
+    assert.ok(rows[1].querySelector("button"), "the explain-only card keeps the diverged button");
+  });
+  it("a group mixing steps with and without latex keeps every step in a card inside the group card", () => {
+    const steps: Step[] = [
+      { latex: "a = 1", explain: "One.", group: "Mix" },
+      { explain: "Words only.", group: "Mix" },
+      { latex: "a = 2", explain: "Two.", group: "Mix" },
+    ];
+    const doc = parse(renderToStaticMarkup(<StepList steps={steps} />));
+    const groups = doc.querySelectorAll("[data-step-group-card]");
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].querySelectorAll(".step-row").length, 3);
+    groups[0].querySelectorAll(".step-row").forEach((row) => assert.equal(Array.from(row.children).filter(isCard).length, 1));
+    assert.equal(groups[0].getAttribute("aria-labelledby"), groups[0].querySelector("[data-step-group]")?.id);
+  });
+  it("the step list wraps all steps so hover can dim across group cards", () => {
+    const html = renderToStaticMarkup(<StepList steps={NEW_STEPS} />);
+    assert.equal(parse(html).querySelectorAll("[data-step-list] [data-step-group-card] .step-row").length, NEW_STEPS.length);
+    const css = readFileSync("src/app/globals.css", "utf8");
+    assert.match(css, /\[data-step-list\]:has\(\.step-row:hover\) \.step-row:not\(:hover\)/);
   });
   it("an op on step 1 uses the given equation as the previous line when there is one", () => {
     const steps: Step[] = [{ latex: "3x = 12", explain: "First.", op: "-8" }];
@@ -158,11 +212,12 @@ describe("group headings", () => {
   });
 });
 
-describe("redaction: steps (with op and group) are stripped before reveal", () => {
-  it("a redacted problem carries no op or group", () => {
-    const problem: any = { id: "Q01", prompt: "Solve 3x + 8 = 20.", answer: { type: "number", value: 4 }, steps: NEW_STEPS };
+describe("redaction: steps (with op, work and group) are stripped before reveal", () => {
+  it("a redacted problem carries no op, work or group", () => {
+    const steps: Step[] = [...NEW_STEPS, { latex: "y = 9", explain: "Work it out.", work: ["SENTINEL_WORK_LINE", "y = 4 + 5"], group: "Find y" }];
+    const problem: any = { id: "Q01", prompt: "Solve 3x + 8 = 20.", answer: { type: "number", value: 4 }, steps };
     const out = JSON.stringify(redactProblem(problem));
-    assert.doesNotMatch(out, /"op"|"group"|Find x/);
+    assert.doesNotMatch(out, /"op"|"work"|"group"|Find x|SENTINEL_WORK_LINE/);
   });
 });
 
