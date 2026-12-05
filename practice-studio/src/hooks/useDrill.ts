@@ -32,6 +32,7 @@ import {
   consumeAttempt,
   resetProblemTimer,
   getAttemptElapsedMs,
+  getAttemptRawElapsedMs,
   TelemetryTimerState,
 } from "@/lib/telemetryTimer";
 import { labToDrillDocument, type LabDetailResponse } from "@/lib/labModel";
@@ -591,12 +592,12 @@ export function useDrill({
   useEffect(() => {
     if (!isTimerRunning || !activeProbId) return;
     let lastWholeSec = Math.floor(
-      getAttemptElapsedMs(timerStateRef.current, activeProbId, Date.now()) / 1000
+      getAttemptRawElapsedMs(timerStateRef.current, activeProbId, Date.now()) / 1000
     );
     const id = window.setInterval(() => {
       const now = Date.now();
       const wholeSec = Math.floor(
-        getAttemptElapsedMs(timerStateRef.current, activeProbId, now) / 1000
+        getAttemptRawElapsedMs(timerStateRef.current, activeProbId, now) / 1000
       );
       if (wholeSec !== lastWholeSec) {
         lastWholeSec = wholeSec;

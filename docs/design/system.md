@@ -72,6 +72,7 @@ Single-line labels inherit the surrounding size and line height. Compact prose i
 | `--warning` | `colors.warning` | `180 83 9` | `251 191 36` | Operational warning text and icons. |
 | `--warning-soft` | `colors.warning.soft` | `255 251 235` | `46 37 22` | Operational warning tint. |
 | `--warning-border` | `colors.warning.border` | `217 119 6` | `251 191 36` | Hint and trap accent borders. |
+| `--timer-overtime` | `colors.timer-overtime` | `185 28 28` | `248 113 113` | Question timer over-time text and icon (past 10 min); separate from answer-status `wrong`, always paired with the "over 10 min" text. |
 | `--overlay-scrim` | `colors.overlay-scrim` | `rgb(9 9 11 / 70%)` | `rgb(9 9 11 / 70%)` | Dialog, alert dialog and drawer scrims. |
 | `--overlay-scrim-search` | `colors.overlay-scrim-search` | `rgb(0 0 0 / 40%)` | `rgb(0 0 0 / 50%)` | Search palette scrim. |
 

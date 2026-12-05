@@ -61,7 +61,7 @@ import { isInCycle } from "@/lib/similarTabs";
 import { drillHref, isLabId } from "@/lib/routes";
 import {
   createTelemetryTimerState,
-  getAttemptElapsedMs,
+  getAttemptRawElapsedMs,
   getProblemDisplayMs,
   pauseTimer,
   recordHint,
@@ -875,12 +875,12 @@ export const DailyReviewPage: React.FC = () => {
   useEffect(() => {
     if (!isTimerRunning || !currentKey) return;
     let lastWholeSec = Math.floor(
-      getAttemptElapsedMs(timerStateRef.current, currentKey, Date.now()) / 1000
+      getAttemptRawElapsedMs(timerStateRef.current, currentKey, Date.now()) / 1000
     );
     const id = window.setInterval(() => {
       const now = Date.now();
       const wholeSec = Math.floor(
-        getAttemptElapsedMs(timerStateRef.current, currentKey, now) / 1000
+        getAttemptRawElapsedMs(timerStateRef.current, currentKey, now) / 1000
       );
       if (wholeSec !== lastWholeSec) {
         lastWholeSec = wholeSec;

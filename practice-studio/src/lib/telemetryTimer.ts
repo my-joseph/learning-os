@@ -267,9 +267,10 @@ export function resetProblemTimer(
 }
 
 /**
- * Return the current attempt's elapsed time in ms (capped at MAX_ATTEMPT_DURATION_MS).
+ * Real (uncapped) elapsed time of the current attempt in ms. DISPLAY ONLY:
+ * pause and hidden-tab time are still excluded, but there is no 10-minute cap.
  */
-export function getAttemptElapsedMs(
+export function getAttemptRawElapsedMs(
   state: TelemetryTimerState,
   problemId: string,
   now: number = Date.now()
@@ -280,11 +281,28 @@ export function getAttemptElapsedMs(
   if (prob.lastActiveStart !== null) {
     total += Math.max(0, now - prob.lastActiveStart);
   }
-  return Math.min(MAX_ATTEMPT_DURATION_MS, Math.max(0, total));
+  return Math.max(0, total);
 }
 
 /**
- * Return a problem's recorded durationMs plus the current attempt's running time.
+ * Current attempt's elapsed time in ms, capped at MAX_ATTEMPT_DURATION_MS.
+ * Used for RECORDING durationMs (stats protection); the clock uses the raw value.
+ */
+export function getAttemptElapsedMs(
+  state: TelemetryTimerState,
+  problemId: string,
+  now: number = Date.now()
+): number {
+  return Math.min(MAX_ATTEMPT_DURATION_MS, getAttemptRawElapsedMs(state, problemId, now));
+}
+
+/** True when a displayed time is past the per-attempt recording cap. */
+export function isOverTimerCap(ms: number): boolean {
+  return Number.isFinite(ms) && ms > MAX_ATTEMPT_DURATION_MS;
+}
+
+/**
+ * Return a problem's recorded durationMs plus the current attempt's real (uncapped) running time.
  */
 export function getProblemDisplayMs(
   recordedDurationMs: number | undefined | null,
@@ -296,7 +314,7 @@ export function getProblemDisplayMs(
     typeof recordedDurationMs === "number" && Number.isFinite(recordedDurationMs) && recordedDurationMs > 0
       ? recordedDurationMs
       : 0;
-  return recorded + getAttemptElapsedMs(state, problemId, now);
+  return recorded + getAttemptRawElapsedMs(state, problemId, now);
 }
 
 /**
