@@ -91,7 +91,7 @@ The scoring rule is specified authoritatively in [`docs/studio_design.md`](../do
 - Otherwise-correct (retry, help, or partial credit): `0.5`.
 - Wrong or skipped: `0`.
 - PRG work awaiting review: `null` until a review supplies a score.
-- Lock an item after a correct check. Reset starts a new cycle at `cycleStartedAt` and retains prior history.
+- Lock an item after a correct check. Reset starts a new cycle at `cycleStartedAt` and retains prior history. A write that names an older cycle, or an older Similar `generation` (Reset increments it), is rejected with 409. Retried help writes with the same `operationId` are recorded once.
 - Reset retains learner-selected mistake tags and clears checker-added tags from earlier cycles.
 - Deleting a local drill from the Practice Studio removes its canonical content JSON only. It retains the learner's progress file and drill workspace; future autosaves for that deleted drill are rejected, so no orphan progress is recreated.
 - Drill and lab content, review schedules, and learner progress are opened as regular files within their configured storage boundaries. Readers skip unsafe file entries. Writes to an unsafe progress path fail before replacing a record.
