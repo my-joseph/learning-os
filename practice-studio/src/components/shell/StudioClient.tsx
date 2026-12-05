@@ -154,6 +154,10 @@ export const StudioClient: React.FC<StudioClientProps> = ({
     handlePrevQuestion,
     handleNextQuestion,
     handleSelectQuestion,
+    isSetupLoading,
+    isStepsLoading,
+    getRevealError,
+    retryReveal,
   } = useDrill({
     triggerAutoSave,
     saveNow,
@@ -471,6 +475,12 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                   onHintRevealed={() => handleHintRevealed(prob.id)}
                   onSetupRevealed={() => handleSetupRevealed(prob.id)}
                   onSolutionRevealed={() => handleSolutionRevealed(prob.id)}
+                  loadingSetup={isSetupLoading(prob.id)}
+                  setupError={getRevealError(prob.id, "display")}
+                  onRetrySetup={() => void retryReveal(prob.id, "display")}
+                  loadingSteps={isStepsLoading(prob.id)}
+                  stepsError={getRevealError(prob.id, "steps")}
+                  onRetrySteps={() => void retryReveal(prob.id, "steps")}
                   onBeforeFetchVariant={flushAutoSave}
                   onExampleViewed={(viewedAt) => handleExampleViewed(prob.id, viewedAt)}
                   onSimilarProgressSync={(patch) => handleSimilarProgressSync(prob.id, patch)}
@@ -517,6 +527,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 onResetProblem={() => handleResetProblem(prob.id)}
                 onHintRevealed={() => handleHintRevealed(prob.id)}
                 onSolutionRevealed={() => handleSolutionRevealed(prob.id)}
+                loadingSteps={isStepsLoading(prob.id)}
+                stepsError={getRevealError(prob.id, "steps")}
+                onRetrySteps={() => void retryReveal(prob.id, "steps")}
                 onPrevQuestion={handlePrevQuestion}
                 onNextQuestion={handleNextQuestion}
                 onOpenReview={() => setViewMode("review")}

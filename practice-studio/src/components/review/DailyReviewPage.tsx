@@ -3,7 +3,8 @@
 import { Heading } from "@/components/ui/Heading";
 import { Numeral } from "@/components/ui/Numeral";
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { sendPracticeAction } from "@/lib/practiceActions";
+import { sendPracticeAction, sendPracticeActionDetailed } from "@/lib/practiceActions";
+import { fetchRevealJson } from "@/lib/revealClient";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -107,6 +108,12 @@ export interface DailyReviewViewProps {
   onHintRevealed?: () => void;
   onSetupRevealed?: () => void;
   onSolutionRevealed?: () => void;
+  loadingSetup?: boolean;
+  setupError?: string | null;
+  onRetrySetup?: () => void;
+  loadingSteps?: boolean;
+  stepsError?: string | null;
+  onRetrySteps?: () => void;
   onExampleViewed?: (viewedAt: string) => void;
   onSimilarProgressSync?: (patch: SimilarProgressPatch) => void;
   onVariantModeChange?: (inVariantMode: boolean) => void;
@@ -172,6 +179,12 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
   onHintRevealed,
   onSetupRevealed,
   onSolutionRevealed,
+  loadingSetup = false,
+  setupError = null,
+  onRetrySetup,
+  loadingSteps = false,
+  stepsError = null,
+  onRetrySteps,
   onExampleViewed,
   onSimilarProgressSync,
   onVariantModeChange,
@@ -520,6 +533,9 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
                       onResetProblem={onResetProblem}
                       onHintRevealed={onHintRevealed}
                       onSolutionRevealed={onSolutionRevealed}
+                      loadingSteps={loadingSteps}
+                      stepsError={stepsError}
+                      onRetrySteps={onRetrySteps}
                       onPrevQuestion={onPrevItem}
                       onNextQuestion={onNextItem}
                       onOpenReview={onNextItem}
@@ -557,6 +573,12 @@ export const DailyReviewView: React.FC<DailyReviewViewProps> = ({
                       onHintRevealed={onHintRevealed}
                       onSetupRevealed={onSetupRevealed}
                       onSolutionRevealed={onSolutionRevealed}
+                      loadingSetup={loadingSetup}
+                      setupError={setupError}
+                      onRetrySetup={onRetrySetup}
+                      loadingSteps={loadingSteps}
+                      stepsError={stepsError}
+                      onRetrySteps={onRetrySteps}
                       onExampleViewed={onExampleViewed}
                       onSimilarProgressSync={onSimilarProgressSync}
                       onVariantModeChange={onVariantModeChange}
@@ -623,6 +645,11 @@ export const DailyReviewPage: React.FC = () => {
   const [outcomes, setOutcomes] = useState<Record<string, ReviewSessionItemOutcome>>({});
   const [hintsByKey, setHintsByKey] = useState<Record<string, number>>({});
   const [revisitDraftByKey, setRevisitDraftByKey] = useState<Record<string, string>>({});
+  const [revealStatus, setRevealStatus] = useState<
+    Record<string, { loading: boolean; error: string | null }>
+  >({});
+  const revealStatusRef = useRef(revealStatus);
+  revealStatusRef.current = revealStatus;
   const [lastDrillHref, setLastDrillHref] = useState<string>("/");
 
   // Per-question telemetry timer
@@ -1049,83 +1076,246 @@ export const DailyReviewPage: React.FC = () => {
     [updateCurrentProblem]
   );
 
-  const fetchAndMergeReveal = useCallback(
-    async (doc: DrillDocument, key: string, qid: string, parts: RevealPart[]) => {
-      for (const part of parts) {
-        try {
-          const res = await fetch(
-            `/api/reveal?drill=${encodeURIComponent(doc.drillId)}&q=${encodeURIComponent(qid)}&part=${part}`
-          );
-          if (!res.ok) continue;
-          const data = await res.json();
-          const patch: Partial<Problem> = {};
-          if (part === "steps") {
-            if (Array.isArray(data.steps)) patch.steps = data.steps;
-            if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
-            if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
-          } else if (part === "display") {
-            if (typeof data.display === "string") patch.display = data.display;
-            if (typeof data.plainText === "string") patch.plainText = data.plainText;
-          } else if (part === "solution") {
-            if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
-          }
-          if (Object.keys(patch).length > 0) {
-            setDrillsByKey((prev) => {
-              const cur = prev[key];
-              if (!cur) return prev;
-              const merged = mergeRevealedPatchIntoDrill(cur, cur.drillId, qid, patch);
-              return merged ? { ...prev, [key]: merged } : prev;
-            });
-          }
-        } catch {
-          // ignore transient reveal error
-        }
-      }
+  const setReviewRevealPart = useCallback(
+    (statusKey: string, next: { loading: boolean; error: string | null }) => {
+      setRevealStatus((prev) => {
+        const cur = prev[statusKey];
+        if (cur && cur.loading === next.loading && cur.error === next.error) return prev;
+        const updated = { ...prev, [statusKey]: next };
+        revealStatusRef.current = updated;
+        return updated;
+      });
     },
     []
   );
 
+  const fetchAndMergeReveal = useCallback(
+    async (
+      doc: DrillDocument,
+      key: string,
+      qid: string,
+      parts: RevealPart[],
+      expectedCycle?: string | null
+    ) => {
+      const cycleKey =
+        expectedCycle !== undefined
+          ? expectedCycle ?? ""
+          : doc.problems.find((p) => p.id === qid)?.state.cycleStartedAt ?? "";
+      for (const part of parts) {
+        const statusKey = `${key}:${cycleKey}:${part}`;
+        setReviewRevealPart(statusKey, { loading: true, error: null });
+        const res = await fetchRevealJson<{
+          steps?: Problem["steps"];
+          answerDisplay?: string;
+          answerPlain?: string;
+          display?: string;
+          plainText?: string;
+          solutionCode?: string;
+        }>(
+          `/api/reveal?drill=${encodeURIComponent(doc.drillId)}&q=${encodeURIComponent(qid)}&part=${part}`,
+          {
+            logContext: {
+              action: "reveal",
+              part,
+              drillId: doc.drillId,
+              qid,
+            },
+            fallbackError:
+              part === "display"
+                ? "Couldn't load equation set-up. Try again."
+                : part === "steps"
+                  ? "Couldn't load steps. Try again."
+                  : "Couldn't load solution. Try again.",
+          }
+        );
+        if (!res.ok || !res.data) {
+          setReviewRevealPart(statusKey, {
+            loading: false,
+            error:
+              res.error ||
+              (part === "display"
+                ? "Couldn't load equation set-up. Try again."
+                : "Couldn't load steps. Try again."),
+          });
+          continue;
+        }
+        const data = res.data;
+        const patch: Partial<Problem> = {};
+        if (part === "steps") {
+          if (Array.isArray(data.steps)) patch.steps = data.steps;
+          if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
+          if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
+        } else if (part === "display") {
+          if (typeof data.display === "string") patch.display = data.display;
+          if (typeof data.plainText === "string") patch.plainText = data.plainText;
+        } else if (part === "solution") {
+          if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
+        }
+        setReviewRevealPart(statusKey, { loading: false, error: null });
+        if (Object.keys(patch).length > 0) {
+          setDrillsByKey((prev) => {
+            const cur = prev[key];
+            if (!cur) return prev;
+            const merged = mergeRevealedPatchIntoDrill(
+              cur,
+              cur.drillId,
+              qid,
+              patch,
+              expectedCycle
+            );
+            return merged ? { ...prev, [key]: merged } : prev;
+          });
+        }
+      }
+    },
+    [setReviewRevealPart]
+  );
+
   const handleSetupRevealed = useCallback(async () => {
     if (!currentDrill || !currentItem || !currentKey) return;
-    const doc = await ensureReviewCycle(currentDrill, currentItem);
-    if (!doc) return;
-    const target = doc.problems.find((p) => p.id === currentItem.qid);
-    const recorded = await sendPracticeAction(currentDrill.drillId, currentItem.qid,
-      { action: "setup" }, target?.state.cycleStartedAt ?? null);
-    if (!recorded) return;
-    incrementHintsUsed();
-    const transition = computeSetupRevealTransition(doc, currentItem.qid);
-    if (!transition) return;
-    setDrillsByKey((prev) => ({ ...prev, [currentKey]: transition.updatedDoc }));
-    if (transition.partsToReveal.length > 0) {
-      await fetchAndMergeReveal(
-        transition.updatedDoc,
-        currentKey,
-        currentItem.qid,
-        transition.partsToReveal
-      );
+    const preCycle = currentProblem?.state.cycleStartedAt ?? "";
+    const preStatusKey = `${currentKey}:${preCycle}:display`;
+    if (revealStatusRef.current[preStatusKey]?.loading) return;
+    setReviewRevealPart(preStatusKey, { loading: true, error: null });
+
+    try {
+      const doc = await ensureReviewCycle(currentDrill, currentItem);
+      if (!doc) {
+        setReviewRevealPart(preStatusKey, {
+          loading: false,
+          error: "Couldn't load equation set-up. Try again.",
+        });
+        return;
+      }
+      const target = doc.problems.find((p) => p.id === currentItem.qid);
+      const cycle = target?.state.cycleStartedAt ?? null;
+      const statusKey = `${currentKey}:${cycle ?? ""}:display`;
+      if (statusKey !== preStatusKey) {
+        setReviewRevealPart(preStatusKey, { loading: false, error: null });
+        setReviewRevealPart(statusKey, { loading: true, error: null });
+      }
+      const transition = computeSetupRevealTransition(doc, currentItem.qid);
+      if (!transition) {
+        setReviewRevealPart(statusKey, { loading: false, error: null });
+        return;
+      }
+      if (transition.shouldMarkAssisted) {
+        const outcome = await sendPracticeActionDetailed(
+          currentDrill.drillId,
+          currentItem.qid,
+          { action: "setup" },
+          cycle
+        );
+        if (!outcome.ok) {
+          setReviewRevealPart(statusKey, {
+            loading: false,
+            error: outcome.error || "Couldn't load equation set-up. Try again.",
+          });
+          return;
+        }
+        incrementHintsUsed();
+      }
+      setDrillsByKey((prev) => ({ ...prev, [currentKey]: transition.updatedDoc }));
+      if (transition.partsToReveal.length > 0) {
+        await fetchAndMergeReveal(
+          transition.updatedDoc,
+          currentKey,
+          currentItem.qid,
+          transition.partsToReveal,
+          cycle
+        );
+      } else {
+        setReviewRevealPart(statusKey, { loading: false, error: null });
+      }
+    } catch {
+      setReviewRevealPart(preStatusKey, {
+        loading: false,
+        error: "Couldn't load equation set-up. Try again.",
+      });
     }
-  }, [currentDrill, currentItem, currentKey, ensureReviewCycle, incrementHintsUsed, fetchAndMergeReveal]);
+  }, [
+    currentDrill,
+    currentItem,
+    currentKey,
+    currentProblem?.state.cycleStartedAt,
+    ensureReviewCycle,
+    fetchAndMergeReveal,
+    incrementHintsUsed,
+    setReviewRevealPart,
+  ]);
 
   const handleSolutionRevealed = useCallback(async () => {
     if (!currentDrill || !currentItem || !currentKey) return;
-    const target = currentDrill.problems.find((p) => p.id === currentItem.qid);
-    const recorded = await sendPracticeAction(currentDrill.drillId, currentItem.qid,
-      { action: "steps" }, target?.state.cycleStartedAt ?? null);
-    if (!recorded) return;
-    incrementHintsUsed();
-    const transition = computeSolutionRevealTransition(currentDrill, currentItem.qid);
-    if (!transition) return;
-    setDrillsByKey((prev) => ({ ...prev, [currentKey]: transition.updatedDoc }));
-    if (transition.partsToReveal.length > 0) {
-      await fetchAndMergeReveal(
-        transition.updatedDoc,
-        currentKey,
-        currentItem.qid,
-        transition.partsToReveal
-      );
+    const preCycle = currentProblem?.state.cycleStartedAt ?? "";
+    const preStatusKey = `${currentKey}:${preCycle}:steps`;
+    if (revealStatusRef.current[preStatusKey]?.loading) return;
+    setReviewRevealPart(preStatusKey, { loading: true, error: null });
+
+    try {
+      const doc = await ensureReviewCycle(currentDrill, currentItem);
+      if (!doc) {
+        setReviewRevealPart(preStatusKey, {
+          loading: false,
+          error: "Couldn't load steps. Try again.",
+        });
+        return;
+      }
+      const target = doc.problems.find((p) => p.id === currentItem.qid);
+      const cycle = target?.state.cycleStartedAt ?? null;
+      const statusKey = `${currentKey}:${cycle ?? ""}:steps`;
+      if (statusKey !== preStatusKey) {
+        setReviewRevealPart(preStatusKey, { loading: false, error: null });
+        setReviewRevealPart(statusKey, { loading: true, error: null });
+      }
+      const transition = computeSolutionRevealTransition(doc, currentItem.qid);
+      if (!transition) {
+        setReviewRevealPart(statusKey, { loading: false, error: null });
+        return;
+      }
+      if (transition.shouldMarkAssisted) {
+        const outcome = await sendPracticeActionDetailed(
+          currentDrill.drillId,
+          currentItem.qid,
+          { action: "steps" },
+          cycle
+        );
+        if (!outcome.ok) {
+          setReviewRevealPart(statusKey, {
+            loading: false,
+            error: outcome.error || "Couldn't load steps. Try again.",
+          });
+          return;
+        }
+        incrementHintsUsed();
+      }
+      setDrillsByKey((prev) => ({ ...prev, [currentKey]: transition.updatedDoc }));
+      if (transition.partsToReveal.length > 0) {
+        await fetchAndMergeReveal(
+          transition.updatedDoc,
+          currentKey,
+          currentItem.qid,
+          transition.partsToReveal,
+          cycle
+        );
+      } else {
+        setReviewRevealPart(statusKey, { loading: false, error: null });
+      }
+    } catch {
+      setReviewRevealPart(preStatusKey, {
+        loading: false,
+        error: "Couldn't load steps. Try again.",
+      });
     }
-  }, [currentDrill, currentItem, currentKey, incrementHintsUsed, fetchAndMergeReveal]);
+  }, [
+    currentDrill,
+    currentItem,
+    currentKey,
+    currentProblem?.state.cycleStartedAt,
+    ensureReviewCycle,
+    fetchAndMergeReveal,
+    incrementHintsUsed,
+    setReviewRevealPart,
+  ]);
 
   const handleCheckAnswer = useCallback(
     async (inputOverride?: string) => {
@@ -1284,6 +1474,14 @@ export const DailyReviewPage: React.FC = () => {
     }
   }, [completed, items, outcomes, totalDue, unitTitles, today, initialNextDueDate, lastDrillHref, activeScope, isMistakePractice]);
 
+  const activeRevealCycle = currentProblem?.state.cycleStartedAt ?? "";
+  const activeSetupState = currentKey
+    ? revealStatus[`${currentKey}:${activeRevealCycle}:display`]
+    : undefined;
+  const activeStepsState = currentKey
+    ? revealStatus[`${currentKey}:${activeRevealCycle}:steps`]
+    : undefined;
+
   return (
     <DailyReviewView
       loading={loading}
@@ -1321,6 +1519,12 @@ export const DailyReviewPage: React.FC = () => {
       onHintRevealed={handleHintRevealed}
       onSetupRevealed={handleSetupRevealed}
       onSolutionRevealed={handleSolutionRevealed}
+      loadingSetup={Boolean(activeSetupState?.loading)}
+      setupError={activeSetupState?.error ?? null}
+      onRetrySetup={() => void handleSetupRevealed()}
+      loadingSteps={Boolean(activeStepsState?.loading)}
+      stepsError={activeStepsState?.error ?? null}
+      onRetrySteps={() => void handleSolutionRevealed()}
       onExampleViewed={handleExampleViewed}
       onSimilarProgressSync={handleSimilarProgressSync}
       onVariantModeChange={handleVariantModeChange}

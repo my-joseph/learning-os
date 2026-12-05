@@ -2,6 +2,8 @@
 
 import { MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fetchRevealJson, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
+import { hasCheckpointHint } from "@/lib/studioRules";
 import {
   isSubstantiveVerdict,
   sanitizeCheckMessage,
@@ -495,6 +497,7 @@ export async function executeSimilarStepsReveal(params: {
   token: string;
   existing: Problem;
   fetchFn?: typeof fetch;
+  timeoutMs?: number;
 }): Promise<{
   recordedServerReveal: boolean;
   fetchedSteps: boolean;
@@ -503,15 +506,16 @@ export async function executeSimilarStepsReveal(params: {
     answerDisplay: string;
     answerPlain: string;
   } | null;
+  error?: string | null;
 }> {
-  const { drillId, qid, token, existing, fetchFn = fetch } = params;
+  const { drillId, qid, token, existing, fetchFn = fetch, timeoutMs = REVEAL_TIMEOUT_MS } = params;
   const hasCorrect = isLockedAfterCorrect(existing.state, { isVariant: true });
   const needsFetchSteps = !existing.steps || existing.steps.length === 0;
   let recordedServerReveal = false;
 
   if (!hasCorrect) {
-    try {
-      const res = await fetchFn("/api/variant", {
+    const postRes = await fetchRevealJson("/api/variant", {
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -520,10 +524,25 @@ export async function executeSimilarStepsReveal(params: {
           variantToken: token,
           action: "reveal-steps",
         }),
-      });
-      recordedServerReveal = res.ok;
-    } catch {
-      // ignore transient error; next reveal will retry idempotently
+      },
+      fetchFn,
+      timeoutMs,
+      logContext: {
+        action: "reveal-steps",
+        part: "steps",
+        drillId,
+        qid,
+        isVariant: true,
+      },
+    });
+    recordedServerReveal = postRes.ok;
+    if (!postRes.ok && !needsFetchSteps) {
+      return {
+        recordedServerReveal,
+        fetchedSteps: false,
+        stepsPatch: null,
+        error: postRes.error,
+      };
     }
   }
 
@@ -541,19 +560,31 @@ export async function executeSimilarStepsReveal(params: {
     variantToken: token,
     part: "steps",
   });
-  const res = await fetchFn(`/api/reveal?${qs.toString()}`);
-  if (!res.ok) {
+  const res = await fetchRevealJson<{
+    steps?: Step[];
+    answerDisplay?: string;
+    answerPlain?: string;
+  }>(`/api/reveal?${qs.toString()}`, {
+    fetchFn,
+    timeoutMs,
+    logContext: {
+      action: "reveal",
+      part: "steps",
+      drillId,
+      qid,
+      isVariant: true,
+    },
+    fallbackError: "Couldn't load steps. Try again.",
+  });
+  if (!res.ok || !res.data) {
     return {
       recordedServerReveal,
       fetchedSteps: true,
       stepsPatch: null,
+      error: res.error || "Couldn't load steps. Try again.",
     };
   }
-  const data = (await res.json()) as {
-    steps?: Step[];
-    answerDisplay?: string;
-    answerPlain?: string;
-  };
+  const data = res.data;
   return {
     recordedServerReveal,
     fetchedSteps: true,
@@ -562,6 +593,7 @@ export async function executeSimilarStepsReveal(params: {
       answerDisplay: data.answerDisplay || data.answerPlain || "",
       answerPlain: data.answerPlain || "",
     },
+    error: null,
   };
 }
 
@@ -631,7 +663,12 @@ export function useSimilarTabs({
   const [tabProblems, setTabProblems] = useState<Record<string, Problem>>({});
   const [loadingTabToken, setLoadingTabToken] = useState<string | null>(null);
   const [tabErrors, setTabErrors] = useState<Record<string, string>>({});
-  const [loadingSteps, setLoadingSteps] = useState(false);
+  const [variantRevealState, setVariantRevealState] = useState<
+    Record<string, { loading: boolean; error: string | null }>
+  >({});
+  const variantRevealStateRef = useRef(variantRevealState);
+  variantRevealStateRef.current = variantRevealState;
+  const variantResetEpochRef = useRef<Record<string, number>>({});
   const [announcement, setAnnouncement] = useState("");
 
   // Existing worked-example path (unchanged per binding scope change)
@@ -673,6 +710,29 @@ export function useSimilarTabs({
   const questionKey = `${drillId ?? ""}:${problem.id}:${cycleKey}`;
   const questionKeyRef = useRef(questionKey);
   questionKeyRef.current = questionKey;
+
+  const getVariantResetEpoch = useCallback(
+    (tok: string) => variantResetEpochRef.current[tok] || 0,
+    []
+  );
+
+  const setVariantPartState = useCallback(
+    (
+      tok: string,
+      part: "hint" | "display" | "steps",
+      next: { loading: boolean; error: string | null }
+    ) => {
+      const key = `${tok}:${part}`;
+      setVariantRevealState((prev) => {
+        const cur = prev[key];
+        if (cur && cur.loading === next.loading && cur.error === next.error) return prev;
+        const updated = { ...prev, [key]: next };
+        variantRevealStateRef.current = updated;
+        return updated;
+      });
+    },
+    []
+  );
 
   const clearListRetryTimer = useCallback(() => {
     if (listRetryTimerRef.current !== null) {
@@ -1051,7 +1111,9 @@ export function useSimilarTabs({
     setTabProblems({});
     setTabErrors({});
     setLoadingTabToken(null);
-    setLoadingSteps(false);
+    setVariantRevealState({});
+    variantRevealStateRef.current = {};
+    variantResetEpochRef.current = {};
     setExample(null);
     setExampleViewedAt(
       problem.state.exampleViewedAt &&
@@ -1343,16 +1405,16 @@ export function useSimilarTabs({
         qid: problem.id,
         mode: "example",
       });
-      const res = await fetch(`/api/variant?${qs.toString()}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
+      const res = await fetchRevealJson<{
         token: string;
         variant: WorkedExampleVariant;
         exampleViewedAt?: string;
-      };
-      if (!data.variant) return;
+      }>(`/api/variant?${qs.toString()}`, {
+        init: { cache: "no-store" },
+        logContext: { action: "example", part: "example", drillId, qid: problem.id, isVariant: true },
+      });
+      if (!res.ok || !res.data?.variant) return;
+      const data = res.data;
 
       setExample(data.variant);
       const viewedTs = data.exampleViewedAt || new Date().toISOString();
@@ -1490,71 +1552,105 @@ export function useSimilarTabs({
         // Auto-reveal steps and equation set-up after a correct answer (identical to the real question),
         // without marking the already-solved similar question as assisted.
         if (checked.verdict === "correct") {
+          const resetEpoch = getVariantResetEpoch(tok);
           if (needsSteps) {
-            setLoadingSteps(true);
+            setVariantPartState(tok, "steps", { loading: true, error: null });
             const stepsQs = new URLSearchParams({
               drillId,
               qid: problem.id,
               variantToken: tok,
               part: "steps",
             });
-            void fetch(`/api/reveal?${stepsQs.toString()}`)
-              .then(async (r) => (r.ok ? await r.json() : null))
-              .then(
-                (
-                  data: {
-                    steps?: Step[];
-                    answerDisplay?: string;
-                    answerPlain?: string;
-                  } | null
-                ) => {
-                  if (!data || questionKeyRef.current !== targetQuestionKey) return;
-                  updateTabProblem(tok, (cur) => ({
-                    ...cur,
-                    steps: Array.isArray(data.steps) ? data.steps : [],
-                    answerDisplay: data.answerDisplay || data.answerPlain || "",
-                    answerPlain: data.answerPlain || "",
-                  }));
-                }
-              )
-              .catch(() => {
-                // non-blocking auto-reveal
-              })
-              .finally(() => {
-                setLoadingSteps(false);
-              });
+            void fetchRevealJson<{
+              steps?: Step[];
+              answerDisplay?: string;
+              answerPlain?: string;
+            }>(`/api/reveal?${stepsQs.toString()}`, {
+              logContext: {
+                action: "reveal",
+                part: "steps",
+                drillId,
+                qid: problem.id,
+                isVariant: true,
+              },
+              fallbackError: "Couldn't load steps. Try again.",
+            }).then((stepsRes) => {
+              if (
+                questionKeyRef.current !== targetQuestionKey ||
+                getVariantResetEpoch(tok) !== resetEpoch
+              ) {
+                return;
+              }
+              if (!stepsRes.ok || !stepsRes.data) {
+                setVariantPartState(tok, "steps", {
+                  loading: false,
+                  error: stepsRes.error || "Couldn't load steps. Try again.",
+                });
+                return;
+              }
+              const data = stepsRes.data;
+              updateTabProblem(tok, (cur) => ({
+                ...cur,
+                steps: Array.isArray(data.steps) ? data.steps : [],
+                answerDisplay: data.answerDisplay || data.answerPlain || "",
+                answerPlain: data.answerPlain || "",
+              }));
+              setVariantPartState(tok, "steps", { loading: false, error: null });
+            });
           }
           if (needsDisplay) {
+            setVariantPartState(tok, "display", { loading: true, error: null });
             const dispQs = new URLSearchParams({
               drillId,
               qid: problem.id,
               variantToken: tok,
               part: "display",
             });
-            void fetch(`/api/reveal?${dispQs.toString()}`)
-              .then(async (r) => (r.ok ? await r.json() : null))
-              .then((data: { display?: string; plainText?: string } | null) => {
-                if (!data || questionKeyRef.current !== targetQuestionKey) return;
-                updateTabProblem(tok, (cur) => ({
-                  ...cur,
-                  ...(typeof data.display === "string"
-                    ? { display: data.display }
-                    : {}),
-                  ...(typeof data.plainText === "string"
-                    ? { plainText: data.plainText }
-                    : {}),
-                }));
-              })
-              .catch(() => {
-                // non-blocking auto-reveal
-              });
+            void fetchRevealJson<{ display?: string; plainText?: string }>(
+              `/api/reveal?${dispQs.toString()}`,
+              {
+                logContext: {
+                  action: "reveal",
+                  part: "display",
+                  drillId,
+                  qid: problem.id,
+                  isVariant: true,
+                },
+                fallbackError: "Couldn't load equation set-up. Try again.",
+              }
+            ).then((dispRes) => {
+              if (
+                questionKeyRef.current !== targetQuestionKey ||
+                getVariantResetEpoch(tok) !== resetEpoch
+              ) {
+                return;
+              }
+              if (!dispRes.ok || !dispRes.data) {
+                setVariantPartState(tok, "display", {
+                  loading: false,
+                  error: dispRes.error || "Couldn't load equation set-up. Try again.",
+                });
+                return;
+              }
+              const data = dispRes.data;
+              updateTabProblem(tok, (cur) => ({
+                ...cur,
+                ...(typeof data.display === "string"
+                  ? { display: data.display }
+                  : {}),
+                ...(typeof data.plainText === "string"
+                  ? { plainText: data.plainText }
+                  : {}),
+              }));
+              setVariantPartState(tok, "display", { loading: false, error: null });
+            });
           }
         }
       } catch {
         reportCheckError();
       }
     },
-    [drillId, problem.id, updateTabProblem]
+    [drillId, getVariantResetEpoch, problem.id, setVariantPartState, updateTabProblem]
   );
 
   const syncSimilarHelpStatus = useCallback(
@@ -1605,68 +1701,120 @@ export function useSimilarTabs({
   const handleSimilarHintRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
     if (!drillId || !tok) return;
-    if (!tabProblemsRef.current[tok]) return;
-    const targetQuestionKey = questionKeyRef.current;
-    const params = new URLSearchParams({
-      drill: drillId,
-      q: problem.id,
-      variantToken: tok,
-      part: "hint",
-    });
-    const res = await fetch(`/api/reveal?${params.toString()}`);
-    if (!res.ok || questionKeyRef.current !== targetQuestionKey) return;
-    const data = (await res.json()) as { checkpointHint?: string };
-    if (questionKeyRef.current !== targetQuestionKey) return;
-
-    // Re-read post-await latest problem so any concurrent check attempt is never overwritten.
-    const latest = tabProblemsRef.current[tok];
-    if (!latest) return;
-    const nowIso = new Date().toISOString();
-    const { nextProblem, nextRecord, didIncrement } = applySimilarHintToLatestProblem(
-      latest,
-      data.checkpointHint || "",
-      nowIso,
-      tabServedAtRef.current[tok]
-    );
-    tabServedAtRef.current[tok] = nextRecord.servedAt;
-    updateTabProblem(tok, () => nextProblem);
-    if (didIncrement) {
-      const nextStatus = deriveVariantStatus(
-        nextRecord,
-        problemStateRef.current.cycleStartedAt
-      );
-      setTabs((prev) =>
-        prev.map((t) => (t.token === tok ? { ...t, status: nextStatus } : t))
-      );
-      onSimilarProgressSyncRef.current?.({
-        variantToken: tok,
-        variantRecord: nextRecord,
-      });
+    const existing = tabProblemsRef.current[tok];
+    if (!existing) return;
+    if (hasCheckpointHint(existing.checkpointHint)) {
+      setVariantPartState(tok, "hint", { loading: false, error: null });
+      return;
     }
-  }, [drillId, problem.id, updateTabProblem]);
+    if (variantRevealStateRef.current[`${tok}:hint`]?.loading) return;
+    const targetQuestionKey = questionKeyRef.current;
+    const startEpoch = getVariantResetEpoch(tok);
+    setVariantPartState(tok, "hint", { loading: true, error: null });
+
+    try {
+      const params = new URLSearchParams({
+        drill: drillId,
+        q: problem.id,
+        variantToken: tok,
+        part: "hint",
+      });
+      const res = await fetchRevealJson<{ checkpointHint?: string }>(
+        `/api/reveal?${params.toString()}`,
+        {
+          logContext: {
+            action: "hint",
+            part: "hint",
+            drillId,
+            qid: problem.id,
+            isVariant: true,
+          },
+          fallbackError: "Couldn't load hint. Try again.",
+        }
+      );
+      if (
+        questionKeyRef.current !== targetQuestionKey ||
+        getVariantResetEpoch(tok) !== startEpoch
+      ) {
+        return;
+      }
+      if (!res.ok || !res.data || !hasCheckpointHint(res.data.checkpointHint)) {
+        setVariantPartState(tok, "hint", {
+          loading: false,
+          error: res.error || "Couldn't load hint. Try again.",
+        });
+        return;
+      }
+
+      // Re-read post-await latest problem so any concurrent check attempt is never overwritten.
+      const latest = tabProblemsRef.current[tok];
+      if (!latest) return;
+      const nowIso = new Date().toISOString();
+      const { nextProblem, nextRecord, didIncrement } = applySimilarHintToLatestProblem(
+        latest,
+        res.data.checkpointHint || "",
+        nowIso,
+        tabServedAtRef.current[tok]
+      );
+      tabServedAtRef.current[tok] = nextRecord.servedAt;
+      updateTabProblem(tok, () => nextProblem);
+      setVariantPartState(tok, "hint", { loading: false, error: null });
+      if (didIncrement) {
+        const nextStatus = deriveVariantStatus(
+          nextRecord,
+          problemStateRef.current.cycleStartedAt
+        );
+        setTabs((prev) =>
+          prev.map((t) => (t.token === tok ? { ...t, status: nextStatus } : t))
+        );
+        onSimilarProgressSyncRef.current?.({
+          variantToken: tok,
+          variantRecord: nextRecord,
+        });
+      }
+    } catch {
+      if (
+        questionKeyRef.current === targetQuestionKey &&
+        getVariantResetEpoch(tok) === startEpoch
+      ) {
+        setVariantPartState(tok, "hint", {
+          loading: false,
+          error: "Couldn't load hint. Try again.",
+        });
+      }
+    }
+  }, [drillId, getVariantResetEpoch, problem.id, setVariantPartState, updateTabProblem]);
 
   const handleSimilarSetupRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
     if (!drillId || !tok) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
-    const targetQuestionKey = questionKeyRef.current;
     const hasSubstantive = (existing.state.attempts || []).some((a) =>
       isSubstantiveVerdict(a.verdict)
     );
-    if (!hasSubstantive && !existing.state.setupRevealedBeforeAnswer) {
-      const updated = updateTabProblem(tok, (cur) => ({
-        ...cur,
-        state: {
-          ...cur.state,
-          setupRevealedBeforeAnswer: true,
-        },
-      }));
-      if (updated) {
-        syncSimilarHelpStatus(tok, updated, { setupRevealed: true });
+    if (existing.display || existing.plainText) {
+      if (!hasSubstantive && !existing.state.setupRevealedBeforeAnswer) {
+        const updated = updateTabProblem(tok, (cur) => ({
+          ...cur,
+          state: {
+            ...cur.state,
+            setupRevealedBeforeAnswer: true,
+          },
+        }));
+        if (updated) {
+          syncSimilarHelpStatus(tok, updated, { setupRevealed: true });
+        }
       }
+      setVariantPartState(tok, "display", { loading: false, error: null });
+      return;
     }
-    if (existing.display || existing.plainText) return;
+    if (variantRevealStateRef.current[`${tok}:display`]?.loading) return;
+
+    const targetQuestionKey = questionKeyRef.current;
+    const startEpoch = getVariantResetEpoch(tok);
+    setVariantPartState(tok, "display", { loading: true, error: null });
+
     try {
       const qs = new URLSearchParams({
         drillId,
@@ -1674,67 +1822,147 @@ export function useSimilarTabs({
         variantToken: tok,
         part: "display",
       });
-      const res = await fetch(`/api/reveal?${qs.toString()}`);
-      if (!res.ok || questionKeyRef.current !== targetQuestionKey) return;
-      const data = (await res.json()) as { display?: string; plainText?: string };
-      if (questionKeyRef.current !== targetQuestionKey) return;
-      updateTabProblem(tok, (cur) => ({
+      const res = await fetchRevealJson<{ display?: string; plainText?: string }>(
+        `/api/reveal?${qs.toString()}`,
+        {
+          logContext: {
+            action: "reveal",
+            part: "display",
+            drillId,
+            qid: problem.id,
+            isVariant: true,
+          },
+          fallbackError: "Couldn't load equation set-up. Try again.",
+        }
+      );
+      if (
+        questionKeyRef.current !== targetQuestionKey ||
+        getVariantResetEpoch(tok) !== startEpoch
+      ) {
+        return;
+      }
+      const hasContent = Boolean(
+        res.data &&
+          (typeof res.data.display === "string" || typeof res.data.plainText === "string") &&
+          (res.data.display || res.data.plainText)
+      );
+      if (!res.ok || !hasContent || !res.data) {
+        setVariantPartState(tok, "display", {
+          loading: false,
+          error: res.error || "Couldn't load equation set-up. Try again.",
+        });
+        return;
+      }
+      const data = res.data;
+      const latest = tabProblemsRef.current[tok];
+      if (!latest) return;
+      const latestSubstantive = (latest.state.attempts || []).some((a) =>
+        isSubstantiveVerdict(a.verdict)
+      );
+      const shouldMarkSetup = !latestSubstantive && !latest.state.setupRevealedBeforeAnswer;
+      const updated = updateTabProblem(tok, (cur) => ({
         ...cur,
         ...(typeof data.display === "string" ? { display: data.display } : {}),
-        ...(typeof data.plainText === "string"
-          ? { plainText: data.plainText }
+        ...(typeof data.plainText === "string" ? { plainText: data.plainText } : {}),
+        ...(shouldMarkSetup
+          ? {
+              state: {
+                ...cur.state,
+                setupRevealedBeforeAnswer: true,
+              },
+            }
           : {}),
       }));
+      if (updated && shouldMarkSetup) {
+        syncSimilarHelpStatus(tok, updated, { setupRevealed: true });
+      }
+      setVariantPartState(tok, "display", { loading: false, error: null });
     } catch {
-      // ignore transient error
+      if (
+        questionKeyRef.current === targetQuestionKey &&
+        getVariantResetEpoch(tok) === startEpoch
+      ) {
+        setVariantPartState(tok, "display", {
+          loading: false,
+          error: "Couldn't load equation set-up. Try again.",
+        });
+      }
     }
-  }, [drillId, problem.id, syncSimilarHelpStatus, updateTabProblem]);
+  }, [drillId, getVariantResetEpoch, problem.id, setVariantPartState, syncSimilarHelpStatus, updateTabProblem]);
 
   const handleSimilarSolutionRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
     if (!drillId || !tok) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
-    const targetQuestionKey = questionKeyRef.current;
-    const shouldPersist = shouldPersistVariantStepsReveal(existing);
-    if (shouldPersist) {
-      const updated = updateTabProblem(tok, (cur) => ({
-        ...cur,
-        state: {
-          ...cur.state,
-          solutionRevealedBeforeAnswer: true,
-        },
-      }));
-      if (updated) {
-        syncSimilarHelpStatus(tok, updated, { stepsRevealed: true });
-      }
-    }
     const needsFetchSteps = !existing.steps || existing.steps.length === 0;
+    if (needsFetchSteps && variantRevealStateRef.current[`${tok}:steps`]?.loading) return;
+
+    const targetQuestionKey = questionKeyRef.current;
+    const startEpoch = getVariantResetEpoch(tok);
     if (needsFetchSteps) {
-      setLoadingSteps(true);
+      setVariantPartState(tok, "steps", { loading: true, error: null });
+    } else {
+      setVariantPartState(tok, "steps", { loading: false, error: null });
     }
+
     try {
-      const { stepsPatch } = await executeSimilarStepsReveal({
+      const { stepsPatch, error } = await executeSimilarStepsReveal({
         drillId,
         qid: problem.id,
         token: tok,
         existing,
       });
-      if (!stepsPatch || questionKeyRef.current !== targetQuestionKey) return;
-      updateTabProblem(tok, (cur) => ({
+      if (
+        questionKeyRef.current !== targetQuestionKey ||
+        getVariantResetEpoch(tok) !== startEpoch
+      ) {
+        return;
+      }
+      if (needsFetchSteps && !stepsPatch) {
+        setVariantPartState(tok, "steps", {
+          loading: false,
+          error: error || "Couldn't load steps. Try again.",
+        });
+        return;
+      }
+      const latest = tabProblemsRef.current[tok];
+      if (!latest) return;
+      const shouldPersist = shouldPersistVariantStepsReveal(latest);
+      const updated = updateTabProblem(tok, (cur) => ({
         ...cur,
-        steps: stepsPatch.steps,
-        answerDisplay: stepsPatch.answerDisplay,
-        answerPlain: stepsPatch.answerPlain,
+        ...(stepsPatch
+          ? {
+              steps: stepsPatch.steps,
+              answerDisplay: stepsPatch.answerDisplay,
+              answerPlain: stepsPatch.answerPlain,
+            }
+          : {}),
+        ...(shouldPersist
+          ? {
+              state: {
+                ...cur.state,
+                solutionRevealedBeforeAnswer: true,
+              },
+            }
+          : {}),
       }));
+      if (updated && shouldPersist) {
+        syncSimilarHelpStatus(tok, updated, { stepsRevealed: true });
+      }
+      setVariantPartState(tok, "steps", { loading: false, error: null });
     } catch {
-      // ignore transient error
-    } finally {
-      if (needsFetchSteps) {
-        setLoadingSteps(false);
+      if (
+        questionKeyRef.current === targetQuestionKey &&
+        getVariantResetEpoch(tok) === startEpoch
+      ) {
+        setVariantPartState(tok, "steps", {
+          loading: false,
+          error: "Couldn't load steps. Try again.",
+        });
       }
     }
-  }, [drillId, problem.id, syncSimilarHelpStatus, updateTabProblem]);
+  }, [drillId, getVariantResetEpoch, problem.id, setVariantPartState, syncSimilarHelpStatus, updateTabProblem]);
 
   const handleSimilarSkip = useCallback(
     async (opts: SkipOptions = {}) => {
@@ -1803,69 +2031,103 @@ export function useSimilarTabs({
         });
 
         if (!isReviewSession) {
+          const resetEpoch = getVariantResetEpoch(tok);
           if (needsSteps) {
-            setLoadingSteps(true);
+            setVariantPartState(tok, "steps", { loading: true, error: null });
             const stepsQs = new URLSearchParams({
               drillId,
               qid: problem.id,
               variantToken: tok,
               part: "steps",
             });
-            void fetch(`/api/reveal?${stepsQs.toString()}`)
-              .then(async (r) => (r.ok ? await r.json() : null))
-              .then(
-                (
-                  stepsData: {
-                    steps?: Step[];
-                    answerDisplay?: string;
-                    answerPlain?: string;
-                  } | null
-                ) => {
-                  if (!stepsData || questionKeyRef.current !== targetQuestionKey) return;
-                  updateTabProblem(tok, (cur) => ({
-                    ...cur,
-                    steps: Array.isArray(stepsData.steps) ? stepsData.steps : [],
-                    answerDisplay: stepsData.answerDisplay || stepsData.answerPlain || "",
-                    answerPlain: stepsData.answerPlain || "",
-                  }));
-                }
-              )
-              .catch(() => {
-                // non-blocking auto-reveal
-              })
-              .finally(() => {
-                setLoadingSteps(false);
-              });
+            void fetchRevealJson<{
+              steps?: Step[];
+              answerDisplay?: string;
+              answerPlain?: string;
+            }>(`/api/reveal?${stepsQs.toString()}`, {
+              logContext: {
+                action: "reveal",
+                part: "steps",
+                drillId,
+                qid: problem.id,
+                isVariant: true,
+              },
+              fallbackError: "Couldn't load steps. Try again.",
+            }).then((stepsRes) => {
+              if (
+                questionKeyRef.current !== targetQuestionKey ||
+                getVariantResetEpoch(tok) !== resetEpoch
+              ) {
+                return;
+              }
+              if (!stepsRes.ok || !stepsRes.data) {
+                setVariantPartState(tok, "steps", {
+                  loading: false,
+                  error: stepsRes.error || "Couldn't load steps. Try again.",
+                });
+                return;
+              }
+              const stepsData = stepsRes.data;
+              updateTabProblem(tok, (cur) => ({
+                ...cur,
+                steps: Array.isArray(stepsData.steps) ? stepsData.steps : [],
+                answerDisplay: stepsData.answerDisplay || stepsData.answerPlain || "",
+                answerPlain: stepsData.answerPlain || "",
+              }));
+              setVariantPartState(tok, "steps", { loading: false, error: null });
+            });
           }
           if (needsDisplay) {
+            setVariantPartState(tok, "display", { loading: true, error: null });
             const dispQs = new URLSearchParams({
               drillId,
               qid: problem.id,
               variantToken: tok,
               part: "display",
             });
-            void fetch(`/api/reveal?${dispQs.toString()}`)
-              .then(async (r) => (r.ok ? await r.json() : null))
-              .then((dispData: { display?: string; plainText?: string } | null) => {
-                if (!dispData || questionKeyRef.current !== targetQuestionKey) return;
-                updateTabProblem(tok, (cur) => ({
-                  ...cur,
-                  ...(typeof dispData.display === "string" ? { display: dispData.display } : {}),
-                  ...(typeof dispData.plainText === "string"
-                    ? { plainText: dispData.plainText }
-                    : {}),
-                }));
-              })
-              .catch(() => {
-                // non-blocking auto-reveal
-              });
+            void fetchRevealJson<{ display?: string; plainText?: string }>(
+              `/api/reveal?${dispQs.toString()}`,
+              {
+                logContext: {
+                  action: "reveal",
+                  part: "display",
+                  drillId,
+                  qid: problem.id,
+                  isVariant: true,
+                },
+                fallbackError: "Couldn't load equation set-up. Try again.",
+              }
+            ).then((dispRes) => {
+              if (
+                questionKeyRef.current !== targetQuestionKey ||
+                getVariantResetEpoch(tok) !== resetEpoch
+              ) {
+                return;
+              }
+              if (!dispRes.ok || !dispRes.data) {
+                setVariantPartState(tok, "display", {
+                  loading: false,
+                  error: dispRes.error || "Couldn't load equation set-up. Try again.",
+                });
+                return;
+              }
+              const dispData = dispRes.data;
+              updateTabProblem(tok, (cur) => ({
+                ...cur,
+                ...(typeof dispData.display === "string" ? { display: dispData.display } : {}),
+                ...(typeof dispData.plainText === "string"
+                  ? { plainText: dispData.plainText }
+                  : {}),
+              }));
+              setVariantPartState(tok, "display", { loading: false, error: null });
+            });
           }
         }
       } catch {
         // ignore transient error
       }
     },
-    [drillId, isReviewSession, problem.id, updateTabProblem]
+    [drillId, getVariantResetEpoch, isReviewSession, problem.id, setVariantPartState, updateTabProblem]
   );
 
   const buildVariantRecordSnapshot = useCallback(
@@ -2055,6 +2317,15 @@ export function useSimilarTabs({
   const handleSimilarReset = useCallback(() => {
     const tok = activeTokenRef.current;
     if (!drillId || !tok) return;
+    variantResetEpochRef.current[tok] = (variantResetEpochRef.current[tok] || 0) + 1;
+    setVariantRevealState((prev) => {
+      const next = { ...prev };
+      delete next[`${tok}:hint`];
+      delete next[`${tok}:display`];
+      delete next[`${tok}:steps`];
+      variantRevealStateRef.current = next;
+      return next;
+    });
     if (noteTimersRef.current[tok] !== undefined && typeof window !== "undefined") {
       window.clearTimeout(noteTimersRef.current[tok]);
       delete noteTimersRef.current[tok];
@@ -2142,7 +2413,9 @@ export function useSimilarTabs({
     setExample(null);
     setExampleViewedAt(null);
     setLoadingExample(false);
-    setLoadingSteps(false);
+    setVariantRevealState({});
+    variantRevealStateRef.current = {};
+    variantResetEpochRef.current = {};
     setSimilarBaseMs(0);
     setSimilarElapsedMs(0);
     setIsSimilarPaused(false);
@@ -2171,7 +2444,24 @@ export function useSimilarTabs({
     example,
     exampleViewedAt,
     loadingExample,
-    loadingSteps,
+    loadingHint: activeSimilarToken
+      ? Boolean(variantRevealState[`${activeSimilarToken}:hint`]?.loading)
+      : false,
+    hintError: activeSimilarToken
+      ? variantRevealState[`${activeSimilarToken}:hint`]?.error ?? null
+      : null,
+    loadingSetup: activeSimilarToken
+      ? Boolean(variantRevealState[`${activeSimilarToken}:display`]?.loading)
+      : false,
+    setupError: activeSimilarToken
+      ? variantRevealState[`${activeSimilarToken}:display`]?.error ?? null
+      : null,
+    loadingSteps: activeSimilarToken
+      ? Boolean(variantRevealState[`${activeSimilarToken}:steps`]?.loading)
+      : false,
+    stepsError: activeSimilarToken
+      ? variantRevealState[`${activeSimilarToken}:steps`]?.error ?? null
+      : null,
     announcement,
     similarTimerMs: similarBaseMs + similarElapsedMs,
     isSimilarPaused,

@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
-import { sendPracticeAction, waitForPracticeAction } from "@/lib/practiceActions";
+import { sendPracticeAction, sendPracticeActionDetailed, waitForPracticeAction } from "@/lib/practiceActions";
+import { fetchRevealJson, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
 import {
   applyCheckResult,
@@ -65,25 +66,121 @@ export function normalizeLoadedDrillDoc(doc: DrillDocument): DrillDocument {
   };
 }
 
-/** Merge a revealed problem patch (`steps`, `display`, `solutionCode`) into the active drill document if drillId still matches. */
+/** Merge a revealed problem patch (`steps`, `display`, `solutionCode`) into the active drill document if drillId (and optional cycleStartedAt) still match. */
 export function mergeRevealedPatchIntoDrill(
   prev: DrillDocument | null,
   drillId: string,
   probId: string,
-  patch: Partial<Problem>
+  patch: Partial<Problem>,
+  expectedCycleStartedAt?: string | null
 ): DrillDocument | null {
   if (!prev || prev.drillId !== drillId || Object.keys(patch).length === 0) {
     return prev;
   }
-  return {
-    ...prev,
-    problems: prev.problems.map((p) => (p.id === probId ? { ...p, ...patch } : p)),
-  };
+  let changed = false;
+  const problems = prev.problems.map((p) => {
+    if (p.id !== probId) return p;
+    if (
+      expectedCycleStartedAt !== undefined &&
+      (p.state.cycleStartedAt ?? null) !== expectedCycleStartedAt
+    ) {
+      return p;
+    }
+    changed = true;
+    return { ...p, ...patch };
+  });
+  return changed ? { ...prev, problems } : prev;
 }
 
 /** Same drill -> the latest in-memory document wins over any older snapshot a caller holds. */
 export function pickLatestDocForSave(latest: DrillDocument | null, doc: DrillDocument): DrillDocument {
   return latest && latest.drillId === doc.drillId ? latest : doc;
+}
+
+export interface SaveAndRevealOutcome {
+  patch: Partial<Problem>;
+  errors: Partial<Record<RevealPart, string>>;
+  timedOut: boolean;
+}
+
+/** Save updated progress and fetch each requested `/api/reveal` part with a bounded timeout and structured per-part errors. */
+export async function executeSaveAndRevealDetailed(
+  updatedDoc: DrillDocument,
+  probId: string,
+  parts: RevealPart[],
+  fetchFn: typeof fetch = fetch,
+  saveFn?: (doc: DrillDocument) => Promise<boolean>,
+  timeoutMs: number = REVEAL_TIMEOUT_MS
+): Promise<SaveAndRevealOutcome> {
+  try {
+    if (saveFn) {
+      await saveFn(updatedDoc);
+    } else {
+      await fetchRevealJson("/api/save-state", {
+        init: {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatedDoc),
+        },
+        fetchFn,
+        timeoutMs,
+      });
+    }
+  } catch {
+    // ignore transient save error
+  }
+  const patch: Partial<Problem> = {};
+  const errors: Partial<Record<RevealPart, string>> = {};
+  let timedOut = false;
+  for (const part of parts) {
+    const res = await fetchRevealJson<{
+      steps?: Problem["steps"];
+      answerDisplay?: string;
+      answerPlain?: string;
+      display?: string;
+      plainText?: string;
+      solutionCode?: string;
+    }>(
+      `/api/reveal?drill=${encodeURIComponent(updatedDoc.drillId)}&q=${encodeURIComponent(probId)}&part=${part}`,
+      {
+        fetchFn,
+        timeoutMs,
+        logContext: {
+          action: "reveal",
+          part,
+          drillId: updatedDoc.drillId,
+          qid: probId,
+        },
+        fallbackError:
+          part === "display"
+            ? "Couldn't load equation set-up. Try again."
+            : part === "steps"
+              ? "Couldn't load steps. Try again."
+              : "Couldn't load solution. Try again.",
+      }
+    );
+    if (!res.ok || !res.data) {
+      errors[part] =
+        res.error ||
+        (part === "display"
+          ? "Couldn't load equation set-up. Try again."
+          : "Couldn't load steps. Try again.");
+      if (res.timedOut) timedOut = true;
+      continue;
+    }
+    const data = res.data;
+    if (part === "steps") {
+      if (Array.isArray(data.steps)) patch.steps = data.steps;
+      if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
+      if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
+    } else if (part === "display") {
+      if (typeof data.display === "string") patch.display = data.display;
+      if (typeof data.plainText === "string") patch.plainText = data.plainText;
+    } else if (part === "solution") {
+      if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
+    }
+  }
+  return { patch, errors, timedOut };
 }
 
 /** Save updated progress (via the ordered save queue when supplied) and fetch each requested `/api/reveal` part, returning the problem patch. */
@@ -92,41 +189,17 @@ export async function executeSaveAndReveal(
   probId: string,
   parts: RevealPart[],
   fetchFn: typeof fetch = fetch,
-  saveFn?: (doc: DrillDocument) => Promise<boolean>
+  saveFn?: (doc: DrillDocument) => Promise<boolean>,
+  timeoutMs: number = REVEAL_TIMEOUT_MS
 ): Promise<Partial<Problem>> {
-  try {
-    if (saveFn) {
-      await saveFn(updatedDoc);
-    } else {
-      await fetchFn("/api/save-state", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedDoc),
-      });
-    }
-  } catch {
-    // ignore transient save error
-  }
-  const patch: Partial<Problem> = {};
-  for (const part of parts) {
-    try {
-      const res = await fetchFn(
-        `/api/reveal?drill=${encodeURIComponent(updatedDoc.drillId)}&q=${encodeURIComponent(probId)}&part=${part}`
-      );
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (part === "steps") {
-        if (Array.isArray(data.steps)) patch.steps = data.steps;
-        if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
-        if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
-      } else if (part === "display") {
-        if (typeof data.display === "string") patch.display = data.display;
-        if (typeof data.plainText === "string") patch.plainText = data.plainText;
-      }
-    } catch {
-      // ignore transient reveal error
-    }
-  }
+  const { patch } = await executeSaveAndRevealDetailed(
+    updatedDoc,
+    probId,
+    parts,
+    fetchFn,
+    saveFn,
+    timeoutMs
+  );
   return patch;
 }
 
@@ -477,6 +550,30 @@ export function useDrill({
   const [viewMode, setViewMode] = useState<ViewMode>("quiz");
   const [isLoadingDrill, setIsLoadingDrill] = useState<boolean>(true);
   const [drillNotFound, setDrillNotFound] = useState<boolean>(false);
+  const [revealStatus, setRevealStatus] = useState<
+    Record<string, { loading: boolean; error: string | null }>
+  >({});
+  const revealStatusRef = useRef(revealStatus);
+  revealStatusRef.current = revealStatus;
+
+  const makeRevealKey = useCallback(
+    (drillId: string, probId: string, cycleStartedAt: string | null | undefined, part: RevealPart) =>
+      `${drillId}:${probId}:${cycleStartedAt ?? ""}:${part}`,
+    []
+  );
+
+  const setPartRevealStatus = useCallback(
+    (key: string, next: { loading: boolean; error: string | null }) => {
+      setRevealStatus((prev) => {
+        const cur = prev[key];
+        if (cur && cur.loading === next.loading && cur.error === next.error) return prev;
+        const updated = { ...prev, [key]: next };
+        revealStatusRef.current = updated;
+        return updated;
+      });
+    },
+    []
+  );
 
   const setCurrentDrill: React.Dispatch<React.SetStateAction<DrillDocument | null>> = useCallback(
     (action) => {
@@ -785,16 +882,36 @@ export function useDrill({
       probId: string,
       parts: RevealPart[]
     ) => {
-      const patch = await executeSaveAndReveal(updatedDoc, probId, parts, fetch, persistNow);
+      const targetProb = updatedDoc.problems.find((p) => p.id === probId);
+      const expectedCycle = targetProb?.state.cycleStartedAt ?? null;
+      for (const part of parts) {
+        setPartRevealStatus(
+          makeRevealKey(updatedDoc.drillId, probId, expectedCycle, part),
+          { loading: true, error: null }
+        );
+      }
+      const { patch, errors } = await executeSaveAndRevealDetailed(
+        updatedDoc,
+        probId,
+        parts,
+        fetch,
+        persistNow
+      );
+      for (const part of parts) {
+        const key = makeRevealKey(updatedDoc.drillId, probId, expectedCycle, part);
+        const err = errors[part] ?? null;
+        setPartRevealStatus(key, { loading: false, error: err });
+      }
       if (Object.keys(patch).length > 0) {
         commitDrillUpdate(
           updatedDoc.drillId,
-          (latest) => mergeRevealedPatchIntoDrill(latest, updatedDoc.drillId, probId, patch),
+          (latest) =>
+            mergeRevealedPatchIntoDrill(latest, updatedDoc.drillId, probId, patch, expectedCycle),
           "none"
         );
       }
     },
-    [commitDrillUpdate, persistNow]
+    [commitDrillUpdate, makeRevealKey, persistNow, setPartRevealStatus]
   );
 
   const handleCheckAnswer = useCallback(
@@ -893,53 +1010,127 @@ export function useDrill({
   // Equation set-up opened by the learner. Only counts as assistance before the first substantive check.
   const handleSetupRevealed = useCallback(
     async (probId: string) => {
-      const latest = drillRef.current;
-      if (!latest) return;
-      const transition = computeSetupRevealTransition(latest, probId);
-      if (!transition) return;
-      let docForSave = latest;
-      if (transition.shouldMarkAssisted) {
+      const initial = drillRef.current;
+      if (!initial) return;
+      const initialCycle = initial.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null;
+      const initialKey = makeRevealKey(initial.drillId, probId, initialCycle, "display");
+      if (revealStatusRef.current[initialKey]?.loading) return;
+      setPartRevealStatus(initialKey, { loading: true, error: null });
+
+      try {
+        await waitForPracticeAction(initial.drillId, probId);
+        const latest = drillRef.current;
+        if (!latest || latest.drillId !== initial.drillId) return;
+        const transition = computeSetupRevealTransition(latest, probId);
+        if (!transition) {
+          setPartRevealStatus(initialKey, { loading: false, error: null });
+          return;
+        }
         const cycle = latest.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null;
-        const recorded = await sendPracticeAction(latest.drillId, probId, { action: "setup" }, cycle);
-        if (!recorded) return;
-        const nextDoc = commitDrillUpdate(
-          latest.drillId,
-          (cur) => computeSetupRevealTransition(cur, probId)?.updatedDoc ?? null,
-          transition.partsToReveal.length > 0 ? "none" : "debounce"
-        );
-        if (nextDoc) docForSave = nextDoc;
-      }
-      if (transition.partsToReveal.length > 0) {
-        void saveAndReveal(docForSave, probId, transition.partsToReveal);
+        const activeKey = makeRevealKey(latest.drillId, probId, cycle, "display");
+        if (activeKey !== initialKey) {
+          setPartRevealStatus(initialKey, { loading: false, error: null });
+          setPartRevealStatus(activeKey, { loading: true, error: null });
+        }
+
+        let docForSave = latest;
+        if (transition.shouldMarkAssisted) {
+          const outcome = await sendPracticeActionDetailed(
+            latest.drillId,
+            probId,
+            { action: "setup" },
+            cycle
+          );
+          if (!outcome.ok) {
+            setPartRevealStatus(activeKey, {
+              loading: false,
+              error: outcome.error || "Couldn't load equation set-up. Try again.",
+            });
+            return;
+          }
+          const nextDoc = commitDrillUpdate(
+            latest.drillId,
+            (cur) => computeSetupRevealTransition(cur, probId)?.updatedDoc ?? null,
+            transition.partsToReveal.length > 0 ? "none" : "debounce"
+          );
+          if (nextDoc) docForSave = nextDoc;
+        }
+        if (transition.partsToReveal.length > 0) {
+          await saveAndReveal(docForSave, probId, transition.partsToReveal);
+        } else {
+          setPartRevealStatus(activeKey, { loading: false, error: null });
+        }
+      } catch {
+        setPartRevealStatus(initialKey, {
+          loading: false,
+          error: "Couldn't load equation set-up. Try again.",
+        });
       }
     },
-    [commitDrillUpdate, saveAndReveal]
+    [commitDrillUpdate, makeRevealKey, saveAndReveal, setPartRevealStatus]
   );
 
   // Step-by-step solution opened by the learner before their first correct answer.
   const handleSolutionRevealed = useCallback(
     async (probId: string) => {
-      const latest = drillRef.current;
-      if (!latest) return;
-      const transition = computeSolutionRevealTransition(latest, probId);
-      if (!transition) return;
-      let docForSave = latest;
-      if (transition.shouldMarkAssisted) {
+      const initial = drillRef.current;
+      if (!initial) return;
+      const initialCycle = initial.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null;
+      const initialKey = makeRevealKey(initial.drillId, probId, initialCycle, "steps");
+      if (revealStatusRef.current[initialKey]?.loading) return;
+      setPartRevealStatus(initialKey, { loading: true, error: null });
+
+      try {
+        await waitForPracticeAction(initial.drillId, probId);
+        const latest = drillRef.current;
+        if (!latest || latest.drillId !== initial.drillId) return;
+        const transition = computeSolutionRevealTransition(latest, probId);
+        if (!transition) {
+          setPartRevealStatus(initialKey, { loading: false, error: null });
+          return;
+        }
         const cycle = latest.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null;
-        const recorded = await sendPracticeAction(latest.drillId, probId, { action: "steps" }, cycle);
-        if (!recorded) return;
-        const nextDoc = commitDrillUpdate(
-          latest.drillId,
-          (cur) => computeSolutionRevealTransition(cur, probId)?.updatedDoc ?? null,
-          transition.partsToReveal.length > 0 ? "none" : "debounce"
-        );
-        if (nextDoc) docForSave = nextDoc;
-      }
-      if (transition.partsToReveal.length > 0) {
-        void saveAndReveal(docForSave, probId, transition.partsToReveal);
+        const activeKey = makeRevealKey(latest.drillId, probId, cycle, "steps");
+        if (activeKey !== initialKey) {
+          setPartRevealStatus(initialKey, { loading: false, error: null });
+          setPartRevealStatus(activeKey, { loading: true, error: null });
+        }
+
+        let docForSave = latest;
+        if (transition.shouldMarkAssisted) {
+          const outcome = await sendPracticeActionDetailed(
+            latest.drillId,
+            probId,
+            { action: "steps" },
+            cycle
+          );
+          if (!outcome.ok) {
+            setPartRevealStatus(activeKey, {
+              loading: false,
+              error: outcome.error || "Couldn't load steps. Try again.",
+            });
+            return;
+          }
+          const nextDoc = commitDrillUpdate(
+            latest.drillId,
+            (cur) => computeSolutionRevealTransition(cur, probId)?.updatedDoc ?? null,
+            transition.partsToReveal.length > 0 ? "none" : "debounce"
+          );
+          if (nextDoc) docForSave = nextDoc;
+        }
+        if (transition.partsToReveal.length > 0) {
+          await saveAndReveal(docForSave, probId, transition.partsToReveal);
+        } else {
+          setPartRevealStatus(activeKey, { loading: false, error: null });
+        }
+      } catch {
+        setPartRevealStatus(initialKey, {
+          loading: false,
+          error: "Couldn't load steps. Try again.",
+        });
       }
     },
-    [commitDrillUpdate, saveAndReveal]
+    [commitDrillUpdate, makeRevealKey, saveAndReveal, setPartRevealStatus]
   );
 
   const handleMarkDivergedStep = useCallback(
@@ -1193,6 +1384,40 @@ export function useDrill({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handlePrevQuestion, handleNextQuestion, handleToggleTimerPause, viewMode, currentDrill]);
 
+  const getRevealEntry = useCallback(
+    (probId: string, part: RevealPart) => {
+      const doc = currentDrill ?? drillRef.current;
+      if (!doc) return undefined;
+      const cycle = doc.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null;
+      return revealStatus[makeRevealKey(doc.drillId, probId, cycle, part)];
+    },
+    [currentDrill, makeRevealKey, revealStatus]
+  );
+
+  const isSetupLoading = useCallback(
+    (probId: string) => Boolean(getRevealEntry(probId, "display")?.loading),
+    [getRevealEntry]
+  );
+
+  const isStepsLoading = useCallback(
+    (probId: string) => Boolean(getRevealEntry(probId, "steps")?.loading),
+    [getRevealEntry]
+  );
+
+  const getRevealError = useCallback(
+    (probId: string, part: RevealPart) => getRevealEntry(probId, part)?.error ?? null,
+    [getRevealEntry]
+  );
+
+  const retryReveal = useCallback(
+    (probId: string, part: RevealPart) => {
+      if (part === "display") return handleSetupRevealed(probId);
+      if (part === "steps") return handleSolutionRevealed(probId);
+      return Promise.resolve();
+    },
+    [handleSetupRevealed, handleSolutionRevealed]
+  );
+
   return {
     currentDrill,
     setCurrentDrill,
@@ -1228,5 +1453,9 @@ export function useDrill({
     handlePrevQuestion,
     handleNextQuestion,
     handleSelectQuestion,
+    isSetupLoading,
+    isStepsLoading,
+    getRevealError,
+    retryReveal,
   };
 }

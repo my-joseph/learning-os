@@ -23,6 +23,7 @@ import { MathQuestionBody } from "@/components/math/MathQuestionBody";
 import { MathAnswerArea, MathAnswerAreaHandle } from "@/components/math/MathAnswerArea";
 import { getProblemPlaceholder } from "@/lib/mathInput";
 import { hasSubstantiveAttempt } from "@/lib/reviewGuard";
+import { logRevealFailure } from "@/lib/revealClient";
 import { isLockedAfterCorrect } from "@/lib/scoring";
 import { CheckResult, MistakeTag, Problem } from "@/types/drill";
 import type { SkipOptions } from "@/hooks/types";
@@ -60,14 +61,22 @@ export interface MathItemViewProps {
   autoRevealOnCorrect?: boolean;
   autoRevealOnSkip?: boolean;
   hideShowStepsButton?: boolean;
+  loadingHint?: boolean;
+  hintError?: string | null;
+  onRetryHint?: () => void;
+  loadingSetup?: boolean;
+  setupError?: string | null;
+  onRetrySetup?: () => void;
   loadingSteps?: boolean;
+  stepsError?: string | null;
+  onRetrySteps?: () => void;
   ariaLabel?: string;
   choiceKeyboardEnabled?: boolean;
   onInputChange: (val: string) => void;
   onCheckAnswer: (inputOverride?: string) => Promise<void> | void;
   onSkip?: (opts?: SkipOptions) => void;
   onMarkDivergedStep?: (stepIdx: number) => void;
-  onReset: () => void;
+  onReset: () => Promise<boolean | void> | void;
   onHintRevealed?: () => void;
   onSetupRevealed?: () => void;
   onSolutionRevealed?: () => void;
@@ -111,7 +120,15 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       autoRevealOnCorrect = true,
       autoRevealOnSkip,
       hideShowStepsButton = false,
+      loadingHint = false,
+      hintError = null,
+      onRetryHint,
+      loadingSetup = false,
+      setupError = null,
+      onRetrySetup,
       loadingSteps = false,
+      stepsError = null,
+      onRetrySteps,
       ariaLabel,
       choiceKeyboardEnabled = true,
       onInputChange,
@@ -143,6 +160,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
     const [isChecking, setIsChecking] = useState(false);
     // Equation set-up (display + plain-text) is hidden until the learner asks for it or finishes the problem.
     const [showSetup, setShowSetup] = useState(() => shouldAutoReveal(problem));
+    const [lockedStepsNotice, setLockedStepsNotice] = useState(false);
     const answerAreaRef = useRef<MathAnswerAreaHandle | null>(null);
     const stepsRef = useRef<HTMLDivElement | null>(null);
 
@@ -188,13 +206,19 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       setShowSolution(reveal);
       setShowSetup(reveal);
       setShowHint(false);
+      setLockedStepsNotice(false);
     }, [
       autoRevealOnCorrect,
       allowAutoRevealOnSkip,
       problem.id,
+      problem.state.cycleStartedAt,
       problem.state.lastCheck?.verdict,
       problem.state.skipped,
     ]);
+
+    useEffect(() => {
+      if (hasAttempt) setLockedStepsNotice(false);
+    }, [hasAttempt]);
 
     useEffect(() => {
       if (!isReviewSession || !hasAttempt) return;
@@ -274,11 +298,24 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
     };
 
     const handleShowStepsFromCard = () => {
-      if (!showSolution) {
+      if (!isVariant && !hasAttempt) {
+        logRevealFailure({
+          action: "steps",
+          part: "steps",
+          qid: problem.id,
+          isVariant,
+          reason: "steps_locked_before_attempt",
+        });
+        setLockedStepsNotice(true);
+        setShowSolution(true);
+      } else if (!showSolution) {
+        setLockedStepsNotice(false);
         if ((!hasCorrectAttempt || !problem.steps?.length) && onSolutionRevealed) {
           onSolutionRevealed();
         }
         setShowSolution(true);
+      } else if (stepsError) {
+        (onRetrySteps ?? onSolutionRevealed)?.();
       }
       requestAnimationFrame(() => {
         stepsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -308,8 +345,14 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
         isStepsOpen: () => showSolution,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [isChoice, unlockChoiceRetry, showSolution, hasCorrectAttempt, problem.steps, onSolutionRevealed]
+      [isChoice, unlockChoiceRetry, showSolution, hasCorrectAttempt, hasAttempt, isVariant, problem.id, problem.steps, stepsError, onSolutionRevealed, onRetrySteps]
     );
+
+    const hasSetupContent = Boolean(problem.display || (problem.plainText && !isChoice));
+    const effectiveStepsError =
+      lockedStepsNotice && !hasAttempt && !isVariant
+        ? "Steps unlock after you check an answer or skip."
+        : stepsError;
 
     return (
       <>
@@ -401,6 +444,18 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           }}
           showSolution={showSolution}
           onToggleSolution={() => {
+            if (!showSolution && !isVariant && !hasAttempt) {
+              logRevealFailure({
+                action: "steps",
+                part: "steps",
+                qid: problem.id,
+                isVariant,
+                reason: "steps_locked_before_attempt",
+              });
+              setLockedStepsNotice(true);
+              setShowSolution(true);
+              return;
+            }
             if (!showSolution && (!hasCorrectAttempt || !problem.steps?.length) && onSolutionRevealed) {
               onSolutionRevealed();
             }
@@ -409,14 +464,32 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           stepsUnopenedUnattempted={stepsUnopenedUnattempted}
           stepsRef={stepsRef}
           showStepsHeader={true}
+          loadingHint={loadingHint}
+          hintError={hintError}
+          onRetryHint={onRetryHint}
+          loadingSetup={loadingSetup}
+          setupError={setupError}
+          onRetrySetup={onRetrySetup}
           loadingSteps={loadingSteps}
+          stepsError={effectiveStepsError}
+          onRetrySteps={onRetrySteps}
           onMarkDivergedStep={onMarkDivergedStep}
           onReset={() => {
-            setShowHint(false);
-            setShowSetup(false);
-            setShowSolution(false);
-            resetChoiceState();
-            onReset();
+            const applyLocalReset = () => {
+              setShowHint(false);
+              setShowSetup(false);
+              setShowSolution(false);
+              setLockedStepsNotice(false);
+              resetChoiceState();
+            };
+            const result = onReset();
+            if (result && typeof (result as Promise<unknown>).then === "function") {
+              void (result as Promise<boolean | void>).then((ok) => {
+                if (ok !== false) applyLocalReset();
+              });
+            } else {
+              applyLocalReset();
+            }
           }}
           onSkip={
             onSkip
@@ -436,48 +509,50 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           showSetup={showSetup}
           setupUnopenedUnattempted={setupUnopenedUnattempted}
           onToggleSetup={toggleSetup}
-          hideShowStepsButton={hideShowStepsButton || !hasAttempt}
+          hideShowStepsButton={hideShowStepsButton || (!hasAttempt && !lockedStepsNotice)}
           setupDisclosure={
-            <Reveal show={Boolean(hasSetup && showSetup)}>
-              {hasSetup && showSetup && (
-                <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2.5">
-                  {problem.display && (
-                    <div className="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden text-sm text-zinc-900 dark:text-zinc-100">
-                      <MathBlock latex={problem.display} />
-                    </div>
-                  )}
-                  {/* CAS copy row: only for typed answers; on choice questions the plain text is just the prompt. */}
-                  {problem.plainText && !isChoice && (
-                    <div
-                      className={`flex flex-wrap items-center justify-between gap-2 text-xs ${
-                        problem.display
-                          ? "pt-2.5 border-t border-zinc-200 dark:border-zinc-800"
-                          : ""
-                      }`}
-                    >
-                      <code className="inline-code">
-                        {problem.plainText}
-                      </code>
-                      <CopyButton
-                        text={problem.plainText}
-                        className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 px-2.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 bg-surface-panel transition-colors shrink-0"
-                        copiedContent={
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Copied</span>
-                          </>
-                        }
+            hasSetupContent ? (
+              <Reveal show={Boolean(hasSetup && showSetup)}>
+                {hasSetup && showSetup && (
+                  <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2.5">
+                    {problem.display && (
+                      <div className="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden text-sm text-zinc-900 dark:text-zinc-100">
+                        <MathBlock latex={problem.display} />
+                      </div>
+                    )}
+                    {/* CAS copy row: only for typed answers; on choice questions the plain text is just the prompt. */}
+                    {problem.plainText && !isChoice && (
+                      <div
+                        className={`flex flex-wrap items-center justify-between gap-2 text-xs ${
+                          problem.display
+                            ? "pt-2.5 border-t border-zinc-200 dark:border-zinc-800"
+                            : ""
+                        }`}
                       >
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copy</span>
-                        </>
-                      </CopyButton>
-                    </div>
-                  )}
-                </div>
-              )}
-            </Reveal>
+                        <code className="inline-code">
+                          {problem.plainText}
+                        </code>
+                        <CopyButton
+                          text={problem.plainText}
+                          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 px-2.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 bg-surface-panel transition-colors shrink-0"
+                          copiedContent={
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Copied</span>
+                            </>
+                          }
+                        >
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy</span>
+                          </>
+                        </CopyButton>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Reveal>
+            ) : undefined
           }
         />
 
