@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, CircleHelp, X } from "lucide-react";
+import { NewWordButton } from "@/components/english/NewWordDialog";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
@@ -42,12 +43,15 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
   </p>;
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, onAdded }: { children: React.ReactNode; onAdded: () => void }) {
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <p className="font-mono text-xs text-foreground-secondary"><a href="/english" className="underline underline-offset-2">English</a> · My words</p>
-        <Heading className="text-2xl sm:text-3xl">My words</Heading>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Heading className="text-2xl sm:text-3xl">My words</Heading>
+          <NewWordButton variant="outline" onAdded={onAdded} />
+        </div>
         <p className="text-sm text-foreground-secondary">A short session of about 10 minutes with the words you collected. It runs on this computer and your records hold no words.</p>
       </header>
       {children}
@@ -64,6 +68,8 @@ export function WordSessionClient() {
   const [plan, setPlan] = useState<WordPlan | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
+  const [openNotice, setOpenNotice] = useState<"no_bank" | "empty_bank" | null>(null);
+  const reloadPlan = () => setReload((value) => value + 1);
   const [view, setView] = useState<View>("home");
   const [queue, setQueue] = useState<QueueEntry[]>([]);
   const [index, setIndex] = useState(0);
@@ -233,12 +239,12 @@ export function WordSessionClient() {
     catch { setLists((previous) => ({ ...previous, [key]: [] })); }
   }
 
-  if (loadError) return <Shell><Card role="alert" className="space-y-3 p-5"><Heading variant="section">Could not load your words</Heading><p className="text-sm text-foreground-secondary">Check that Practice Studio is running on this computer.</p><Button type="button" variant="primary" onClick={() => setReload((value) => value + 1)}>Retry</Button></Card></Shell>;
-  if (!plan) return <Shell><p role="status" className="text-foreground-secondary">Loading…</p></Shell>;
+  if (loadError && !openNotice) return <Shell onAdded={reloadPlan}><Card role="alert" className="space-y-3 p-5"><Heading variant="section">Could not load your words</Heading><p className="text-sm text-foreground-secondary">Check that Practice Studio is running on this computer.</p><Button type="button" variant="primary" onClick={() => setReload((value) => value + 1)}>Retry</Button></Card></Shell>;
+  if (!plan) return <Shell onAdded={reloadPlan}><p role="status" className="text-foreground-secondary">Loading…</p></Shell>;
 
   if (view === "summary") {
     const names = summary?.stageNames ?? {};
-    return <Shell>
+    return <Shell onAdded={reloadPlan}>
       {stats.timeBox && <Notice title="Time box reached">About {plan.caps.minutes} minutes are up. Words you did not reach stay due for next time.</Notice>}
       {(stats.answered + stats.met + stats.speed + stats.slips > 0) && <Card className="space-y-3 p-5 sm:p-6">
         <Heading variant="section">This session</Heading>
@@ -272,7 +278,7 @@ export function WordSessionClient() {
   if (view === "calibrate") {
     const target = CALIBRATION_WORDS[calibrationCount % CALIBRATION_WORDS.length];
     const total = plan.speed?.calibrationNeeded ?? 3;
-    return <Shell><Card className="space-y-4 p-5 sm:p-6">
+    return <Shell onAdded={reloadPlan}><Card className="space-y-4 p-5 sm:p-6">
       <Heading variant="section">Set your typing baseline</Heading>
       <p className="text-sm text-foreground-secondary">{SPEED_INTRO} First, copy {total} short words so we can compare you with yourself on this device. Trial {calibrationCount + 1} of {total}.</p>
       <form onSubmit={(event) => { event.preventDefault(); void calibrate(); }} className="space-y-3">
@@ -290,7 +296,7 @@ export function WordSessionClient() {
   if (view === "run") {
     const total = queue.length;
     const isMeet = entry?.mode === "new";
-    return <Shell>
+    return <Shell onAdded={reloadPlan}>
       <p className="text-sm text-foreground-secondary" aria-live="polite">{entry?.mode === "speed" ? "Speed round" : isMeet ? "New word" : "Recall"} · step {Math.min(index + 1, total)} of {total}</p>
       {itemError && <Card role="alert" className="space-y-3 p-5"><p className="text-sm">Could not load this step. Your earlier answers are saved.</p><div className="flex gap-2"><Button type="button" variant="outline" onClick={() => setRetryTick((value) => value + 1)}>Try again</Button><Button type="button" variant="ghost" onClick={() => void openSummary()}>Stop and see progress</Button></div></Card>}
       {!current && !itemError && <p role="status" className="text-foreground-secondary">Loading…</p>}
@@ -340,11 +346,22 @@ export function WordSessionClient() {
   }
 
   // Home
-  if (plan.state === "no_bank") return <Shell><Notice title="No words yet" action={<Button type="button" variant="outline" onClick={() => setReload((value) => value + 1)}>Check again</Button>}>
-    <p>This computer has no word list yet. Sync your vocabulary first with <code>python -m english_engine.vocab_bank sync</code>, then come back.</p></Notice></Shell>;
-  if (plan.state === "empty_bank") return <Shell><Notice title="Your word list is empty">Add words to your vocabulary, sync them with <code>python -m english_engine.vocab_bank sync</code>, then come back.</Notice></Shell>;
+  // Keep the notice trigger mounted until its dialog closes, even after the plan refreshes.
+  const bankState = openNotice ?? plan.state;
+  if (bankState === "no_bank" || bankState === "empty_bank") {
+    return <Shell onAdded={reloadPlan}>
+      <Notice title={bankState === "no_bank" ? "No words yet" : "Your word list is empty"} action={
+        <div className="flex flex-wrap gap-2">
+          <NewWordButton variant="primary" onAdded={reloadPlan} onOpenChange={(open) => setOpenNotice(open ? bankState : null)} />
+          <Button type="button" variant="outline" onClick={reloadPlan}>Check again</Button>
+        </div>
+      }>
+        <p>Add a word here, or import your existing vocabulary with <code>python -m english_engine.vocab_bank sync</code>.</p>
+      </Notice>
+    </Shell>;
+  }
   const built = buildQueue(plan);
-  return <Shell>
+  return <Shell onAdded={reloadPlan}>
     <Card className="space-y-4 p-5 sm:p-6">
       <Heading variant="section">Today</Heading>
       {plan.nothing ? <p className="text-sm">Nothing is due right now{(plan.outOfItems ?? 0) > 0 ? ", and some words are out of fresh items" : ""}. Come back later, or see how your words are doing.</p> : <ul className="space-y-1 text-sm">
