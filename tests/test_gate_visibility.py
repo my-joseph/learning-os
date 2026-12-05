@@ -83,7 +83,10 @@ def _prose_choice_problem() -> dict:
         "steps": [
             {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
             {"latex": "(1 + i)^n = (2i)^m", "explain": "Group factors in pairs with $n = 2m$."},
-            {"latex": "2^m = 256", "explain": "Match magnitudes so $m = 8$.", "eq": ["2**8", "256"]},
+            {"latex": "2^m = 256", "explain": "Match magnitudes.", "eq": ["2**8", "256"]},
+            {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$."},
+            {"latex": "m = 8", "explain": "Equate the exponents."},
+            {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
             {"latex": "n = 16", "explain": "Double the paired exponent to recover $n$.", "eq": ["(1 + I)**16", "256"]},
         ],
         "review": {"verdict": "pass", "note": "Verified choice problem with prose distractor provenance."},
@@ -284,7 +287,10 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
     var["steps"] = [
         {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
         {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite with $n = 2m$."},
-        {"latex": "2^m = 16", "explain": "Match magnitudes so $m = 4$.", "eq": ["2**4", "16"]},
+        {"latex": "2^m = 16", "explain": "Match magnitudes.", "eq": ["2**4", "16"]},
+        {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$."},
+        {"latex": "m = 4", "explain": "Equate the exponents."},
+        {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
         {"latex": "n = 8", "explain": "Double $m$ to obtain $n$.", "eq": ["(1 + I)**8", "16"]},
     ]
     var_draft_path = tmp_path / "var_draft.json"

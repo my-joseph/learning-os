@@ -7,6 +7,7 @@ import shutil
 import pytest
 
 from math_engine.ai_drill_ingest import AiContractError, check_ai_drill, ingest_ai_drill, main
+from math_engine.step_fields import step_detail_errors
 
 TEMPLATE_DIR = os.path.join(".claude", "skills", "new-math-drill", "template")
 
@@ -17,7 +18,9 @@ def _draft():
 
 
 def test_template_passes_check():
-    assert check_ai_drill(_draft(), vault_dir=TEMPLATE_DIR) == []
+    draft = _draft()
+    assert all(not step_detail_errors(problem) for problem in draft["problems"])
+    assert check_ai_drill(draft, vault_dir=TEMPLATE_DIR, allow_step_detail_baseline=False) == []
 
 
 def test_template_ingests(tmp_path):

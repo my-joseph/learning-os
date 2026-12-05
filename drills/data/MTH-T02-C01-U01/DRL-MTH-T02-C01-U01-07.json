@@ -435,92 +435,164 @@
       ],
       "steps": [
         {
+          "group": "Eliminate w",
           "latex": "3w + 3iz = -18 + 24i",
           "explain": "Multiply $w + iz = -6 + 8i$ by $3$ so the $w$ terms match.",
+          "work": [
+            "3(w + iz) = 3(-6 + 8i)",
+            "3 \\cdot w + 3 \\cdot iz = 3(-6) + 3(8i)"
+          ],
           "eq": [
             "3*(-6 + (8)*I)",
             "(-18 + (24)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Eliminate w",
           "latex": "3iz + \\bar{z} = 1 + 19i",
           "explain": "Subtract $3w - \\bar{z} = -19 + 5i$ from $3w + 3iz = -18 + 24i$ to eliminate $w$.",
+          "work": [
+            "(3w + 3iz) - (3w - \\bar{z}) = (-18 + 24i) - (-19 + 5i)",
+            "3w + 3iz - 3w + \\bar{z} = -18 + 24i + 19 - 5i",
+            "(3 - 3)w + 3iz + \\bar{z} = (-18 + 19) + (24 - 5)i"
+          ],
           "eq": [
             "(-18 + (24)*I) - (-19 + (5)*I)",
             "(1 + (19)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
-          "latex": "z = x + yi",
-          "explain": "Write $z = x + yi$ with real $x$ and $y$.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "\\bar{z} = x - yi",
-          "explain": "Negate the imaginary part to write $\\bar{z}$.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "3i(x + yi) + (x - yi) = 1 + 19i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "(x - 3y) + (3x - y)i = 1 + 19i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
           "group": "Write z in parts",
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$."
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "3i(x + yi) + (x - yi) = 1 + 19i",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into $3iz + \\bar{z} = 1 + 19i$."
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "(x - 3y) + (3x - y)i = 1 + 19i",
+          "explain": "Distribute $3i$, replace $i^{2}$ with $-1$, and group the real and imaginary parts.",
           "work": [
+            "3i \\cdot x + 3i \\cdot yi + x - yi = 1 + 19i",
             "3ix + 3yi^{2} + x - yi = 1 + 19i",
             "3ix + 3y(-1) + x - yi = 1 + 19i",
-            "x + (-3)y + 3ix - yi = 1 + 19i",
+            "x - 3y + 3ix - yi = 1 + 19i",
             "(x + (-3)y) + (3x + (-1)y)i = 1 + 19i"
           ]
         },
         {
+          "group": "Compare the parts",
           "latex": "x - 3y = 1",
-          "explain": "Equate the real parts of both sides.",
-          "group": "Compare the parts"
+          "explain": "Equate the real parts of both sides."
         },
         {
+          "group": "Compare the parts",
           "latex": "3x - y = 19",
-          "explain": "Equate the imaginary parts of both sides.",
-          "group": "Compare the parts"
+          "explain": "Equate the imaginary parts of both sides."
         },
         {
+          "group": "Find x",
+          "latex": "9x - 3y = 57",
+          "explain": "Multiply $3x - y = 19$ by $3$ so the $y$ terms match.",
+          "op": "×3",
+          "work": [
+            "3(3x) - 3(y) = 3(19)"
+          ],
+          "eq": [
+            "3 * 19",
+            "57"
+          ]
+        },
+        {
+          "group": "Find x",
+          "latex": "8x = 56",
+          "explain": "Subtract $x - 3y = 1$ from $9x - 3y = 57$ to eliminate $y$.",
+          "work": [
+            "(9x - 3y) - (x - 3y) = 57 - 1",
+            "9x - 3y - x + 3y = 57 - 1",
+            "(9 - 1)x + (-3 + 3)y = 56"
+          ],
+          "eq": [
+            "57 - 1",
+            "56"
+          ]
+        },
+        {
+          "group": "Find x",
           "latex": "x = 7",
-          "explain": "Solve the two real equations together for $x$.",
+          "explain": "Divide both sides by $8$ to solve for $x$.",
+          "op": "÷8",
+          "work": [
+            "x = \\frac{56}{8}"
+          ],
           "eq": [
-            "(1*(-1) - (-3)*(19))/(8)",
+            "56 / 8",
             "7"
-          ],
-          "group": "Solve for x and y"
+          ]
         },
         {
-          "latex": "y = 2",
-          "explain": "Use the two real equations with $x$ known to find $y$.",
+          "group": "Find y",
+          "latex": "3(7) - y = 19",
+          "explain": "Substitute $x = 7$ into $3x - y = 19$."
+        },
+        {
+          "group": "Find y",
+          "latex": "21 - y = 19",
+          "explain": "Multiply $3$ and $7$.",
           "eq": [
-            "((1)*(19) - (3)*(1))/(8)",
-            "2"
+            "3 * 7",
+            "21"
+          ]
+        },
+        {
+          "group": "Find y",
+          "latex": "-y = -2",
+          "explain": "Subtract $21$ from both sides.",
+          "op": "-21",
+          "work": [
+            "-y = 19 - 21"
           ],
-          "group": "Solve for x and y"
+          "eq": [
+            "19 - 21",
+            "-2"
+          ]
         },
         {
+          "group": "Find y",
+          "latex": "y = 2",
+          "explain": "Multiply both sides by $-1$ to solve for $y$.",
+          "op": "×(-1)",
+          "work": [
+            "y = (-1)(-2)"
+          ],
+          "eq": [
+            "(-1) * (-2)",
+            "2"
+          ]
+        },
+        {
+          "group": "Answer",
           "latex": "z = 7 + 2i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
-          "group": "Answer"
+          "explain": "Substitute $x = 7$ and $y = 2$ into $z = x + yi$."
         },
         {
+          "group": "Answer",
           "latex": "\\bar{z} = 7 - 2i",
-          "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "7 - 2*I",
-          "group": "Answer"
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
+          "val": "7 - 2*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "The substitution and expansion lines are now real and correct, the equate-parts equations follow, and the explanations for the second unknown now match the method used."
+        "note": "Verified term-by-term distribution, both equation eliminations, complex expansion, and the full system solution."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -539,7 +611,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 12,
+          "stepCount": 17,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -556,7 +628,7 @@
         },
         "G6": {
           "passed": true,
-          "fieldsChecked": 31
+          "fieldsChecked": 41
         },
         "antiLeak": {
           "passed": true,

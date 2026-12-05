@@ -271,6 +271,7 @@ class IngestFillsSyncFields(unittest.TestCase):
                 level=2,
                 levelLabel="Level 2 - Core Application",
                 form="reverse",
+                givens={"L": 14, "W": 8},
                 steps=[
                     {
                         "latex": "P = 2(14) + 2(8)",

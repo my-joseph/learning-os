@@ -10,6 +10,14 @@
     "docs/sources.md",
     ".claude/skills/synthesize-source/SKILL.md"
   ],
+  "math_engine/step_fields.py": [
+    "rules/03_stem.md",
+    "rules/06_quality_contract.md",
+    "rules/07_problem_generation.md",
+    ".claude/skills/new-math-drill/SKILL.md",
+    "CLAUDE.md",
+    "docs/studio_design.md"
+  ],
   "math_engine/ai_drill_ingest.py": [
     ".claude/skills/new-math-drill/SKILL.md",
     "rules/07_problem_generation.md"

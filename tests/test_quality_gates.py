@@ -1157,7 +1157,13 @@ class TestQualityGates(unittest.TestCase):
         """Test 17: Certify 100% of active production drills in drills/data meet modern reasoning vault invariants."""
         import re
 
-        from math_engine.ai_drill_ingest import validate_ai_problem_contract
+        from math_engine.ai_drill_ingest import (
+            load_step_detail_baseline,
+            problem_step_fingerprint,
+            validate_ai_problem_contract,
+        )
+
+        baseline = load_step_detail_baseline()["drills"]
 
         active_root = "drills/data"
         self.assertTrue(os.path.exists(active_root), f"{active_root} must exist")
@@ -1218,7 +1224,12 @@ class TestQualityGates(unittest.TestCase):
                     self.assertTrue(p.get("answerDisplay"), f"{fpath} {pid} missing answerDisplay")
                     # Contract validation: two-way matching, safe parser trap evaluation
                     # Legacy drills predate the solution-leak gate (07 §4); it applies to new ingests.
-                    validate_ai_problem_contract(p, enforce_leak_gate=False)
+                    stored = baseline.get(drill["drillId"], {}).get(pid)
+                    validate_ai_problem_contract(
+                        p,
+                        enforce_leak_gate=False,
+                        legacy_work=stored == problem_step_fingerprint(p),
+                    )
 
         self.assertGreater(total_checked, 0)
 
