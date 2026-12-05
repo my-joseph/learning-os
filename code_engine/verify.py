@@ -32,6 +32,7 @@ from quality_rules import (
     check_gate_g3_set,
     has_sentence_final_math_period,
     sentence_final_math_period_errors,
+    strip_rendered_code,
     verify_quality_gates,
 )
 
@@ -40,7 +41,6 @@ BANNED = [
     (re.compile(r"[\u0E00-\u0E7F]"), "non-English (Thai) text"),
 ]
 
-_MARKDOWN_CODE_SPAN_RE = re.compile(r"```[\s\S]*?```|`[^`\n]*`")
 _UNDERSCORE_EMPHASIS_RE = re.compile(r"__")
 
 TEXT_FIELDS = ["prompt", "checkpointHint", "context", "inputHint", "category"]
@@ -55,19 +55,20 @@ def _fail(pid, msg):
 
 
 def _strip_markdown_code(text: str) -> str:
-    """Remove fenced code blocks and inline backtick spans for prose-only checks."""
-    return _MARKDOWN_CODE_SPAN_RE.sub("", text)
+    """Remove fenced code blocks and inline code spans using the Studio renderer's rules."""
+    return strip_rendered_code(text)
 
 
 def check_text_safety(pid, label, text):
     if not isinstance(text, str):
         return
-    if _UNDERSCORE_EMPHASIS_RE.search(_strip_markdown_code(text)):
+    stripped = _strip_markdown_code(text)
+    if _UNDERSCORE_EMPHASIS_RE.search(stripped):
         _fail(pid, f"{label} contains Markdown underscore emphasis (__): {text[:120]}")
     for rx, what in BANNED:
         if rx.search(text):
             _fail(pid, f"{label} contains {what}: {text[:120]}")
-    if text.count("$") % 2 != 0:
+    if stripped.count("$") % 2 != 0:
         _fail(pid, f"{label} has unbalanced $ delimiters: {text[:120]}")
     if has_sentence_final_math_period(text, strip_code=True):
         _fail(

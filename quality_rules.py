@@ -1156,6 +1156,24 @@ def check_gate_g6(
 # ---------------------------------------------------------------------------
 
 _CODE_SPAN_RE = re.compile(r"```[\s\S]*?```|`[^`\n]*`")
+_RENDERER_INLINE_TOKEN_RE = re.compile(
+    r"("
+    r"(?<!\\)\$\$(?:\\\$|[^$])+?(?<!\\)\$\$"
+    r"|(?<!\\)\$(?:\\\$|[^$])+?(?<!\\)\$"
+    r"|\*\*[^*]+\*\*"
+    r"|`[^`]+`"
+    r"|\[\[[A-Za-z0-9_-]+\]\]"
+    r"|(?:(?<=^)|(?<=[\s(,;]))'[A-Za-z0-9_$][A-Za-z0-9_$.():\s,\-=><\[\]]*?'(?=[\s),;.:!?]|$)"
+    r")"
+)
+_LIST_MARKER_RE = re.compile(r"^([ \t]*)(?:[-*+]|(\d{1,9})[.)])[ \t]+(.+)$")
+_RULE_LINE_RE = re.compile(r"^(?:-(?: *-){2,}|\*(?: *\*){2,}|_(?: *_){2,})$")
+_HEADING_LINE_RE = re.compile(r"^(#{1,6})\s+(.+)$")
+_BOLD_LABEL_RE = re.compile(r"^\*\*([^*]+)\*\*(:?)$")
+_PLAIN_LABEL_RE = re.compile(r"^[A-Z][A-Za-z0-9_-]*(?: (?:[A-Z][A-Za-z0-9_-]*|and|of|the|for))*:$")
+_QUOTE_LINE_RE = re.compile(r"^>(?:\s|$)")
+_TABLE_DIVIDER_CELL_RE = re.compile(r":?-{3,}:?")
+
 _SENTENCE_MATH_SPAN_RE = re.compile(
     r"(?:"
     r"(?<!\\)\$\$(?:\\\$|[^$])+?(?<!\\)\$\$"
@@ -1164,8 +1182,200 @@ _SENTENCE_MATH_SPAN_RE = re.compile(
     r"|(?<!\\)\\\[[\s\S]+?\\\]"
     r")"
 )
-_SENTENCE_END_PERIOD_RE = re.compile(r"[ \t]*\.(?!\.|\d)(?:[ \t]*(?:\r?\n|$)|[ \t]+)")
+_SENTENCE_END_PERIOD_RE = re.compile(r'[ \t]*\.(?!\.|\d)["\'\u2019\u201d)\]*_]*(?:[ \t]*(?:\r?\n|$)|[ \t]+)')
 _TOP_LEVEL_TEXT_FIELDS = ("prompt", "context", "checkpointHint", "inputHint", "placeholder", "category")
+
+
+def _list_marker(line: str) -> tuple[int, bool, str, int] | None:
+    match = _LIST_MARKER_RE.match(line)
+    if not match:
+        return None
+    content = match.group(3)
+    return (len(match.group(1)), match.group(2) is not None, content, len(line) - len(content))
+
+
+def _table_cells(line: str) -> list[str] | None:
+    if not re.search(r"(?<!\\)\|", line):
+        return None
+    trimmed = re.sub(r"^\||(?<!\\)\|$", "", line.strip())
+    return [cell.replace(r"\|", "|").strip() for cell in re.split(r"(?<!\\)\|", trimmed)]
+
+
+def _block_at(lines: list[str], start: int) -> tuple[tuple[str, Any], int] | None:
+    line = lines[start].strip()
+    next_line = lines[start + 1].strip() if start + 1 < len(lines) else ""
+
+    if line.startswith("```"):
+        end = start + 1
+        while end < len(lines) and not lines[end].strip().startswith("```"):
+            end += 1
+        return ("code", None), min(end + 1, len(lines))
+
+    display = next((tok for tok in ("$$", r"\[") if line.startswith(tok)), None)
+    if display:
+        close = "$$" if display == "$$" else r"\]"
+        if len(line) > 4 and line.endswith(close):
+            return ("math", [lines[start]]), start + 1
+        if line == display:
+            end = start + 1
+            while end < len(lines) and lines[end].strip() != close:
+                end += 1
+            if end < len(lines):
+                return ("math", lines[start : end + 1]), end + 1
+
+    heading = _HEADING_LINE_RE.match(line)
+    if heading:
+        return ("heading", heading.group(2)), start + 1
+
+    bold_label = _BOLD_LABEL_RE.match(line)
+    plain_label = _PLAIN_LABEL_RE.match(line)
+    if (bold_label or plain_label) and (
+        _list_marker(next_line) is not None
+        or (not next_line and start + 2 < len(lines) and _list_marker(lines[start + 2]) is not None)
+    ):
+        text = bold_label.group(1) + bold_label.group(2) if bold_label else line
+        return ("heading", text), start + 1
+
+    if _RULE_LINE_RE.match(line):
+        return ("rule", None), start + 1
+
+    if _QUOTE_LINE_RE.match(line):
+        end = start
+        quoted: list[str] = []
+        while end < len(lines) and _QUOTE_LINE_RE.match(lines[end].lstrip()):
+            quoted.append(re.sub(r"^> ?", "", lines[end].lstrip(), count=1))
+            end += 1
+        return ("quote", _parse_rendered_blocks(quoted)), end
+
+    marker = _list_marker(lines[start])
+    if marker is not None:
+        depth, ordered, _, _ = marker
+        items: list[list[tuple[str, Any]]] = []
+        end = start
+        while end < len(lines):
+            item = _list_marker(lines[end])
+            if item is None or item[0] != depth or item[1] != ordered:
+                break
+            content = [item[2]]
+            content_offset = item[3]
+            end += 1
+            while end < len(lines):
+                if not lines[end].strip():
+                    following = end + 1
+                    while following < len(lines) and not lines[following].strip():
+                        following += 1
+                    if following == len(lines):
+                        break
+                    following_indent = len(lines[following]) - len(lines[following].lstrip())
+                    if following_indent <= depth and _list_marker(lines[following]) is None:
+                        break
+                    content.append("")
+                    end = following
+                indent = len(lines[end]) - len(lines[end].lstrip())
+                if indent <= depth:
+                    break
+                content.append(lines[end][min(indent, content_offset) :])
+                end += 1
+            items.append(_parse_rendered_blocks(content))
+        return ("list", items), end
+
+    header = _table_cells(line)
+    divider = _table_cells(next_line)
+    if (
+        header is not None
+        and divider is not None
+        and len(divider) == len(header)
+        and all(_TABLE_DIVIDER_CELL_RE.fullmatch(cell) for cell in divider)
+    ):
+        cells = [header]
+        end = start + 2
+        while end < len(lines):
+            row = _table_cells(lines[end])
+            if row is None or len(row) != len(header):
+                break
+            cells.append(row)
+            end += 1
+        return ("table", cells), end
+
+    return None
+
+
+def _parse_rendered_blocks(lines: list[str]) -> list[tuple[str, Any]]:
+    blocks: list[tuple[str, Any]] = []
+    paragraph: list[str] = []
+
+    def _flush() -> None:
+        if paragraph:
+            blocks.append(("paragraph", paragraph.copy()))
+            paragraph.clear()
+
+    index = 0
+    while index < len(lines):
+        if not lines[index].strip():
+            _flush()
+            index += 1
+            continue
+        result = _block_at(lines, index)
+        if result is not None:
+            _flush()
+            block, index = result
+            blocks.append(block)
+        else:
+            paragraph.append(lines[index])
+            index += 1
+    _flush()
+    return blocks
+
+
+def _strip_inline_code(text: str) -> str:
+    parts: list[str] = []
+    pos = 0
+    for match in _RENDERER_INLINE_TOKEN_RE.finditer(text):
+        if match.start() > pos:
+            parts.append(text[pos : match.start()])
+        tok = match.group(0)
+        if tok.startswith("$"):
+            parts.append(tok)
+        elif tok.startswith("**") and tok.endswith("**") and len(tok) >= 4:
+            parts.append(f"**{_strip_inline_code(tok[2:-2])}**")
+        elif (tok.startswith("`") and tok.endswith("`")) or (tok.startswith("'") and tok.endswith("'")):
+            parts.append(" CODE ")
+        else:
+            parts.append(tok)
+        pos = match.end()
+    if pos < len(text):
+        parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _render_blocks_without_code(blocks: list[tuple[str, Any]]) -> str:
+    rendered: list[str] = []
+    for kind, payload in blocks:
+        if kind == "code":
+            rendered.append(" CODE ")
+        elif kind == "rule":
+            rendered.append("")
+        elif kind == "math":
+            rendered.append("\n".join(payload))
+        elif kind == "heading":
+            rendered.append(_strip_inline_code(payload))
+        elif kind == "paragraph":
+            rendered.append("\n".join(_strip_inline_code(ln) for ln in payload))
+        elif kind == "table":
+            rendered.append("\n".join(_strip_inline_code(cell) for row in payload for cell in row))
+        elif kind == "quote":
+            rendered.append(_render_blocks_without_code(payload))
+        elif kind == "list":
+            rendered.append("\n".join(_render_blocks_without_code(item) for item in payload))
+    return "\n".join(rendered)
+
+
+def strip_rendered_code(text: str) -> str:
+    """Strip fenced code blocks and inline code spans using Practice Studio's exact rules."""
+    if not isinstance(text, str) or not text:
+        return text
+    blocks = _parse_rendered_blocks(re.split(r"\r?\n", text))
+    return _render_blocks_without_code(blocks)
 
 
 def iter_learner_visible_text_fields(prob: dict[str, Any]) -> list[tuple[str, str]]:
@@ -1224,7 +1434,7 @@ def has_sentence_final_math_period(text: str, *, strip_code: bool = True) -> boo
     """True when ``text`` ends any sentence with a math span followed by a period."""
     if not isinstance(text, str) or not text.strip():
         return False
-    cleaned = _CODE_SPAN_RE.sub(" CODE ", text) if strip_code else text
+    cleaned = strip_rendered_code(text) if strip_code else text
     for match in _SENTENCE_MATH_SPAN_RE.finditer(cleaned):
         if _SENTENCE_END_PERIOD_RE.match(cleaned[match.end() :]):
             return True

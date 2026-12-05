@@ -13,7 +13,7 @@ from math_engine import ai_drill_ingest as ingest
 from math_engine import variant_bank
 from math_engine.step_fields import step_detail_errors, step_field_errors
 from math_engine.verify import verify_problem
-from quality_rules import has_sentence_final_math_period, sentence_final_math_period_errors
+from quality_rules import has_sentence_final_math_period, sentence_final_math_period_errors, strip_rendered_code
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = ROOT / ".claude" / "skills" / "new-math-drill" / "template"
@@ -47,6 +47,18 @@ def _template_draft() -> dict:
         r"Simplify \(x + 1\) .",
         r"The cost is $\$15$.",
         r"Use `foo` and solve $x$.",
+        "He said \u201cuse $x$.\u201d",
+        "He said \u2018use $x$.\u2019",
+        "(Use $x$.)",
+        "[Use $x$.]",
+        "**Use $x$.**",
+        '"Use $x$."',
+        "*Use $x$.*",
+        "(Use $x$.) Then continue.",
+        "**Use $x$.**\nNext line",
+        '```js\nconst fence = "```";\n```\nSolve $y$.',
+        "Use ``` inline\nand solve $x$.\nthen ``` inline",
+        "He said 'use $x + 1$.'",
     ],
     ids=[
         "inline-end",
@@ -62,6 +74,18 @@ def _template_draft() -> dict:
         "paren-space-period",
         "escaped-dollar-inside-math",
         "code-span-plus-math-period",
+        "closing-curly-double-quote",
+        "closing-curly-single-quote",
+        "closing-round-bracket",
+        "closing-square-bracket",
+        "closing-bold-marker",
+        "closing-straight-double-quote",
+        "closing-italic-marker",
+        "closing-round-bracket-mid-sentence",
+        "closing-bold-before-newline",
+        "properly-closed-fence-then-math-period",
+        "midline-triple-backticks-not-a-fence",
+        "non-code-single-quote-with-math-period",
     ],
 )
 def test_detects_sentence_final_math_period(text: str) -> None:
@@ -84,7 +108,23 @@ def test_detects_sentence_final_math_period(text: str) -> None:
         r"The fee is \$15.",
         "List $1, 2, 3$... and stop.",
         "Open `$x$.` in the editor.",
+        "Use ``$x$.`` in the editor.",
+        "**Use `$x$.`**",
+        "Use `$$x$$.` and `\\(y\\).` literally.",
+        "Return '$x$.' from the helper.",
         'Check the snippet:\n```js\nconst s = "$x$.";\n```\nThen return the sum.',
+        'Check:\n```js\nconst fence = "```";\nconst s = "$x$.";\n```\nReturn `s`.',
+        'Trace the snippet:\n```js\nconst s = "$x$.";\nconst t = "\\\\(y\\\\).";',
+        '> ```js\n> const s = "$x$.";\n> ```',
+        '- Example:\n  ```js\n  const s = "$x$.";\n  ```',
+        "($x$)",
+        "($x$.5)",
+        "Use `$x$.)` in code.",
+        'Check:\n```js\nconst s = "($x$.)";\n```\n',
+        "**Use $x$**",
+        "*Use $x$*",
+        "[Use $x$]",
+        '"Use $x$"',
         "Plain prose with no math spans.",
     ],
     ids=[
@@ -101,7 +141,23 @@ def test_detects_sentence_final_math_period(text: str) -> None:
         "escaped-dollar-plain-text",
         "ellipsis-after-math",
         "inline-code-span-ignored",
+        "double-backtick-inline-code-ignored",
+        "inline-code-inside-bold-ignored",
+        "inline-code-display-and-paren-ignored",
+        "single-quoted-inline-code-ignored",
         "fenced-code-block-ignored",
+        "fenced-block-with-triple-backtick-string",
+        "unclosed-fence-to-eof-ignored",
+        "blockquote-fenced-code-ignored",
+        "list-fenced-code-ignored",
+        "parens-without-period",
+        "decimal-after-math-inside-parens",
+        "closing-paren-period-inside-inline-code",
+        "closing-paren-period-inside-fenced-code",
+        "bold-without-period",
+        "italic-without-period",
+        "bracket-without-period",
+        "quote-without-period",
         "plain-prose",
     ],
 )
@@ -236,18 +292,34 @@ def test_variant_bank_add_and_check_reject_new_violation_while_preserving_legacy
 
 
 def test_prg_verify_enforces_rule_outside_code_blocks() -> None:
-    # Plain prose and code blocks with `$x$.` inside pass.
+    # Plain prose and code blocks with `$x$.` inside pass, matching Studio renderer rules.
     code_verify.check_text_safety("Q01", "prompt", "Return the sum of items in `nums`.")
     code_verify.check_text_safety("Q01", "prompt", 'Trace `$x$.` and:\n```js\nconst s = "$x$.";\n```\nReturn `s`.')
+    code_verify.check_text_safety(
+        "Q01",
+        "prompt",
+        'Trace ``$x$.`` and:\n```js\nconst fence = "```";\nconst s = "$x$.";\n```\nReturn `s`.',
+    )
+    code_verify.check_text_safety("Q01", "prompt", 'Unclosed fence:\n```js\nconst s = "$x$.";')
+    code_verify.check_text_safety("Q01", "prompt", "Return `$5` from `nums`.")
 
-    # Math span ending a sentence outside code blocks fails.
+    # Math span ending a sentence outside code blocks fails (including before closing delimiters or after a closed fence).
     with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
         code_verify.check_text_safety("Q01", "prompt", "Return the sum $a + b$.")
+    with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
+        code_verify.check_text_safety("Q01", "prompt", "**Use $x$.**")
+    with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
+        code_verify.check_text_safety("Q01", "prompt", '```js\nconst s = "$x$.";\n```\nReturn $y$.')
 
     prob = {
         "id": "Q01",
-        "prompt": "Compute the sum of `items`.",
-        "examples": [{"input": "[1, 2]", "output": "3", "explanation": "Sum equals $3$."}],
+        "archetype": "problem-solving",
+        "codeType": "implement",
+        "archetypeKey": "prg-math-period-test",
+        "category": "Core Skill",
+        "level": 1,
+        "prompt": 'Implement `f()`:\n```js\nconst fence = "```";\nconst s = "$x$.";\n```\nReturn `s`.',
+        "examples": [{"input": "[1, 2]", "output": "3", "explanation": "(Sum equals $3$.)"}],
         "steps": [{"explain": "Add the elements."}],
         "answerSpec": {"type": "text", "value": "3"},
         "answerPlain": "3",
@@ -255,9 +327,21 @@ def test_prg_verify_enforces_rule_outside_code_blocks() -> None:
         "commonTrapTag": "off-by-one",
         "trapDerivation": "0",
         "verify": {"trapValue": "0"},
+        "visibleTests": [{"name": "ok", "testCode": "assert.strictEqual(1, 1);"}],
+        "hiddenTests": [{"name": "edge", "testCode": "assert.strictEqual(1, 1);"}],
+        "solutionCode": "function f() { return 3; }",
     }
-    # Directly verify sentence_final_math_period_errors catches PRG fields like examples[].explanation.
-    assert any("examples[0].explanation" in e for e in sentence_final_math_period_errors(prob))
+    # Directly verify sentence_final_math_period_errors and verify_problem catch examples[0].explanation while ignoring fenced code.
+    assert sentence_final_math_period_errors(prob) == [
+        "[Q01] examples[0].explanation ends a sentence with a math span followed by a period "
+        "(the learner may read it as a multiplication dot); "
+        "drop the period after the equation or rephrase so the sentence does not end in math."
+    ]
+    with pytest.raises(code_verify.VerificationError, match=r"examples\[0\]\.explanation"):
+        code_verify.verify_problem(prob)
+
+    # Confirm strip_rendered_code preserves prose while replacing fenced and inline code.
+    assert strip_rendered_code('A\n```js\nconst fence = "```";\n```\nB `$x$.`') == "A\n CODE \nB  CODE "
 
 
 @pytest.fixture

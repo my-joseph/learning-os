@@ -56,6 +56,7 @@ Use these concise sections (with **no backticks, no internal IDs/tags/rule names
 ## Final documentation check
 
 - [ ] If this PR changes system behaviour, the matching `rules/*.md`, `docs/*.md`, `CLAUDE.md` and skills are updated in the same PR.
+- [ ] Any authored or edited learner-visible math prose follows `rules/03_stem.md` §2 (no period immediately after a sentence-final math span, including before closing quotes, brackets, or bold/italic markers).
 
 ## Self-review
 
