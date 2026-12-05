@@ -35,6 +35,8 @@ import {
   CheckpointHintDisclosure,
   ProblemAssistSection,
 } from "@/components/workspace/ProblemAssistSection";
+import { AssistErrorNotice } from "@/components/ui/AssistErrorNotice";
+import { fetchRevealJson } from "@/lib/revealClient";
 import { ProblemNavFooter } from "@/components/workspace/ProblemNavFooter";
 import { ProblemSelfEval } from "@/components/workspace/ProblemSelfEval";
 import { useChoiceController } from "@/components/workspace/useChoiceController";
@@ -94,6 +96,9 @@ export interface CodeDashboardProps {
   onResetProblem: () => void;
   onHintRevealed?: () => void;
   onSolutionRevealed?: () => void;
+  loadingSteps?: boolean;
+  stepsError?: string | null;
+  onRetrySteps?: () => void;
   onPrevQuestion?: () => void;
   onNextQuestion?: () => void;
   onOpenReview?: () => void;
@@ -157,6 +162,9 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   onResetProblem,
   onHintRevealed,
   onSolutionRevealed,
+  loadingSteps = false,
+  stepsError = null,
+  onRetrySteps,
   onPrevQuestion,
   onNextQuestion,
   onOpenReview,
@@ -211,6 +219,11 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     problem.solutionCode
   );
   const [isLoadingReference, setIsLoadingReference] = useState(false);
+  const referenceKey = JSON.stringify([drillId, problem.id, problem.state?.cycleStartedAt, referenceAllowed]);
+  const liveReferenceKey = useRef(referenceKey);
+  liveReferenceKey.current = referenceKey;
+  const referenceRequest = useRef<string | null>(null);
+  const [referenceError, setReferenceError] = useState<string | null>(null);
   const answerInputRef = useRef<HTMLInputElement | null>(null);
   const stepsRef = useRef<HTMLDivElement | null>(null);
 
@@ -239,19 +252,25 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     setCheckError(null);
     setOpenHistory(false);
     setOpenExplain(false);
-    setOpenReference(false);
     setShowHint(false);
     setShowSolution(autoOpenSolution);
-    setRevealedSolutionCode(problem.solutionCode);
   }, [
     problem.id,
+    problem.state?.cycleStartedAt,
     problem.state?.userCode,
     problem.starterCode,
     problem.codeSnippet,
     problem.state?.lastTestReport,
-    problem.solutionCode,
     autoOpenSolution,
   ]);
+
+  useEffect(() => {
+    referenceRequest.current = null;
+    setOpenReference(false);
+    setRevealedSolutionCode(problem.solutionCode);
+    setIsLoadingReference(false);
+    setReferenceError(null);
+  }, [referenceKey, problem.solutionCode]);
 
   const effectiveState = {
     ...problem.state,
@@ -414,6 +433,34 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     setShowHint(nextOpen);
   };
 
+  const fetchReferenceSolution = async () => {
+    if (!drillId || !referenceAllowed || referenceRequest.current === referenceKey) return;
+    const key = referenceKey;
+    referenceRequest.current = key;
+    setIsLoadingReference(true);
+    setReferenceError(null);
+    try {
+      const res = await fetchRevealJson<{ solutionCode?: string }>(
+        `/api/reveal?drill=${encodeURIComponent(drillId)}&q=${encodeURIComponent(problem.id)}&part=solution`,
+        {
+          logContext: { action: "reveal", part: "solution", drillId, qid: problem.id },
+          fallbackError: "Couldn't load reference solution. Try again.",
+        }
+      );
+      if (liveReferenceKey.current !== key || referenceRequest.current !== key) return;
+      if (!res.ok || !res.data || typeof res.data.solutionCode !== "string") {
+        setReferenceError(res.error || "Reference solution unavailable.");
+        return;
+      }
+      setRevealedSolutionCode(res.data.solutionCode);
+    } finally {
+      if (referenceRequest.current === key) {
+        referenceRequest.current = null;
+        if (liveReferenceKey.current === key) setIsLoadingReference(false);
+      }
+    }
+  };
+
   const handleReferenceOpenChange = async (nextOpen: boolean) => {
     setOpenReference(nextOpen);
     if (
@@ -423,22 +470,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
       !revealedSolutionCode &&
       drillId
     ) {
-      setIsLoadingReference(true);
-      try {
-        const res = await fetch(
-          `/api/reveal?drill=${encodeURIComponent(drillId)}&q=${encodeURIComponent(problem.id)}&part=solution`
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (typeof data.solutionCode === "string") {
-            setRevealedSolutionCode(data.solutionCode);
-          }
-        }
-      } catch {
-        // ignore transient reveal error
-      } finally {
-        setIsLoadingReference(false);
-      }
+      await fetchReferenceSolution();
     }
   };
 
@@ -511,10 +543,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     });
     return () => cancelAnimationFrame(frame);
   }, [problem.id, hasAttempt, isReviewSession, isChoice]);
-  const stepsUnopenedUnattempted =
-    !hasAttempt &&
-    !showSolution &&
-    !problem.state.solutionRevealedBeforeAnswer;
+
 
   const snippetInPrompt =
     Boolean(problem.codeSnippet) &&
@@ -1148,6 +1177,12 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
                             <p className="text-xs text-zinc-500 dark:text-zinc-400">
                               Loading reference…
                             </p>
+                          ) : referenceError ? (
+                            <AssistErrorNotice
+                              message={referenceError}
+                              onRetry={() => void fetchReferenceSolution()}
+                              retrying={isLoadingReference}
+                            />
                           ) : problem.solutionCode || revealedSolutionCode ? (
                             <CodeBlock
                               variant="full-file"
@@ -1264,12 +1299,17 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
                 }
                 setShowSolution(!showSolution);
               }}
-              stepsUnopenedUnattempted={stepsUnopenedUnattempted}
               hideShowStepsButton={!hasAttempt}
               stepsRef={stepsRef}
               showStepsHeader={false}
+              loadingSteps={loadingSteps}
+              stepsError={stepsError}
+              onRetrySteps={onRetrySteps}
               onMarkDivergedStep={onMarkDivergedStep}
               onReset={() => {
+                setShowHint(false);
+                setShowSolution(false);
+                setReferenceError(null);
                 resetChoiceState();
                 onResetProblem();
               }}

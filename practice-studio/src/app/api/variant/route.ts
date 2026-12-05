@@ -118,6 +118,7 @@ function openedVariantPayload(
       ),
       durationMs: inCurrentCycle ? record.durationMs || 0 : 0,
       servedAt: record.servedAt,
+      generation: record.generation ?? 0,
       skipped: isSkippedInCycle,
       divergedStep:
         inCurrentCycle && typeof record.divergedStep === "number" ? record.divergedStep : null,
@@ -385,10 +386,29 @@ export async function POST(req: NextRequest) {
     const hasCorrectInCycle = cycleRecAttempts.some((a) => a.verdict === "correct");
     const hasSubstantiveInCycle = cycleRecAttempts.some((a) => isSubstantiveVerdict(a.verdict));
 
-    if (action === "reveal-steps") {
-      if (!hasCorrectInCycle) {
-        updateVariantSession(drillId, unitCode, qid, variantToken, { stepsRevealed: true });
+    const generation = resolved.record.generation ?? 0;
+    if (body.generation !== undefined && body.generation !== generation) {
+      return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+    }
+    if (action === "reveal-steps" || action === "reset") {
+      if (body.generation === undefined) {
+        return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
       }
+      const record = action === "reset" || (!hasCorrectInCycle && !resolved.record.stepsRevealed)
+        ? updateVariantSession(drillId, unitCode, qid, variantToken, {
+            expectedGeneration: generation,
+            ...(action === "reset" ? { reset: true } : {
+              stepsRevealed: true,
+              operationId: isSafeId(body.operationId) && body.operationId.length <= 100
+                ? body.operationId
+                : undefined,
+            }),
+          }).record
+        : resolved.record;
+      if (!record) {
+        return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+      }
+      return NextResponse.json({ ok: true, token: variantToken, action, generation: record.generation ?? 0 });
     } else if (action === "skip") {
       if (hasCorrectInCycle) {
         return NextResponse.json(
@@ -425,8 +445,6 @@ export async function POST(req: NextRequest) {
         ts: recorded?.record.attempts.at(-1)?.ts || ts,
         verdict: "skipped",
       });
-    } else if (action === "reset") {
-      updateVariantSession(drillId, unitCode, qid, variantToken, { reset: true });
     } else if (action === "duration") {
       const durationMs =
         typeof body.durationMs === "number" && Number.isFinite(body.durationMs)

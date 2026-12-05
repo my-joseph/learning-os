@@ -60,13 +60,17 @@ from quality_rules import (
     check_gate_g3_set,
     demand_level,
     find_choice_prompt_option_duplicates,
+    iter_learner_visible_text_fields,
+    sentence_final_math_period_errors,
 )
 
 VAULT_DIR = os.path.join(os.path.dirname(__file__), "reasoning_vault")
 DEFAULT_DATA_ROOT = "drills/data"
 L2_MIN_REAL_STEPS = 4
 STEP_DETAIL_BASELINE_PATH = Path("tests/data/step_detail_baseline.json")
+MATH_PERIOD_BASELINE_PATH = Path("tests/data/math_period_baseline.json")
 StepDetailBaseline = Dict[str, Dict[str, Dict[str, str]]]
+MathPeriodBaseline = StepDetailBaseline
 
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
 
@@ -366,7 +370,11 @@ def _trap_matches_spec(spec: Dict[str, Any], tv: Any) -> bool:
 
 
 def validate_ai_problem_contract(
-    prob: Dict[str, Any], enforce_leak_gate: bool = True, *, legacy_work: bool = False
+    prob: Dict[str, Any],
+    enforce_leak_gate: bool = True,
+    *,
+    legacy_work: bool = False,
+    legacy_math_period: bool = False,
 ) -> bool:
     """
     Enforces strict rules for AI-written problems (Contract 07 §4, 00_core §6):
@@ -591,6 +599,20 @@ def validate_ai_problem_contract(
                         f"[{pid}] Step {s_idx + 1} 'work' line {w_idx + 1} has control characters or corrupted LaTeX macros: {line!r}"
                     )
 
+    for s_idx, st in enumerate(prob.get("steps") or []):
+        if isinstance(st, dict) and isinstance(st.get("state"), list):
+            st["state"] = [heal_latex_string(w) if isinstance(w, str) else w for w in st["state"]]
+            for w_idx, line in enumerate(st["state"]):
+                if isinstance(line, str) and (
+                    re.search(r"[\x0c\r\x08\x0b]", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))rac\{", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))ight[)\]}]", line)
+                    or find_bare_words(line)
+                ):
+                    raise AiContractError(
+                        f"[{pid}] Step {s_idx + 1} 'state' line {w_idx + 1} has control characters, corrupted LaTeX or bare English words: {line!r}"
+                    )
+
     # 9. Granular Step-by-Step Derivation Standard (00_core §7, 03_stem §1, 06 §2.1)
     steps = prob.get("steps", [])
     if not steps or not isinstance(steps, list):
@@ -683,6 +705,9 @@ def validate_ai_problem_contract(
             raise AiContractError(f"[{pid}] 'visual' specification must contain 'type', 'viewBox', and 'elements'.")
         if not isinstance(vis.get("elements"), list) or len(vis["elements"]) == 0:
             raise AiContractError(f"[{pid}] 'visual.elements' must be a non-empty list of visual elements.")
+
+    if not legacy_math_period:
+        validate_math_period(prob)
 
     return True
 
@@ -2044,33 +2069,40 @@ def problem_step_fingerprint(prob: Dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def load_step_detail_baseline(repo_root: Optional[Path] = None) -> StepDetailBaseline:
-    """Load the fingerprint baseline, rejecting duplicates and malformed entries."""
-    path = (repo_root or _repo_root()) / STEP_DETAIL_BASELINE_PATH
+def problem_math_period_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint learner-visible text fields checked by the sentence-final math-period gate."""
+    content = dict(iter_learner_visible_text_fields(prob))
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _load_fingerprint_baseline(rel_path: Path, label: str, repo_root: Optional[Path] = None) -> StepDetailBaseline:
+    """Load a shrink-only SHA-256 baseline JSON, rejecting duplicates and malformed entries."""
+    path = (repo_root or _repo_root()) / rel_path
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return {"drills": {}, "variants": {}}
     except (OSError, UnicodeError) as exc:
-        raise AiContractError("Unreadable step-detail baseline JSON.") from exc
-    return _parse_step_detail_baseline(text)
+        raise AiContractError(f"Unreadable {label} baseline JSON.") from exc
+    return _parse_fingerprint_baseline(text, label)
 
 
-def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
+def _parse_fingerprint_baseline(text: str, label: str) -> StepDetailBaseline:
     try:
         baseline = json.loads(text, object_pairs_hook=_unique_baseline_object)
     except AiContractError as exc:
-        raise AiContractError("Duplicate step-detail baseline key.") from exc
+        raise AiContractError(f"Duplicate {label} baseline key.") from exc
     except json.JSONDecodeError as exc:
-        raise AiContractError("Malformed step-detail baseline JSON.") from exc
+        raise AiContractError(f"Malformed {label} baseline JSON.") from exc
     if not isinstance(baseline, dict) or baseline.keys() != {"drills", "variants"}:
-        raise AiContractError("Step-detail baseline must contain drills and variants objects.")
+        raise AiContractError(f"{label.capitalize()} baseline must contain drills and variants objects.")
     for section, containers in baseline.items():
         if not isinstance(containers, dict):
-            raise AiContractError(f"Invalid step-detail baseline section {section}.")
+            raise AiContractError(f"Invalid {label} baseline section {section}.")
         for container_id, entries in containers.items():
             if not container_id or container_id != container_id.strip() or not isinstance(entries, dict) or not entries:
-                raise AiContractError(f"Invalid step-detail baseline container in {section}.")
+                raise AiContractError(f"Invalid {label} baseline container in {section}.")
             for item_id, digest in entries.items():
                 if (
                     not item_id
@@ -2078,19 +2110,49 @@ def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
                     or not isinstance(digest, str)
                     or not re.fullmatch(r"[0-9a-f]{64}", digest)
                 ):
-                    raise AiContractError(f"Invalid step-detail baseline ID or SHA-256 in {section}.")
+                    raise AiContractError(f"Invalid {label} baseline ID or SHA-256 in {section}.")
     return baseline
 
 
-def _matches_step_detail_baseline(
-    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
+def load_step_detail_baseline(repo_root: Optional[Path] = None) -> StepDetailBaseline:
+    """Load the fingerprint baseline, rejecting duplicates and malformed entries."""
+    return _load_fingerprint_baseline(STEP_DETAIL_BASELINE_PATH, "step-detail", repo_root)
+
+
+def load_math_period_baseline(repo_root: Optional[Path] = None) -> MathPeriodBaseline:
+    """Load the math-period fingerprint baseline, rejecting duplicates and malformed entries."""
+    return _load_fingerprint_baseline(MATH_PERIOD_BASELINE_PATH, "math-period", repo_root)
+
+
+def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
+    return _parse_fingerprint_baseline(text, "step-detail")
+
+
+def _matches_fingerprint_baseline(
+    prob: Dict[str, Any],
+    drill_id: Optional[str],
+    bank_unit: Optional[str],
+    baseline: Optional[StepDetailBaseline],
+    fingerprint_fn: Callable[[Dict[str, Any]], str],
 ) -> bool:
     if baseline is None or not (drill_id or bank_unit):
         return False
     section, container = ("variants", bank_unit) if bank_unit else ("drills", drill_id)
     item = str(prob.get("variantId") or prob.get("id") or "?")
     stored = baseline[section].get(container, {}).get(item)
-    return stored is not None and stored == problem_step_fingerprint(prob)
+    return stored is not None and stored == fingerprint_fn(prob)
+
+
+def _matches_step_detail_baseline(
+    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
+) -> bool:
+    return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_step_fingerprint)
+
+
+def _matches_math_period_baseline(
+    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[MathPeriodBaseline]
+) -> bool:
+    return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_math_period_fingerprint)
 
 
 def validate_step_detail(
@@ -2103,6 +2165,19 @@ def validate_step_detail(
     """Allow a failing saved item only while its authored derivation is unchanged."""
     errors = step_detail_errors(prob)
     if errors and not _matches_step_detail_baseline(prob, drill_id, bank_unit, baseline):
+        raise AiContractError(" ".join(errors))
+
+
+def validate_math_period(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[MathPeriodBaseline] = None,
+) -> None:
+    """Reject sentence-final periods after math spans unless grandfathered by unchanged text fingerprint."""
+    errors = sentence_final_math_period_errors(prob)
+    if errors and not _matches_math_period_baseline(prob, drill_id, bank_unit, baseline):
         raise AiContractError(" ".join(errors))
 
 
@@ -2140,12 +2215,12 @@ def _step_detail_items(root: Path):
                 yield section, container, item, prob
 
 
-def _published_step_detail_baseline(root: Path) -> Optional[StepDetailBaseline]:
-    """Read the baseline on origin/main when checking an established Git checkout."""
+def _published_fingerprint_baseline(root: Path, rel_path: Path, label: str) -> Optional[StepDetailBaseline]:
+    """Read a published baseline on origin/main when checking an established Git checkout."""
     if not (root / ".git").exists():
         return None
     source = subprocess.run(
-        ["git", "show", f"origin/main:{STEP_DETAIL_BASELINE_PATH.as_posix()}"],
+        ["git", "show", f"origin/main:{rel_path.as_posix()}"],
         cwd=root,
         capture_output=True,
         check=False,
@@ -2153,9 +2228,19 @@ def _published_step_detail_baseline(root: Path) -> Optional[StepDetailBaseline]:
     if source.returncode:
         return None
     try:
-        return _parse_step_detail_baseline(source.stdout.decode("utf-8"))
+        return _parse_fingerprint_baseline(source.stdout.decode("utf-8"), label)
     except UnicodeError as exc:
-        raise AiContractError("Unreadable published step-detail baseline JSON.") from exc
+        raise AiContractError(f"Unreadable published {label} baseline JSON.") from exc
+
+
+def _published_step_detail_baseline(root: Path) -> Optional[StepDetailBaseline]:
+    """Read the baseline on origin/main when checking an established Git checkout."""
+    return _published_fingerprint_baseline(root, STEP_DETAIL_BASELINE_PATH, "step-detail")
+
+
+def _published_math_period_baseline(root: Path) -> Optional[MathPeriodBaseline]:
+    """Read the math-period baseline on origin/main when checking an established Git checkout."""
+    return _published_fingerprint_baseline(root, MATH_PERIOD_BASELINE_PATH, "math-period")
 
 
 def _baseline_keys(baseline: StepDetailBaseline) -> Dict[Tuple[str, str, str], str]:
@@ -2167,13 +2252,21 @@ def _baseline_keys(baseline: StepDetailBaseline) -> Dict[Tuple[str, str, str], s
     }
 
 
-def check_step_detail_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
-    """Check for unbaselined, changed or stale violations with an ID-only report."""
+def _check_fingerprint_gate(
+    repo_root: Optional[Path],
+    *,
+    rel_path: Path,
+    label: str,
+    title: str,
+    errors_fn: Callable[[Dict[str, Any]], List[str]],
+    fingerprint_fn: Callable[[Dict[str, Any]], str],
+    published_fn: Callable[[Path], Optional[StepDetailBaseline]],
+) -> Tuple[bool, str]:
     root = repo_root or _repo_root()
     try:
-        baseline = load_step_detail_baseline(root)
+        baseline = _load_fingerprint_baseline(rel_path, label, root)
         expected = _baseline_keys(baseline)
-        published = _published_step_detail_baseline(root)
+        published = published_fn(root)
         expanded = set()
         if published is not None:
             published_keys = _baseline_keys(published)
@@ -2182,27 +2275,53 @@ def check_step_detail_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]
         totals = dict.fromkeys(baseline, 0)
         for section, container, item, prob in _step_detail_items(root):
             totals[section] += 1
-            if step_detail_errors(prob):
-                actual[section, container, item] = problem_step_fingerprint(prob)
+            if errors_fn(prob):
+                actual[section, container, item] = fingerprint_fn(prob)
     except AiContractError as exc:
-        return False, f"FAIL Step detail gate: {exc}"
+        return False, f"FAIL {title}: {exc}"
     new = actual.keys() - expected.keys()
     stale = expected.keys() - actual.keys()
     changed = {key for key in expected.keys() & actual.keys() if expected[key] != actual[key]}
     passed = not (new or stale or changed or expanded)
     lines = [
-        f"{'PASS' if passed else 'FAIL'} Step detail gate "
+        f"{'PASS' if passed else 'FAIL'} {title} "
         f"({totals['drills']} drill problems, {totals['variants']} active variants, "
         f"{len(actual)} violations, {len(expected)} baseline entries)."
     ]
     for status, keys in (
-        ("Unbaselined step-detail violation", new),
-        ("Step-detail fingerprint mismatch", changed),
-        ("Stale step-detail baseline entry", stale),
-        ("Added or refreshed step-detail baseline entry", expanded),
+        (f"Unbaselined {label} violation", new),
+        (f"{label.capitalize()} fingerprint mismatch", changed),
+        (f"Stale {label} baseline entry", stale),
+        (f"Added or refreshed {label} baseline entry", expanded),
     ):
         lines.extend(f"FAIL {status}: {section} {container} {item}." for section, container, item in sorted(keys))
     return passed, "\n".join(lines)
+
+
+def check_step_detail_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
+    """Check for unbaselined, changed or stale violations with an ID-only report."""
+    return _check_fingerprint_gate(
+        repo_root,
+        rel_path=STEP_DETAIL_BASELINE_PATH,
+        label="step-detail",
+        title="Step detail gate",
+        errors_fn=step_detail_errors,
+        fingerprint_fn=problem_step_fingerprint,
+        published_fn=_published_step_detail_baseline,
+    )
+
+
+def check_math_period_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
+    """Check canonical items and the shrink-only sentence-final math-period baseline (zero-leak)."""
+    return _check_fingerprint_gate(
+        repo_root,
+        rel_path=MATH_PERIOD_BASELINE_PATH,
+        label="math-period",
+        title="Math period gate",
+        errors_fn=sentence_final_math_period_errors,
+        fingerprint_fn=problem_math_period_fingerprint,
+        published_fn=_published_math_period_baseline,
+    )
 
 
 def _run_problem_gates(
@@ -2215,7 +2334,9 @@ def _run_problem_gates(
     prepare_for_ingest: Optional[Callable[[Dict[str, Any]], None]] = None,
     enforce_l2_step_floor: bool = True,
     enforce_step_detail: bool = True,
+    enforce_math_period: bool = True,
     step_detail_baseline: Optional[StepDetailBaseline] = None,
+    math_period_baseline: Optional[MathPeriodBaseline] = None,
     drill_id: Optional[str] = None,
     bank_unit: Optional[str] = None,
     l2_baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
@@ -2248,14 +2369,20 @@ def _run_problem_gates(
         legacy_work = enforce_step_detail and _matches_step_detail_baseline(
             prob, drill_id, bank_unit, step_detail_baseline
         )
-        if legacy_work:
-            validate_ai_problem_contract(prob, legacy_work=True)
-        else:
-            validate_ai_problem_contract(prob)
+        legacy_math_period = not enforce_math_period or _matches_math_period_baseline(
+            prob, drill_id, bank_unit, math_period_baseline
+        )
+        validate_ai_problem_contract(
+            prob,
+            legacy_work=legacy_work,
+            legacy_math_period=legacy_math_period,
+        )
         if enforce_l2_step_floor:
             validate_l2_step_floor(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=l2_baseline)
         if enforce_step_detail:
             validate_step_detail(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=step_detail_baseline)
+        if enforce_math_period:
+            validate_math_period(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=math_period_baseline)
         verify_problem(prob, rules=rules)
     except Exception as exc:  # noqa: BLE001 - checks report each gate failure
         if errors is None:
@@ -2275,6 +2402,7 @@ def check_ai_drill(
     check_step_math: bool = True,
     allow_l2_baseline: bool = False,
     allow_step_detail_baseline: bool = False,
+    allow_math_period_baseline: bool = False,
 ) -> List[str]:
     """Run every ingest gate on a draft WITHOUT saving it or touching the vault.
 
@@ -2293,6 +2421,7 @@ def check_ai_drill(
     drill_id = str(drill_doc.get("drillId") or "").strip() or None
     l2_baseline = load_l2_step_floor_baseline() if (allow_l2_baseline and drill_id) else None
     step_baseline = load_step_detail_baseline() if allow_step_detail_baseline and drill_id else None
+    math_period_baseline = load_math_period_baseline() if allow_math_period_baseline and drill_id else None
     errors: List[str] = []
     checked: List[Dict[str, Any]] = []
     for idx, original in enumerate(problems, 1):
@@ -2310,6 +2439,7 @@ def check_ai_drill(
             enforce_l2_step_floor=True,
             drill_id=drill_id,
             step_detail_baseline=step_baseline,
+            math_period_baseline=math_period_baseline,
             l2_baseline=l2_baseline,
         )
     try:
@@ -2731,12 +2861,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         "--step-detail-gate", action="store_true", help="Check canonical items and the step-detail baseline."
     )
     parser.add_argument(
+        "--math-period-gate",
+        action="store_true",
+        help="Check canonical items against the shrink-only sentence-final math-period baseline.",
+    )
+    parser.add_argument(
         "--strict-steps", action="store_true", help="With --check: disable saved step-detail exemptions."
     )
     args = parser.parse_args(argv)
 
     if args.step_detail_gate:
         passed, report = check_step_detail_gate()
+        print(report)
+        return 0 if passed else 1
+
+    if args.math_period_gate:
+        root = Path.cwd() if (Path.cwd() / MATH_PERIOD_BASELINE_PATH).is_file() else _repo_root()
+        passed, report = check_math_period_gate(root)
         print(report)
         return 0 if passed else 1
 
@@ -2787,6 +2928,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 check_step_math=not is_saved,
                 allow_l2_baseline=is_saved,
                 allow_step_detail_baseline=is_saved and not args.strict_steps,
+                allow_math_period_baseline=is_saved,
             )
             fig_warnings = check_ai_drill_warnings(drill_data)
             resolved_sources = resolve_sources_dir(sources_dir=args.sources_dir)

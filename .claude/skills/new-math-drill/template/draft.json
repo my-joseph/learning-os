@@ -50,13 +50,19 @@
             "9 * 7",
             "63"
           ],
-          "group": "Substitute"
+          "group": "Substitute",
+          "state": [
+            "A = 9 \\times 7"
+          ]
         },
         {
           "latex": "A = 63",
           "explain": "Multiply to get the area in square centimeters.",
           "val": "63",
-          "group": "Multiply"
+          "group": "Multiply",
+          "state": [
+            "A = 63"
+          ]
         }
       ],
       "review": {
@@ -72,7 +78,7 @@
       "archetype": "problem-solving",
       "archetypeKey": "tpl-two-step-linear",
       "context": "",
-      "prompt": "Solve for $x$: $4x + 7 = 39$.",
+      "prompt": "Solve for $x$ in $4x + 7 = 39$",
       "display": "4x + 7 = 39",
       "plainText": "4x + 7 = 39",
       "givens": {
@@ -125,7 +131,7 @@
         },
         {
           "latex": "x = \\frac{32}{4}",
-          "explain": "Divide both sides by the coefficient of $x$.",
+          "explain": "Divide both sides by the coefficient of $x$",
           "op": "÷4",
           "eq": [
             "32 / 4",
@@ -134,7 +140,7 @@
         },
         {
           "latex": "x = 8",
-          "explain": "Simplify the quotient to find $x$.",
+          "explain": "Simplify the quotient to find $x$",
           "val": "8"
         }
       ],
@@ -310,7 +316,7 @@
         },
         {
           "latex": "17w - w^2 = 70",
-          "explain": "Distribute $w$ over $(17 - w)$.",
+          "explain": "Distribute $w$ over $(17 - w)$",
           "work": [
             "w \\cdot 17 - w \\cdot w = 70"
           ]

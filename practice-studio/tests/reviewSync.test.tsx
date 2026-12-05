@@ -278,6 +278,72 @@ async function verifyStamping() {
   assert.match(partialHtml, />Retry<\/button>/);
   assert.doesNotMatch(partialHtml, /Synced to Notion/);
 
+  const serverTimeoutRes = await executeNotionSync({
+    currentDrill: mathDrill,
+    statusOverride: null,
+    fetchFn: async () => reply({ ok: false, timedOut: true, error: "Notion sync timed out after 90s." }, false, 504),
+  });
+  assert.equal(serverTimeoutRes.syncState.phase, "error");
+  assert.equal(serverTimeoutRes.syncState.timedOut, true);
+  const serverTimeoutHtml = render(mathDrill, { syncState: serverTimeoutRes.syncState });
+  assert.match(serverTimeoutHtml, /Couldn’t sync/);
+  assert.match(serverTimeoutHtml, /Notion sync timed out\. Retry to finish\./);
+  assert.match(serverTimeoutHtml, />Retry<\/button>/);
+
+  // P2-a: Python-side deadline expiry returns degraded/partial with timedOut=true; card must surface timeout + Retry.
+  for (const [label, payload, expectedPhase] of [
+    ["partial timeout", { ok: false, partial: true, timedOut: true, failedSteps: ["pageContent"] }, "partial"],
+    ["degraded timeout", { ok: true, degraded: true, timedOut: true, warning: "Saved locally: Notion sync timed out" }, "degraded"],
+  ] as const) {
+    const pyTimeoutRes = await executeNotionSync({
+      currentDrill: mathDrill,
+      statusOverride: null,
+      fetchFn: async () => reply(payload),
+    });
+    assert.equal(pyTimeoutRes.syncState.phase, expectedPhase, `${label}: expected phase ${expectedPhase}`);
+    assert.equal(pyTimeoutRes.syncState.timedOut, true, `${label}: must preserve timedOut`);
+    const pyTimeoutHtml = render(mathDrill, { syncState: pyTimeoutRes.syncState });
+    assert.match(pyTimeoutHtml, /Notion sync timed out\. Retry to finish\./, `${label}: card must show timeout message`);
+    assert.match(pyTimeoutHtml, />Retry<\/button>/, `${label}: card must offer Retry`);
+  }
+
+  // Streaming NDJSON progress updates flow to onProgress and finalize cleanly
+  const streamedProgress: Array<{ step: number; total: number; stage: string; label: string }> = [];
+  const streamedRes = await executeNotionSync({
+    currentDrill: mathDrill,
+    statusOverride: null,
+    nowIso: "2026-11-19T12:00:00.000Z",
+    onProgress: (p) => streamedProgress.push(p),
+    fetchFn: async () => {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(`${JSON.stringify({ type: "progress", step: 1, total: 4, stage: "drillPage", label: "Updating drill record…" })}\n`));
+          controller.enqueue(encoder.encode(`${JSON.stringify({ type: "progress", step: 2, total: 4, stage: "pageContent", label: "Updating drill page blocks…" })}\n`));
+          controller.enqueue(encoder.encode(`${JSON.stringify({
+            type: "result",
+            status: 200,
+            body: {
+              ok: true,
+              drillPageId: "streamed-page-1",
+              notionPageId: "streamed-page-1",
+              syncedToNotionAt: "2026-11-19T12:00:00.000Z",
+              syncedFingerprint: expectedFp,
+            },
+          })}\n`));
+          controller.close();
+        },
+      });
+      return new Response(stream, { status: 200, headers: { "Content-Type": "application/x-ndjson; charset=utf-8" } });
+    },
+  });
+  assert.equal(streamedRes.syncState.phase, "synced");
+  assert.equal(streamedRes.syncState.drillPageId, "streamed-page-1");
+  assert.deepEqual(
+    streamedProgress.map((p) => `${p.step}/${p.total}:${p.stage}`),
+    ["1/4:drillPage", "2/4:pageContent"]
+  );
+
   // Hang path: a fetch that never settles aborts and enters error phase with Retry enabled
   let abortSignalAborted = false;
   const hungResult = await executeNotionSync({
@@ -293,10 +359,12 @@ async function verifyStamping() {
   });
   assert.equal(abortSignalAborted, true, "client timeout must abort the in-flight sync fetch");
   assert.equal(hungResult.syncState.phase, "error", "hung sync must transition to error phase");
+  assert.equal(hungResult.syncState.timedOut, true);
   assert.match(hungResult.syncState.message || "", /timed out/i);
   assert.equal(hungResult.stampedDoc, null, "timed out sync must not stamp");
   const timeoutErrorHtml = render(mathDrill, { syncState: hungResult.syncState, isSyncing: false });
   assert.match(timeoutErrorHtml, /Couldn’t sync/);
+  assert.match(timeoutErrorHtml, /Notion sync timed out\. Retry to finish\./);
   const retryLabelIndex = timeoutErrorHtml.indexOf(">Retry</button>");
   const retryButtonStart = timeoutErrorHtml.lastIndexOf("<button", retryLabelIndex);
   const retryButtonEnd = timeoutErrorHtml.indexOf(">", retryButtonStart);
@@ -459,8 +527,11 @@ assert.doesNotMatch(render(skippedDrill), /<button[^>]*disabled=""[^>]*>Sync<\/b
 
 for (const [state, expected] of [
   [{ phase: "syncing" }, /Syncing…/],
+  [{ phase: "syncing", progress: { step: 2, total: 4, stage: "pageContent", label: "Updating drill page blocks…" } }, /Syncing… step 2 of 4.*Updating drill page blocks…/],
   [{ phase: "degraded" }, /Synced with problems/],
   [{ phase: "error", message: "PRIVATE_RUNNER_OUTPUT" }, /Couldn’t sync/],
+  [{ phase: "error", timedOut: true, message: "Notion sync timed out after 90s." }, /Notion sync timed out\. Retry to finish\./],
+  [{ phase: "error", failedSteps: ["pageContent", "mistakeLog"] }, /Drill page content · Mistake Log/],
   [{ phase: "offline" }, /You’re offline/],
   [{ phase: "dryRun", isPilot: true }, /Pilot sync saved locally/],
 ] as const) {

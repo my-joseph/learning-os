@@ -13,7 +13,7 @@
       "archetypeKey": "t02-c01-u01-powers-of-i-cycle",
       "context": "",
       "prompt": "Simplify $\\frac{1}{i^{11}}$.",
-      "display": "\\frac{1}{i^{n}} = i^{-n}",
+      "display": "\\frac{1}{i^{11}} = i^{-11}",
       "plainText": "1/I**11",
       "givens": {
         "one": 1,

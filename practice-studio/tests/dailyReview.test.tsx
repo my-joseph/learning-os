@@ -996,14 +996,13 @@ async function runTests() {
       "Completion response uses the same redaction as the due list"
     );
 
-    // Verify all 4 API routes were called in order
+    // The page fetches the earned content independently of the recorded check.
+    assert.deepEqual(checkOutcome.partsToReveal, ["steps", "display"]);
     assert.deepEqual(
       calls.map((c) => `${c.method} ${c.url.split("?")[0]}`),
       [
         "POST /api/check-answer",
         "POST /api/review-items",
-        "GET /api/reveal",
-        "GET /api/reveal",
       ]
     );
     const reviewItemsCall = calls.find((c) => c.url === "/api/review-items")!;
@@ -1013,10 +1012,12 @@ async function runTests() {
       eventId: checkOutcome.result.eventId,
     });
 
-    // Steps and display were revealed on updatedDoc after the check
     const checkedQ1 = checkOutcome.updatedDoc.problems.find((p) => p.id === "Q01")!;
-    assert.equal(checkedQ1.steps?.length, 1);
-    assert.equal(checkedQ1.display, "SECRET_DISPLAY_SETUP_14_DIV_2");
+    // Persisted evidence unlocks the independent reveal route used by the page.
+    const reveal = await customFetch(`/api/reveal?drill=${drillId}&q=Q01&part=steps`);
+    const setup = await customFetch(`/api/reveal?drill=${drillId}&q=Q01&part=display`);
+    assert.equal((await reveal.json()).steps.length, 1);
+    assert.equal((await setup.json()).display, "SECRET_DISPLAY_SETUP_14_DIV_2");
 
     // 2d. Saving "Next time I will…" revisitNote updates progress/<DRILL_ID>.json without
     //     clobbering Q02 or Q01's prior attempts, and never touches drills/data

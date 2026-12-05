@@ -42,8 +42,8 @@ def _math_choice_problem(**overrides) -> dict:
         "context": "",
         "prompt": (
             "The observations are: $x=0$ gives $y=15$; $x=2$ gives $y=12$; "
-            "$x=4$ gives $y=9$; $x=6$ gives $y=6$. "
-            "Which description best fits the scatter pattern as the input increases?"
+            "$x=4$ gives $y=9$; $x=6$ gives $y=6$ — "
+            "which description best fits the scatter pattern as the input increases?"
         ),
         "display": "\\text{Choose the overall direction and shape of the point cloud.}",
         "plainText": "Choose the overall direction and shape of the point cloud.",
@@ -255,8 +255,8 @@ def test_math_ingest_and_check_respect_choice_gate(tmp_path: Path, monkeypatch: 
     bad_prob = _math_choice_problem(
         prompt=(
             "The observations are: $x=0$ gives $y=15$; $x=2$ gives $y=12$; "
-            "$x=4$ gives $y=9$; $x=6$ gives $y=6$. "
-            "Which trend fits? Choose one: A, downward; B, upward; C, curved; D, no clear trend."
+            "$x=4$ gives $y=9$; $x=6$ gives $y=6$ — "
+            "which trend fits? Choose one: A, downward; B, upward; C, curved; D, no clear trend."
         )
     )
     bad_doc = {"unitCode": "MTH-T02-C03-U03", "problems": [bad_prob]}

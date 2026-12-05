@@ -46,7 +46,7 @@ def _prose_choice_problem() -> dict:
         "archetype": "problem-solving",
         "archetypeKey": "t02-c01-u01-power-periodicity",
         "context": "",
-        "prompt": "Find the positive integer $n$ for which $(1 + i)^n = 256$.",
+        "prompt": "Find the positive integer $n$ for which $(1 + i)^n = 256$",
         "display": "(1 + i)^n = 256",
         "givens": {"one": 1, "t": 256},
         "constants": {"two": 2},
@@ -82,12 +82,17 @@ def _prose_choice_problem() -> dict:
         "verificationLevel": "partial",
         "steps": [
             {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
-            {"latex": "(1 + i)^n = (2i)^m", "explain": "Group factors in pairs with $n = 2m$."},
+            {"latex": "(1 + i)^n = (2i)^m", "explain": "Group factors in pairs with $n = 2m$"},
             {"latex": "2^m = 256", "explain": "Match magnitudes.", "eq": ["2**8", "256"]},
-            {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$."},
+            {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$"},
             {"latex": "m = 8", "explain": "Equate the exponents."},
             {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-            {"latex": "n = 16", "explain": "Double the paired exponent to recover $n$.", "eq": ["(1 + I)**16", "256"]},
+            {
+                "latex": "n = 16",
+                "work": ["n = 2(8)"],
+                "explain": "Double the paired exponent to recover $n$",
+                "eq": ["(1 + I)**16", "256"],
+            },
         ],
         "review": {"verdict": "pass", "note": "Verified choice problem with prose distractor provenance."},
     }
@@ -258,7 +263,7 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
     # 2. variant_bank --add and --check preserve distractor provenance WARNING and show originality skip in summary.
     var = copy.deepcopy(prob)
     var.update(parentDrillId=saved_drill["drillId"], parentProblemId=saved_drill["problems"][0]["id"])
-    var["prompt"] = "Find the positive integer $n$ for which $(1 + i)^n = 16$."
+    var["prompt"] = "Find the positive integer $n$ for which $(1 + i)^n = 16$"
     var["display"] = "(1 + i)^n = 16"
     var["givens"] = {"one": 1, "t": 16}
     var["trapGivens"] = [16, 2]
@@ -286,12 +291,12 @@ def test_ingest_and_variant_bank_preserve_distractor_provenance_warnings(
     var["verify"] = {"source": "8", "trapValue": "4"}
     var["steps"] = [
         {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
-        {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite with $n = 2m$."},
+        {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite with $n = 2m$"},
         {"latex": "2^m = 16", "explain": "Match magnitudes.", "eq": ["2**4", "16"]},
-        {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$."},
+        {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$"},
         {"latex": "m = 4", "explain": "Equate the exponents."},
         {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-        {"latex": "n = 8", "explain": "Double $m$ to obtain $n$.", "eq": ["(1 + I)**8", "16"]},
+        {"latex": "n = 8", "work": ["n = 2(4)"], "explain": "Double $m$ to obtain $n$", "eq": ["(1 + I)**8", "16"]},
     ]
     var_draft_path = tmp_path / "var_draft.json"
     var_draft_path.write_text(json.dumps({"unitCode": "MTH-T02-C01-U01", "variants": [var]}), encoding="utf-8")

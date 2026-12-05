@@ -52,10 +52,19 @@ export interface MathWorkspaceProps {
   onToggleMistakeTag: (tagId: string) => void;
   onMistakeNoteChange: (note: string) => void;
   onRevisitNoteChange?: (note: string) => void;
-  onResetProblem: () => void;
+  onResetProblem: () => Promise<boolean | void> | void;
   onHintRevealed?: () => void;
   onSetupRevealed?: () => void;
   onSolutionRevealed?: () => void;
+  loadingHint?: boolean;
+  hintError?: string | null;
+  onRetryHint?: () => void;
+  loadingSetup?: boolean;
+  setupError?: string | null;
+  onRetrySetup?: () => void;
+  loadingSteps?: boolean;
+  stepsError?: string | null;
+  onRetrySteps?: () => void;
   onBeforeFetchVariant?: () => Promise<void>;
   onExampleViewed?: (viewedAt: string) => void;
   onSimilarProgressSync?: (patch: SimilarProgressPatch) => void;
@@ -101,6 +110,15 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   onHintRevealed,
   onSetupRevealed,
   onSolutionRevealed,
+  loadingHint = false,
+  hintError = null,
+  onRetryHint,
+  loadingSetup = false,
+  setupError = null,
+  onRetrySetup,
+  loadingSteps = false,
+  stepsError = null,
+  onRetrySteps,
   onBeforeFetchVariant,
   onExampleViewed,
   onSimilarProgressSync,
@@ -166,7 +184,12 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
     example,
     exampleViewedAt,
     loadingExample,
-    loadingSteps,
+    loadingHint: similarLoadingHint,
+    hintError: similarHintError,
+    loadingSetup: similarLoadingSetup,
+    setupError: similarSetupError,
+    loadingSteps: similarLoadingSteps,
+    stepsError: similarStepsError,
     announcement,
     similarTimerMs,
     isSimilarPaused,
@@ -212,6 +235,11 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
     onMistakeAttemptChange?.(mistakeContext ? `${selectedTab}:${mistakeContext}` : null);
     return () => onMistakeAttemptChange?.(null);
   }, [mistakeContext, onMistakeAttemptChange, selectedTab]);
+
+  // Clear stale similarStepsOpen when switching tabs, questions, or cycles.
+  useEffect(() => {
+    setSimilarStepsOpen(false);
+  }, [drillId, problem.id, problem.state.cycleStartedAt, selectedTab]);
 
   // Pause Q_N's timer while on a similar tab or viewing the worked example.
   useEffect(() => {
@@ -569,7 +597,15 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                         skipLabel="Skip"
                         autoRevealOnSkip={!isReviewSession}
                         hideShowStepsButton={sPlan.showSimilarShowSteps}
-                        loadingSteps={loadingSteps}
+                        loadingHint={similarLoadingHint}
+                        hintError={similarHintError}
+                        onRetryHint={() => void handleSimilarHintRevealed()}
+                        loadingSetup={similarLoadingSetup}
+                        setupError={similarSetupError}
+                        onRetrySetup={() => void handleSimilarSetupRevealed()}
+                        loadingSteps={similarLoadingSteps}
+                        stepsError={similarStepsError}
+                        onRetrySteps={() => void handleSimilarSolutionRevealed()}
                         ariaLabel={`Answer for similar question ${activeSimilarTab.slot} of ${tabs.length}`}
                         backLabel={`Back to Question ${questionNumber}`}
                         retryLabel={sPlan.retryLabel}
@@ -634,13 +670,23 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                       onCheckAnswer={onCheckAnswer}
                       onSkip={onSkip}
                       onMarkDivergedStep={onMarkDivergedStep}
-                      onReset={() => {
-                        resetAllVariantUi();
-                        onResetProblem();
+                      onReset={async () => {
+                        const result = await onResetProblem();
+                        if (result !== false) resetAllVariantUi();
+                        return result;
                       }}
                       onHintRevealed={onHintRevealed}
                       onSetupRevealed={onSetupRevealed}
                       onSolutionRevealed={onSolutionRevealed}
+                      loadingHint={loadingHint}
+                      hintError={hintError}
+                      onRetryHint={onRetryHint}
+                      loadingSetup={loadingSetup}
+                      setupError={setupError}
+                      onRetrySetup={onRetrySetup}
+                      loadingSteps={loadingSteps}
+                      stepsError={stepsError}
+                      onRetrySteps={onRetrySteps}
                       onNextQuestion={onNextQuestion}
                       onOpenReview={onOpenReview}
                       afterResultCard={

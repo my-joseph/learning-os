@@ -2,6 +2,14 @@ import { spawn } from "child_process";
 
 export const DEFAULT_DRILL_SYNC_TIMEOUT_MS = 90_000;
 
+export interface NotionSyncProgressEvent {
+  type: "progress";
+  step: number;
+  total: number;
+  stage: string;
+  label: string;
+}
+
 export interface NotionDrillSyncSpawnArgs {
   pythonBin: string;
   args: string[];
@@ -9,6 +17,7 @@ export interface NotionDrillSyncSpawnArgs {
   env: NodeJS.ProcessEnv;
   stdinPayload: string;
   timeoutMs?: number;
+  onProgress?: (event: NotionSyncProgressEvent) => void;
 }
 
 export interface NotionDrillSyncProcessResult {
@@ -35,17 +44,20 @@ export const spawnNotionDrillSync: NotionDrillSyncSpawner = ({
   env,
   stdinPayload,
   timeoutMs = DEFAULT_DRILL_SYNC_TIMEOUT_MS,
+  onProgress,
 }) =>
   new Promise<NotionDrillSyncProcessResult>((resolve) => {
     const useProcessGroup = process.platform !== "win32";
     const proc = spawn(pythonBin, args, { cwd, env, detached: useProcessGroup });
     let stdout = "";
+    let stdoutBuffer = "";
     let stderr = "";
     let settled = false;
     let closed = false;
     let timeoutMessage: string | null = null;
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     let killHandle: ReturnType<typeof setTimeout> | null = null;
+    let settleFallbackHandle: ReturnType<typeof setTimeout> | null = null;
 
     const clearTimers = () => {
       if (timeoutHandle !== null) {
@@ -55,6 +67,10 @@ export const spawnNotionDrillSync: NotionDrillSyncSpawner = ({
       if (killHandle !== null) {
         clearTimeout(killHandle);
         killHandle = null;
+      }
+      if (settleFallbackHandle !== null) {
+        clearTimeout(settleFallbackHandle);
+        settleFallbackHandle = null;
       }
     };
 
@@ -104,12 +120,45 @@ export const spawnNotionDrillSync: NotionDrillSyncSpawner = ({
           killHandle = null;
           signalTree("SIGKILL");
           if (closed) finishTimeout();
+          else {
+            settleFallbackHandle = setTimeout(() => {
+              settleFallbackHandle = null;
+              finishTimeout();
+            }, 500);
+          }
         }, 1_000);
       }, timeoutMs);
     }
 
+    const emitProgressLine = (rawLine: string) => {
+      if (!onProgress) return;
+      const trimmed = rawLine.trim();
+      if (!trimmed.startsWith("{")) return;
+      try {
+        const parsed = JSON.parse(trimmed) as Partial<NotionSyncProgressEvent>;
+        if (parsed.type === "progress") {
+          onProgress({
+            type: "progress",
+            step: Number(parsed.step ?? 0),
+            total: Number(parsed.total ?? 0),
+            stage: String(parsed.stage ?? ""),
+            label: String(parsed.label ?? ""),
+          });
+        }
+      } catch {
+        // Ignore non-JSON or malformed progress lines.
+      }
+    };
+
     proc.stdout.on("data", (data) => {
-      stdout += data.toString();
+      const chunk = data.toString();
+      stdout += chunk;
+      if (onProgress) {
+        stdoutBuffer += chunk;
+        const lines = stdoutBuffer.split(/\r?\n/);
+        stdoutBuffer = lines.pop() ?? "";
+        for (const line of lines) emitProgressLine(line);
+      }
     });
 
     proc.stderr.on("data", (data) => {
@@ -128,6 +177,10 @@ export const spawnNotionDrillSync: NotionDrillSyncSpawner = ({
 
     proc.on("close", (code) => {
       closed = true;
+      if (stdoutBuffer.trim()) {
+        emitProgressLine(stdoutBuffer);
+        stdoutBuffer = "";
+      }
       if (!timeoutMessage) finish({ code, stdout, stderr });
       // A descendant may survive its parent and close its own streams early.
       else if (!killHandle || !processGroupExists()) finishTimeout();
@@ -153,8 +206,10 @@ export const DRILL_SYNC_INLINE_SCRIPT = `
 import json, sys
 from notion_sync.drill_sync import sync_drill_to_notion
 payload = json.loads(sys.stdin.read())
-res = sync_drill_to_notion(payload["doc"], save_local=False, studio_results=True, retry=payload.get("retry"))
-print(json.dumps(res))
+def _emit(ev):
+    print(json.dumps({"type": "progress", **ev}), flush=True)
+res = sync_drill_to_notion(payload["doc"], save_local=False, studio_results=True, retry=payload.get("retry"), progress_cb=_emit)
+print(json.dumps(res), flush=True)
 `;
 
 export async function runNotionDrillSync(options: {
@@ -165,8 +220,9 @@ export async function runNotionDrillSync(options: {
   isDryRun: boolean;
   timeoutMs?: number;
   retry?: NotionSyncRetry;
+  onProgress?: (event: NotionSyncProgressEvent) => void;
 }): Promise<NotionDrillSyncProcessResult> {
-  const { mergedDoc, rootDir, pythonBin, dataDir, isDryRun, timeoutMs } = options;
+  const { mergedDoc, rootDir, pythonBin, dataDir, isDryRun, timeoutMs, onProgress } = options;
   return activeSpawner({
     pythonBin,
     args: ["-c", DRILL_SYNC_INLINE_SCRIPT],
@@ -179,5 +235,6 @@ export async function runNotionDrillSync(options: {
     },
     stdinPayload: JSON.stringify({ doc: mergedDoc, retry: options.retry }),
     timeoutMs,
+    onProgress,
   });
 }

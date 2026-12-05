@@ -16,6 +16,10 @@ import {
 import { hasCheckpointHint } from "@/lib/studioRules";
 import { warningTone } from "@/lib/statusTone";
 import { Problem } from "@/types/drill";
+import { AssistErrorNotice } from "@/components/ui/AssistErrorNotice";
+
+const STEPS_LOCKED_COPY =
+  "Steps unlock after you check an answer or skip. Invalid input doesn’t count.";
 
 export interface CheckpointHintDisclosureProps {
   checkpointHint?: string;
@@ -46,10 +50,18 @@ export interface ProblemAssistSectionProps {
   onToggleHint: () => void;
   showSolution: boolean;
   onToggleSolution: () => void;
-  stepsUnopenedUnattempted: boolean;
+  stepsLocked?: boolean;
   stepsRef?: React.RefObject<HTMLDivElement>;
   showStepsHeader?: boolean;
+  loadingHint?: boolean;
+  hintError?: string | null;
+  onRetryHint?: () => void;
+  loadingSetup?: boolean;
+  setupError?: string | null;
+  onRetrySetup?: () => void;
   loadingSteps?: boolean;
+  stepsError?: string | null;
+  onRetrySteps?: () => void;
   onMarkDivergedStep?: (stepIdx: number) => void;
   onReset: () => void;
   onSkip?: () => void;
@@ -74,10 +86,18 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
   onToggleHint,
   showSolution,
   onToggleSolution,
-  stepsUnopenedUnattempted,
+  stepsLocked = false,
   stepsRef,
   showStepsHeader = false,
+  loadingHint = false,
+  hintError = null,
+  onRetryHint,
+  loadingSetup = false,
+  setupError = null,
+  onRetrySetup,
   loadingSteps = false,
+  stepsError = null,
+  onRetrySteps,
   onMarkDivergedStep,
   onReset,
   onSkip,
@@ -137,8 +157,34 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
             </CollapsibleTrigger>
           )}
           <CollapsibleContent className="order-11 basis-full w-full">
-            {showSetup && setupDisclosure ? (
-              <div className="pt-space-1">{setupDisclosure}</div>
+            {showSetup ? (
+              setupError ? (
+                <div className="pt-space-1">
+                  <AssistErrorNotice
+                    message={setupError}
+                    onRetry={onRetrySetup}
+                    retrying={loadingSetup}
+                  />
+                </div>
+              ) : loadingSetup ? (
+                <div className="pt-space-1">
+                  <Card variant="assistPanel" className="mt-space-1">
+                    <div className="flex items-center gap-space-2 text-xs text-muted py-space-1" role="status">
+                      <Loader2 className="size-space-3_5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      <span>Loading equation set-up…</span>
+                    </div>
+                  </Card>
+                </div>
+              ) : setupDisclosure ? (
+                <div className="pt-space-1">{setupDisclosure}</div>
+              ) : (
+                <div className="pt-space-1">
+                  <AssistErrorNotice
+                    message="Equation set-up is unavailable for this question."
+                    onRetry={onRetrySetup}
+                  />
+                </div>
+              )
             ) : null}
           </CollapsibleContent>
         </Collapsible>
@@ -169,13 +215,37 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="order-10 basis-full w-full">
-            {hasCheckpointHint(problem.checkpointHint) ? (
-              <div className="pt-space-1">
-                <CheckpointHintDisclosure
-                  checkpointHint={problem.checkpointHint}
-                  show={showHint}
-                />
-              </div>
+            {showHint ? (
+              hintError ? (
+                <div className="pt-space-1">
+                  <AssistErrorNotice
+                    message={hintError}
+                    onRetry={onRetryHint}
+                    retrying={loadingHint}
+                  />
+                </div>
+              ) : loadingHint && !hasCheckpointHint(problem.checkpointHint) ? (
+                <div className="pt-space-1">
+                  <div className="flex items-center gap-space-2 text-xs text-muted py-space-1" role="status">
+                    <Loader2 className="size-space-3_5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                    <span>Loading hint…</span>
+                  </div>
+                </div>
+              ) : hasCheckpointHint(problem.checkpointHint) ? (
+                <div className="pt-space-1">
+                  <CheckpointHintDisclosure
+                    checkpointHint={problem.checkpointHint}
+                    show={showHint}
+                  />
+                </div>
+              ) : (
+                <div className="pt-space-1">
+                  <AssistErrorNotice
+                    message="Hint is unavailable for this question."
+                    onRetry={onRetryHint}
+                  />
+                </div>
+              )
             ) : null}
           </CollapsibleContent>
         </Collapsible>
@@ -192,11 +262,6 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
           <CollapsibleTrigger asChild>
             <Button
               type="button"
-              title={
-                stepsUnopenedUnattempted
-                  ? "Opening before checking counts as assisted"
-                  : undefined
-              }
               variant="assist"
               size="assistInline"
               className="order-4"
@@ -221,7 +286,7 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                 ref={stepsRef}
                 className="mt-space-1 space-y-space-3"
               >
-                {showStepsHeader && (
+                {showStepsHeader && !stepsLocked && (
                   <div className="flex flex-wrap justify-between items-center gap-space-2 pb-space-2 border-b border-border text-xs text-muted">
                     <span className="font-normal">Steps</span>
                     {problem.answerDisplay && (
@@ -234,11 +299,24 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                     )}
                   </div>
                 )}
-                {loadingSteps ? (
-                  <div className="flex items-center gap-space-2 text-xs text-muted py-space-1">
+                {stepsLocked ? (
+                  <p role="status" className="text-xs text-muted">{STEPS_LOCKED_COPY}</p>
+                ) : loadingSteps ? (
+                  <div className="flex items-center gap-space-2 text-xs text-muted py-space-1" role="status">
                     <Loader2 className="size-space-3_5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <span>Loading steps…</span>
                   </div>
+                ) : stepsError ? (
+                  <AssistErrorNotice
+                    message={stepsError}
+                    onRetry={onRetrySteps}
+                    retrying={loadingSteps}
+                  />
+                ) : (problem.steps?.length ?? 0) === 0 ? (
+                  <AssistErrorNotice
+                    message="Steps are unavailable for this question."
+                    onRetry={onRetrySteps}
+                  />
                 ) : (
                   <div>
                     <StepList

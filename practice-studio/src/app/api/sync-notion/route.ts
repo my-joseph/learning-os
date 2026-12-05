@@ -9,7 +9,12 @@ import {
   isPilotMode,
   isSafeId,
 } from "@/lib/paths";
-import { runNotionDrillSync, type NotionSyncRetry } from "@/lib/notionSyncRunner";
+import {
+  runNotionDrillSync,
+  type NotionDrillSyncProcessResult,
+  type NotionSyncProgressEvent,
+  type NotionSyncRetry,
+} from "@/lib/notionSyncRunner";
 import {
   applyProgress,
   readPendingNotionSync,
@@ -25,8 +30,100 @@ import type { DrillDocument } from "@/types/drill";
 
 const activeDrillSyncs = new Set<string>();
 
+const STREAM_HEARTBEAT_MS = 15_000;
+
+function finalizeSyncProcessResult(params: {
+  procResult: NotionDrillSyncProcessResult;
+  drillId: string;
+  unitCode: string;
+  isDryRun: boolean;
+  fingerprint: string;
+  checkpointFingerprint: string;
+  attemptDate?: string;
+  hasPending: boolean;
+}): { status: number; body: Record<string, unknown> } {
+  const {
+    procResult: { code, stdout, stderr, timedOut },
+    drillId,
+    unitCode,
+    isDryRun,
+    fingerprint,
+    checkpointFingerprint,
+    attemptDate,
+    hasPending,
+  } = params;
+
+  if (timedOut) {
+    return {
+      status: 504,
+      body: {
+        ok: false,
+        timedOut: true,
+        error: stderr || "Notion sync timed out.",
+      },
+    };
+  }
+
+  if (code !== 0) {
+    return {
+      status: 500,
+      body: { ok: false, error: stderr || `Sync helper exited with code ${code}` },
+    };
+  }
+
+  try {
+    const outputLines = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const lastOutputLine = outputLines[outputLines.length - 1];
+    if (!lastOutputLine) throw new Error("Sync helper produced no JSON output");
+    const { retry, ...res } = JSON.parse(lastOutputLine) as Record<string, unknown>;
+
+    const isRealSync = !isDryRun && !res.dryRun && !res.pilotSkipped && !res.degraded;
+    if (isRealSync && res.partial === true) {
+      if (!retry || typeof retry !== "object") throw new Error("Partial sync result has no retry plan");
+      writePendingNotionSync(drillId, {
+        fingerprint: checkpointFingerprint,
+        attemptDate,
+        retry: retry as NotionSyncRetry,
+      });
+    }
+
+    if (isRealSync && res.ok === true && !res.partial) {
+      const rawPageId =
+        (typeof res.drillPageId === "string" && res.drillPageId.trim()) ||
+        (typeof res.notionPageId === "string" && res.notionPageId.trim()) ||
+        null;
+      const stamped = stampSyncMetadata(drillId, {
+        notionPageId: rawPageId,
+        syncedFingerprint: fingerprint,
+        unitCode,
+      });
+      if (hasPending) writePendingNotionSync(drillId, null);
+      return {
+        status: 200,
+        body: {
+          ...res,
+          syncedToNotionAt: stamped.syncedToNotionAt,
+          notionPageId: stamped.notionPageId,
+          syncedFingerprint: stamped.syncedFingerprint,
+        },
+      };
+    }
+
+    return { status: 200, body: res };
+  } catch {
+    return {
+      status: 500,
+      body: { ok: false, error: "Invalid response from sync helper." },
+    };
+  }
+}
+
 export async function POST(req: NextRequest) {
   let activeDrillId: string | undefined;
+  let streamOwnsLock = false;
   try {
     const body = await req.json();
     const drillId = body?.drillId;
@@ -111,83 +208,111 @@ export async function POST(req: NextRequest) {
     if (retrying?.attemptDate) sessionSummary.attemptDate = retrying.attemptDate;
     writeProgress({ drillId, unitCode, sessionSummary }, { allowSyncStampUpdate: false });
     const rootDir = getWorkspaceRoot();
-
-    const { code, stdout, stderr, timedOut } = await runNotionDrillSync({
+    const wantsStream = req.headers.get("accept")?.includes("application/x-ndjson") ?? false;
+    const syncOptions = {
       mergedDoc: { ...mergedDoc, sessionSummary },
       rootDir,
       pythonBin: getPythonBin(rootDir),
       dataDir: getDrillsDataDir(),
       isDryRun,
       retry: retrying?.retry,
-    });
+    };
+    const finalizeParams = {
+      drillId,
+      unitCode,
+      isDryRun,
+      fingerprint,
+      checkpointFingerprint,
+      attemptDate: sessionSummary.attemptDate ?? undefined,
+      hasPending: Boolean(pending),
+    };
 
-    if (timedOut) {
-      return NextResponse.json(
-        {
-          ok: false,
-          timedOut: true,
-          error: stderr || "Notion sync timed out.",
+    if (wantsStream) {
+      streamOwnsLock = true;
+      const lockedDrillId = drillId;
+      const encoder = new TextEncoder();
+      let streamClosed = false;
+      let heartbeat: ReturnType<typeof setInterval> | null = null;
+      const stopStream = () => {
+        streamClosed = true;
+        if (heartbeat !== null) {
+          clearInterval(heartbeat);
+          heartbeat = null;
+        }
+      };
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          let lastProgress: NotionSyncProgressEvent = {
+            type: "progress",
+            step: 1,
+            total: 4,
+            stage: "preparing",
+            label: "Preparing Notion sync…",
+          };
+          const sendEvent = (obj: Record<string, unknown>) => {
+            if (streamClosed) return;
+            try {
+              controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+            } catch {
+              stopStream();
+            }
+          };
+          try {
+            sendEvent(lastProgress as unknown as Record<string, unknown>);
+            if (!streamClosed) {
+              heartbeat = setInterval(() => {
+                sendEvent({
+                  ...lastProgress,
+                  label: lastProgress.label || "Waiting for Notion…",
+                });
+              }, STREAM_HEARTBEAT_MS);
+            }
+            const procResult = await runNotionDrillSync({
+              ...syncOptions,
+              onProgress: (ev) => {
+                lastProgress = ev;
+                sendEvent(ev as unknown as Record<string, unknown>);
+              },
+            });
+            const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
+            sendEvent({ type: "result", status: outcome.status, body: outcome.body });
+          } catch (err: unknown) {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            sendEvent({ type: "result", status: 500, body: { ok: false, error: errMsg } });
+          } finally {
+            const shouldClose = !streamClosed;
+            stopStream();
+            activeDrillSyncs.delete(lockedDrillId);
+            if (shouldClose) {
+              try {
+                controller.close();
+              } catch {
+                // Stream was already cancelled or closed by the client.
+              }
+            }
+          }
         },
-        { status: 504 }
-      );
+        cancel() {
+          // Keep lock ownership until the sync helper settles; only stop stream writes.
+          stopStream();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/x-ndjson; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
-    if (code !== 0) {
-      return NextResponse.json(
-        { ok: false, error: stderr || `Sync helper exited with code ${code}` },
-        { status: 500 }
-      );
-    }
-
-    try {
-      const outputLines = stdout
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-      const lastOutputLine = outputLines[outputLines.length - 1];
-      if (!lastOutputLine) throw new Error("Sync helper produced no JSON output");
-      const { retry, ...res } = JSON.parse(lastOutputLine) as Record<string, unknown>;
-
-      const isRealSync = !isDryRun && !res.dryRun && !res.pilotSkipped && !res.degraded;
-      if (isRealSync && res.partial === true) {
-        if (!retry || typeof retry !== "object") throw new Error("Partial sync result has no retry plan");
-        writePendingNotionSync(drillId, {
-          fingerprint: checkpointFingerprint,
-          attemptDate: sessionSummary.attemptDate ?? undefined,
-          retry: retry as NotionSyncRetry,
-        });
-      }
-
-      if (isRealSync && res.ok === true && !res.partial) {
-        const rawPageId =
-          (typeof res.drillPageId === "string" && res.drillPageId.trim()) ||
-          (typeof res.notionPageId === "string" && res.notionPageId.trim()) ||
-          null;
-        const stamped = stampSyncMetadata(drillId, {
-          notionPageId: rawPageId,
-          syncedFingerprint: fingerprint,
-          unitCode,
-        });
-        if (pending) writePendingNotionSync(drillId, null);
-        return NextResponse.json({
-          ...res,
-          syncedToNotionAt: stamped.syncedToNotionAt,
-          notionPageId: stamped.notionPageId,
-          syncedFingerprint: stamped.syncedFingerprint,
-        });
-      }
-
-      return NextResponse.json(res);
-    } catch {
-      return NextResponse.json(
-        { ok: false, error: "Invalid response from sync helper." },
-        { status: 500 }
-      );
-    }
+    const procResult = await runNotionDrillSync(syncOptions);
+    const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
+    return NextResponse.json(outcome.body, { status: outcome.status });
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ ok: false, error: errMsg }, { status: 500 });
   } finally {
-    if (activeDrillId) activeDrillSyncs.delete(activeDrillId);
+    if (activeDrillId && !streamOwnsLock) activeDrillSyncs.delete(activeDrillId);
   }
 }
