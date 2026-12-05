@@ -179,12 +179,19 @@
           "group": "Answer",
           "latex": "\\bar{z} = 5 + 4i",
           "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
-          "val": "5 + 4*I"
+          "val": "5 + 4*I",
+          "work": [
+            "\\bar{z} = (5) - (-4)i"
+          ],
+          "eq": [
+            "( 5 ) - ( - 4 ) * I",
+            "5 + 4 * I"
+          ]
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
+        "note": "Checked the visible substitution and the equivalent simplified result."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -995,12 +1002,19 @@
           "group": "Answer",
           "latex": "\\bar{z} = -2 + 5i",
           "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
-          "val": "-2 + 5*I"
+          "val": "-2 + 5*I",
+          "work": [
+            "\\bar{z} = (-2) - (-5)i"
+          ],
+          "eq": [
+            "( - 2 ) - ( - 5 ) * I",
+            "- 2 + 5 * I"
+          ]
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
+        "note": "Checked the visible substitution and the equivalent simplified result."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -2215,8 +2229,8 @@
         },
         {
           "group": "Write the quotient in standard form",
-          "latex": "\\begin{gathered}\\frac{20 + 5i}{5} \\\\ \\frac{20}{5} + \\frac{5}{5}i\\end{gathered}",
-          "explain": "Divide the real part $20$ and the imaginary part $5i$ of the numerator by $5$.",
+          "latex": "\\frac{20 + 5i}{5}",
+          "explain": "Write the full numerator over the common denominator.",
           "eq": [
             "((7 + 6*I)/(2 + I))",
             "((20)/(5)) + ((5)/(5))*I"
@@ -2227,8 +2241,11 @@
           "latex": "4 + i",
           "explain": "Evaluate $\\frac{20}{5} = 4$ and $\\frac{5}{5} = 1$.",
           "eq": [
-            "((20)/(5)) + ((5)/(5))*I",
+            "( ( 20 ) / ( 5 ) ) + ( ( 5 ) / ( 5 ) ) * I",
             "4 + I"
+          ],
+          "work": [
+            "\\frac{20}{5} + \\frac{5}{5}i"
           ]
         },
         {
@@ -2325,7 +2342,7 @@
       ],
       "review": {
         "verdict": "pass",
-        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
+        "note": "Checked the equivalent whole fraction and its separate real and imaginary terms."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [

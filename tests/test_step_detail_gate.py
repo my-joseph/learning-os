@@ -21,6 +21,106 @@ def write(path, value):
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
+def quotient_problem(steps):
+    return {
+        "display": r"2 \cdot \frac{9 + 6i}{3}",
+        "answerSpec": {"type": "complex"},
+        "steps": steps,
+    }
+
+
+FULL_FRACTION = r"\frac{18 + 12i}{3}"
+SPLIT_QUOTIENT = r"\frac{18}{3} + \frac{12}{3}i"
+
+
+def test_full_fraction_can_be_work_or_previous_result():
+    assert step_detail_errors(quotient_problem([{"latex": SPLIT_QUOTIENT, "work": [FULL_FRACTION]}])) == []
+    problem = quotient_problem([{"latex": FULL_FRACTION}, {"latex": SPLIT_QUOTIENT}])
+    problem["display"] = FULL_FRACTION
+    assert step_detail_errors(problem) == []
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [{"latex": SPLIT_QUOTIENT}],
+        [{"latex": SPLIT_QUOTIENT, "work": [r"\frac{18 + 12i}{4}"]}],
+        [{"latex": SPLIT_QUOTIENT, "work": [rf"{FULL_FRACTION} + 0"]}],
+        [{"latex": SPLIT_QUOTIENT, "work": [r"\frac{1 \cdot (18 + 12i)}{3}"]}],
+        [{"latex": SPLIT_QUOTIENT, "work": [rf"\frac{{3({SPLIT_QUOTIENT})}}{{3}}"]}],
+        [{"latex": SPLIT_QUOTIENT, "work": ["6 + 4i", FULL_FRACTION]}],
+        [{"latex": SPLIT_QUOTIENT, "work": [r"\frac{12}{3}i + \frac{18}{3}"]}],
+        [{"latex": r"\frac{18 + 12i + 0}{3}"}, {"latex": SPLIT_QUOTIENT}],
+        [{"latex": r"\frac{18}{3}"}, {"latex": SPLIT_QUOTIENT}],
+    ],
+    ids=[
+        "missing",
+        "inequivalent",
+        "zero",
+        "unit-factor",
+        "recombined",
+        "late",
+        "reordered",
+        "padded-step",
+        "two-fake-steps",
+    ],
+)
+def test_complex_quotient_requires_a_whole_fraction(steps):
+    assert any("one equivalent fraction" in error for error in step_detail_errors(quotient_problem(steps)))
+
+
+def test_grouped_result_still_requires_a_fraction_in_work_or_previous_step():
+    grouped = rf"\begin{{gathered}}{FULL_FRACTION} \\ {SPLIT_QUOTIENT}\end{{gathered}}"
+    assert any(
+        "one equivalent fraction" in error for error in step_detail_errors(quotient_problem([{"latex": grouped}]))
+    )
+
+
+def substitution_problem(steps, *, definition="x = 5", formula="a = 3x + 4"):
+    return {
+        "display": definition,
+        "steps": [{"latex": definition}, {"latex": formula}, *steps],
+    }
+
+
+def test_substitution_can_be_work_or_its_own_step():
+    written = "a = 3(5) + 4"
+    assert step_detail_errors(substitution_problem([{"latex": "a = 19", "work": [written]}])) == []
+    assert step_detail_errors(substitution_problem([{"latex": written}, {"latex": "a = 19"}])) == []
+    symbolic = substitution_problem([{"latex": "a = 3(y + 2) + 4"}], definition="x = y + 2")
+    assert step_detail_errors(symbolic) == []
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        [{"latex": "a = 19"}],
+        [{"latex": "a = 19", "work": ["a = 3(6) + 4"]}],
+        [{"latex": "a = 19", "work": ["a = 3(5) + 4 + 0"]}],
+        [{"latex": "a = 19", "work": [r"a = 3(5) \cdot 1 + 4"]}],
+        [{"latex": "a = 19", "work": ["a = 15 + 4", "a = 3(5) + 4"]}],
+        [{"latex": "a = 15 + 4", "work": ["a = 4 + 15"]}],
+        [{"latex": "a = 15 + 4"}, {"latex": "a = 19"}],
+        [{"latex": "a = 3(5) + 4 + 0"}, {"latex": "a = 19"}],
+    ],
+    ids=["missing", "inequivalent", "zero", "unit-factor", "late", "reordered", "two-fake-steps", "padded-step"],
+)
+def test_substitution_requires_the_unsimplified_form(steps):
+    assert any("substituted expression" in error for error in step_detail_errors(substitution_problem(steps)))
+
+
+def test_hidden_symbolic_substitution_fails():
+    problem = substitution_problem([{"latex": "a = 3y + 10"}], definition="x = y + 2")
+    assert any("substituted expression" in error for error in step_detail_errors(problem))
+
+
+def test_substitution_into_a_bare_expression():
+    problem = substitution_problem([{"latex": "19"}], formula="3x + 4")
+    assert any("substituted expression" in error for error in step_detail_errors(problem))
+    problem["steps"][-1]["work"] = ["3(5) + 4"]
+    assert step_detail_errors(problem) == []
+
+
 def test_pilot_passes_strict_gates(tmp_path, monkeypatch, capsys):
     doc = json.loads((ROOT / PILOT_PATH).read_bytes())
     pilot = next(p for p in doc["problems"] if p["id"] == "Q03")
