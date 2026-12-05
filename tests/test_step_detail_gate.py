@@ -40,6 +40,41 @@ def test_full_fraction_can_be_work_or_previous_result():
     assert step_detail_errors(problem) == []
 
 
+@pytest.mark.parametrize("reverse", [False, True], ids=["fraction-first", "fraction-second"])
+@pytest.mark.parametrize(
+    ("other_side", "valid"),
+    [
+        (FULL_FRACTION, True),
+        (r"2 \cdot \frac{9 + 6i}{3}", False),
+        (r"\frac{18 + 12i}{4}", False),
+        (r"\frac{18 + 12i + 0}{3}", False),
+        (rf"\frac{{3({SPLIT_QUOTIENT})}}{{3}}", False),
+    ],
+    ids=["equivalent", "product", "inequivalent", "padded", "recombined"],
+)
+def test_whole_fraction_on_the_other_side_of_a_split(other_side, valid, reverse):
+    product = quotient_problem([])["display"]
+    origin = (other_side, product)
+    result = (other_side, SPLIT_QUOTIENT)
+    if reverse:
+        origin, result = origin[::-1], result[::-1]
+    # Keep the quotient in the history without making the target a same-equation expansion.
+    problem = quotient_problem([{"latex": " = ".join(origin)}, {"latex": "1 = 1"}, {"latex": " = ".join(result)}])
+    errors = step_detail_errors(problem)
+    if valid:
+        assert errors == []
+    else:
+        assert any("one equivalent fraction" in error for error in errors)
+
+
+def test_first_step_can_split_the_display_fraction_in_work():
+    problem = quotient_problem([{"latex": "6 + 4i", "work": [SPLIT_QUOTIENT]}])
+    assert any("one equivalent fraction" in error for error in step_detail_errors(problem))
+    problem["display"] = FULL_FRACTION
+    assert step_field_errors(problem) == []
+    assert step_detail_errors(problem) == []
+
+
 @pytest.mark.parametrize(
     "steps",
     [
@@ -89,6 +124,53 @@ def test_substitution_can_be_work_or_its_own_step():
     assert step_detail_errors(substitution_problem([{"latex": written}, {"latex": "a = 19"}])) == []
     symbolic = substitution_problem([{"latex": "a = 3(y + 2) + 4"}], definition="x = y + 2")
     assert step_detail_errors(symbolic) == []
+
+
+@pytest.mark.parametrize(
+    ("previous_right", "result_left", "valid"),
+    [
+        (None, "3(5) + 4", True),
+        ("3(5) + 4", "3(5) + 4", True),
+        ("3(5) + 4", "15 + 4", True),
+        ("15 + 4", "3(5) + 4", False),
+        ("15 + 4", "15 + 4", False),
+        ("3(5) + 4 + 0", "15 + 4", False),
+        ("3(6) + 4", "15 + 4", False),
+    ],
+    ids=["current-side", "both-lines", "previous-side", "late", "missing", "padded", "inequivalent"],
+)
+def test_substitution_visible_in_successive_equalities(previous_right, result_left, valid):
+    lines = ["x = 5", "y = 5", "3x + 4 = 3y + 4"]
+    if previous_right is not None:
+        lines.append(f"3x + 4 = {previous_right}")
+    lines.append(f"{result_left} = 19")
+    problem = {
+        "display": "x = 5, y = 5",
+        "steps": [{"latex": line} for line in lines],
+    }
+    errors = step_detail_errors(problem)
+    if valid:
+        assert errors == []
+    else:
+        assert any("substituted expression" in error for error in errors)
+
+
+@pytest.mark.parametrize("coefficient", ["-", "-4"], ids=["unit", "nonunit"])
+def test_negative_imaginary_coefficient_requires_visible_substitution(coefficient):
+    value = "-1" if coefficient == "-" else coefficient
+    result = f"z = x {coefficient}i"
+    problem = substitution_problem([{"latex": result}], definition=f"y = {value}", formula="z = x + yi")
+    problem["answerSpec"] = {"type": "complex"}
+    assert any("substituted expression" in error for error in step_detail_errors(problem))
+
+    written = f"z = x + ({value})i"
+    problem["steps"][-1]["work"] = [written]
+    assert step_field_errors(problem) == []
+    assert step_detail_errors(problem) == []
+
+    del problem["steps"][-1]["work"]
+    problem["steps"].insert(-1, {"latex": written})
+    assert step_detail_errors(problem) == []
 
 
 @pytest.mark.parametrize(

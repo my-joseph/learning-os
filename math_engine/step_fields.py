@@ -22,8 +22,9 @@ The fields are independent of ``steps[].unit`` (bridge drills) and of the L2 rea
     for each transformation, including whole-side operations, scaling, elimination, substitution and rearrangement.
     Written structure must distinguish each line from preceding working and the result. Padding and commutation alone
     are rejected. The detail gate requires visible intermediate forms for recognized shortcut-prone transformations.
-    Show the full complex quotient as one fraction before splitting it into real and imaginary parts. When inserting
-    an earlier solved value or expression, show the substituted expression on its own line before simplifying it.
+    Show the full complex quotient as one fraction before splitting it into real and imaginary parts. The full fraction
+    may be on the other side of the same equation. Show the written substitution before simplifying it, including
+    when carrying an expression from one equality to the next.
 
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
@@ -633,16 +634,27 @@ def _factors(expr: sp.Expr) -> Tuple[sp.Expr, ...]:
     return (expr,)
 
 
-def _written_key(expr: sp.Expr) -> tuple:
+def _has_outer_imaginary_sign(expr: sp.Expr) -> bool:
+    return (
+        expr.is_Mul and len(expr.args) == 2 and expr.args[0] == -1 and expr.args[1].is_Mul and sp.I in expr.args[1].args
+    )
+
+
+def _written_key(expr: sp.Expr, *, preserve_imaginary_sign: bool = False) -> tuple:
+    def key(arg: sp.Expr) -> tuple:
+        return _written_key(arg, preserve_imaginary_sign=preserve_imaginary_sign)
+
     if expr.is_Add:
-        return ("add", frozenset(Counter(map(_written_key, expr.args)).items()))
+        return ("add", frozenset(Counter(map(key, expr.args)).items()))
     if expr.is_Mul:
-        return ("mul", frozenset(Counter(map(_written_key, _factors(expr))).items()))
-    return (expr.func, tuple(map(_written_key, expr.args))) if expr.args else (expr,)
+        if preserve_imaginary_sign and _has_outer_imaginary_sign(expr):
+            return ("negative_product", key(expr.args[1]))
+        return ("mul", frozenset(Counter(map(key, _factors(expr))).items()))
+    return (expr.func, tuple(map(key, expr.args))) if expr.args else (expr,)
 
 
-def _line_key(eq: Equation) -> tuple:
-    return tuple(map(_written_key, eq.written))
+def _line_key(eq: Equation, *, preserve_imaginary_sign: bool = False) -> tuple:
+    return tuple(_written_key(side, preserve_imaginary_sign=preserve_imaginary_sign) for side in eq.written)
 
 
 def _squash(text: str) -> str:
@@ -756,11 +768,13 @@ def _work_error(step, current, previous, source, imaginary, label, *, legacy=Fal
         term.doit() for side in source_sides for node in sp.preorder_traversal(side) for term in _terms(node)
     }
     source_terms.update(term.doit() for side in source_sides for term in _expanded_terms(side))
+    preserve_imaginary_sign = source.kind == "substitute_eq"
+    result_key = _line_key(current, preserve_imaginary_sign=preserve_imaginary_sign)
     for i, line in enumerate(lines, 1):
         written = _read_line(line, imaginary)
         if written is None:
             return f"{label} line {i} rejected: it cannot be read as unevaluated working."
-        if _line_key(written) == _line_key(current):
+        if _line_key(written, preserve_imaginary_sign=preserve_imaginary_sign) == result_key:
             return f"{label} line {i} rejected: it only reorders the result."
         padding = _line_padding(line, imaginary)
         if padding - source_padding or any(_cancelling_padding(side, source_terms) for side in written.written):
@@ -1199,6 +1213,12 @@ def _quotient_split_error(
         )
         if origin is None or _is_complex_split(origin.written[position]):
             continue
+        if (
+            len(current.written) == 2
+            and _exact_equal(*current.evaluated)
+            and _is_full_complex_fraction(current, 1 - position)
+        ):
+            continue
         before_split = itertools.takewhile(lambda line: not _is_complex_split(line.written[position]), work)
         if any(
             _same_sides(line.evaluated, current.evaluated) and _is_full_complex_fraction(line, position)
@@ -1217,7 +1237,7 @@ def _written_substitution(expr: sp.Expr, replacements: Dict[sp.Symbol, sp.Expr])
     args = [_written_substitution(arg, replacements) for arg in expr.args]
     if expr.is_Add:
         args = [term for arg in args for term in _terms(arg)]
-    elif expr.is_Mul:
+    elif expr.is_Mul and not _has_outer_imaginary_sign(expr):
         args = [factor for arg in args for factor in _factors(arg)]
     return expr.func(*args, evaluate=False)
 
@@ -1234,7 +1254,17 @@ def _substitution_error(
         return None
     if source and source.kind != "substitute_eq":
         return None
-    visible = _line_key(work[0] if work else current)
+
+    def substitution_key(side: sp.Expr) -> tuple:
+        # Keep subtraction distinct from adding an imaginary term with an explicit negative coefficient.
+        return _written_key(side, preserve_imaginary_sign=True)
+
+    visible = _line_key(work[0] if work else current, preserve_imaginary_sign=True)
+    chain_sides = set()
+    if len(current.written) == 2 and _exact_equal(*current.evaluated):
+        chain_sides.update(visible)
+        if previous:
+            chain_sides.update(_line_key(previous, preserve_imaginary_sign=True))
     needs_work = False
     for formula, definitions in _substitutions(current.evaluated, known):
         if not any(
@@ -1246,8 +1276,8 @@ def _substitution_error(
         replacements = {
             var: eq.written[1] if eq.evaluated[0] == var else eq.written[0] for var, eq in definitions.items()
         }
-        expected = tuple(_written_key(_written_substitution(side, replacements)) for side in formula.written)
-        if expected == visible:
+        expected = tuple(substitution_key(_written_substitution(side, replacements)) for side in formula.written)
+        if expected == visible or chain_sides.issuperset(expected):
             return None
     if needs_work:
         return "show the substituted expression on its own line before simplifying."
@@ -1278,6 +1308,7 @@ def step_detail_errors(prob: Dict[str, Any]) -> List[str]:
                 work = [_read_line(line, imaginary) for line in step["work"]]
         if imaginary:
             if not index and previous:
+                previous_rows = [previous]
                 quotient_history.append(previous)
             rows = [current] if current else _quotient_lines(step.get("latex"), imaginary)
             for row in rows:

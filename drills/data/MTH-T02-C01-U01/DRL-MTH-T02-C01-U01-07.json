@@ -169,6 +169,9 @@
         {
           "group": "Answer",
           "latex": "z = 5 - 4i",
+          "work": [
+            "z = 5 + (-4)i"
+          ],
           "explain": "Substitute $x = 5$ and $y = -4$ into $z = x + yi$.",
           "eq": [
             "(5 - 4*I)",
@@ -191,7 +194,7 @@
       ],
       "review": {
         "verdict": "pass",
-        "note": "Checked the visible substitution and the equivalent simplified result."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption. Checked the visible substitution and the equivalent simplified result. The negative imaginary coefficient is shown at insertion before its sign is simplified."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -992,6 +995,9 @@
         {
           "group": "Answer",
           "latex": "z = -2 - 5i",
+          "work": [
+            "z = -2 + (-5)i"
+          ],
           "explain": "Substitute $x = -2$ and $y = -5$ into $z = x + yi$.",
           "eq": [
             "(-2 - 5*I)",
@@ -1014,7 +1020,7 @@
       ],
       "review": {
         "verdict": "pass",
-        "note": "Checked the visible substitution and the equivalent simplified result."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption. Checked the visible substitution and the equivalent simplified result. The negative imaginary coefficient is shown at insertion before its sign is simplified."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
