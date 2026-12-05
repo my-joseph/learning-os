@@ -336,7 +336,10 @@ def test_add_variants_library_call_prints_distractor_provenance_warnings(
         "steps": [
             {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
             {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite with $n = 2m$."},
-            {"latex": "2^m = 16", "explain": "Match magnitudes so $m = 4$.", "eq": ["2**4", "16"]},
+            {"latex": "2^m = 16", "explain": "Match magnitudes.", "eq": ["2**4", "16"]},
+            {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$."},
+            {"latex": "m = 4", "explain": "Equate the exponents."},
+            {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
             {"latex": "n = 8", "explain": "Double $m$ to recover $n$.", "eq": ["(1 + I)**8", "16"]},
         ],
         "review": {"verdict": "pass", "note": "Verified choice variant."},

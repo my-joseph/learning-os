@@ -8,9 +8,11 @@ Bridges dynamic AI-generated problems in chat into:
 
 import argparse
 import copy
+import hashlib
 import json
 import os
 import re
+import subprocess
 import unicodedata
 from functools import partial
 from pathlib import Path
@@ -48,7 +50,7 @@ from math_engine.fmt import LEVEL_LABELS, unit_hierarchy
 from math_engine.latex_guard import KNOWN_MATH_FUNCTIONS, find_bare_words
 from math_engine.source_cores import index_dir, resolve_sources_dir
 from math_engine.source_cores.originality import check_document_originality, load_located_source_pages
-from math_engine.step_fields import step_field_errors
+from math_engine.step_fields import step_detail_errors, step_field_errors
 from math_engine.verify import verify_problem
 from progress_store import strip_progress as strip_progress
 from quality_rules import (
@@ -63,6 +65,9 @@ from quality_rules import (
 VAULT_DIR = os.path.join(os.path.dirname(__file__), "reasoning_vault")
 DEFAULT_DATA_ROOT = "drills/data"
 L2_MIN_REAL_STEPS = 4
+STEP_DETAIL_BASELINE_PATH = Path("tests/data/step_detail_baseline.json")
+StepDetailBaseline = Dict[str, Dict[str, Dict[str, str]]]
+
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
 
 # Match the Studio's unescaped $ delimiters. FormattedText renders each line separately.
@@ -360,7 +365,9 @@ def _trap_matches_spec(spec: Dict[str, Any], tv: Any) -> bool:
         return False
 
 
-def validate_ai_problem_contract(prob: Dict[str, Any], enforce_leak_gate: bool = True) -> bool:
+def validate_ai_problem_contract(
+    prob: Dict[str, Any], enforce_leak_gate: bool = True, *, legacy_work: bool = False
+) -> bool:
     """
     Enforces strict rules for AI-written problems (Contract 07 §4, 00_core §6):
     1. Zero-Number rule in checkpointHint
@@ -617,7 +624,7 @@ def validate_ai_problem_contract(prob: Dict[str, Any], enforce_leak_gate: bool =
                     )
 
     # Optional display fields steps[].op (ghost operation) and steps[].group (heading): rules/03_stem.md §1.
-    step_field_issues = step_field_errors(prob)
+    step_field_issues = step_field_errors(prob, legacy_work=legacy_work)
     if step_field_issues:
         raise AiContractError(" ".join(step_field_issues))
 
@@ -2030,6 +2037,174 @@ def check_l2_step_floor_gate(repo_root: Optional[Path] = None) -> Tuple[bool, st
     return passed, "\n".join(lines)
 
 
+def problem_step_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint the given math and the exact steps subject to the detail gate."""
+    content = {key: prob.get(key) for key in ("display", "prompt", "steps")}
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def load_step_detail_baseline(repo_root: Optional[Path] = None) -> StepDetailBaseline:
+    """Load the fingerprint baseline, rejecting duplicates and malformed entries."""
+    path = (repo_root or _repo_root()) / STEP_DETAIL_BASELINE_PATH
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {"drills": {}, "variants": {}}
+    except (OSError, UnicodeError) as exc:
+        raise AiContractError("Unreadable step-detail baseline JSON.") from exc
+    return _parse_step_detail_baseline(text)
+
+
+def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
+    try:
+        baseline = json.loads(text, object_pairs_hook=_unique_baseline_object)
+    except AiContractError as exc:
+        raise AiContractError("Duplicate step-detail baseline key.") from exc
+    except json.JSONDecodeError as exc:
+        raise AiContractError("Malformed step-detail baseline JSON.") from exc
+    if not isinstance(baseline, dict) or baseline.keys() != {"drills", "variants"}:
+        raise AiContractError("Step-detail baseline must contain drills and variants objects.")
+    for section, containers in baseline.items():
+        if not isinstance(containers, dict):
+            raise AiContractError(f"Invalid step-detail baseline section {section}.")
+        for container_id, entries in containers.items():
+            if not container_id or container_id != container_id.strip() or not isinstance(entries, dict) or not entries:
+                raise AiContractError(f"Invalid step-detail baseline container in {section}.")
+            for item_id, digest in entries.items():
+                if (
+                    not item_id
+                    or item_id != item_id.strip()
+                    or not isinstance(digest, str)
+                    or not re.fullmatch(r"[0-9a-f]{64}", digest)
+                ):
+                    raise AiContractError(f"Invalid step-detail baseline ID or SHA-256 in {section}.")
+    return baseline
+
+
+def _matches_step_detail_baseline(
+    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
+) -> bool:
+    if baseline is None or not (drill_id or bank_unit):
+        return False
+    section, container = ("variants", bank_unit) if bank_unit else ("drills", drill_id)
+    item = str(prob.get("variantId") or prob.get("id") or "?")
+    stored = baseline[section].get(container, {}).get(item)
+    return stored is not None and stored == problem_step_fingerprint(prob)
+
+
+def validate_step_detail(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[StepDetailBaseline] = None,
+) -> None:
+    """Allow a failing saved item only while its authored derivation is unchanged."""
+    errors = step_detail_errors(prob)
+    if errors and not _matches_step_detail_baseline(prob, drill_id, bank_unit, baseline):
+        raise AiContractError(" ".join(errors))
+
+
+def _step_detail_items(root: Path):
+    from code_engine.sandbox import assert_safe_contained_path
+    from math_engine.variant_bank import is_quarantined_variant
+
+    drills = root / "drills" / "data"
+    banks = root / "drills" / "variants"
+    for section, directory, pattern, container_key, list_key, item_key in (
+        ("drills", drills, "MTH-*/*.json", "drillId", "problems", "id"),
+        ("variants", banks, "*.json", "unitCode", "variants", "variantId"),
+    ):
+        seen = set()
+        for path in sorted(directory.glob(pattern)):
+            try:
+                safe_path = assert_safe_contained_path(path, directory, suffixes=(".json",))
+                doc = json.loads(safe_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_baseline_object)
+            except (ValueError, OSError, AiContractError) as exc:
+                raise AiContractError(f"Could not read canonical content in {section} ({path.stem}).") from exc
+            if not isinstance(doc, dict) or not isinstance(doc.get(list_key), list):
+                raise AiContractError(f"Invalid canonical container in {section} ({path.stem}).")
+            container = doc.get(container_key) or path.stem
+            if not isinstance(container, str) or container in seen:
+                raise AiContractError(f"Duplicate or invalid canonical container ID in {section} ({path.stem}).")
+            seen.add(container)
+            item_ids = set()
+            for prob in doc[list_key]:
+                item = prob.get(item_key) if isinstance(prob, dict) else None
+                if not isinstance(item, str) or not item.strip() or item in item_ids:
+                    raise AiContractError(f"Duplicate or invalid canonical item ID in {section} ({path.stem}).")
+                item_ids.add(item)
+                if section == "variants" and is_quarantined_variant(prob, doc):
+                    continue
+                yield section, container, item, prob
+
+
+def _published_step_detail_baseline(root: Path) -> Optional[StepDetailBaseline]:
+    """Read the baseline on origin/main when checking an established Git checkout."""
+    if not (root / ".git").exists():
+        return None
+    source = subprocess.run(
+        ["git", "show", f"origin/main:{STEP_DETAIL_BASELINE_PATH.as_posix()}"],
+        cwd=root,
+        capture_output=True,
+        check=False,
+    )
+    if source.returncode:
+        return None
+    try:
+        return _parse_step_detail_baseline(source.stdout.decode("utf-8"))
+    except UnicodeError as exc:
+        raise AiContractError("Unreadable published step-detail baseline JSON.") from exc
+
+
+def _baseline_keys(baseline: StepDetailBaseline) -> Dict[Tuple[str, str, str], str]:
+    return {
+        (section, container, item): digest
+        for section, containers in baseline.items()
+        for container, entries in containers.items()
+        for item, digest in entries.items()
+    }
+
+
+def check_step_detail_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
+    """Check for unbaselined, changed or stale violations with an ID-only report."""
+    root = repo_root or _repo_root()
+    try:
+        baseline = load_step_detail_baseline(root)
+        expected = _baseline_keys(baseline)
+        published = _published_step_detail_baseline(root)
+        expanded = set()
+        if published is not None:
+            published_keys = _baseline_keys(published)
+            expanded = {key for key, digest in expected.items() if published_keys.get(key) != digest}
+        actual = {}
+        totals = dict.fromkeys(baseline, 0)
+        for section, container, item, prob in _step_detail_items(root):
+            totals[section] += 1
+            if step_detail_errors(prob):
+                actual[section, container, item] = problem_step_fingerprint(prob)
+    except AiContractError as exc:
+        return False, f"FAIL Step detail gate: {exc}"
+    new = actual.keys() - expected.keys()
+    stale = expected.keys() - actual.keys()
+    changed = {key for key in expected.keys() & actual.keys() if expected[key] != actual[key]}
+    passed = not (new or stale or changed or expanded)
+    lines = [
+        f"{'PASS' if passed else 'FAIL'} Step detail gate "
+        f"({totals['drills']} drill problems, {totals['variants']} active variants, "
+        f"{len(actual)} violations, {len(expected)} baseline entries)."
+    ]
+    for status, keys in (
+        ("Unbaselined step-detail violation", new),
+        ("Step-detail fingerprint mismatch", changed),
+        ("Stale step-detail baseline entry", stale),
+        ("Added or refreshed step-detail baseline entry", expanded),
+    ):
+        lines.extend(f"FAIL {status}: {section} {container} {item}." for section, container, item in sorted(keys))
+    return passed, "\n".join(lines)
+
+
 def _run_problem_gates(
     prob: Dict[str, Any],
     archetypes: List[Dict[str, Any]],
@@ -2039,6 +2214,8 @@ def _run_problem_gates(
     errors: Optional[List[str]] = None,
     prepare_for_ingest: Optional[Callable[[Dict[str, Any]], None]] = None,
     enforce_l2_step_floor: bool = True,
+    enforce_step_detail: bool = True,
+    step_detail_baseline: Optional[StepDetailBaseline] = None,
     drill_id: Optional[str] = None,
     bank_unit: Optional[str] = None,
     l2_baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
@@ -2068,9 +2245,17 @@ def _run_problem_gates(
         require_figure_decision(prob, archetypes)
         autofill_problem_figure(prob, archetypes)
         require_figure_if_declared(prob, archetypes)
-        validate_ai_problem_contract(prob)
+        legacy_work = enforce_step_detail and _matches_step_detail_baseline(
+            prob, drill_id, bank_unit, step_detail_baseline
+        )
+        if legacy_work:
+            validate_ai_problem_contract(prob, legacy_work=True)
+        else:
+            validate_ai_problem_contract(prob)
         if enforce_l2_step_floor:
             validate_l2_step_floor(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=l2_baseline)
+        if enforce_step_detail:
+            validate_step_detail(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=step_detail_baseline)
         verify_problem(prob, rules=rules)
     except Exception as exc:  # noqa: BLE001 - checks report each gate failure
         if errors is None:
@@ -2089,6 +2274,7 @@ def check_ai_drill(
     *,
     check_step_math: bool = True,
     allow_l2_baseline: bool = False,
+    allow_step_detail_baseline: bool = False,
 ) -> List[str]:
     """Run every ingest gate on a draft WITHOUT saving it or touching the vault.
 
@@ -2106,6 +2292,7 @@ def check_ai_drill(
     vault_archs = load_scope_archetypes(unit_code, vault_dir=vault_dir, eligible_units=eligible_units)
     drill_id = str(drill_doc.get("drillId") or "").strip() or None
     l2_baseline = load_l2_step_floor_baseline() if (allow_l2_baseline and drill_id) else None
+    step_baseline = load_step_detail_baseline() if allow_step_detail_baseline and drill_id else None
     errors: List[str] = []
     checked: List[Dict[str, Any]] = []
     for idx, original in enumerate(problems, 1):
@@ -2121,7 +2308,8 @@ def check_ai_drill(
             rules or QUALITY_RULES,
             errors=errors,
             enforce_l2_step_floor=True,
-            drill_id=drill_id if allow_l2_baseline else None,
+            drill_id=drill_id,
+            step_detail_baseline=step_baseline,
             l2_baseline=l2_baseline,
         )
     try:
@@ -2539,7 +2727,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Read-only summary of how many math drills and variant banks skip the originality gate and why.",
     )
     parser.add_argument("--json", action="store_true", help="With --originality-summary: print structured JSON output.")
+    parser.add_argument(
+        "--step-detail-gate", action="store_true", help="Check canonical items and the step-detail baseline."
+    )
+    parser.add_argument(
+        "--strict-steps", action="store_true", help="With --check: disable saved step-detail exemptions."
+    )
     args = parser.parse_args(argv)
+
+    if args.step_detail_gate:
+        passed, report = check_step_detail_gate()
+        print(report)
+        return 0 if passed else 1
 
     if args.l2_step_gate:
         root = Path.cwd() if (Path.cwd() / L2_STEP_FLOOR_BASELINE_PATH).is_file() else _repo_root()
@@ -2583,7 +2782,12 @@ def main(argv: Optional[List[str]] = None) -> int:
                 Path(os.environ.get("DRILLS_DATA_DIR", DEFAULT_DATA_ROOT)).resolve(),
             )
             is_saved = any(input_path.is_relative_to(root) for root in data_roots)
-            problems_found = check_ai_drill(drill_data, check_step_math=not is_saved, allow_l2_baseline=is_saved)
+            problems_found = check_ai_drill(
+                drill_data,
+                check_step_math=not is_saved,
+                allow_l2_baseline=is_saved,
+                allow_step_detail_baseline=is_saved and not args.strict_steps,
+            )
             fig_warnings = check_ai_drill_warnings(drill_data)
             resolved_sources = resolve_sources_dir(sources_dir=args.sources_dir)
             orig_skip_reason: Optional[str] = None

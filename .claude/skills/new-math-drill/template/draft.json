@@ -126,6 +126,7 @@
         {
           "latex": "x = \\frac{32}{4}",
           "explain": "Divide both sides by the coefficient of $x$.",
+          "op": "÷4",
           "eq": [
             "32 / 4",
             "8"

@@ -19,6 +19,8 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 
 ### Completed
 
+- **2026-12-05:** Tighten the math-step detail pipeline and pilot it on DRL-MTH-T02-C01-U01-07 Q03 before revisiting the remaining problems. A valid single-term isolation can use the operation ghost alone. Existing violations use a shrink-only baseline keyed by display, prompt, and steps fingerprints.
+
 - Studio Generate button and **C08** `/api/generate-drill` route: approved and removed in Phase 2 (2026-11-26).
 - Math and PRG template engines, template generators, and template-only scripts/tests removed and `rules/06` renamed to `rules/06_quality_contract.md` in Phase 3 (2026-11-26); drills and Similar variants are AI-only.
 - Similar "+" (#366, 2026-11-26): one main tab plus a muted "+" button (no inviting colour); "+" unlocks after the main question is answered once and opens the next active variant linked to the exact parent drill and question at the same archetype and level, in bank order as a new tab, with no cap until the bank is exhausted. Similar tabs have every main-question action (Skip, self-score, notes, steps after an attempt). Reset starts a new cycle: only variants opened in the current cycle show as tabs; "+" prefers never-served variants, then wraps. Worked Example uses the same parent and level requirement (learner decision 2026-11-29, issue 855b8a). These rules gate serving only: a Similar tab already opened for this drill and question stays answerable, revealable and reloadable through its recorded token, even after a link change or quarantine, and is graded by its own answer spec; quarantined variants are never newly served (see docs/studio_design.md).

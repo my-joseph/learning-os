@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import katex from "katex";
+import { normalizeLatex } from "../src/components/MathRender";
 import { describe, it } from "node:test";
-import { buildGhost, buildWorkGhosts, ghostAriaLabel, givenLine, parseOp, splitSides } from "../src/lib/stepGhost";
+import { buildGhost, buildWorkGhosts, GHOST_CLASS, ghostAriaLabel, givenLine, parseOp, splitSides } from "../src/lib/stepGhost";
 
-// Synthetic lines only.
+// Synthetic lines for the unit cases below.
 describe("parseOp", () => {
   it("accepts one operator and one operand", () => {
     assert.deepEqual(parseOp("-8"), { sign: "-", operand: "8" });
@@ -113,4 +116,45 @@ describe("buildWorkGhosts", () => {
       assert.deepEqual(buildWorkGhosts(bad as unknown), [], `rejects ${JSON.stringify(bad)}`);
     }
   });
+});
+
+it("renders every Q03 working line, operation ghost, and result accessibly", () => {
+  const path = new URL("../../drills/data/MTH-T02-C01-U01/DRL-MTH-T02-C01-U01-07.json", import.meta.url);
+  const fixture = JSON.parse(readFileSync(path, "utf8"));
+  const pilot = fixture.problems.find((problem: { id: string }) => problem.id === "Q03");
+  assert.equal(pilot?.steps.length, 17);
+  let previous = givenLine(pilot.display, pilot.prompt);
+  let operationCount = 0;
+  let workCount = 0;
+  for (const [index, step] of pilot.steps.entries()) {
+    const render = (latex: string, kind: string) => {
+      try {
+        katex.renderToString(latex, {
+          throwOnError: true,
+          strict: (code) => code === "htmlExtension" ? "ignore" : "error",
+          trust: (ctx) => ctx.command === "\\htmlClass" && ctx.class === GHOST_CLASS,
+        });
+      } catch {
+        assert.fail(`Q03 step ${index + 1} has a KaTeX error in its ${kind}`);
+      }
+    };
+    if (step.op) {
+      const ghost = buildGhost(previous ? normalizeLatex(previous) : null, step.op);
+      assert.ok(ghost, `Q03 step ${index + 1} must keep its operation ghost`);
+      assert.match(ghost.aria, /^(?:(?:Add|Subtract) .+ both sides|(?:Multiply|Divide) both sides by .+)$/);
+      render(ghost.latex, "operation ghost");
+      operationCount++;
+    }
+    const work = buildWorkGhosts(step.work, normalizeLatex);
+    assert.equal(work.length, step.work?.length ?? 0, `Q03 step ${index + 1} must keep all working lines`);
+    for (const [line, ghost] of work.entries()) {
+      assert.equal(ghost.aria, `Working, line ${line + 1} of ${work.length}`);
+      render(ghost.latex, "working line");
+      workCount++;
+    }
+    render(normalizeLatex(step.latex), "result");
+    previous = step.latex;
+  }
+  assert.equal(operationCount, 4);
+  assert.equal(workCount, 17);
 });

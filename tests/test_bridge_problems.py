@@ -81,7 +81,7 @@ def _bridge_problem(**overrides) -> dict:
         "form": "reverse",
         "context": "",
         "prompt": "A quadratic equation $x^2 - 6x + k = 0$ with real coefficients has a root $z = 3 + 4i$. Find $k$.",
-        "display": "k = z \\cdot \\bar{z}",
+        "display": "k = z \\cdot \\bar{z}, \\quad z = 3 + 4i",
         "plainText": "k = (3 + 4*i)*(3 - 4*i)",
         "givens": {"b_mag": 6, "re_z": 3, "im_z": 4},
         "checkpointHint": "Use the conjugate root pair and the product-of-roots relation.",
@@ -107,6 +107,10 @@ def _bridge_problem(**overrides) -> dict:
             {
                 "latex": "k = 3^2 + 4^2",
                 "explain": "Expand the conjugate product using $i^2 = -1$.",
+                "work": [
+                    r"k = 3 \cdot 3 - 3 \cdot 4i + 4i \cdot 3 - 4 \cdot 4i^{2}",
+                    "k = 3(3) - 3(4i) + (4i)3 - 4(4)(-1)",
+                ],
                 "eq": ["3^2 + 4^2", "25"],
                 "unit": U1,
             },

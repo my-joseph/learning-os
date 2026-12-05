@@ -42,11 +42,13 @@ from math_engine.ai_drill_ingest import (
     check_distractor_provenance,
     load_l2_step_floor_baseline,
     load_scope_archetypes,
+    load_step_detail_baseline,
     normalize_prompt_numbers,
     story_text,
     validate_context_check,
     validate_l2_step_floor,
     validate_review,
+    validate_step_detail,
 )
 from math_engine.ai_drill_ingest import autofill_problem_figure as autofill_problem_figure
 from math_engine.ai_drill_ingest import require_figure_decision as require_figure_decision
@@ -488,6 +490,7 @@ def check_variant_bank(
     sources_dir: Optional[str] = None,
     *,
     allow_l2_baseline: bool = True,
+    allow_step_detail_baseline: bool = False,
     variants_dir: Optional[str] = None,
     stored_variants: Optional[List[Dict[str, Any]]] = None,
 ) -> List[str]:
@@ -519,6 +522,7 @@ def check_variant_bank(
         stored_variants = []
     active_rules = rules or QUALITY_RULES
     l2_baseline = load_l2_step_floor_baseline() if allow_l2_baseline else None
+    step_baseline = load_step_detail_baseline() if allow_step_detail_baseline else None
 
     stored_ids = {
         v.get("variantId") for v in stored_variants if isinstance(v, dict) and _is_safe_id(v.get("variantId"))
@@ -612,7 +616,8 @@ def check_variant_bank(
             active_rules,
             errors=errors,
             enforce_l2_step_floor=True,
-            bank_unit=unit_code if allow_l2_baseline else None,
+            bank_unit=unit_code,
+            step_detail_baseline=step_baseline,
             l2_baseline=l2_baseline,
             certified_instance=certified,
         )
@@ -757,7 +762,12 @@ def add_variants(
     candidate_doc = {"unitCode": resolved_unit, "variants": combined_variants}
     strip_progress({"problems": candidate_doc["variants"]})
     errs = check_variant_bank(
-        candidate_doc, data_root=data_root, vault_dir=vault_dir, rules=rules, variants_dir=variants_dir
+        candidate_doc,
+        data_root=data_root,
+        vault_dir=vault_dir,
+        rules=rules,
+        variants_dir=variants_dir,
+        allow_step_detail_baseline=True,
     )
     instances = [p for p in newly_added if "parameterInstance" in p]
     for prepared in newly_added:
@@ -768,6 +778,7 @@ def add_variants(
                 errs.append(str(exc))
         try:
             validate_l2_step_floor(prepared)
+            validate_step_detail(prepared)
         except AiContractError as exc:
             if str(exc) not in errs:
                 errs.append(str(exc))
@@ -1183,6 +1194,7 @@ def check_variant_bank_report(
     sources_dir: Optional[str] = None,
     originality_unit: Optional[str] = None,
     stored_variants: Optional[List[Dict[str, Any]]] = None,
+    allow_step_detail_baseline: bool = False,
 ) -> Dict[str, Any]:
     """Run all variant bank gates and return structured errors, warnings, and originality skip status."""
     errors = check_variant_bank(
@@ -1192,6 +1204,7 @@ def check_variant_bank_report(
         rules=rules,
         check_originality=False,
         stored_variants=stored_variants,
+        allow_step_detail_baseline=allow_step_detail_baseline,
     )
     doc = bank_doc if isinstance(bank_doc, dict) else {}
     warnings = check_variant_bank_warnings(doc, vault_dir=vault_dir)
@@ -1744,6 +1757,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             sources_dir=args.sources_dir,
             originality_unit=args.unit,
             stored_variants=stored_variants,
+            allow_step_detail_baseline=bool(stored_variants),
         )
         errs = report["errors"]
         originality = report["originality"]

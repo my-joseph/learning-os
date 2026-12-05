@@ -9,10 +9,14 @@ import pytest
 from math_engine import ai_drill_ingest
 from math_engine.ai_drill_ingest import AiContractError, count_real_steps
 from math_engine.step_fields import (
+    _equal,
+    _sides_to_exprs,
     given_equation,
     group_errors,
+    latex_to_plain,
     op_errors,
     parse_op,
+    step_detail_errors,
     step_field_errors,
     work_errors,
 )
@@ -257,7 +261,7 @@ def test_unparseable_or_malformed_work_is_rejected_not_skipped() -> None:
         errors = work_errors(prob)
         assert errors, bad
     prob = _grouping()
-    prob["steps"][0]["latex"] = "(3x) + \\bar{y} = 15 + 4i"
+    prob["steps"][0]["latex"] = "(3x) + \\bar{2y} = 15 + 4i"
     assert any("cannot be read" in e for e in work_errors(prob))
     prob = _grouping()
     prob["steps"][0]["work"] = ["x + yi = 15"]  # parses but is a different equation
@@ -324,10 +328,141 @@ def test_work_and_op_are_checked_independently_and_together() -> None:
 
 
 def test_every_stored_problem_that_uses_the_fields_passes_the_gates() -> None:
+    baseline = ai_drill_ingest.load_step_detail_baseline(ROOT)["drills"]
     used = 0
     for path in sorted((ROOT / "drills" / "data").glob("MTH-*/*.json")):
         for problem in json.loads(path.read_text(encoding="utf-8")).get("problems", []):
             if any(isinstance(s, dict) and ({"op", "work", "group"} & set(s)) for s in problem.get("steps") or []):
-                assert step_field_errors(problem) == [], f"{path.name}/{problem.get('id')}"
+                stored = baseline.get(path.stem, {}).get(problem["id"])
+                legacy = stored == ai_drill_ingest.problem_step_fingerprint(problem)
+                assert step_field_errors(problem, legacy_work=legacy) == [], f"{path.name}/{problem.get('id')}"
                 used += 1
     assert used >= 2
+
+
+@pytest.mark.parametrize("bar", [r"\bar{z}", r"\overline { z }"])
+def test_conjugate_is_an_independent_symbol_with_implicit_multiplication(bar):
+    result = _sides_to_exprs(f"3i*{bar} + w{bar} + {bar}i = 0", True)
+    expected = _sides_to_exprs(f"(4i + w){bar} = 0", True)
+    wrong = _sides_to_exprs("(4i + w)z = 0", True)
+    assert result is not None and expected is not None and wrong is not None
+    assert _equal(result[0], expected[0])
+    assert not _equal(result[0], wrong[0])
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [r"\bar{\bar{z}}", r"\bar{12}", r"\bar{z+1}", r"\bar{i}", r"\overline{I}", "Conjbarz"],
+)
+def test_unsupported_and_spoofed_bars_fail(bad):
+    assert latex_to_plain(bad) is None
+    assert work_errors({"display": "x = 1", "steps": [{"latex": "x = 1", "work": [f"x = {bad}"]}]})
+
+
+def test_real_identity_and_complex_numeric_fallback():
+    import sympy as sp
+
+    x = sp.Symbol("x")
+    assert _equal(sp.sin(x) ** 2 + sp.cos(x) ** 2, sp.S.One)
+    assert not _equal(sp.conjugate(x), x)
+
+
+def _detail(display, latex, work=None, *, imaginary=False, **step_fields):
+    step = dict(latex=latex, explain="Calculate the result.", **step_fields)
+    if work is not None:
+        step["work"] = work
+    return {"display": display, "steps": [step], "answerSpec": {"type": "complex" if imaginary else "number"}}
+
+
+def test_single_term_isolation_uses_operation_or_visible_quotient():
+    assert step_detail_errors(_detail("8x = 56", "x = 7", op="÷8")) == []
+    assert step_detail_errors(_detail("8x = 56", "x = 7", [r"x = \frac{56}{8}"])) == []
+    assert step_detail_errors(_detail("8x = 56", "x = 7"))
+
+
+def test_system_result_must_have_a_traceable_source():
+    problem = _detail(r"x - 3y = 1,\quad 3x - y = 19", "3x - y = 19")
+    problem["steps"].append({"latex": "x = 7", "explain": "Find $x$."})
+    assert any("Step 2" in error and "missing a derivation" in error for error in step_detail_errors(problem))
+
+
+@pytest.mark.parametrize("latex,work", [("2a + 2b = 8", ["2(a+b) = 8"]), ("0 = 0", ["2 - 2 = 0"])])
+def test_fabricated_work_has_no_source(latex, work):
+    prob = _detail("3x + 8 = 20", latex, work)
+    assert any("no proven source" in error for error in work_errors(prob))
+    assert step_detail_errors(prob)
+
+
+@pytest.mark.parametrize(
+    "work",
+    [
+        ["3(w + iz) = 3(-6 + 8i)"],
+        [r"3 \cdot w + 3 \cdot iz = 3(-6) + 3(8i)"],
+        ["3(w + iz) = 3(-6 + 8i)", "3w + 3iz = -18 + (24)i"],
+    ],
+)
+def test_scaling_requires_visible_uncombined_terms_and_whole_side_scaling(work):
+    prob = _detail(r"w + iz = -6 + 8i\quad w - iz = 13", "3w + 3iz = -18 + 24i", work, imaginary=True)
+    assert any("distribution" in error for error in step_detail_errors(prob))
+
+
+def test_scaling_accepts_explicit_distributed_divisors():
+    problem = _detail(
+        "6x + 12y = 18 + 24z",
+        "x + 2y = 3 + 4z",
+        [
+            r"\frac{6x}{6} + \frac{12y}{6} = \frac{18}{6} + \frac{24z}{6}",
+        ],
+        op="÷6",
+    )
+    assert step_detail_errors(problem) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "2x + 2(3) + 0 = 14",
+        "2x + 2(3) - 0 = 14",
+        r"2x + 2(3) \cdot 1 = 14",
+        "2x + 2(3)/1 = 14",
+        "6 + 2x = 14",
+        "2x + 2(3) + k - k = 14",
+        "((2x + 6)) = (14)",
+    ],
+)
+def test_work_rejects_padding_and_reordered_copies(line):
+    assert work_errors(_detail("2(x + 3) = 14", "2x + 6 = 14", [line]))
+
+
+def test_elimination_requires_both_sources_and_distributed_signs():
+    display = r"3a + x = 10 + 2b;\qquad 3a + y = 6 + 2b"
+    latex = "x - y = 4"
+    wrapped = "(3a + x) - (3a + y) = (10 + 2b) - (6 + 2b)"
+    flat = "3a + x - 3a - y = 10 + 2b - 6 - 2b"
+    assert step_detail_errors(_detail(display, latex, [wrapped, flat])) == []
+    assert any("both source" in error for error in step_detail_errors(_detail(display, latex, ["x - y = 10 - 6"])))
+    assert any("subtraction sign" in error for error in step_detail_errors(_detail(display, latex, [wrapped])))
+
+
+def test_elimination_cannot_drop_the_conjugate_bar():
+    display = r"3w + 3iz = -18 + 24i,\quad 3w - \bar{z} = -19 + 5i"
+    swapped = _detail(display, "3iz + z = 1 + 19i", imaginary=True)
+    assert any("conjugate" in error for error in step_detail_errors(swapped))
+    swapped["steps"][0]["work"] = [r"3w + 3iz - 3w + \bar{z} = -18 + 24i + 19 - 5i"]
+    assert work_errors(swapped)
+
+
+def test_complex_expansion_shows_square_before_replacement_and_grouping():
+    display = "2i(x + yi) + (x - yi) = 5 + 3i"
+    latex = "(x - 2y) + (2x - y)i = 5 + 3i"
+    square = "2ix + 2yi^{2} + x - yi = 5 + 3i"
+    replace = "2ix + 2y(-1) + x - yi = 5 + 3i"
+    assert step_detail_errors(_detail(display, latex, [square, replace], imaginary=True)) == []
+    for work in (None, [replace], [square], [replace, square]):
+        assert any("i squared" in error for error in step_detail_errors(_detail(display, latex, work, imaginary=True)))
+
+
+def test_noncomplex_expansion_shows_terms_before_combining():
+    assert not step_detail_errors(_detail("w(17 - w) = 70", "17w - w^2 = 70", [r"w \cdot 17 - w \cdot w = 70"]))
+    assert step_detail_errors(_detail("2(x + 3) + 5x = 14", "7x + 6 = 14"))
+    assert not step_detail_errors(_detail("2(x + 3) + 5x = 14", "7x + 6 = 14", ["2x + 2(3) + 5x = 14"]))

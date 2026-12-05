@@ -29,7 +29,7 @@ def test_seed_bank_passes_all_gates() -> None:
     bank = _load_seed_bank()
     assert bank["unitCode"] == "MTH-T01-C04"
     assert len(bank["variants"]) >= 15
-    errs = variant_bank.check_variant_bank(bank)
+    errs = variant_bank.check_variant_bank(bank, allow_step_detail_baseline=True)
     assert errs == []
 
     # The seeded stock still passes the content-only schema and ID gates.
@@ -150,7 +150,7 @@ def test_add_variants_appends_next_id_and_rejects_duplicate(tmp_path: Path, monk
     seed_bank = _load_seed_bank()
     initial_count = len(seed_bank["variants"])
     variant_bank.save_bank("MTH-T01-C04", seed_bank, variants_dir=str(variants_dir))
-    assert variant_bank.check_variant_bank(seed_bank) == []
+    assert variant_bank.check_variant_bank(seed_bank, allow_step_detail_baseline=True) == []
 
     # --add appends a new distinct variant and auto-assigns the next variantId.
     fresh = {
@@ -363,7 +363,7 @@ def test_add_variants_enforces_validate_review(tmp_path: Path) -> None:
 
     # Existing template-seeded bank (without 'review') still passes check_variant_bank.
     seed = _load_seed_bank()
-    assert variant_bank.check_variant_bank(seed) == []
+    assert variant_bank.check_variant_bank(seed, allow_step_detail_baseline=True) == []
 
     # Prepare a valid fresh variant (adapted from _sample_variant with distinct numbers and answer).
     fresh = {

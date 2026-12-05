@@ -1,0 +1,387 @@
+{
+  "drills": {
+    "DRL-MTH-T01-C04-01": {
+      "Q04": "dcc709e864b0a294f35db862994976d2f54b82b0f7cb19b819df711aed5184d7",
+      "Q06": "8f5c8a58b0b502a0999147419edade3de77acda322d6d4fb4378f32e961e0e7d"
+    },
+    "DRL-MTH-T01-C04-02": {
+      "Q03": "070e2a5a18557ac5d1f15e093597d3600037f4473c5aedcb719fade9715bc4c4",
+      "Q04": "f33fb28e09b2d51c4d787b0bfea5f6e6d7666b4383cee308119b7d8034aaf2be",
+      "Q06": "bbee77fd150acfba0c12971d831e80e2d0a6ffd3306a4fbbbf63d4dc1a9cdcb6"
+    },
+    "DRL-MTH-T01-C04-03": {
+      "Q02": "162efa3638c4cf2a55d654b103bc721eb1ed538a1e76be4d754d7fb7f62a8bdf"
+    },
+    "DRL-MTH-T01-C07-01": {
+      "Q02": "c7f827ec641c9336017234d1cf366ce6b640bef1e0570b6787a723196673e8ed",
+      "Q03": "84b69b917a599d98c2d9a7a9ac99d8211d4dd17016f91d17ad15dc69807fba67",
+      "Q04": "10c9b7bb54886fea670e9f8fc2a96e008982b43e9898be4823f357887fe04991"
+    },
+    "DRL-MTH-T01-C12-05": {
+      "Q01": "ef36962eb2831ca848bdd16e7faeeec6c290dd8533cebba2c157b23d7770f5d1",
+      "Q02": "da38c1b7f5f2d66b0888b95674a8394fcb61b56707114e82ac0598858e7aac08"
+    },
+    "DRL-MTH-T02-C01-U01-02": {
+      "Q02": "0cf5c270c76a5bccdb33688cae0bcdc7ea72f9d6ec3063842fc3db91ff85b4b7",
+      "Q03": "f9d5af2d9fe6bb95b605212b1c3682e5c81d460ab960423ca6229073653e85f6",
+      "Q04": "42c52aef83eeac2a43016ecb1fc4fb3b3cb468cdecb0cadbd84a1c7e4521f7ae",
+      "Q05": "56bbc0c7d6219b397894e613b7da7852bfcf31299b37b6a6de156eb329551b81",
+      "Q06": "a0abfbe8ff6ce24436f06ba8d0914e5e25579dca5492abf3fc0b65cc828a9ba1",
+      "Q08": "f523aa84931cd70287154fcb424eeb05d9e648d9cb8aefdc3df56b841b560326"
+    },
+    "DRL-MTH-T02-C01-U01-03": {
+      "Q01": "e19faad689d60a7c8e892b8ce4ae7523fba6b83409f8dd31ce2d5e9382676e4d",
+      "Q02": "3c1ec8142495dcdc7fc6ace93f547ff92fea1282a21b24ff20c1b988d62f7524",
+      "Q03": "a34f2c6a607bd7444dcf2685856a2436f86fd82c080aefcfa495c9b450e4fbc8",
+      "Q04": "92c81ca6c243d99e89ea417f16226ca401f001296768b94c3ff125cfce5b2ac8"
+    },
+    "DRL-MTH-T02-C01-U01-04": {
+      "Q05": "8be6d960a8eca0a2bc82871b52aac7cfc8dfa2403b92872aad52e7e933caa80e",
+      "Q06": "0fd4873345210cef9b924f99968bc52948187e1d3781d0405f04b11ca86a486e",
+      "Q08": "70cf545d556eadcecc1902974f8b82fa48bcedbda782826a0b7bd410da5d4994",
+      "Q10": "45d7837414993a125bdb24d09473fe5b0d725e86ed950abe40abbec3b265cebc"
+    },
+    "DRL-MTH-T02-C01-U01-05": {
+      "Q07": "1cc336f8ff62fb02c49dc7f10b5f3d1a842c3f9c15c24d80c324885420d7986a",
+      "Q08": "2874864670ba9e52120a7feb06f2a719c49a6b8fd226d18a27b50ab4c3a65078",
+      "Q10": "fd7483a2c6bf1bfc49071726e4c03d6c443baebe53d87f7fe23774a4f8c0f722",
+      "Q11": "bc85e0e8e6e4102072b8555df95d91834d463db76397b718b2ec831fa7d1e485"
+    },
+    "DRL-MTH-T02-C01-U01-06": {
+      "Q01": "ce3b69c051540a127412dc2ee29bd7f11dd5c9fd114f4b510296a97002d041f6",
+      "Q02": "3004ec7bc0bd7cfc0941d139c843926b95b9fa3de1738dd0d82c0ed68c0f1f26",
+      "Q03": "7bb80fb7d48c19f17ed4d20a0970a2777fd5fcc4da29d20c126ec68a698969e2",
+      "Q04": "33f0720653102ab6de792eb1b72f5214ca3ad4966b9d2fa52013ad24afdc5d2f"
+    },
+    "DRL-MTH-T02-C01-U01-07": {
+      "Q01": "bdd3dc3b0fe0b1537d9e19fe17e26400fac16d326c2dcf911e6b475607b99a5b",
+      "Q02": "93c401cf03358376e9bc2bcfe099cbc7b3ff52a201a738367d91e4c960fc5a5b",
+      "Q04": "cde25e7aa619cbe6428ed758c6d9768699fae528f061f616bebcfaa49714ede3",
+      "Q05": "bf8fedf40155b8ddf120d17233a0465c1e77d825c49fd989649739e4b5ae2ceb",
+      "Q06": "d10bb21515a8588fd7a4ff8161c8c045eb32f5bf3a2dc5d6a74c99f7b4e70116",
+      "Q07": "38c82b4c9c5dbf13102f0fe417bba1097db53df8ce4389c7cbc8f8d376ec671f",
+      "Q08": "0dbea2cb8f2be196017efbeb060f42150af306708949104880759384a3ba71fa",
+      "Q09": "dd6961b7b38e4fcad16ae190d3c313d61b8072064044f36bf3a82b79abf70b4f",
+      "Q10": "1ca5322e3b5ac1a4f0640e83bbda4c4737afb9899bf1e9f8da113010605ad6b8"
+    },
+    "DRL-MTH-T02-C01-U02-01": {
+      "Q03": "c59963a159cb1495786d2787065bf66d81bbcc00eaa339f3c455521208afb595",
+      "Q04": "3a4610b4c3d661976936929b04b890cd63819808fc9a2f540c4187dc0083aad4",
+      "Q06": "93c4ad8e8ffb9c6a0142f16b6d64b61132561748fa77b3215ecdefd64bb97152",
+      "Q07": "6a3f741086d7b9fc57eeb44e0c473b25a64811bdbafa3e731f357f919e66906b",
+      "Q08": "b12eda9c62de9b635b20f5abe7a4f627b3fee7261b401f1f3087dbbb7d86bc3d"
+    },
+    "DRL-MTH-T02-C01-U03-01": {
+      "Q05": "fdbc65cb8553a8ebf9eb025099521f5be70dcd122163f618acc5c6d478aaa123",
+      "Q06": "48a6a9c79bd37328e57bd57ebc119c26c28de467e460c3e26c4c088adcc10fdc",
+      "Q07": "acbe3fe2fbda5170e9b440762b92b6eb3700eff42072c38600e7f27419634203",
+      "Q08": "b386b693031a142b514c66608d723a31a54f5b37506a833b9a3b2bb7d04c5f1c"
+    },
+    "DRL-MTH-T02-C02-U01-01": {
+      "Q04": "44e454ca4591c406c9473ba42b564bd6042d61d597e8f95256ba5193821cdde0",
+      "Q07": "f2d3e2303a2fa02cee51498bdb7ce2868bc9c1a89e9679c61881aa5ca6ddbd9b",
+      "Q08": "fb55e5909e058c8a64a328d667cc242cd812de6990ce3d7db1b81d90d0e06985"
+    },
+    "DRL-MTH-T02-C02-U02-01": {
+      "Q03": "91a370185bcdbc5e49501797ed8b0d43fe9ceaff68474bbfb05cd7a087e249d4",
+      "Q04": "f11dc77fae90bd26654393bfc25aa2a73b1ebb7a5b3a4642633ca177b97d0c6a",
+      "Q07": "0f8524b086a368167cda94a859659b47a18fa18cc795745d3c76f8cecd4f41eb",
+      "Q08": "63cd4ea4830145b67085039e3e6de428a5c655d2cd8320ae2d4c4d2878b335ec"
+    },
+    "DRL-MTH-T02-C02-U03-01": {
+      "Q02": "d0cf92c6dc04fe06d39a7a5a8130856c0ab86cccb073dc3a3b9866541fe1bc6b"
+    },
+    "DRL-MTH-T02-C02-U04-02": {
+      "Q02": "ae21f6f66ed02bd976826e28b68f552838fd6aa1c6001adeadfa47928e651c10",
+      "Q04": "737dd186dd7238a17fe5404315ce8af75a1afe5617648a2d0f5572433160b6cf"
+    },
+    "DRL-MTH-T02-C02-U06-01": {
+      "Q01": "ac0c94a2e3d788189619987afd19630a3a32718240dbd582364150881bd62e5a",
+      "Q03": "c28dec864ba43fe435104219fb1caa270271a11edada026fe80e2d6905e58e2c"
+    },
+    "DRL-MTH-T02-C03-U01-01": {
+      "Q02": "6da58520ecf758a55e433459f0a53409b2986bcd9f3649cc2338fb3ab1e4a591",
+      "Q03": "f7d1b55c5e4924dedf0d8b11aad4d83aa52306a975e03b72d360f92c1b2b15d3",
+      "Q04": "9055e42a27d9d7a5dca59cf063edd587ab99c8eb590b9b932467c2de190c02ba"
+    },
+    "DRL-MTH-T02-C03-U02-01": {
+      "Q03": "19c27cf5c2d1261ce070f21d286c32bd581701b91390516d912566cb24c48a0e",
+      "Q04": "45853cced597320be649495716957dbc819fb9bbb140b2fd845226e3443dce67"
+    },
+    "DRL-MTH-T02-C04-U01-01": {
+      "Q01": "cc573652d028dddb103ce9f85e00e117168c644e47a05115d8df6ed5a70d437c"
+    },
+    "DRL-MTH-T02-C04-U02-01": {
+      "Q01": "64f641de5293506788264c552f15f76c2680d3540840e1a511afa0608a7fcbfa"
+    },
+    "DRL-MTH-T02-C04-U03-01": {
+      "Q02": "23fec0220c2af6437a9240df9e4010e5ade5a1311f7a5a98645fef92805ab6bf",
+      "Q03": "acb75e652486484a4a6c11ca4543a22e969bc175603a1b372c91b45cd0879fdf",
+      "Q05": "96bf0e5bad7b961f7e74c405f95fdebd420c9964f5ac3787e6272729c5ba3236"
+    },
+    "DRL-MTH-T02-C04-U04-01": {
+      "Q01": "c82670a56f905523fe6049890ac2a1af0b3794240a4ef82f6e61835a617894f9",
+      "Q02": "4af0f5853cf539e651a427879c58b200dabf3f67bc2daa69b8221e9a2ad12805",
+      "Q03": "4c548e46c88bac87d3870c16af0ffe5edae8d8405324b887ebfb4c804dbe3e20"
+    },
+    "DRL-MTH-T02-C04-U06-01": {
+      "Q01": "16e18aad48a4a76312cc8c8b5376e0ff877c22c5024649b54503b449ca69cc98",
+      "Q02": "2f51c59ae83f48456fcd68bd596560598b05c5aa2052b21901f8ff0455c1bbcd",
+      "Q03": "a61138011f6bbc5b50bfd4e6fb968b462d873250f0920169ca4eed4cf7cfb0c4",
+      "Q04": "9e27152025fee460a88ba9b072aa0b750302d13a776a1d165c987b34bc351be9"
+    },
+    "DRL-MTH-T02-C04-U07-01": {
+      "Q03": "1214a17bdfe8cd758ab2497e6148e1de227ea2a89c8e58c76b3f1baa577d6a60"
+    },
+    "DRL-MTH-T02-C04-U08-01": {
+      "Q01": "7a376de2ff34e85c2885db2e1de23d6053cff2ff7923d98eaa3cff8d021c5f11",
+      "Q02": "e01a5324e23e2e23fa5299b6911920ec811549cc3106da4c67f13b22f76d3a57",
+      "Q03": "db8546b36034678a4802b615875de1b7dbc8f4c54e98a8d8194b4cefe4a9cba7",
+      "Q04": "a3f644d4172f68b6c152de0c473e0645af46b43525a5c10389c1bbd217d44c63"
+    },
+    "DRL-MTH-T02-C05-U01-01": {
+      "Q03": "ddd092a7efd27c6310c5fe4601d41c46180782ffaaf07c7627a4fca37cdc3b39",
+      "Q04": "42fec5d96020d73f02cf4cf7c0d6192913e860a680c38ca169ea6d02349ab43e",
+      "Q05": "4809ef57c8c54bc28ab0c0db6a8f18dc74ae22f0b405c794409d75a227c7bac6"
+    }
+  },
+  "variants": {
+    "MTH-T01-C04": {
+      "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-01": "1371f0e8ee9c01ecd6b85b13aefce07d6d4bff2de8c8cd4ced19f06affe5c879",
+      "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-02": "6fa12fa65343cb676a3747c44f8e5ced2bcc1ff60e70027df70f3f42b0ad7c7f",
+      "VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-03": "249fa4b15cb08642070c10aff6d1f0e519ec49a9e1d9ada3e2fe912cf926ad57",
+      "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-01": "27e0bd9dca4586c32a3408df81b224148e511d877b829e26bdb9a94e9ba3b8c6",
+      "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-02": "9d2c2869254ecce582726a99ad9414dc727e36baa3cdc6122dbfb9b92571c855",
+      "VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-03": "2b569329ffd5b84cd1e1b07e0d55221152a3118fca964f88608e10389bc45043"
+    },
+    "MTH-T01-C07": {
+      "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-01": "61ed91ea2e7ebf9551bf723bc4ceac484e022c20244039badb0de504fcf72b27",
+      "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-02": "beac3e5df72805311a3fd5f0d677599b468d23157883e28661f793069a6544ea",
+      "VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-03": "d2969c620c38728961207e02b532aa0be05b80dd7aaf5c081d23ff97970c3c06",
+      "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-01": "0fbaa59b9ba5cc7e72d07ba4addfda3622bd352a4b63ebba04ba8a91755554ae",
+      "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-02": "31f9a809ed6a87911e9fd2c0091df23e5cf5b07096b043d008bb40b7238c2ce7",
+      "VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-03": "3bfd71b99daeca1fc6d361bd5893987066fcc44d799ba3085f442d63388d5057"
+    },
+    "MTH-T01-C12": {
+      "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-01": "d67bc12b52671f715dcfdea9b60aea40420eab1674f6bb7fdc31827167ebf87a",
+      "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-02": "6b4e23dc59baff80235f0ce1f4e5a5e2daca22e9d5d291cbd37269f05733bb4c",
+      "VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-03": "5be341b2f015f1baa43491fbd75ab3e2769d9b242bc3f8b2a1393ea0cb784c28",
+      "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-01": "59da620794cd5d8aaa9e9fa03d703d968dc374b464cdd5f018980687bc011780",
+      "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-02": "b75a2f4e4793d5ae25e40ec255a2040d042bb4621d9f5ee884d47a203e0b6c3b",
+      "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-03": "5e722f08b60f4b4a62642bafa500aa5d381787cb1ff3617ce3483228c366a2b5"
+    },
+    "MTH-T02-C01-U01": {
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-01": "19599bb975a7d29ac4b615dcffb48645c96088df7b013a4fa7e7eeb284d715db",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-02": "201767216e19b389d5adeb40a9dd56b26b1a7dc622a1b52111e9db1494f1a7ea",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-03": "71fecdd8402683cf9aaefb05901183ece5300f19a3d594db7374967984e56821",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-04": "57d031b87bfbf53c903737f50674a87dbd799dab55a9cbba58a5a999e127eff9",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-05": "ea0cb48b5104ebabed1df924c3e1d34d23b62a7cbb586a17d9ded043a7fe58cc",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-06": "aa5859e0fd52aa2bbc2a992770cc04edfb3d7125b15bf022dec3778b8faf9f98",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-07": "5e86f89512b3584c9672e6fff3142cbf22e328b45c5601e23edebfd890970856",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-08": "3661e8ba6933be138c112d2757cb75c37dc4cbb3948c488b29328da337ab64d2",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-09": "1c04d437a66cb8aa67ddb425e3edd28b58fdde6547cf67c89785e47ce24ab518",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-10": "a822d818420e3616aef1173f0036c82cd077ac0361f3f1e3b4dc6ba4b77e3d9a",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-11": "33e9c972b3c5776ad81a8b42a8bfe00f8603fb3019f82c2e25b3d9c61c5981a7",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-12": "cd5b84acfb3bb1ab616586a1ee26beb2a2c60d6c97e6355433d5cc3ca4b24f04",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-13": "9e88ee80544c7f8fc5fa9363fab905a663461da0b146dc2683b8e3ffb74db3d9",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-14": "1d41ba0d97d2d4886a5c136019e8f0f06721323c43484bcf18fa76f2f5fc4dc9",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-15": "a9d828c178fee82b851b984b96dba486671d4debe57b8fdf10202ff3596e647c",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-16": "d6a836e165e3fa1c5cb30b15d31355a9f95cbe6457e8e8cfd51f8ba18dcdafe4",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-17": "f70fd38baa5947f0ccc5d19e64afb8c03c5673d6e4522d242692dc254040bfac",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-18": "7dd0c5bb3064e06eb48736efe6f0685b0b9e9b3e286998b27952230308a74f3e",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-19": "e8ffa3ce7ee0125afcad264914f9a5e2fb770dba17eb82d5bfe39e1e335d0694",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-20": "9a449021f61b48d6cd2c69ef7c799590a2fd7cf4d3096bd715246386de6ff1e1",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-21": "256de5d0e18b3592c49db8ba14baae7f5ea68e8bb4b48fd1c1006025f2912838",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-01": "968b8a9621fdb61e23cb766e629360eb11e794e81a081eaed6466be52339b03e",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-02": "629781c1e9878fe7dad7b002cae545a12e37527b21d622ec47c79d5daf4b5259",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-03": "b0234b5d0ac36f643e63c546e47ed5dabb66a2d621b1d42e714a0ea660ebe55f",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-01": "b3aa76ded26387da4a1440abd55a7ca2ef8795e47c379fe6618a4e78160e79f4",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-02": "2abf6281eaee4f255f748981e748c509057c370cb76a632e45bc065c0183d252",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-03": "5de0c9b15ab1fa395af212f03ea7bd0d056dc307a066e9200c1a6330ac42fe28",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-04": "eff0d73b54153968c2ee7c443080edee87d6023bb17dc5a8428cbdac338577c5",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-05": "775788d283a60789885c1a3a7aad96ef5b63399b639e90f728981da76b66d862",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-06": "28f81e4ecbfcdfce9107bfd533d4d2fa40302d9c1d3208b2ad73034636580e13",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-07": "a382fed0afc3bd5bb16309aaa1fa7eccb1a6d8bdb0dae00a894358f8845b93bd",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-08": "4e3da5747ac139ccab3ebd6b6cff12b40a1c2a2d8859b1c083007c9df31be9ed",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-09": "13139634744abf4eae87d21b617d979340bd0a56c93166cd8b459e372c66cb20",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-10": "13a1c3e94723c36470642c9aada40d82076822a8df19abec2e3977c1aed8fe38",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-11": "058b034f84952cbdb4acdd511c1d50e42e180d088771da400b60f98a7c79d701",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-12": "5ef3ca5a2dfa46dedf476ac97ef9ac2ae338334213f6dd6860f50f54da313833",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-13": "9ca8e79523f3a99ed85fd69e3d19946a27baa8e262e7b8378d3620ebac90751c",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-14": "e28fce89a5af84534be23a93b0a71271219f77e11187e52dadf61e4e237f1a9a",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-15": "c3773e108fd479146f17bdfd8b222ac0959599b6cbff221705b09b57d0a6f05e",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-16": "df07aaace7d17ff82bcca16350a1bbebfbfbfecdbe8baec630846de769d95d53",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-01": "244a979f03e4ec1adf695b9145106cce6c3eaf046e4e74d1a13302bd364bc6d4",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-02": "3adbe510a9ea6a36738ece24cb8be10c86f4c5cf958ffb6db469cdc7706a04d0",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-03": "52345f77a0eac8edbf1f5892ab6a28663fc2e98a189fb7052f0d5919290ae11c",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-03": "b9ccc49d83560df54cb76100b208e6966420d54954d269da01fa895ffdddfe39",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-01": "33facb54e07e8c972e79b984199341420feb607b3b0e85a2126ac5b6d21b4f78",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-03": "9e3e51bda631972268809ec4dd2b2204e39d4a758bda4811262b70c5ffb26e54",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-02": "d0b394a70968c5c2f88f5d8e3c54c2854bc8a6b1e43d804d50b53ab9e76aab57",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-03": "59c7262018efdb005030596b4715329f1922febcf398832c7dc8457e1d3b5c22",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-04": "9265f83628e056a911bded00371ef875b5b3c5a6a902c38047987e28ade81646",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-02": "156ccebe1b18e719174eb479c6f1dcdf05a6cdd96ab9a638a3a225f092bf2efa",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-14": "f99dc02cd1595b1fb0d2b011114fa8a1de75c5f875c6dc6ae445dced65be2bab",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-15": "f2d2a29bf03f0e4bb7a383c01f2d2203beded229ae0c82d61912438fe6222611",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-01": "52e8a9ef9fd7cd8d8482f18890901c635ead492464b233059ed645b987c36d21",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-02": "7a6e43487b8daeb8887f622e8fadd0d8c463332d8f978af6e8633ef912a258fb",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-03": "cb622eb34c10d9fe94bfa49d36527c8718f4a643e5e9fd58aef1131fef5ce59c",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-01": "6497f9254f9709f1cd2c12f9fc5a93d86a9be2b7e7bfceb5d7ecff34c92ecc36",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-02": "001584884c9a55f8f6c17982564070a664946b8e85345862c2764605f88f1c42"
+    },
+    "MTH-T02-C01-U02": {
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-01": "a813c7d209ee96f505d94890886be9d1522f61c4e2f1e82489993dd7e5c949cf",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-02": "e817606b08e7278055d45100a73f5c15995129504e1a4b297f3273746d7907d4",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01": "274203a7bcb66b8d2b845baa6684812411f62d5b00b8792ba22f7c32d2a9aa17",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02": "03bfe1f3300eed6bcf90a225164cb99c206faff8ea9e907c3af6f1e44557a7ab",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03": "3872923ef7bc3203df9f38162116dfba1f1c482f5cd71165d5f9e8190923e991",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01": "364c9f69b052948ce067fa27679539f638e45764890268f55e9fc37f2c702a53",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02": "8a5a1d5d3dbe598148990ac0e31e755cd8d6aa46a5a505d22b7a710a33928781",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03": "84193e79a13c7cbb110d76b73698c03fde61ed031425fe24b602111af8bb6990",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-01": "ed85b9da1dc66327723f379a900bb9c081e83bee613736f6378c70c6b7ef4f59",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-02": "ef177e9e8d83983d48708edf2a7f1fc1ef4483f977351c482b33fc34be23efb5",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-03": "0d9c5d599d4cdc5aad3b23f26fec52b1465c1d51608280c1d50aace24843a691",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-01": "94d591cc0448e29b44b4523d33972f4ebf21f002e265d7e9c30b0e8010d7013a",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-02": "e9c0fb8e9de731ddf9bdeb144b53492158d7388f2dec1778045995857937b9fa",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-03": "9038c8893fb2ee2984caae8d08512a2f74e767a30c9087be3edde08d9412db42"
+    },
+    "MTH-T02-C01-U03": {
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-01": "f1e44d00a384ea0e5fbe95a350f3e5d23372ffdf63e2fb956bd5445ac8c6b545",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-01": "40c3cbd4e36d1be7d24a64551af3d259114ab684d04e4975c112cc8c9228b3b4",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-02": "d54775769e680b707edfd4c0a95c5729ef46f7f1f6e028f0bbff1ed164c851ec",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-03": "09ff51b8b2e1ff80b0bca12f32e14e2fe6e2fb8aa38b33a87ba11fac5f76eca8",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-01": "cc829186c17a779408d879f02319be8bbe499f362905cd8a95efd1a5c8e6ba33",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-02": "567eb140ea2b5e6a9253df3f5227a93df1c55a8c9c518ae91a09974861786fce",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-03": "0d3f5fce6bb33e1d7b2a2b3f20014329607f2918469e490673be224a0ac67f35",
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-03": "076587662e7406dfec471b178d9e81c96318623f414f6b0bf275a22d38a60e56"
+    },
+    "MTH-T02-C02-U01": {
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-01": "af766a445734ef924a2204250facd5f21e18d9ae26e431153b43254f10277b46",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-02": "85ea9a08dd098a1cbf583522ae35e47c2aa2ecdf4a893f2cb03142a9522372fe",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-03": "3a12753cf7baba02e1c93991c0f1c6aa2aa64789f3996974bd54219b85492717",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-01": "fdc6fc972c326403d8a96dba69f0699087c4b4a58b9577a48d8589bd9296c515",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-02": "864aaab9ad0f6f1ae924ad0cfd759010f7da95267517de696db9884fcd7d26d3",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-03": "253e08696f1773559877d7ea00f2627577111a83f07afce8f370291c71a0e115",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-01": "4586c01c2454fde1cc92b9bf128b4f3f01d48d887178e24904877f04adfdbf34",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-02": "3ac79b7e2f2d4fa5ebb33b1b1b51515340b7511a2927d9ed6560436e4fa8e75f",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-03": "a852d79ed43900833fef6ef52bf55181a4f9a39e05311eef111ada74ba1e991d"
+    },
+    "MTH-T02-C02-U02": {
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-01": "6c1103b8b155d7338aabfde44bde732e3ca08d379eefa8211da1040ff9bc97cc",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-02": "d90365c7c80be8800fdeea670fe310162c35d7f9e74657e0147f4db61c7d8b2d",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-03": "cda2fe1b0ffbf528f7af448514b97f8c15d61326701206db6c0fc507b0d9d01b",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-02": "9b89d1f31929c87cc901cd8de02dc2bd1f80cced33ab3fedd090e3f5483b6fee",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-03": "8cb5558934c128fa13f7b24763313ab06e828194fbacbf2b7e85808a7c49a57f",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-03": "708c002ccc8ebd4f01316b4de8a1f5a592dfdbbbe5ae6685f0ff4a3047439d23",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-01": "4e3f0d685f3e064412ca034f207dd3f2e3a7cd856bbd46363c1ba5c3fdfc5c2c",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-02": "2b6edd8027639c2c41224c59fce6b14b84947cf9af02848e9417e2e179727d2e",
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-03": "ab89f7e3920a35e5804d05217794b0fcf1bf82e1845c4e8b6a679d38355e5e6c"
+    },
+    "MTH-T02-C02-U03": {
+      "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-02": "5a2ec65c288fce8ec76abbc86dcf486daf4ddca2fdf483568bb1bcc8e46bc6b7",
+      "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03": "a37f9b35c6b4e0f835d6a62ffdc65ccca2c9d76a80b709b2cd89a2cdc722d852"
+    },
+    "MTH-T02-C02-U04": {
+      "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-01": "98ddb381ce31834df525e80e6b2f7497c4a161c3bb3f806681664eae867f188c",
+      "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-02": "45e437a59d41c2551cd3b2c55a82143f6918803d5e4dd2cb57bbe15102648070",
+      "VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-03": "e32a7fdd3ab16ed8421b47e2a89fd28a68abf9f527134eba9f256520697ff007",
+      "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-02": "af83027ef5ab9c1ad9f9357dc418f1ca5cd136693bfd821d624845ea5369dd96",
+      "VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-03": "0f7906ec63096f1d9e7143f1abbb6396a23d18f05c9d74da5c7b31e2b9861cc7"
+    },
+    "MTH-T02-C02-U06": {
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-01": "bc4ab54b244f573d99d9ea4acd74ec131eb546cd59651cf428114730e0d7cb79",
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-02": "71aed21a247f4f39724d9b755d6f0d3314f13285bdece9259819f6101d087239",
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-03": "04bb8df1f3b50e9f60b0b571dd8706aa3d713a7c471689e9f4f80aea46f40616",
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-01": "f99cbc6f2ddce861cb7d729754c5a24ffb52ad6fc68cd053c25fb12f5c9c9105",
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-02": "597fc32196fec47fc37be1ba0f2eadae228e0c1e21402ed1348b094786ded867",
+      "VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-03": "66ece5d27bc02b2ac1c242c172ba29756e08332c7ee7f1edc400742e3e102018"
+    },
+    "MTH-T02-C03-U01": {
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-01": "f1015259acac7a5ca439061e6845a493861fefc75e6dd6376c5e06fb1ab8ad2d",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-02": "1a19f908dc483664acd54cf11ec7002295258bced6b1b482f9d5294478de2622",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-03": "98ddd53fcf91fefbfa088bb5e3a2e3657da36ca3c18a09ea4f4e764eea25c2ad",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-01": "7fa0d24b2e6dbe6fa17f910d036ed762096215d76885b5564732d7f4ae9ea68e",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-02": "8617ae6e6e005f23b6fae7b68104704a6135775c709a0b45e7139e25001cc232",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-03": "63a280e14f524d4fba778dea58d9de3563a7a6439a6aef5e47fb50a9e8387814",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-01": "45570fd7e6baa41b0b897adb54869224cec588a16760c2f56d32a84b9f9fe024",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-02": "f74751f135d68d19880064b96ccb2b96e9defd4c82909b3d762d2bb7e4f847fb",
+      "VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-03": "1d84d7058e23a2e9bc04dec59c92551e9ec3c7995df51194da84733033fc13cd"
+    },
+    "MTH-T02-C03-U02": {
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-01": "106d20a7cbf0c015fd557c58d3692c263e83acc5bc14c4188d23d9daa5f04d7e",
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-02": "68f85cb9b120b6df4fe1269a388075a12c6835bef3c3b5c1853a5ef5ec60d4d1",
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-03": "80c910839b96bc2d89ad182c856398c78bdbbed24dd3ab82092abab39528260f",
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-01": "82bd3cbcfc3c4fe6a5ae1497924cf7c10b0d138b52acbd295f151415b6423ea5",
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-02": "8a94b26e6f7bc034218202477cb3ad2ae6934790f950664f9403803735d6caa3",
+      "VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-03": "0d3122a23f27e0968b507e61ba1e5baad314b01e3ceae129726fac08e9e6f95c"
+    },
+    "MTH-T02-C04-U01": {
+      "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-01": "b317234470ae59e9be7a8db1196495776d15ce74d12d1f91a4d193e99853ad74",
+      "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-02": "b4fdf81b9f785d422541805d587f3fcbb01090ae0d97cdb6cbc1efaad1bfa735",
+      "VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-03": "23a2c26981011235f3a28aede786644cfe914b35330eda31e51c6d34418c9827"
+    },
+    "MTH-T02-C04-U02": {
+      "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-01": "590f9fe6751ebf36facf0faedad6b9d9c65fcfa61f60a7f01d5cb27331813732",
+      "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-02": "e3baebda84eeb63e4ce6a7a1e0d9ef4c34da6d1bdfc31389a61bf28eaa4bcd8a",
+      "VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-03": "86c9871c2ab2df27cb2b28c46258e1a7fc4ffa40125bd5c48c272a9acca2857c"
+    },
+    "MTH-T02-C04-U03": {
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-01": "e128c7ae8569a4efc6376d050102cdfd5bc31297eac7788b22e07f7bdffa6292",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-03": "a0cb6aa522054c98afc454ff14c820631fee1fe3b3ac527786e3aaf1c25854e2",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-01": "880e60ee381a11c098e8359a8bbe3f6673f5f04bda75f096e6f8f1d70dbb2a4e",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-02": "0a60c53ae6bf686b2c0c7b7e508914a5ff4759dffe0ebf87263da18cd799831e",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-03": "f16339e2e5bf420682e0d61154eac5f3bf8c551cc70d3d7825bd25146742e382",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-01": "8b8ac05829b923562e1c7e2d374c440eee569fe639a3acc59686f994174b8c20",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-02": "a1e08d241f33120ccfc67bc0104702c991a578a5be45a80d299cd4a38a85479f",
+      "VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-03": "b750e025ec94e5256f8c31c337fa78ffd7f411011fb7fa0b88a5f8b476bc6f65"
+    },
+    "MTH-T02-C04-U04": {
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-01": "47bde97f3d9dfbe80cc4a71414dd6c63507a60ea1542f1ff311caac2f50ea7a7",
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-02": "a64fa2a7e10200eb6471c93bafdccdf9dc3d32c12a1941373764d4a6a0ab07d1",
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-03": "26a9bf932dfb6810b8d07c889b80eb3b5fe4136cc36f2e4a30c4342caaf7b159",
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-01": "a720ef1842524c145fe21b0b3a1bf3dd644c2695cbb02a2dc635d9fcf7facc16",
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-02": "d44ae795e0d07645ed36755e77e11b6e840e54b0c735c33f6d4e6c0ac9b5939e",
+      "VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-03": "ed2901e76c69d53e55e107b0d9a331f404622a92a84c6927cf1a78f8375849f6"
+    },
+    "MTH-T02-C04-U06": {
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-01": "4b28bcabd5e199d157f370aad78bad365f382a5c0f78e5aa87b3c296325831d0",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-01": "b952d2c08331c3aa94c5208e678ef74137853facd574176821a138ee85b2ab78",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-02": "3ba9dd170496fcaeb3fcdd8e1b6268aa8505af9284886991ae160b62d3d32bb7",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-03": "dda69f579dd9165a620197cffac555ade35a8ba37bf1d4c9a08edcdb9a40b0c9",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-01": "995964534126b0c70e5c8f5d08399d9442fb6a3e3c19b40ec49c4457be78666a",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-02": "ebf35ae9a5cae125fc179cc77e45fbb36228d75714eb8186a98ba1f287a9cad7",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-03": "2d20725d162ef312d4948ed3a761d93d10b61134d3ae853df3ab35fd3ae4a328",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-01": "e52dc1c8ca4feb2156c10e1e43c7f10ca6517c7191cb2ed0da58fd6a85788bba",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-02": "8d4d7078ebe6c66f21109278cb3ef17631ac4ebc5c05b6af232767950be8fc9b",
+      "VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-03": "0cc245f07dac5c2adb09f3c5a276741d1fb8e0edd3c162fb76d3af8d156e13a5"
+    },
+    "MTH-T02-C04-U07": {
+      "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-01": "1cf54142c1fea788fd85189c8c077ffd27688f5c0775ec65baa6c9d865176841",
+      "VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-02": "1225bee81cb92850a019ddaecac4300d3647ebbf81eb473602d9ab6e73303775"
+    },
+    "MTH-T02-C04-U08": {
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-01": "c1175df0e82721b8d9d6ba87dce2a27da38047c10585962dab1b367986c1e727",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-02": "5a4e61b6fe543d99966c7b5ce490e120723a282cc178a5e46cfca1d0794667f3",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-03": "5d832ef1102301a80d911c3384c46fca59fd0b1324ec7e9d506beecc9cef9cbb",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-01": "07a865c4f252ef84ea031f40387ecdbcd383cba41dd664a8aee258af370d6021",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-02": "3eab49beba31f355e428afa571bf6d8768d66995a27ae8fb4c7c9f235a411f95",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-03": "6a354871d3607d9f3733b8abe181904bb752213076c89f6d2ec1c4e65d922190",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-02": "e87ee2d67c1811e3703d5d58de984e89c53f460c5e3d7dacb72940faea2925df",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-03": "ac33a64d7ed2b7ca0d733da2f44f87c6497b1c65e703167f2b28ed34c0eb97fd",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-01": "886fbd34114c11d630e448812862bb6de601fde716e24b63f4769413a9d3477c",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-02": "d2b286fe0bd300a50d03f5f186dde4cb6c1f9fe3f1ca76356f7422ce1ef4bc7e",
+      "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-03": "2bb978d22fe00a2e87676c1ef3c5d91d15b77bb271750bcefc2983af9e689ba1"
+    },
+    "MTH-T02-C05-U01": {
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-01": "ff2de0920730755433709c5f8e9b57c051fada06f6211ef04f15b67e3593b538",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-02": "64da228e96aeadafd8106dbcb79b8d1bff5951dc4aa0a28f81eb4eacfa0d2d5e",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-03": "5f0dd949de218e7d95c0c359430a0ae69c334684fdcec02c5c3fb8956b80ade8",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-01": "eba6a8b84f3527ad27a8bcf46b49b07cd5a0aafac58416374f7d14de926366c9",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-02": "ad374da807f7f4e149d05185279c7b11629d9b49980a946d2226064722804d47",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-03": "e0936cda7132d5f59ceb68dd32839dd19f00cfa4beee546c649684325092288d",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-01": "b539f2accbfc8df735d748c531bd9555e03bbf163a6b204c1d798998823192ff",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-02": "011a738c48f798d68930b3c783b53cd03d2796bd69cf7cba27c9d3dc79a66da7",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-03": "725d1f0132ec356c6ff8bc8f6562d03027a5e415b49702d1dbe0de7dd6866265"
+    }
+  }
+}
