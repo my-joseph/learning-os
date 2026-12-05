@@ -135,9 +135,16 @@ export function ReviewSyncPage({
       failureDetails = syncState.failedSteps.map(syncFailureLabel).join(" · ");
     }
   } else if (partial) {
-    next = "Synced with problems. Retry to finish.";
     nextTone = warningTone.text;
-    failureDetails = failedSteps.map(syncFailureLabel).join(" · ");
+    if (syncState.timedOut) {
+      next = "Notion sync timed out. Retry to finish.";
+      failureDetails = failedSteps.length
+        ? failedSteps.map(syncFailureLabel).join(" · ")
+        : "Your progress is saved locally.";
+    } else {
+      next = "Synced with problems. Retry to finish.";
+      failureDetails = failedSteps.map(syncFailureLabel).join(" · ");
+    }
   } else if (syncState.phase === "dryRun") {
     next = syncState.isPilot ? "Pilot sync saved locally" : "Dry run saved locally";
   } else if (synced) {

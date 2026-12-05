@@ -290,6 +290,23 @@ async function verifyStamping() {
   assert.match(serverTimeoutHtml, /Notion sync timed out/);
   assert.match(serverTimeoutHtml, />Retry<\/button>/);
 
+  // P2-a: Python-side deadline expiry returns degraded/partial with timedOut=true; card must surface timeout + Retry.
+  for (const [label, payload, expectedPhase] of [
+    ["partial timeout", { ok: false, partial: true, timedOut: true, failedSteps: ["pageContent"] }, "partial"],
+    ["degraded timeout", { ok: true, degraded: true, timedOut: true, warning: "Saved locally: Notion sync timed out" }, "degraded"],
+  ] as const) {
+    const pyTimeoutRes = await executeNotionSync({
+      currentDrill: mathDrill,
+      statusOverride: null,
+      fetchFn: async () => reply(payload),
+    });
+    assert.equal(pyTimeoutRes.syncState.phase, expectedPhase, `${label}: expected phase ${expectedPhase}`);
+    assert.equal(pyTimeoutRes.syncState.timedOut, true, `${label}: must preserve timedOut`);
+    const pyTimeoutHtml = render(mathDrill, { syncState: pyTimeoutRes.syncState });
+    assert.match(pyTimeoutHtml, /Notion sync timed out/, `${label}: card must show timeout message`);
+    assert.match(pyTimeoutHtml, />Retry<\/button>/, `${label}: card must offer Retry`);
+  }
+
   // Streaming NDJSON progress updates flow to onProgress and finalize cleanly
   const streamedProgress: Array<{ step: number; total: number; stage: string; label: string }> = [];
   const streamedRes = await executeNotionSync({

@@ -231,6 +231,15 @@ export async function POST(req: NextRequest) {
       streamOwnsLock = true;
       const lockedDrillId = drillId;
       const encoder = new TextEncoder();
+      let streamClosed = false;
+      let heartbeat: ReturnType<typeof setInterval> | null = null;
+      const stopStream = () => {
+        streamClosed = true;
+        if (heartbeat !== null) {
+          clearInterval(heartbeat);
+          heartbeat = null;
+        }
+      };
       const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
           let lastProgress: NotionSyncProgressEvent = {
@@ -241,16 +250,23 @@ export async function POST(req: NextRequest) {
             label: "Preparing Notion sync…",
           };
           const sendEvent = (obj: Record<string, unknown>) => {
-            controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+            if (streamClosed) return;
+            try {
+              controller.enqueue(encoder.encode(`${JSON.stringify(obj)}\n`));
+            } catch {
+              stopStream();
+            }
           };
-          sendEvent(lastProgress as unknown as Record<string, unknown>);
-          const heartbeat = setInterval(() => {
-            sendEvent({
-              ...lastProgress,
-              label: lastProgress.label || "Waiting for Notion…",
-            });
-          }, STREAM_HEARTBEAT_MS);
           try {
+            sendEvent(lastProgress as unknown as Record<string, unknown>);
+            if (!streamClosed) {
+              heartbeat = setInterval(() => {
+                sendEvent({
+                  ...lastProgress,
+                  label: lastProgress.label || "Waiting for Notion…",
+                });
+              }, STREAM_HEARTBEAT_MS);
+            }
             const procResult = await runNotionDrillSync({
               ...syncOptions,
               onProgress: (ev) => {
@@ -264,13 +280,21 @@ export async function POST(req: NextRequest) {
             const errMsg = err instanceof Error ? err.message : String(err);
             sendEvent({ type: "result", status: 500, body: { ok: false, error: errMsg } });
           } finally {
-            clearInterval(heartbeat);
+            const shouldClose = !streamClosed;
+            stopStream();
             activeDrillSyncs.delete(lockedDrillId);
-            controller.close();
+            if (shouldClose) {
+              try {
+                controller.close();
+              } catch {
+                // Stream was already cancelled or closed by the client.
+              }
+            }
           }
         },
         cancel() {
-          activeDrillSyncs.delete(lockedDrillId);
+          // Keep lock ownership until the sync helper settles; only stop stream writes.
+          stopStream();
         },
       });
       return new Response(stream, {

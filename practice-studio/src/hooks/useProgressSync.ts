@@ -123,10 +123,19 @@ export function formatSyncToast(
   }
   const cleanTitle = plainTitle(drillTitle) || unitCode;
   if (data.partial) {
+    if (data.timedOut) {
+      return { text: `Notion sync timed out. Retry to finish syncing ${cleanTitle}.`, type: "warn" };
+    }
     return { text: `Synced with problems. Retry to finish syncing ${cleanTitle}.`, type: "warn" };
   }
   if (data.degraded) {
     // Saved locally, but Notion was unreachable (or no token): do not report it as synced.
+    if (data.timedOut) {
+      return {
+        text: `Notion sync timed out. Saved ${cleanTitle} locally — retry when ready.`,
+        type: "warn",
+      };
+    }
     return {
       text: `Saved ${cleanTitle} locally, but Notion was not updated: ${data.warning || "Notion unavailable"}`,
       type: "warn",
@@ -441,7 +450,11 @@ export async function executeNotionSync(options: {
 
   if (data.partial) {
     return {
-      syncState: { phase: "partial", failedSteps: data.failedSteps },
+      syncState: {
+        phase: "partial",
+        failedSteps: data.failedSteps,
+        ...(data.timedOut ? { timedOut: true } : {}),
+      },
       toast,
       stampedDoc: null,
       postedPayload: fullDocToSync,
@@ -454,6 +467,7 @@ export async function executeNotionSync(options: {
       syncState: {
         phase: "degraded",
         message: data.warning || "Notion unavailable.",
+        ...(data.timedOut ? { timedOut: true } : {}),
       },
       toast,
       stampedDoc: null,

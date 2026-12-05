@@ -43,6 +43,7 @@ from notion_sync.client import (
     load_env,
     notion_request,
     page_sync_context,
+    remaining_sync_seconds,
     retry_page_cleanup,
     sync_deadline,
     sync_progress,
@@ -359,6 +360,71 @@ def _save_sync_cache(drill_id: str, cache: dict) -> None:
         raise
 
 
+def _prop_plain_text(items: object) -> str:
+    if not isinstance(items, list):
+        return ""
+    return "".join(
+        item.get("plain_text") or (item.get("text") or {}).get("content", "")
+        for item in items
+        if isinstance(item, dict)
+    )
+
+
+def _page_properties_match(live_page: dict, expected_props: dict) -> bool:
+    """Compare our owned Notion page properties against a live GET pages/{id} payload."""
+    live_props = live_page.get("properties")
+    if not isinstance(live_props, dict):
+        return False
+    for name, expected in expected_props.items():
+        actual = live_props.get(name)
+        if not isinstance(actual, dict):
+            return False
+        if "title" in expected:
+            if _prop_plain_text(actual.get("title")) != _prop_plain_text(expected["title"]):
+                return False
+        elif "rich_text" in expected:
+            if _prop_plain_text(actual.get("rich_text")) != _prop_plain_text(expected["rich_text"]):
+                return False
+        elif "select" in expected:
+            exp_name = (expected.get("select") or {}).get("name")
+            act_name = (actual.get("select") or {}).get("name")
+            if act_name != exp_name:
+                return False
+        elif "number" in expected:
+            exp_num = expected.get("number")
+            act_num = actual.get("number")
+            if exp_num is None or act_num is None:
+                if act_num != exp_num:
+                    return False
+            elif float(act_num) != float(exp_num):
+                return False
+        elif "multi_select" in expected:
+            exp_names = [x.get("name") for x in expected.get("multi_select") or [] if isinstance(x, dict)]
+            act_names = [x.get("name") for x in actual.get("multi_select") or [] if isinstance(x, dict)]
+            if act_names != exp_names:
+                return False
+        elif "relation" in expected:
+            exp_ids = [x.get("id") for x in expected.get("relation") or [] if isinstance(x, dict)]
+            act_ids = [x.get("id") for x in actual.get("relation") or [] if isinstance(x, dict)]
+            if act_ids != exp_ids:
+                return False
+        elif "date" in expected:
+            exp_start = (expected.get("date") or {}).get("start")
+            act_start = (actual.get("date") or {}).get("start")
+            if act_start != exp_start:
+                return False
+    return True
+
+
+def _is_timeout_failure(err: BaseException | str | None = None) -> bool:
+    if isinstance(err, TimeoutError):
+        return True
+    if isinstance(err, str) and "deadline exceeded" in err.lower():
+        return True
+    rem = remaining_sync_seconds()
+    return rem is not None and rem <= 0
+
+
 def _sync_drill_to_notion_with_deadline(
     drill_doc: dict,
     path: str,
@@ -592,20 +658,26 @@ def _sync_drill_to_notion_with_deadline(
             resolved_from_cache = False
             if known_page_id:
                 page_id = known_page_id
-                if cache.get("propsHash") == props_hash:
-                    resolved_from_cache = True
-                else:
-                    try:
+                try:
+                    if cache.get("propsHash") == props_hash:
+                        live_page = notion_request("GET", f"pages/{page_id}", token)
+                        if live_page.get("archived") or live_page.get("in_trash"):
+                            raise RuntimeError("HTTP 404 cached drill page archived")
+                        if not _page_properties_match(live_page, props):
+                            notion_request("PATCH", f"pages/{page_id}", token, page_payload)
+                        resolved_from_cache = True
+                    else:
                         notion_request("PATCH", f"pages/{page_id}", token, page_payload)
                         resolved_from_cache = True
-                    except RuntimeError as exc:
-                        # Fall back to query/create if the cached page was deleted or archived in Notion.
-                        if "HTTP 404" not in str(exc) and "archived" not in str(exc).lower():
-                            raise
-                        cache.pop("pageId", None)
-                        cache.pop("propsHash", None)
-                        cache.pop("blocksHash", None)
-                        cache.pop("blockEntries", None)
+                except RuntimeError as exc:
+                    # Fall back to query/create if the cached page was deleted or archived in Notion.
+                    if "HTTP 404" not in str(exc) and "archived" not in str(exc).lower():
+                        raise
+                    cache.pop("pageId", None)
+                    cache.pop("propsHash", None)
+                    cache.pop("blocksHash", None)
+                    cache.pop("blockEntries", None)
+                    cache.pop("dirty", None)
             if not resolved_from_cache:
                 q = notion_request(
                     "POST",
@@ -637,44 +709,65 @@ def _sync_drill_to_notion_with_deadline(
         pending = set(retry["failedSteps"]) if retry else None
         failed_steps = []
         cleanup_ids = []
+        timed_out = False
         blocks_hash = block_hash(blocks)
         emit_progress(2, "pageContent", "Updating drill page blocks…")
         if pending is None or "pageContent" in pending:
+
+            def _mark_cache_dirty() -> None:
+                if content_only or pilot_mode():
+                    return
+                cache["pageId"] = page_id
+                cache["dirty"] = True
+                cache.pop("blocksHash", None)
+                cache.pop("blockEntries", None)
+                _save_sync_cache(drill_id, cache)
+
+            hint: dict = {
+                "page_id": page_id,
+                "newly_created": newly_created,
+                "dirty": bool(cache.get("dirty")),
+                "mark_dirty": _mark_cache_dirty,
+            }
             if (
-                pending is None
-                and not content_only
-                and not newly_created
+                not content_only
+                and not cache.get("dirty")
                 and cache.get("pageId") == page_id
-                and cache.get("blocksHash") == blocks_hash
+                and isinstance(cache.get("blockEntries"), list)
             ):
-                emit_progress(2, "pageContent", "Drill page blocks up to date")
-            else:
-                hint: dict = {"page_id": page_id, "newly_created": newly_created}
-                if not content_only and cache.get("pageId") == page_id and isinstance(cache.get("blockEntries"), list):
-                    hint["cached_block_entries"] = cache["blockEntries"]
-                try:
-                    with page_sync_context(hint):
-                        cleanup_ids = [
-                            block_id for block_id, _ in (replace_page_blocks(page_id, blocks, drill_id, token) or [])
-                        ]
-                    if not cleanup_ids and not content_only and not pilot_mode():
-                        cache["blocksHash"] = blocks_hash
-                        if isinstance(hint.get("result_block_entries"), list):
-                            cache["blockEntries"] = hint["result_block_entries"]
-                        else:
-                            cache.pop("blockEntries", None)
-                except (OSError, RuntimeError):
-                    failed_steps.append("pageContent")
+                hint["cached_block_entries"] = cache["blockEntries"]
+            try:
+                with page_sync_context(hint):
+                    cleanup_failures = replace_page_blocks(page_id, blocks, drill_id, token) or []
+                cleanup_ids = [block_id for block_id, _ in cleanup_failures]
+                if any(_is_timeout_failure(msg) for _, msg in cleanup_failures):
+                    timed_out = True
+                if not cleanup_ids and not content_only and not pilot_mode():
+                    cache.pop("dirty", None)
+                    cache["blocksHash"] = blocks_hash
+                    if isinstance(hint.get("result_block_entries"), list):
+                        cache["blockEntries"] = hint["result_block_entries"]
+                    else:
+                        cache.pop("blockEntries", None)
+            except (OSError, RuntimeError) as err:
+                failed_steps.append("pageContent")
+                if _is_timeout_failure(err):
+                    timed_out = True
         elif "blockCleanup" in pending:
             cleanup_ids = retry["cleanupBlockIds"]
             try:
-                cleanup_ids = [block_id for block_id, _ in retry_page_cleanup(page_id, cleanup_ids, token, drill_id)]
-            except (OSError, RuntimeError):
+                cleanup_failures = retry_page_cleanup(page_id, cleanup_ids, token, drill_id) or []
+                cleanup_ids = [block_id for block_id, _ in cleanup_failures]
+                if any(_is_timeout_failure(msg) for _, msg in cleanup_failures):
+                    timed_out = True
+            except (OSError, RuntimeError) as err:
                 # A failed read cannot tell us which of the pending deletions already happened.
-                pass
+                if _is_timeout_failure(err):
+                    timed_out = True
         if cleanup_ids:
             failed_steps.append("blockCleanup")
-            if not content_only:
+            if not content_only and not pilot_mode():
+                cache["dirty"] = True
                 cache.pop("blocksHash", None)
                 cache.pop("blockEntries", None)
 
@@ -685,27 +778,34 @@ def _sync_drill_to_notion_with_deadline(
             emit_progress(next_step, "unitReview", "Updating unit mastery & schedule…")
             next_step += 1
             pending_units = [u for u in units_to_review if pending is None or f"unitReview:{u}" in pending]
-            if len(pending_units) == 1:
+            if timed_out or _is_timeout_failure():
+                timed_out = True
+                failed_steps.extend(f"unitReview:{u}" for u in pending_units)
+            elif len(pending_units) == 1:
                 unit = pending_units[0]
                 try:
                     reviews.update(update_unit_reviews([unit], attempt_date, id_map, token))
-                except (OSError, RuntimeError, ValueError):
+                except (OSError, RuntimeError, ValueError) as err:
                     failed_steps.append(f"unitReview:{unit}")
+                    if _is_timeout_failure(err):
+                        timed_out = True
             elif len(pending_units) > 1:
 
-                def _run_unit(u: str) -> tuple[str, dict | None]:
+                def _run_unit(u: str) -> tuple[str, dict | None, BaseException | None]:
                     try:
-                        return (u, update_unit_reviews([u], attempt_date, id_map, token, save_cache=False))
-                    except (OSError, RuntimeError, ValueError):
-                        return (u, None)
+                        return (u, update_unit_reviews([u], attempt_date, id_map, token, save_cache=False), None)
+                    except (OSError, RuntimeError, ValueError) as err:
+                        return (u, None, err)
 
                 with ThreadPoolExecutor(max_workers=min(4, len(pending_units))) as pool:
                     futures = [pool.submit(contextvars.copy_context().run, _run_unit, u) for u in pending_units]
                     unit_outcomes = [fut.result() for fut in futures]
                 cache_batch = {}
-                for u, upd_map in unit_outcomes:
+                for u, upd_map, unit_err in unit_outcomes:
                     if upd_map is None:
                         failed_steps.append(f"unitReview:{u}")
+                        if _is_timeout_failure(unit_err):
+                            timed_out = True
                     else:
                         reviews.update(upd_map)
                         if u in upd_map:
@@ -728,6 +828,9 @@ def _sync_drill_to_notion_with_deadline(
             emit_progress(next_step, "mistakeLog", "Updating Mistake Log…")
             if pilot_mode():
                 print(f"[PILOT] skipped Notion write: unit Mistake Log append ({unit_code})", file=sys.stderr)
+            elif timed_out or _is_timeout_failure():
+                timed_out = True
+                failed_steps.append("mistakeLog")
             else:
                 mistake_key = f"{parent_page_id}:{attempt_date}"
                 cached_keys = set(cache.get("mistakeLogKeys") or [])
@@ -752,13 +855,17 @@ def _sync_drill_to_notion_with_deadline(
                             insert_after(parent_page_id, anchor, [bullet(log_line, id_map)], token)
                         cached_keys.add(mistake_key)
                         cache["mistakeLogKeys"] = sorted(cached_keys)
-                    except (OSError, RuntimeError):
+                    except (OSError, RuntimeError) as err:
                         failed_steps.append("mistakeLog")
+                        if _is_timeout_failure(err):
+                            timed_out = True
 
         if not content_only and not pilot_mode() and cache:
             _save_sync_cache(drill_id, cache)
 
     result = {"ok": not failed_steps, "drillPageId": page_id, "parentPageId": parent_page_id, "unitReviews": reviews}
+    if timed_out:
+        result["timedOut"] = True
     if failed_steps:
         result.update(
             partial=True,
@@ -865,13 +972,16 @@ def sync_drill_to_notion(
     except (OSError, RuntimeError) as err:
         # notion_request raises RuntimeError for HTTP errors / MissingNotionToken, OSError for network.
         prefix = "Notion was not updated (content-only)" if content_only else "Saved locally; Notion was not updated"
-        return {
+        out: dict = {
             "ok": True,
             "localFilePath": path,
             "drillPageId": None,
             "degraded": True,
             "warning": f"{prefix}: {err}",
         }
+        if isinstance(err, TimeoutError) or "deadline exceeded" in str(err).lower():
+            out["timedOut"] = True
+        return out
     except Exception as err:  # noqa: BLE001 - surfaced to the Studio as a failure, not swallowed
         return {"ok": False, "localFilePath": path, "error": f"Notion sync failed: {type(err).__name__}: {err}"}
 

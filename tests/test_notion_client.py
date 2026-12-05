@@ -244,3 +244,183 @@ def test_429_storm_stays_within_deadline(monkeypatch):
         notion_request("GET", "pages/p1", "tok")
     elapsed = time.monotonic() - t0
     assert elapsed < 0.8
+
+
+def test_append_blocks_lost_response_after_apply_does_not_duplicate(monkeypatch):
+    import copy
+
+    server_blocks: list[dict] = [{"id": "anc-1", "type": "divider", "divider": {}, "has_children": False}]
+    patch_calls = 0
+    get_calls = 0
+    next_id = 1
+
+    def fake_urlopen(req, context=None, timeout=None):
+        nonlocal patch_calls, get_calls, next_id
+        method = req.get_method()
+        if method == "PATCH" and "/children" in req.full_url:
+            patch_calls += 1
+            payload = json.loads(req.data)
+            created = []
+            for ch in payload["children"]:
+                item = copy.deepcopy(ch)
+                item["id"] = f"srv-{next_id}"
+                item["last_edited_time"] = "2026-12-05T10:00:00.000Z"
+                item["has_children"] = False
+                next_id += 1
+                created.append(item)
+            after = payload.get("after")
+            if after:
+                idx = next(i for i, b in enumerate(server_blocks) if b["id"] == after)
+                for off, item in enumerate(created, 1):
+                    server_blocks.insert(idx + off, item)
+            else:
+                server_blocks.extend(created)
+            # Server applied the batch, then the response was lost!
+            raise ConnectionResetError("connection reset after server applied")
+        if method == "GET" and "/children" in req.full_url:
+            get_calls += 1
+            return FakeResp(json.dumps({"results": copy.deepcopy(server_blocks), "has_more": False}).encode("utf-8"))
+        raise AssertionError(f"Unexpected call: {method} {req.full_url}")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(notion_client.time, "sleep", lambda _s: None)
+    new_blocks = [
+        {
+            "object": "block",
+            "type": "paragraph",
+            "paragraph": {"rich_text": [{"type": "text", "text": {"content": "First"}}]},
+        },
+        {
+            "object": "block",
+            "type": "paragraph",
+            "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Second"}}]},
+        },
+    ]
+    created = notion_client.append_blocks("page-1", new_blocks, "tok", after_id="anc-1")
+    assert patch_calls == 1, "lost response after apply must not replay PATCH"
+    assert get_calls == 1
+    assert [b["id"] for b in created] == ["srv-1", "srv-2"]
+    assert [b["id"] for b in server_blocks] == ["anc-1", "srv-1", "srv-2"]
+
+
+def test_append_blocks_lost_before_apply_retries_missing_only(monkeypatch):
+    import copy
+
+    server_blocks: list[dict] = [{"id": "anc-1", "type": "divider", "divider": {}, "has_children": False}]
+    patch_calls = 0
+    get_calls = 0
+    next_id = 1
+
+    def fake_urlopen(req, context=None, timeout=None):
+        nonlocal patch_calls, get_calls, next_id
+        method = req.get_method()
+        if method == "PATCH" and "/children" in req.full_url:
+            patch_calls += 1
+            if patch_calls == 1:
+                raise TimeoutError("timed out before server applied")
+            payload = json.loads(req.data)
+            created = []
+            for ch in payload["children"]:
+                item = copy.deepcopy(ch)
+                item["id"] = f"srv-{next_id}"
+                next_id += 1
+                created.append(item)
+            after = payload.get("after")
+            if after:
+                idx = next(i for i, b in enumerate(server_blocks) if b["id"] == after)
+                for off, item in enumerate(created, 1):
+                    server_blocks.insert(idx + off, item)
+            else:
+                server_blocks.extend(created)
+            return FakeResp(json.dumps({"results": created}).encode("utf-8"))
+        if method == "GET" and "/children" in req.full_url:
+            get_calls += 1
+            return FakeResp(json.dumps({"results": copy.deepcopy(server_blocks), "has_more": False}).encode("utf-8"))
+        raise AssertionError(f"Unexpected call: {method} {req.full_url}")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(notion_client.time, "sleep", lambda _s: None)
+    new_blocks = [
+        {
+            "object": "block",
+            "type": "paragraph",
+            "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Only once"}}]},
+        },
+    ]
+    created = notion_client.append_blocks("page-1", new_blocks, "tok", after_id="anc-1")
+    assert patch_calls == 2
+    assert get_calls == 1
+    assert [b["id"] for b in created] == ["srv-1"]
+    assert len(server_blocks) == 2
+
+
+def test_append_blocks_identical_full_replace_lost_before_apply(monkeypatch):
+    import copy
+
+    old_block = {
+        "id": "old-1",
+        "object": "block",
+        "type": "paragraph",
+        "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Same content"}}]},
+    }
+    server_blocks: list[dict] = [copy.deepcopy(old_block)]
+    patch_calls = 0
+
+    def fake_urlopen(req, context=None, timeout=None):
+        nonlocal patch_calls
+        method = req.get_method()
+        if method == "GET" and "/children" in req.full_url:
+            return FakeResp(json.dumps({"results": copy.deepcopy(server_blocks), "has_more": False}).encode("utf-8"))
+        if method == "PATCH" and "/children" in req.full_url:
+            patch_calls += 1
+            if patch_calls == 1:
+                raise ConnectionResetError("lost before apply")
+            payload = json.loads(req.data)
+            created = [{**copy.deepcopy(ch), "id": "new-1"} for ch in payload["children"]]
+            server_blocks.extend(created)
+            return FakeResp(json.dumps({"results": created}).encode("utf-8"))
+        if method == "DELETE" and req.full_url.endswith("/blocks/old-1"):
+            server_blocks[:] = [b for b in server_blocks if b["id"] != "old-1"]
+            return FakeResp(b'{"id":"old-1","archived":true}')
+        raise AssertionError(f"Unexpected call: {method} {req.full_url}")
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(notion_client.time, "sleep", lambda _s: None)
+    new_blocks = [
+        {
+            "object": "block",
+            "type": "paragraph",
+            "paragraph": {"rich_text": [{"type": "text", "text": {"content": "Same content"}}]},
+        }
+    ]
+    failed = notion_client.replace_page_content("page-1", new_blocks, "tok")
+    assert failed == []
+    assert patch_calls == 2, "must not confuse existing old-1 with newly appended block"
+    assert [b["id"] for b in server_blocks] == ["new-1"]
+
+
+def test_append_blocks_429_retries_without_get_and_400_fails_fast(monkeypatch):
+    calls: list[tuple[str, str]] = []
+
+    def fake_urlopen(req, context=None, timeout=None):
+        method = req.get_method()
+        calls.append((method, req.full_url))
+        if "page-400" in req.full_url:
+            raise urllib.error.HTTPError(req.full_url, 400, "bad request", {}, io.BytesIO(b"bad"))
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                req.full_url, 429, "rate limited", {"Retry-After": "0.01"}, io.BytesIO(b"busy")
+            )
+        return FakeResp(json.dumps({"results": [{"id": "b-1"}]}).encode("utf-8"))
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(notion_client.time, "sleep", lambda _s: None)
+    blk = [{"object": "block", "type": "divider", "divider": {}}]
+    created = notion_client.append_blocks("page-429", blk, "tok")
+    assert [b["id"] for b in created] == ["b-1"]
+    assert len(calls) == 2 and all(m == "PATCH" for m, _ in calls)
+
+    calls.clear()
+    with pytest.raises(RuntimeError, match="HTTP 400"):
+        notion_client.append_blocks("page-400", blk, "tok")
+    assert len(calls) == 1

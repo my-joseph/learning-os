@@ -1294,6 +1294,87 @@ async function main() {
       assert.equal(timeoutEvent.type, "result");
       assert.equal(timeoutEvent.status, 504);
       assert.equal(timeoutEvent.body?.timedOut, true);
+
+      // P1-a: Cancelling an active stream keeps the per-drill lock until the helper settles,
+      // stops sending to the closed controller, and rejects a concurrent retry with 409 JSON.
+      let resolveFirstSync!: (val: { code: number; stdout: string; stderr: string }) => void;
+      let emitAfterCancel: ((ev: { type: "progress"; step: number; total: number; stage: string; label: string }) => void) | undefined;
+      let spawnerCalls = 0;
+      setNotionDrillSyncSpawnerForTests(async ({ onProgress }) => {
+        spawnerCalls += 1;
+        emitAfterCancel = onProgress;
+        if (spawnerCalls === 1) {
+          return new Promise((resolve) => {
+            resolveFirstSync = resolve;
+          });
+        }
+        return {
+          code: 0,
+          stderr: "",
+          stdout: JSON.stringify({ ok: true, drillPageId: "second-sync-page", unitReviews: {} }),
+        };
+      });
+      const cancelledStreamRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(cancelledStreamRes.status, 200);
+      const cancelReader = cancelledStreamRes.body!.getReader();
+      const firstChunk = await cancelReader.read();
+      assert.equal(firstChunk.done, false);
+      await cancelReader.cancel();
+
+      // Emitting progress after stream cancel must not throw on a closed controller.
+      emitAfterCancel?.({ type: "progress", step: 2, total: 4, stage: "pageContent", label: "After cancel" });
+
+      // Concurrent retry while the first helper is still settling must receive 409 JSON, not enter helper.
+      const concurrentRetryRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson, application/json",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(concurrentRetryRes.status, 409, "concurrent retry while first helper is settling must return 409");
+      assert.match(concurrentRetryRes.headers.get("content-type") || "", /application\/json/);
+      const concurrentRetryBody = (await concurrentRetryRes.json()) as { ok: boolean; error?: string };
+      assert.equal(concurrentRetryBody.ok, false);
+      assert.match(concurrentRetryBody.error || "", /already syncing/i);
+      assert.equal(spawnerCalls, 1, "second request must not launch a second helper while first is settling");
+
+      // Once the first helper settles, the lock is released and a subsequent sync succeeds.
+      resolveFirstSync({
+        code: 0,
+        stderr: "",
+        stdout: JSON.stringify({ ok: true, drillPageId: "real-notion-page-77", unitReviews: {} }),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const afterSettleRes = await syncNotionPOST(
+        makePostReq("http://127.0.0.1:3000/api/sync-notion", {
+          drillId: stampDrillId,
+          unitCode,
+          sessionSummary: updatedSummary,
+        })
+      );
+      assert.equal(afterSettleRes.status, 200);
+      assert.equal(spawnerCalls, 2);
     }
 
     console.log("save-state and sync-notion route tests passed");
