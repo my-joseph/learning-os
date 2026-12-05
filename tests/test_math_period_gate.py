@@ -56,6 +56,23 @@ def _template_draft() -> dict:
         "*Use $x$.*",
         "(Use $x$.) Then continue.",
         "**Use $x$.**\nNext line",
+        "**Use $x$**.",
+        "Use **$x$**. Then continue.",
+        "*Use $x$*.",
+        "_Use $x$_.",
+        "__Use $x$__.",
+        "**_Use $x$_**.",
+        "_**Use $x$**_.",
+        "**Use _$x$_.**",
+        "**Use _$x$._**",
+        "***Use $x$***.",
+        "**Use $x$** .",
+        "(**Use $x$**.)",
+        "\u201c**Use $x$**.\u201d",
+        "**Use `$y$` and $x$**.",
+        "Use **$$x$$**.",
+        r"Use **\(x\)**.",
+        r"Use **\[x\]**.",
         '```js\nconst fence = "```";\n```\nSolve $y$.',
         "Use ``` inline\nand solve $x$.\nthen ``` inline",
         "He said 'use $x + 1$.'",
@@ -83,6 +100,23 @@ def _template_draft() -> dict:
         "closing-italic-marker",
         "closing-round-bracket-mid-sentence",
         "closing-bold-before-newline",
+        "closing-bold-then-period",
+        "closing-bold-then-period-mid-sentence",
+        "closing-star-italic-then-period",
+        "closing-underscore-italic-then-period",
+        "closing-double-underscore-then-period",
+        "closing-nested-bold-underscore-then-period",
+        "closing-nested-underscore-bold-then-period",
+        "closing-underscore-period-bold",
+        "period-then-closing-underscore-bold",
+        "closing-triple-star-then-period",
+        "closing-bold-space-period",
+        "closing-bold-then-period-inside-parens",
+        "closing-bold-then-period-inside-curly-quotes",
+        "inline-code-plus-math-closing-bold-then-period",
+        "display-dollar-closing-bold-then-period",
+        "paren-inline-closing-bold-then-period",
+        "bracket-display-closing-bold-then-period",
         "properly-closed-fence-then-math-period",
         "midline-triple-backticks-not-a-fence",
         "non-code-single-quote-with-math-period",
@@ -125,6 +159,16 @@ def test_detects_sentence_final_math_period(text: str) -> None:
         "*Use $x$*",
         "[Use $x$]",
         '"Use $x$"',
+        "**$x$** and",
+        "**$x$**,",
+        "**$x$**.5",
+        "**$x$.5**",
+        "**$x$**...",
+        "**Use $x$** and $y$ in prose.",
+        "**Use `$x$`**.",
+        "Use `**$x$**.` in Markdown.",
+        "Find $x$ (see **$y$**).",
+        "Use **$x$**; then continue.",
         "Plain prose with no math spans.",
     ],
     ids=[
@@ -158,6 +202,16 @@ def test_detects_sentence_final_math_period(text: str) -> None:
         "italic-without-period",
         "bracket-without-period",
         "quote-without-period",
+        "bold-math-followed-by-word",
+        "bold-math-followed-by-comma",
+        "decimal-after-closing-bold",
+        "decimal-inside-bold",
+        "ellipsis-after-closing-bold",
+        "bold-math-followed-by-prose-and-math",
+        "inline-code-inside-bold-then-period",
+        "bold-math-and-period-inside-inline-code",
+        "paren-with-bold-math-before-period",
+        "bold-math-followed-by-semicolon",
         "plain-prose",
     ],
 )
@@ -216,7 +270,7 @@ def test_checks_all_learner_visible_schema_fields(field_setter, expected_field: 
 
 def test_math_drill_ingest_and_check_reject_sentence_final_math_period(tmp_path: Path) -> None:
     draft = _template_draft()
-    draft["problems"][1]["prompt"] = "Solve for $x$: $4x + 7 = 39$."
+    draft["problems"][1]["prompt"] = "Solve for $x$: **$4x + 7 = 39$**."
 
     errors = ingest.check_ai_drill(draft, vault_dir=str(TEMPLATE_DIR), allow_step_detail_baseline=False)
     assert any("[Q02] prompt" in err and "drop the period after the equation" in err for err in errors), errors
@@ -242,7 +296,7 @@ def test_variant_bank_add_and_check_reject_new_violation_while_preserving_legacy
         "form": "direct",
         "context": "",
         "verificationLevel": "partial",
-        "prompt": r"Reduce $\frac{26}{39}$.",
+        "prompt": r"Reduce **$\frac{26}{39}$**.",
         "display": r"\frac{26}{39}",
         "plainText": "26/39",
         "givens": {"a": 26, "b": 39},
@@ -291,6 +345,34 @@ def test_variant_bank_add_and_check_reject_new_violation_while_preserving_legacy
     assert any("drop the period after the equation" in err for err in errs), errs
 
 
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        r"Price is \$5. Use the `$` operator.",
+        r"Total cost is \$12 and tax is \$3. Format with `${amount}`.",
+        r"Return `\$5` or `$total` when price is \$5.",
+        r"The fee is $\$15$ in USD and `a$b` in regex.",
+        'Use `price = "$5"` in:\n```js\nconst tag = "$";\n```\nPrice is \\$5.',
+        r"Price is \$5 and total is $x$ in the loop.",
+    ],
+)
+def test_prg_ignores_escaped_and_code_dollars_for_delimiter_balance(prompt: str) -> None:
+    code_verify.check_text_safety("Q01", "prompt", prompt)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        r"Price is \$5 and total is $x",
+        "Use `$` and return $5.",
+        '```js\nconst s = "$";\n```\nPrice is $5',
+    ],
+)
+def test_prg_rejects_unbalanced_prose_math_delimiters(prompt: str) -> None:
+    with pytest.raises(code_verify.VerificationError, match=r"unbalanced \$ delimiters"):
+        code_verify.check_text_safety("Q01", "prompt", prompt)
+
+
 def test_prg_verify_enforces_rule_outside_code_blocks() -> None:
     # Plain prose and code blocks with `$x$.` inside pass, matching Studio renderer rules.
     code_verify.check_text_safety("Q01", "prompt", "Return the sum of items in `nums`.")
@@ -308,6 +390,8 @@ def test_prg_verify_enforces_rule_outside_code_blocks() -> None:
         code_verify.check_text_safety("Q01", "prompt", "Return the sum $a + b$.")
     with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
         code_verify.check_text_safety("Q01", "prompt", "**Use $x$.**")
+    with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
+        code_verify.check_text_safety("Q01", "prompt", "**Use $x$**.")
     with pytest.raises(code_verify.VerificationError, match="drop the period after the equation"):
         code_verify.check_text_safety("Q01", "prompt", '```js\nconst s = "$x$.";\n```\nReturn $y$.')
 

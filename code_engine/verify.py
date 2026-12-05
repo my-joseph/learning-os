@@ -68,7 +68,8 @@ def check_text_safety(pid, label, text):
     for rx, what in BANNED:
         if rx.search(text):
             _fail(pid, f"{label} contains {what}: {text[:120]}")
-    if stripped.count("$") % 2 != 0:
+    delimiters = stripped.replace("\\$", "")  # Studio renders escaped dollars as literal currency signs.
+    if delimiters.count("$") % 2 != 0:
         _fail(pid, f"{label} has unbalanced $ delimiters: {text[:120]}")
     if has_sentence_final_math_period(text, strip_code=True):
         _fail(

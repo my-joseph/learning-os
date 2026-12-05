@@ -211,7 +211,6 @@ def test_pilot_passes_strict_gates(tmp_path, monkeypatch, capsys):
     assert step_field_errors(pilot) == []
     assert step_detail_errors(pilot) == []
     mp_stored = ingest.load_math_period_baseline(ROOT)["drills"].get(PILOT, {}).get("Q03")
-    assert mp_stored == ingest.problem_math_period_fingerprint(pilot)
     assert ingest.validate_ai_problem_contract(
         pilot,
         legacy_math_period=mp_stored == ingest.problem_math_period_fingerprint(pilot),

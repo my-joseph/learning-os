@@ -1182,7 +1182,8 @@ _SENTENCE_MATH_SPAN_RE = re.compile(
     r"|(?<!\\)\\\[[\s\S]+?\\\]"
     r")"
 )
-_SENTENCE_END_PERIOD_RE = re.compile(r'[ \t]*\.(?!\.|\d)["\'\u2019\u201d)\]*_]*(?:[ \t]*(?:\r?\n|$)|[ \t]+)')
+# Contiguous emphasis markers can close on either side of the period.
+_SENTENCE_END_PERIOD_RE = re.compile(r'[*_]*[ \t]*\.(?!\.|\d)["\'\u2019\u201d)\]*_]*(?:[ \t]*(?:\r?\n|$)|[ \t]+)')
 _TOP_LEVEL_TEXT_FIELDS = ("prompt", "context", "checkpointHint", "inputHint", "placeholder", "category")
 
 
@@ -1431,12 +1432,12 @@ def iter_learner_visible_text_fields(prob: dict[str, Any]) -> list[tuple[str, st
 
 
 def has_sentence_final_math_period(text: str, *, strip_code: bool = True) -> bool:
-    """True when ``text`` ends any sentence with a math span followed by a period."""
+    """Detect a period after sentence-final math, including across closing emphasis."""
     if not isinstance(text, str) or not text.strip():
         return False
     cleaned = strip_rendered_code(text) if strip_code else text
     for match in _SENTENCE_MATH_SPAN_RE.finditer(cleaned):
-        if _SENTENCE_END_PERIOD_RE.match(cleaned[match.end() :]):
+        if _SENTENCE_END_PERIOD_RE.match(cleaned, match.end()):
             return True
     return False
 
