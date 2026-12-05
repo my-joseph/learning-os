@@ -89,7 +89,8 @@
         {
           "latex": "(3x) + (-y)i = 15 + 4i",
           "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
-          "group": "Write z in parts"
+          "group": "Write z in parts",
+          "expand": "x + yi + 2x - 2yi = 15 + 4i"
         },
         {
           "latex": "3x = 15",
@@ -276,7 +277,8 @@
         {
           "latex": "(2x - y) + (x - 2y)i = -12 - 15i",
           "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
-          "group": "Write z in parts"
+          "group": "Write z in parts",
+          "expand": "ix + yi^{2} + 2x - 2yi = -12 - 15i"
         },
         {
           "latex": "2x - y = -12",

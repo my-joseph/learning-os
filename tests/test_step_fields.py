@@ -286,3 +286,13 @@ def test_expand_and_op_are_checked_independently_and_together() -> None:
         ],
     }
     assert step_field_errors(both) == []
+
+
+def test_every_stored_problem_that_uses_the_fields_passes_the_gates() -> None:
+    used = 0
+    for path in sorted((ROOT / "drills" / "data").glob("MTH-*/*.json")):
+        for problem in json.loads(path.read_text(encoding="utf-8")).get("problems", []):
+            if any(isinstance(s, dict) and ({"op", "expand", "group"} & set(s)) for s in problem.get("steps") or []):
+                assert step_field_errors(problem) == [], f"{path.name}/{problem.get('id')}"
+                used += 1
+    assert used >= 2

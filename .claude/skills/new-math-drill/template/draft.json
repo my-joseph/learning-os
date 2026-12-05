@@ -308,8 +308,13 @@
           "explain": "Substitute the length from the sum into the area relation."
         },
         {
+          "latex": "17w - w^2 = 70",
+          "explain": "Distribute $w$ over $(17 - w)$.",
+          "expand": "w \\cdot 17 - w \\cdot w = 70"
+        },
+        {
           "latex": "w^2 - 17w + 70 = 0",
-          "explain": "Expand and move every term to one side."
+          "explain": "Move every term to one side."
         },
         {
           "latex": "(w - 7)(w - 10) = 0",
@@ -342,7 +347,7 @@
         "edgeRejected": "w = 10 is the longer side",
         "task": "compute",
         "reverse": false,
-        "steps": 6
+        "steps": 7
       },
       "review": {
         "verdict": "pass",

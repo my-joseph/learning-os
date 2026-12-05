@@ -1,4 +1,4 @@
-"""Optional display fields on ``steps[]``: ``op`` (ghost operation) and ``group`` (heading).
+"""Optional display fields on ``steps[]``: ``op`` (ghost operation), ``expand`` (ghost expansion) and ``group`` (heading).
 
 Both fields are optional and independent of ``steps[].unit`` (bridge drills) and of the L2 real-step floor
 (``count_real_steps`` reads only ``latex`` and ``explain``). Rules: ``rules/03_stem.md`` §1, ``rules/06_quality_contract.md`` §2.1.
@@ -16,6 +16,12 @@ Both fields are optional and independent of ``steps[].unit`` (bridge drills) and
     The previous line of step N > 1 is the ``latex`` of step N-1. The previous line of step 1 is the given
     equation: ``display`` when it is one single equation, otherwise the only inline ``$...$`` equation of the
     prompt; if neither is unique, ``op`` on step 1 is rejected.
+
+``expand`` gate
+    One LaTeX line, same shape as the step's ``latex``, showing the expanded form before simplifying. It must parse
+    (otherwise rejected), be equivalent side by side to the previous line (with this step's ``op`` applied when
+    present) and to the step's result, have more top-level terms than the expression it expands, and not be identical
+    to ``latex``. Complex numbers: keep ``i^{2}`` visible in ``expand``; ``i^{2} = -1`` is applied in ``latex``.
 
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
@@ -165,6 +171,7 @@ def _prepare_expr(plain: str, imaginary: bool) -> str:
             lambda m: m.group(0) if m.group(0) == "pi" else f"{m.group(1)}*i",
             plain,
         )
+        plain = re.sub(r"(?<![A-Za-z_])i([A-Za-z])(?![A-Za-z_0-9])", r"i*\1", plain)
     return plain
 
 
