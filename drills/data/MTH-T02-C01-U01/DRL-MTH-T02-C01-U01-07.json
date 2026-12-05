@@ -604,6 +604,9 @@
           "eq": [
             "(-18 + (24)*I) - (-19 + (5)*I)",
             "(1 + (19)*I)"
+          ],
+          "state": [
+            "3iz + \\bar{z} = 1 + 19i"
           ]
         },
         {
@@ -631,6 +634,11 @@
             "3ix + 3y(-1) + x - yi = 1 + 19i",
             "x - 3y + 3ix - yi = 1 + 19i",
             "(x + (-3)y) + (3x + (-1)y)i = 1 + 19i"
+          ],
+          "state": [
+            "z = x + yi",
+            "\\bar{z} = x - yi",
+            "(x - 3y) + (3x - y)i = 1 + 19i"
           ]
         },
         {
@@ -641,7 +649,13 @@
         {
           "group": "Compare the parts",
           "latex": "3x - y = 19",
-          "explain": "Equate the imaginary parts of both sides."
+          "explain": "Equate the imaginary parts of both sides.",
+          "state": [
+            "z = x + yi",
+            "\\bar{z} = x - yi",
+            "x - 3y = 1",
+            "3x - y = 19"
+          ]
         },
         {
           "group": "Find x",
@@ -681,6 +695,12 @@
           "eq": [
             "56 / 8",
             "7"
+          ],
+          "state": [
+            "z = x + yi",
+            "\\bar{z} = x - yi",
+            "3x - y = 19",
+            "x = 7"
           ]
         },
         {
@@ -721,6 +741,12 @@
           "eq": [
             "(-1) * (-2)",
             "2"
+          ],
+          "state": [
+            "z = x + yi",
+            "\\bar{z} = x - yi",
+            "x = 7",
+            "y = 2"
           ]
         },
         {
@@ -732,12 +758,18 @@
           "group": "Answer",
           "latex": "\\bar{z} = 7 - 2i",
           "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
-          "val": "7 - 2*I"
+          "val": "7 - 2*I",
+          "state": [
+            "x = 7",
+            "y = 2",
+            "z = 7 + 2i",
+            "\\bar{z} = 7 - 2i"
+          ]
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "Verified term-by-term distribution, both equation eliminations, complex expansion, and the full system solution."
+        "note": "Verified term-by-term distribution, both equation eliminations, complex expansion, and the full system solution. (state box pilot)"
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
