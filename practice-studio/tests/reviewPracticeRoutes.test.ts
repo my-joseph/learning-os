@@ -119,7 +119,7 @@ test("Skip then Reset clears old automatic tags from saved progress and Review &
   const skipped = f.read();
   assert.deepEqual(skipped.mistakes, ["unclassified", "learner-tag", "concept-gap"]);
 
-  const reset = await f.reveal("reset");
+  const reset = await f.reveal("reset", cycleStartedAt);
   assert.equal(reset.status, 200);
   const nextCycle = (await reset.json()).cycleStartedAt;
   assert.deepEqual(f.read().mistakes, ["learner-tag"]);

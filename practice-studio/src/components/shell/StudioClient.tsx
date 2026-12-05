@@ -42,7 +42,7 @@ import { readLastDrillId, writeLastDrillId } from "@/lib/lastDrillStorage";
 import { getDrillTotalMs, getProblemDisplayMs } from "@/lib/telemetryTimer";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { plainTitle } from "@/lib/titleText";
-import { sendPracticeAction } from "@/lib/practiceActions";
+import { getProblemCycles, sendPracticeAction } from "@/lib/practiceActions";
 import { getPersistedStatusOverride } from "@/lib/sessionSummary";
 
 export interface StudioClientProps {
@@ -261,7 +261,12 @@ export const StudioClient: React.FC<StudioClientProps> = ({
         }
       } else {
         await flushAutoSave();
-        const reset = await sendPracticeAction(targetId, "", { action: "reset-all" });
+        const response = await fetch(`/api/drill?id=${encodeURIComponent(targetId)}`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Reset could not be saved. Try again.");
+        const doc = await response.json() as DrillDocument;
+        const reset = await sendPracticeAction(targetId, "", {
+          action: "reset-all", problemCycles: getProblemCycles(doc),
+        });
         if (!reset?.cycleStartedAt) throw new Error("Reset could not be saved. Try again.");
         setStatus({ text: "Drill reset to initial state.", type: "pass" });
         setResetTargetId(null);

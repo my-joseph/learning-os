@@ -23,7 +23,6 @@ import { MathQuestionBody } from "@/components/math/MathQuestionBody";
 import { MathAnswerArea, MathAnswerAreaHandle } from "@/components/math/MathAnswerArea";
 import { getProblemPlaceholder } from "@/lib/mathInput";
 import { hasSubstantiveAttempt } from "@/lib/reviewGuard";
-import { logRevealFailure } from "@/lib/revealClient";
 import { isLockedAfterCorrect } from "@/lib/scoring";
 import { CheckResult, MistakeTag, Problem } from "@/types/drill";
 import type { SkipOptions } from "@/hooks/types";
@@ -191,12 +190,12 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       !hasAttempt &&
       !showSetup &&
       !problem.state.setupRevealedBeforeAnswer;
-    const stepsUnopenedUnattempted =
-      !hasAttempt &&
-      !showSolution &&
-      !problem.state.solutionRevealedBeforeAnswer;
     const answerLocked = isLockedAfterCorrect(problem.state, { isVariant });
     const hasCorrectAttempt = answerLocked;
+
+    // Daily Review adopts a server cycle on its first action. Its Reset callback
+    // closes disclosures after the server acknowledges an actual reset.
+    const disclosureCycle = isReviewSession && !isVariant ? null : problem.state.cycleStartedAt;
 
     useEffect(() => {
       const reveal =
@@ -211,7 +210,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       autoRevealOnCorrect,
       allowAutoRevealOnSkip,
       problem.id,
-      problem.state.cycleStartedAt,
+      disclosureCycle,
       problem.state.lastCheck?.verdict,
       problem.state.skipped,
     ]);
@@ -299,13 +298,6 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
 
     const handleShowStepsFromCard = () => {
       if (!isVariant && !hasAttempt) {
-        logRevealFailure({
-          action: "steps",
-          part: "steps",
-          qid: problem.id,
-          isVariant,
-          reason: "steps_locked_before_attempt",
-        });
         setLockedStepsNotice(true);
         setShowSolution(true);
       } else if (!showSolution) {
@@ -349,10 +341,6 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
     );
 
     const hasSetupContent = Boolean(problem.display || (problem.plainText && !isChoice));
-    const effectiveStepsError =
-      lockedStepsNotice && !hasAttempt && !isVariant
-        ? "Steps unlock after you check an answer or skip."
-        : stepsError;
 
     return (
       <>
@@ -445,13 +433,6 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           showSolution={showSolution}
           onToggleSolution={() => {
             if (!showSolution && !isVariant && !hasAttempt) {
-              logRevealFailure({
-                action: "steps",
-                part: "steps",
-                qid: problem.id,
-                isVariant,
-                reason: "steps_locked_before_attempt",
-              });
               setLockedStepsNotice(true);
               setShowSolution(true);
               return;
@@ -461,7 +442,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
             }
             setShowSolution(!showSolution);
           }}
-          stepsUnopenedUnattempted={stepsUnopenedUnattempted}
+          stepsLocked={lockedStepsNotice && !hasAttempt && !isVariant}
           stepsRef={stepsRef}
           showStepsHeader={true}
           loadingHint={loadingHint}
@@ -471,7 +452,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           setupError={setupError}
           onRetrySetup={onRetrySetup}
           loadingSteps={loadingSteps}
-          stepsError={effectiveStepsError}
+          stepsError={stepsError}
           onRetrySteps={onRetrySteps}
           onMarkDivergedStep={onMarkDivergedStep}
           onReset={() => {

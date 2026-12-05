@@ -32,10 +32,10 @@ import {
   PlainAnswerField,
 } from "@/components/workspace/PlainAnswerField";
 import {
-  AssistErrorNotice,
   CheckpointHintDisclosure,
   ProblemAssistSection,
 } from "@/components/workspace/ProblemAssistSection";
+import { AssistErrorNotice } from "@/components/ui/AssistErrorNotice";
 import { fetchRevealJson } from "@/lib/revealClient";
 import { ProblemNavFooter } from "@/components/workspace/ProblemNavFooter";
 import { ProblemSelfEval } from "@/components/workspace/ProblemSelfEval";
@@ -219,6 +219,10 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     problem.solutionCode
   );
   const [isLoadingReference, setIsLoadingReference] = useState(false);
+  const referenceKey = JSON.stringify([drillId, problem.id, problem.state?.cycleStartedAt, referenceAllowed]);
+  const liveReferenceKey = useRef(referenceKey);
+  liveReferenceKey.current = referenceKey;
+  const referenceRequest = useRef<string | null>(null);
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const answerInputRef = useRef<HTMLInputElement | null>(null);
   const stepsRef = useRef<HTMLDivElement | null>(null);
@@ -248,12 +252,8 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     setCheckError(null);
     setOpenHistory(false);
     setOpenExplain(false);
-    setOpenReference(false);
     setShowHint(false);
     setShowSolution(autoOpenSolution);
-    setRevealedSolutionCode(problem.solutionCode);
-    setIsLoadingReference(false);
-    setReferenceError(null);
   }, [
     problem.id,
     problem.state?.cycleStartedAt,
@@ -261,9 +261,16 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     problem.starterCode,
     problem.codeSnippet,
     problem.state?.lastTestReport,
-    problem.solutionCode,
     autoOpenSolution,
   ]);
+
+  useEffect(() => {
+    referenceRequest.current = null;
+    setOpenReference(false);
+    setRevealedSolutionCode(problem.solutionCode);
+    setIsLoadingReference(false);
+    setReferenceError(null);
+  }, [referenceKey, problem.solutionCode]);
 
   const effectiveState = {
     ...problem.state,
@@ -427,9 +434,9 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   };
 
   const fetchReferenceSolution = async () => {
-    if (!drillId || isLoadingReference) return;
-    const expectedProblemId = problem.id;
-    const expectedCycle = problem.state?.cycleStartedAt ?? null;
+    if (!drillId || !referenceAllowed || referenceRequest.current === referenceKey) return;
+    const key = referenceKey;
+    referenceRequest.current = key;
     setIsLoadingReference(true);
     setReferenceError(null);
     try {
@@ -440,19 +447,17 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
           fallbackError: "Couldn't load reference solution. Try again.",
         }
       );
-      if (
-        problem.id !== expectedProblemId ||
-        (problem.state?.cycleStartedAt ?? null) !== expectedCycle
-      ) {
-        return;
-      }
+      if (liveReferenceKey.current !== key || referenceRequest.current !== key) return;
       if (!res.ok || !res.data || typeof res.data.solutionCode !== "string") {
         setReferenceError(res.error || "Reference solution unavailable.");
         return;
       }
       setRevealedSolutionCode(res.data.solutionCode);
     } finally {
-      setIsLoadingReference(false);
+      if (referenceRequest.current === key) {
+        referenceRequest.current = null;
+        if (liveReferenceKey.current === key) setIsLoadingReference(false);
+      }
     }
   };
 
@@ -538,10 +543,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
     });
     return () => cancelAnimationFrame(frame);
   }, [problem.id, hasAttempt, isReviewSession, isChoice]);
-  const stepsUnopenedUnattempted =
-    !hasAttempt &&
-    !showSolution &&
-    !problem.state.solutionRevealedBeforeAnswer;
+
 
   const snippetInPrompt =
     Boolean(problem.codeSnippet) &&
@@ -1297,7 +1299,6 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
                 }
                 setShowSolution(!showSolution);
               }}
-              stepsUnopenedUnattempted={stepsUnopenedUnattempted}
               hideShowStepsButton={!hasAttempt}
               stepsRef={stepsRef}
               showStepsHeader={false}

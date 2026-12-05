@@ -664,6 +664,8 @@ export function writeProgress(doc: DocLike, options: WriteProgressOptions = {}):
         }
       }
       delete st.activeVariant;
+      if (prev?.recordedOpIds) st.recordedOpIds = prev.recordedOpIds;
+      else delete st.recordedOpIds;
       if (prev && typeof prev.exampleViewedAt === "string" && prev.exampleViewedAt) {
         st.exampleViewedAt = prev.exampleViewedAt;
       }
@@ -980,9 +982,13 @@ export function markVariantServed(
           hintsRevealed: 0,
           setupRevealed: false,
           stepsRevealed: false,
+          generation: (prev.generation ?? 0) + 1,
           durationMs: 0,
           servedAt: nowIso,
         };
+    if (!inCurrentCycle) {
+      delete nextRec.recordedOpIds;
+    }
     st.variants = { ...st.variants, [token]: nextRec };
     updatedRecord = nextRec;
   });
@@ -1043,6 +1049,7 @@ export function registerServedVariant(
       hintsRevealed: 0,
       setupRevealed: false,
       stepsRevealed: false,
+      generation: 1,
       durationMs: 0,
       servedAt: effectiveServedAt,
     };
@@ -1087,12 +1094,14 @@ export function recordVariantAttempt(
   token: string,
   attempt: AttemptRecord,
   durationMs?: number,
-  options?: { hintIncrement?: number }
+  options?: { hintIncrement?: number; expectedGeneration?: number }
 ): { record: VariantSessionRecord; state: ProblemState } | null {
   let updatedRecord: VariantSessionRecord | null = null;
   const state = mutateProblemState(drillId, unitCode, qid, (st) => {
     if (!st.variants || !st.variants[token]) return;
     const prev = st.variants[token];
+    if (options?.expectedGeneration !== undefined &&
+        options.expectedGeneration !== (prev.generation ?? 0)) return;
     const safeDuration =
       typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs > 0
         ? Math.min(Math.round(durationMs), 600_000)
@@ -1152,12 +1161,25 @@ export function updateVariantSession(
     toggleMistake?: string;
     mistakeNote?: string;
     revisitNote?: string;
+    operationId?: string;
+    expectedGeneration?: number;
   }
 ): { record: VariantSessionRecord | null; state: ProblemState } {
   let updatedRecord: VariantSessionRecord | null = null;
   const state = mutateProblemState(drillId, unitCode, qid, (st) => {
     if (!st.variants || !st.variants[token]) return;
     const prev = st.variants[token];
+    if (patch.expectedGeneration !== undefined && patch.expectedGeneration !== (prev.generation ?? 0)) return;
+    const opId = patch.operationId;
+    if (
+      opId &&
+      !patch.reset &&
+      Array.isArray(prev.recordedOpIds) &&
+      prev.recordedOpIds.includes(opId)
+    ) {
+      updatedRecord = prev;
+      return;
+    }
     let nextRec: VariantSessionRecord = { ...prev };
     if (patch.reset) {
       nextRec = {
@@ -1166,8 +1188,10 @@ export function updateVariantSession(
         hintsRevealed: 0,
         setupRevealed: false,
         stepsRevealed: false,
+        generation: (prev.generation ?? 0) + 1,
         durationMs: 0,
       };
+      delete nextRec.recordedOpIds;
       delete nextRec.divergedStep;
       delete nextRec.selfScore;
       delete nextRec.mistakes;
@@ -1180,9 +1204,11 @@ export function updateVariantSession(
           hintsRevealed: 0,
           setupRevealed: false,
           stepsRevealed: false,
+          generation: (prev.generation ?? 0) + 1,
           durationMs: 0,
           servedAt: maxIsoTimestamp(new Date().toISOString(), st.cycleStartedAt) || new Date().toISOString(),
         };
+        delete nextRec.recordedOpIds;
         delete nextRec.divergedStep;
         delete nextRec.selfScore;
         delete nextRec.mistakes;
@@ -1231,6 +1257,12 @@ export function updateVariantSession(
       if (typeof patch.revisitNote === "string") {
         if (patch.revisitNote) nextRec.revisitNote = patch.revisitNote;
         else delete nextRec.revisitNote;
+      }
+    }
+    if (opId) {
+      const existingOps = Array.isArray(nextRec.recordedOpIds) ? nextRec.recordedOpIds : [];
+      if (!existingOps.includes(opId)) {
+        nextRec.recordedOpIds = [...existingOps, opId].slice(-64);
       }
     }
     st.variants = { ...st.variants, [token]: nextRec };

@@ -75,6 +75,7 @@ export async function POST(req: NextRequest) {
       cycle: string | null;
     } | null = null;
     let variantMeta: {
+      generation: number;
       variantToken: string;
       variant: Record<string, unknown>;
       unitCode: string;
@@ -139,6 +140,10 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const generation = resolved.record.generation ?? 0;
+      if (body.generation !== undefined && body.generation !== generation) {
+        return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+      }
       const loadedVariant = loadServedVariant(drillId, problemId, resolved.record.variantId);
       if (!loadedVariant) {
         return NextResponse.json(
@@ -160,6 +165,7 @@ export async function POST(req: NextRequest) {
         input: userInput,
       };
       variantMeta = {
+        generation,
         variantToken,
         variant: loadedVariant.variant,
         unitCode: loadedVariant.unitCode,
@@ -351,10 +357,11 @@ export async function POST(req: NextRequest) {
                   ...(diagCodes.length > 0 ? { diagnosticCodes: diagCodes } : {}),
                   ...(matchedTrap ? { matchedTrap } : {}),
                 },
-                durationMs
+                durationMs,
+                { expectedGeneration: variantMeta.generation }
               );
               if (!recorded) {
-                resolve(NextResponse.json({ error: "Variant session not found" }, { status: 404 }));
+                resolve(NextResponse.json({ error: "The similar question was reset" }, { status: 409 }));
                 return;
               }
             } catch {

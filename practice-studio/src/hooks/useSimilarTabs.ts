@@ -63,6 +63,7 @@ interface OpenApiResponse {
     stepsRevealed: boolean;
     durationMs: number;
     servedAt: string;
+    generation?: number;
     skipped?: boolean;
     divergedStep?: number | null;
     selfScore?: 1 | 0.5 | 0 | null;
@@ -496,6 +497,8 @@ export async function executeSimilarStepsReveal(params: {
   qid: string;
   token: string;
   existing: Problem;
+  generation?: number;
+  isCurrent?: () => boolean;
   fetchFn?: typeof fetch;
   timeoutMs?: number;
 }): Promise<{
@@ -508,7 +511,7 @@ export async function executeSimilarStepsReveal(params: {
   } | null;
   error?: string | null;
 }> {
-  const { drillId, qid, token, existing, fetchFn = fetch, timeoutMs = REVEAL_TIMEOUT_MS } = params;
+  const { drillId, qid, token, existing, generation = 0, isCurrent = () => true, fetchFn = fetch, timeoutMs = REVEAL_TIMEOUT_MS } = params;
   const hasCorrect = isLockedAfterCorrect(existing.state, { isVariant: true });
   const needsFetchSteps = !existing.steps || existing.steps.length === 0;
   let recordedServerReveal = false;
@@ -523,6 +526,7 @@ export async function executeSimilarStepsReveal(params: {
           qid,
           variantToken: token,
           action: "reveal-steps",
+          generation,
         }),
       },
       fetchFn,
@@ -536,7 +540,7 @@ export async function executeSimilarStepsReveal(params: {
       },
     });
     recordedServerReveal = postRes.ok;
-    if (!postRes.ok && !needsFetchSteps) {
+    if (!postRes.ok || !isCurrent()) {
       return {
         recordedServerReveal,
         fetchedSteps: false,
@@ -559,6 +563,7 @@ export async function executeSimilarStepsReveal(params: {
     qid,
     variantToken: token,
     part: "steps",
+    generation: String(generation),
   });
   const res = await fetchRevealJson<{
     steps?: Step[];
@@ -667,7 +672,6 @@ export function useSimilarTabs({
     Record<string, { loading: boolean; error: string | null }>
   >({});
   const variantRevealStateRef = useRef(variantRevealState);
-  variantRevealStateRef.current = variantRevealState;
   const variantResetEpochRef = useRef<Record<string, number>>({});
   const [announcement, setAnnouncement] = useState("");
 
@@ -699,6 +703,8 @@ export function useSimilarTabs({
   const tabProblemsRef = useRef<Record<string, Problem>>(tabProblems);
   tabProblemsRef.current = tabProblems;
   const tabServedAtRef = useRef<Record<string, string>>({});
+  const variantGenerations = useRef<Record<string, number>>({});
+  const pendingVariantResets = useRef(new Map<string, symbol>());
   const noteTimersRef = useRef<Record<string, number>>({});
   const pendingNotePayloadRef = useRef<
     Record<string, { drillId: string; qid: string; mistakeNote?: string; revisitNote?: string }>
@@ -723,13 +729,12 @@ export function useSimilarTabs({
       next: { loading: boolean; error: string | null }
     ) => {
       const key = `${tok}:${part}`;
-      setVariantRevealState((prev) => {
-        const cur = prev[key];
-        if (cur && cur.loading === next.loading && cur.error === next.error) return prev;
-        const updated = { ...prev, [key]: next };
-        variantRevealStateRef.current = updated;
-        return updated;
-      });
+      const prev = variantRevealStateRef.current;
+      const cur = prev[key];
+      if (cur && cur.loading === next.loading && cur.error === next.error) return;
+      const updated = { ...prev, [key]: next };
+      variantRevealStateRef.current = updated;
+      setVariantRevealState(updated);
     },
     []
   );
@@ -889,6 +894,7 @@ export function useSimilarTabs({
     ) => {
       if (!drillId) return;
       const targetQuestionKey = questionKeyRef.current;
+      const epoch = getVariantResetEpoch(tab.token);
       const tabId = slotToTabId(tab.slot);
       setLoadingTabToken(tab.token);
       setTabErrors((prev) => {
@@ -911,11 +917,13 @@ export function useSimilarTabs({
           throw new Error(`HTTP ${res.status}`);
         }
         const data = (await res.json()) as OpenApiResponse;
-        if (questionKeyRef.current !== targetQuestionKey || !isUnlockedRef.current) return;
+        if (questionKeyRef.current !== targetQuestionKey || !isUnlockedRef.current ||
+            getVariantResetEpoch(tab.token) !== epoch) return;
         if (!data.variant) {
           throw new Error("Missing variant payload");
         }
         const built = buildSimilarProblem(data.variant, data.session, data.revealed);
+        variantGenerations.current[tab.token] = data.session.generation ?? 0;
         if (data.session?.servedAt) {
           tabServedAtRef.current[tab.token] = data.session.servedAt;
         }
@@ -959,7 +967,7 @@ export function useSimilarTabs({
         }
       }
     },
-    [drillId, problem.id]
+    [drillId, getVariantResetEpoch, problem.id]
   );
 
   const selectTab = useCallback(
@@ -1071,6 +1079,7 @@ export function useSimilarTabs({
       if (data.variant) {
         const built = buildSimilarProblem(data.variant, data.session, data.revealed);
         tabServedAtRef.current[data.token] = data.session.servedAt;
+        variantGenerations.current[data.token] = data.session.generation ?? 0;
         tabProblemsRef.current = { ...tabProblemsRef.current, [data.token]: built };
         setTabProblems((prev) => ({ ...prev, [data.token]: built }));
         patch.variantToken = data.token;
@@ -1114,6 +1123,8 @@ export function useSimilarTabs({
     setVariantRevealState({});
     variantRevealStateRef.current = {};
     variantResetEpochRef.current = {};
+    variantGenerations.current = {};
+    pendingVariantResets.current.clear();
     setExample(null);
     setExampleViewedAt(
       problem.state.exampleViewedAt &&
@@ -1451,18 +1462,20 @@ export function useSimilarTabs({
   const handleSimilarCheckAnswer = useCallback(
     async (inputOverride?: string) => {
       const tok = activeTokenRef.current;
-      if (!drillId || !tok) return;
+      if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
       const snapProb = tabProblemsRef.current[tok];
       if (!snapProb) return;
       if (isLockedAfterCorrect(snapProb.state, { isVariant: true })) return;
       const targetQuestionKey = questionKeyRef.current;
+      const epoch = getVariantResetEpoch(tok);
+      const isCurrent = () => questionKeyRef.current === targetQuestionKey && getVariantResetEpoch(tok) === epoch;
       const resolved = (
         inputOverride !== undefined ? inputOverride : snapProb.state.userInput
       ).trim();
       if (!resolved) return;
 
       const reportCheckError = (message = "Couldn't check that answer right now. Please try again.") => {
-        if (questionKeyRef.current !== targetQuestionKey) return;
+        if (!isCurrent()) return;
         updateTabProblem(tok, (existing) => ({
           ...existing,
           state: {
@@ -1494,12 +1507,13 @@ export function useSimilarTabs({
             drillId,
             qid: problem.id,
             variantToken: tok,
+            generation: variantGenerations.current[tok] ?? 0,
             input: resolved,
             durationMs: attemptElapsed,
           }),
         });
         const raw = (await res.json()) as CheckResult & { error?: string };
-        if (questionKeyRef.current !== targetQuestionKey) return;
+        if (!isCurrent()) return;
         if (!res.ok) {
           reportCheckError(res.status < 500
             ? sanitizeCheckMessage("invalid input", raw.message || raw.error)
@@ -1552,7 +1566,6 @@ export function useSimilarTabs({
         // Auto-reveal steps and equation set-up after a correct answer (identical to the real question),
         // without marking the already-solved similar question as assisted.
         if (checked.verdict === "correct") {
-          const resetEpoch = getVariantResetEpoch(tok);
           if (needsSteps) {
             setVariantPartState(tok, "steps", { loading: true, error: null });
             const stepsQs = new URLSearchParams({
@@ -1560,6 +1573,7 @@ export function useSimilarTabs({
               qid: problem.id,
               variantToken: tok,
               part: "steps",
+              generation: String(variantGenerations.current[tok] ?? 0),
             });
             void fetchRevealJson<{
               steps?: Step[];
@@ -1575,12 +1589,7 @@ export function useSimilarTabs({
               },
               fallbackError: "Couldn't load steps. Try again.",
             }).then((stepsRes) => {
-              if (
-                questionKeyRef.current !== targetQuestionKey ||
-                getVariantResetEpoch(tok) !== resetEpoch
-              ) {
-                return;
-              }
+              if (!isCurrent()) return;
               if (!stepsRes.ok || !stepsRes.data) {
                 setVariantPartState(tok, "steps", {
                   loading: false,
@@ -1605,6 +1614,7 @@ export function useSimilarTabs({
               qid: problem.id,
               variantToken: tok,
               part: "display",
+              generation: String(variantGenerations.current[tok] ?? 0),
             });
             void fetchRevealJson<{ display?: string; plainText?: string }>(
               `/api/reveal?${dispQs.toString()}`,
@@ -1619,12 +1629,7 @@ export function useSimilarTabs({
                 fallbackError: "Couldn't load equation set-up. Try again.",
               }
             ).then((dispRes) => {
-              if (
-                questionKeyRef.current !== targetQuestionKey ||
-                getVariantResetEpoch(tok) !== resetEpoch
-              ) {
-                return;
-              }
+              if (!isCurrent()) return;
               if (!dispRes.ok || !dispRes.data) {
                 setVariantPartState(tok, "display", {
                   loading: false,
@@ -1700,7 +1705,7 @@ export function useSimilarTabs({
 
   const handleSimilarHintRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
-    if (!drillId || !tok) return;
+    if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
     if (hasCheckpointHint(existing.checkpointHint)) {
@@ -1718,6 +1723,8 @@ export function useSimilarTabs({
         q: problem.id,
         variantToken: tok,
         part: "hint",
+        generation: String(variantGenerations.current[tok] ?? 0),
+        opId: "hint",
       });
       const res = await fetchRevealJson<{ checkpointHint?: string }>(
         `/api/reveal?${params.toString()}`,
@@ -1787,7 +1794,7 @@ export function useSimilarTabs({
 
   const handleSimilarSetupRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
-    if (!drillId || !tok) return;
+    if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
     const hasSubstantive = (existing.state.attempts || []).some((a) =>
@@ -1821,6 +1828,7 @@ export function useSimilarTabs({
         qid: problem.id,
         variantToken: tok,
         part: "display",
+        generation: String(variantGenerations.current[tok] ?? 0),
       });
       const res = await fetchRevealJson<{ display?: string; plainText?: string }>(
         `/api/reveal?${qs.toString()}`,
@@ -1892,19 +1900,15 @@ export function useSimilarTabs({
 
   const handleSimilarSolutionRevealed = useCallback(async () => {
     const tok = activeTokenRef.current;
-    if (!drillId || !tok) return;
+    if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
     const existing = tabProblemsRef.current[tok];
     if (!existing) return;
     const needsFetchSteps = !existing.steps || existing.steps.length === 0;
-    if (needsFetchSteps && variantRevealStateRef.current[`${tok}:steps`]?.loading) return;
+    if (variantRevealStateRef.current[`${tok}:steps`]?.loading) return;
 
     const targetQuestionKey = questionKeyRef.current;
     const startEpoch = getVariantResetEpoch(tok);
-    if (needsFetchSteps) {
-      setVariantPartState(tok, "steps", { loading: true, error: null });
-    } else {
-      setVariantPartState(tok, "steps", { loading: false, error: null });
-    }
+    setVariantPartState(tok, "steps", { loading: true, error: null });
 
     try {
       const { stepsPatch, error } = await executeSimilarStepsReveal({
@@ -1912,6 +1916,9 @@ export function useSimilarTabs({
         qid: problem.id,
         token: tok,
         existing,
+        generation: variantGenerations.current[tok] ?? 0,
+        isCurrent: () => questionKeyRef.current === targetQuestionKey &&
+          getVariantResetEpoch(tok) === startEpoch,
       });
       if (
         questionKeyRef.current !== targetQuestionKey ||
@@ -1919,7 +1926,7 @@ export function useSimilarTabs({
       ) {
         return;
       }
-      if (needsFetchSteps && !stepsPatch) {
+      if (error || (needsFetchSteps && !stepsPatch)) {
         setVariantPartState(tok, "steps", {
           loading: false,
           error: error || "Couldn't load steps. Try again.",
@@ -1967,11 +1974,13 @@ export function useSimilarTabs({
   const handleSimilarSkip = useCallback(
     async (opts: SkipOptions = {}) => {
       const tok = activeTokenRef.current;
-      if (!drillId || !tok) return;
+      if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
       const snapProb = tabProblemsRef.current[tok];
       if (!snapProb) return;
       if (isLockedAfterCorrect(snapProb.state, { isVariant: true })) return;
       const targetQuestionKey = questionKeyRef.current;
+      const epoch = getVariantResetEpoch(tok);
+      const isCurrent = () => questionKeyRef.current === targetQuestionKey && getVariantResetEpoch(tok) === epoch;
       // Display clock is uncapped; the recorded attempt keeps the 10-minute cap.
       const attemptElapsed = Math.min(
         MAX_ATTEMPT_DURATION_MS,
@@ -1990,15 +1999,16 @@ export function useSimilarTabs({
             drillId,
             qid: problem.id,
             variantToken: tok,
+            generation: variantGenerations.current[tok] ?? 0,
             action: "skip",
             input: snapProb.state.userInput,
             durationMs: attemptElapsed,
             countHint,
           }),
         });
-        if (!res.ok || questionKeyRef.current !== targetQuestionKey) return;
+        if (!res.ok || !isCurrent()) return;
         const data = (await res.json()) as { ts?: string };
-        if (questionKeyRef.current !== targetQuestionKey) return;
+        if (!isCurrent()) return;
 
         const latestProb = tabProblemsRef.current[tok];
         if (!latestProb) return;
@@ -2031,7 +2041,6 @@ export function useSimilarTabs({
         });
 
         if (!isReviewSession) {
-          const resetEpoch = getVariantResetEpoch(tok);
           if (needsSteps) {
             setVariantPartState(tok, "steps", { loading: true, error: null });
             const stepsQs = new URLSearchParams({
@@ -2039,6 +2048,7 @@ export function useSimilarTabs({
               qid: problem.id,
               variantToken: tok,
               part: "steps",
+              generation: String(variantGenerations.current[tok] ?? 0),
             });
             void fetchRevealJson<{
               steps?: Step[];
@@ -2054,12 +2064,7 @@ export function useSimilarTabs({
               },
               fallbackError: "Couldn't load steps. Try again.",
             }).then((stepsRes) => {
-              if (
-                questionKeyRef.current !== targetQuestionKey ||
-                getVariantResetEpoch(tok) !== resetEpoch
-              ) {
-                return;
-              }
+              if (!isCurrent()) return;
               if (!stepsRes.ok || !stepsRes.data) {
                 setVariantPartState(tok, "steps", {
                   loading: false,
@@ -2084,6 +2089,7 @@ export function useSimilarTabs({
               qid: problem.id,
               variantToken: tok,
               part: "display",
+              generation: String(variantGenerations.current[tok] ?? 0),
             });
             void fetchRevealJson<{ display?: string; plainText?: string }>(
               `/api/reveal?${dispQs.toString()}`,
@@ -2098,12 +2104,7 @@ export function useSimilarTabs({
                 fallbackError: "Couldn't load equation set-up. Try again.",
               }
             ).then((dispRes) => {
-              if (
-                questionKeyRef.current !== targetQuestionKey ||
-                getVariantResetEpoch(tok) !== resetEpoch
-              ) {
-                return;
-              }
+              if (!isCurrent()) return;
               if (!dispRes.ok || !dispRes.data) {
                 setVariantPartState(tok, "display", {
                   loading: false,
@@ -2314,18 +2315,32 @@ export function useSimilarTabs({
     [buildVariantRecordSnapshot, drillId, scheduleSimilarNoteSave, updateTabProblem]
   );
 
-  const handleSimilarReset = useCallback(() => {
+  const handleSimilarReset = useCallback(async () => {
     const tok = activeTokenRef.current;
-    if (!drillId || !tok) return;
+    if (!drillId || !tok || pendingVariantResets.current.has(tok)) return;
+    const request = Symbol();
+    pendingVariantResets.current.set(tok, request);
+    const question = questionKeyRef.current;
+    const generation = variantGenerations.current[tok] ?? 0;
     variantResetEpochRef.current[tok] = (variantResetEpochRef.current[tok] || 0) + 1;
-    setVariantRevealState((prev) => {
-      const next = { ...prev };
-      delete next[`${tok}:hint`];
-      delete next[`${tok}:display`];
-      delete next[`${tok}:steps`];
-      variantRevealStateRef.current = next;
-      return next;
+    for (const part of ["hint", "display", "steps"] as const) {
+      setVariantPartState(tok, part, { loading: false, error: null });
+    }
+    const result = await fetchRevealJson<{ generation?: number }>("/api/variant", {
+      init: {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ drillId, qid: problem.id, variantToken: tok, action: "reset", generation }),
+      },
     });
+    if (questionKeyRef.current !== question || pendingVariantResets.current.get(tok) !== request) return;
+    pendingVariantResets.current.delete(tok);
+    if (!result.ok) {
+      const tab = tabsRef.current.find((entry) => entry.token === tok);
+      if (tab) void openTokenFromServer(tab);
+      return;
+    }
+    variantGenerations.current[tok] = result.data?.generation ?? generation + 1;
     if (noteTimersRef.current[tok] !== undefined && typeof window !== "undefined") {
       window.clearTimeout(noteTimersRef.current[tok]);
       delete noteTimersRef.current[tok];
@@ -2377,19 +2392,7 @@ export function useSimilarTabs({
         servedAt: tabServedAtRef.current[tok] || new Date().toISOString(),
       },
     });
-    void fetch("/api/variant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        drillId,
-        qid: problem.id,
-        variantToken: tok,
-        action: "reset",
-      }),
-    }).catch(() => {
-      // non-blocking
-    });
-  }, [drillId, problem.id, updateTabProblem]);
+  }, [drillId, openTokenFromServer, problem.id, setVariantPartState, updateTabProblem]);
 
   const resetAllVariantUi = useCallback(() => {
     clearListRetryTimer();
@@ -2416,6 +2419,8 @@ export function useSimilarTabs({
     setVariantRevealState({});
     variantRevealStateRef.current = {};
     variantResetEpochRef.current = {};
+    variantGenerations.current = {};
+    pendingVariantResets.current.clear();
     setSimilarBaseMs(0);
     setSimilarElapsedMs(0);
     setIsSimilarPaused(false);

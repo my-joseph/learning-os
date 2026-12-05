@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, ChevronDown, Loader2, RotateCcw } from "lucide-react";
+import { ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { FormattedText } from "@/components/FormattedText";
 import { StepList } from "@/components/StepList";
@@ -14,42 +14,12 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/shadcn/Collapsible";
 import { hasCheckpointHint } from "@/lib/studioRules";
-import { statusTone, warningTone } from "@/lib/statusTone";
+import { warningTone } from "@/lib/statusTone";
 import { Problem } from "@/types/drill";
+import { AssistErrorNotice } from "@/components/ui/AssistErrorNotice";
 
-export interface AssistErrorNoticeProps {
-  message: string;
-  onRetry?: () => void;
-  retrying?: boolean;
-}
-
-/** Calm token-based inline error notice with optional Retry action for assist disclosures. */
-export const AssistErrorNotice: React.FC<AssistErrorNoticeProps> = ({
-  message,
-  onRetry,
-  retrying = false,
-}) => (
-  <div
-    role="alert"
-    className={`rounded-xl px-space-3_5 py-space-2_5 flex flex-wrap items-center justify-between gap-space-2 ${statusTone.wrong.softCard}`}
-  >
-    <div className="flex items-center gap-space-2 min-w-0 text-xs text-foreground">
-      <AlertCircle className={`size-space-4 shrink-0 ${statusTone.wrong.text}`} aria-hidden="true" />
-      <span>{message}</span>
-    </div>
-    {onRetry && (
-      <Button
-        type="button"
-        variant="resultOutline"
-        size="resultAction"
-        disabled={retrying}
-        onClick={onRetry}
-      >
-        <span>{retrying ? "Retrying…" : "Retry"}</span>
-      </Button>
-    )}
-  </div>
-);
+const STEPS_LOCKED_COPY =
+  "Steps unlock after a substantive check in this cycle or after you skip. Invalid input doesn’t count.";
 
 export interface CheckpointHintDisclosureProps {
   checkpointHint?: string;
@@ -80,7 +50,7 @@ export interface ProblemAssistSectionProps {
   onToggleHint: () => void;
   showSolution: boolean;
   onToggleSolution: () => void;
-  stepsUnopenedUnattempted: boolean;
+  stepsLocked?: boolean;
   stepsRef?: React.RefObject<HTMLDivElement>;
   showStepsHeader?: boolean;
   loadingHint?: boolean;
@@ -116,7 +86,7 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
   onToggleHint,
   showSolution,
   onToggleSolution,
-  stepsUnopenedUnattempted,
+  stepsLocked = false,
   stepsRef,
   showStepsHeader = false,
   loadingHint = false,
@@ -292,11 +262,6 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
           <CollapsibleTrigger asChild>
             <Button
               type="button"
-              title={
-                stepsUnopenedUnattempted
-                  ? "Opening before checking counts as assisted"
-                  : undefined
-              }
               variant="assist"
               size="assistInline"
               className="order-4"
@@ -321,7 +286,7 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                 ref={stepsRef}
                 className="mt-space-1 space-y-space-3"
               >
-                {showStepsHeader && (
+                {showStepsHeader && !stepsLocked && (
                   <div className="flex flex-wrap justify-between items-center gap-space-2 pb-space-2 border-b border-border text-xs text-muted">
                     <span className="font-normal">Steps</span>
                     {problem.answerDisplay && (
@@ -334,7 +299,9 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                     )}
                   </div>
                 )}
-                {loadingSteps ? (
+                {stepsLocked ? (
+                  <p role="status" className="text-xs text-muted">{STEPS_LOCKED_COPY}</p>
+                ) : loadingSteps ? (
                   <div className="flex items-center gap-space-2 text-xs text-muted py-space-1" role="status">
                     <Loader2 className="size-space-3_5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                     <span>Loading steps…</span>
@@ -347,12 +314,8 @@ export const ProblemAssistSection: React.FC<ProblemAssistSectionProps> = ({
                   />
                 ) : (problem.steps?.length ?? 0) === 0 ? (
                   <AssistErrorNotice
-                    message={
-                      !hasAttempt && hideShowStepsButton
-                        ? "Steps unlock after you check an answer or skip."
-                        : "Steps are unavailable for this question."
-                    }
-                    onRetry={hasAttempt || !hideShowStepsButton ? onRetrySteps : undefined}
+                    message="Steps are unavailable for this question."
+                    onRetry={onRetrySteps}
                   />
                 ) : (
                   <div>

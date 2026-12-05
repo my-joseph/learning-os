@@ -7,8 +7,6 @@ import {
 import {
   computeCheckAnswerTransition,
   computeSkipProblemTransition,
-  mergeRevealedPatchIntoDrill,
-  RevealPart,
 } from "@/hooks/useDrill";
 import { redactProblemForReview } from "@/lib/redact";
 import { hasSubstantiveAttempt, isSubstantiveVerdict } from "@/lib/reviewGuard";
@@ -298,44 +296,13 @@ export async function saveReviewProblemState(
   }
 }
 
-async function fetchRevealedParts(
-  drillId: string,
-  qid: string,
-  parts: RevealPart[],
-  fetchFn: typeof fetch = fetch
-): Promise<Partial<Problem>> {
-  const patch: Partial<Problem> = {};
-  for (const part of parts) {
-    try {
-      const res = await fetchFn(
-        `/api/reveal?drill=${encodeURIComponent(drillId)}&q=${encodeURIComponent(qid)}&part=${part}`
-      );
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (part === "steps") {
-        if (Array.isArray(data.steps)) patch.steps = data.steps;
-        if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
-        if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
-      } else if (part === "display") {
-        if (typeof data.display === "string") patch.display = data.display;
-        if (typeof data.plainText === "string") patch.plainText = data.plainText;
-      } else if (part === "solution") {
-        if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
-      }
-    } catch {
-      // ignore transient reveal error
-    }
-  }
-  return patch;
-}
-
 /**
  * Full check wiring for a Daily Review item:
  * 1. POST `/api/check-answer`
  * 2. Compute problem state transition (`computeCheckAnswerTransition`)
  * 3. If substantive verdict:
  *    - POST `/api/review-items` with the server's check event ID
- *    - GET `/api/reveal` for earned `steps` / `display`
+ *    - Return the earned parts for the UI to fetch independently
  */
 export async function executeReviewItemCheck(params: {
   drillDoc: DrillDocument;
@@ -351,6 +318,7 @@ export async function executeReviewItemCheck(params: {
   updatedDoc: DrillDocument;
   nextTimerState: TelemetryTimerState;
   result: CheckResult;
+  partsToReveal: Array<"steps" | "display">;
   outcome: ReviewSessionItemOutcome | null;
 } | null> {
   const {
@@ -395,7 +363,7 @@ export async function executeReviewItemCheck(params: {
   );
   if (!transition) return null;
 
-  let updatedDoc = transition.updatedDoc;
+  const updatedDoc = transition.updatedDoc;
   const updatedProb = updatedDoc.problems.find((p) => p.id === item.qid);
 
   if (!isSubstantiveVerdict(transition.result.verdict) || !updatedProb) {
@@ -403,6 +371,7 @@ export async function executeReviewItemCheck(params: {
       updatedDoc,
       nextTimerState: transition.nextTimerState,
       result: transition.result,
+      partsToReveal: [],
       outcome: existingOutcome,
     };
   }
@@ -462,24 +431,11 @@ export async function executeReviewItemCheck(params: {
     outcome = { ...existingOutcome, correctOnRetry: true };
   }
 
-  if (transition.partsToReveal.length > 0) {
-    const patch = await fetchRevealedParts(
-      drillDoc.drillId,
-      item.qid,
-      transition.partsToReveal,
-      fetchFn
-    );
-    if (Object.keys(patch).length > 0) {
-      updatedDoc =
-        mergeRevealedPatchIntoDrill(updatedDoc, drillDoc.drillId, item.qid, patch) ??
-        updatedDoc;
-    }
-  }
-
   return {
     updatedDoc,
     nextTimerState: transition.nextTimerState,
     result: transition.result,
+    partsToReveal: transition.partsToReveal,
     outcome,
   };
 }

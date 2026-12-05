@@ -52,7 +52,7 @@ export interface MathWorkspaceProps {
   onToggleMistakeTag: (tagId: string) => void;
   onMistakeNoteChange: (note: string) => void;
   onRevisitNoteChange?: (note: string) => void;
-  onResetProblem: () => void;
+  onResetProblem: () => Promise<boolean | void> | void;
   onHintRevealed?: () => void;
   onSetupRevealed?: () => void;
   onSolutionRevealed?: () => void;
@@ -670,9 +670,10 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                       onCheckAnswer={onCheckAnswer}
                       onSkip={onSkip}
                       onMarkDivergedStep={onMarkDivergedStep}
-                      onReset={() => {
-                        resetAllVariantUi();
-                        onResetProblem();
+                      onReset={async () => {
+                        const result = await onResetProblem();
+                        if (result !== false) resetAllVariantUi();
+                        return result;
                       }}
                       onHintRevealed={onHintRevealed}
                       onSetupRevealed={onSetupRevealed}

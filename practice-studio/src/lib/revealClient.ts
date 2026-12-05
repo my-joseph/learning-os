@@ -1,5 +1,12 @@
 export const REVEAL_TIMEOUT_MS = 8_000;
 
+export type RevealLogReason =
+  | "timeout"
+  | "http_4xx"
+  | "http_5xx"
+  | "network"
+  | "parse";
+
 export interface RevealLogContext {
   action: string;
   part: string;
@@ -18,10 +25,10 @@ export interface RevealFetchResult<T = Record<string, unknown>> {
 
 /**
  * Emit a non-answer diagnostic log when an assist reveal request fails, times out, or is blocked.
- * Never logs prompts, hints, equations, steps, or answers.
+ * Logs fixed reason codes only; never logs prompts, hints, equations, steps, answers, or error text.
  */
 export function logRevealFailure(
-  ctx: RevealLogContext & { status?: number | null; reason: string }
+  ctx: RevealLogContext & { status?: number | null; reason: RevealLogReason }
 ): void {
   if (typeof console === "undefined" || typeof console.warn !== "function") return;
   console.warn("[assist-reveal]", {
@@ -80,66 +87,44 @@ export async function fetchRevealJson<T = Record<string, unknown>>(
     }
   }
 
-  try {
-    const requestPromise = fetchFn(url, {
+  const fail = (reason: RevealLogReason, status: number | null, error: string): RevealFetchResult<T> => {
+    if (logContext) logRevealFailure({ ...logContext, status, reason });
+    return { ok: false, status, data: null, error, timedOut };
+  };
+
+  const readResponse = async (): Promise<RevealFetchResult<T>> => {
+    const res = await fetchFn(url, {
       ...init,
       ...(controller ? { signal: controller.signal } : {}),
     });
-
-    let res: Response;
-    if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutHandle = setTimeout(() => {
-          timeoutHandle = null;
-          timedOut = true;
-          controller?.abort();
-          reject(new Error("Reveal request timed out"));
-        }, timeoutMs);
-      });
-      requestPromise.catch(() => {});
-      res = await Promise.race([requestPromise, timeoutPromise]);
-    } else {
-      res = await requestPromise;
-    }
-
-    const parsed = (await res.json().catch(() => null)) as
-      | (T & { error?: string })
-      | null;
-
+    if (timedOut) throw new Error("Reveal deadline expired");
     if (!res.ok) {
-      const serverMsg =
-        parsed && typeof parsed.error === "string" && parsed.error.trim()
-          ? parsed.error.trim()
-          : null;
-      const error = serverMsg || defaultErrorForStatus(res.status, fallbackError);
-      if (logContext) {
-        logRevealFailure({ ...logContext, status: res.status, reason: error });
-      }
-      return {
-        ok: false,
-        status: res.status,
-        data: parsed,
-        error,
-        timedOut: false,
-      };
+      return fail(res.status < 500 ? "http_4xx" : "http_5xx", res.status,
+        defaultErrorForStatus(res.status, fallbackError));
     }
+    const parsed: unknown = await res.json().catch(() => null);
+    if (timedOut) throw new Error("Reveal deadline expired");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return fail("parse", res.status, fallbackError);
+    }
+    return { ok: true, status: res.status, data: parsed as T, error: null, timedOut: false };
+  };
 
-    return {
-      ok: true,
-      status: res.status,
-      data: parsed,
-      error: null,
-      timedOut: false,
-    };
-  } catch (err: unknown) {
+  try {
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return await readResponse();
+    const deadline = new Promise<RevealFetchResult<T>>((resolve) => {
+      timeoutHandle = setTimeout(() => {
+        timedOut = true;
+        resolve(fail("timeout", null, "Request timed out. Please try again."));
+        controller?.abort();
+      }, timeoutMs);
+    });
+    return await Promise.race([readResponse(), deadline]);
+  } catch {
     const error = timedOut
       ? "Request timed out. Please try again."
       : "Couldn't reach the server. Please try again.";
-    const reason = timedOut
-      ? "timeout"
-      : err instanceof Error
-        ? err.message
-        : String(err);
+    const reason: RevealLogReason = timedOut ? "timeout" : "network";
     if (logContext) {
       logRevealFailure({ ...logContext, status: null, reason });
     }
