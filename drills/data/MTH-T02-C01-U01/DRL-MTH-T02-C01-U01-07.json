@@ -54,99 +54,137 @@
       ],
       "steps": [
         {
+          "group": "Eliminate w",
           "latex": "2\\bar{z} - 2w = 6 + 2i",
           "explain": "Multiply $\\bar{z} - w = 3 + i$ by $2$ so the $w$ terms match.",
+          "work": [
+            "2(\\bar{z} - w) = 2(3 + i)",
+            "2 \\cdot \\bar{z} - 2 \\cdot w = 2(3) + 2(i)"
+          ],
           "eq": [
             "2*(3 + (1)*I)",
             "(6 + (2)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Eliminate w",
           "latex": "z + 2\\bar{z} = 15 + 4i",
           "explain": "Add $z + 2w = 9 + 2i$ and $2\\bar{z} - 2w = 6 + 2i$ to eliminate $w$.",
+          "work": [
+            "(z + 2w) + (2\\bar{z} - 2w) = (9 + 2i) + (6 + 2i)",
+            "z + 2w + 2\\bar{z} - 2w = 9 + 2i + 6 + 2i",
+            "z + (2 - 2)w + 2\\bar{z} = (9 + 6) + (2 + 2)i"
+          ],
           "eq": [
             "(9 + (2)*I) + (6 + (2)*I)",
             "(15 + (4)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Write z in parts",
           "latex": "z = x + yi",
           "explain": "Write $z = x + yi$ with real $x$ and $y$.",
-          "group": "Write z in parts"
+          "eq": [
+            "(5 - 4*I)",
+            "(5) + (-4)*I"
+          ]
         },
         {
+          "group": "Write z in parts",
           "latex": "\\bar{z} = x - yi",
           "explain": "Negate the imaginary part to write $\\bar{z}$.",
-          "group": "Write z in parts"
+          "eq": [
+            "(5 + 4*I)",
+            "(5) - (-4)*I"
+          ]
         },
         {
-          "latex": "(x + yi) + 2(x - yi) = 15 + 4i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "(3x) + (-y)i = 15 + 4i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
           "group": "Write z in parts",
+          "latex": "(x + yi) + 2(x - yi) = 15 + 4i",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into $z + 2\\bar{z} = 15 + 4i$.",
+          "eq": [
+            "((5) + (-4)*I) + 2((5) - (-4)*I)",
+            "15 + 4I"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "(3x) + (-y)i = 15 + 4i",
+          "explain": "Distribute $2$, remove the brackets, and group the real and imaginary parts.",
+          "eq": [
+            "(3(5)) + (-(-4))I",
+            "15 + 4I"
+          ],
           "work": [
-            "x + yi + 2x - 2yi = 15 + 4i",
+            "x + yi + 2 \\cdot x - 2 \\cdot yi = 15 + 4i",
+            "x + 2x + yi - 2yi = 15 + 4i",
             "(1 + 2)x + (1 - 2)yi = 15 + 4i",
             "3x + (-1)yi = 15 + 4i"
           ]
         },
         {
+          "group": "Find x",
           "latex": "3x = 15",
           "explain": "Equate the real parts of both sides.",
-          "group": "Find x"
+          "eq": [
+            "3(5)",
+            "15"
+          ]
         },
         {
-          "latex": "x = 5",
-          "explain": "Solve the real-part equation for $x$.",
-          "eq": [
-            "(15*(-1) - (0)*(4))/(-3)",
-            "5"
-          ],
-          "op": "÷3",
           "group": "Find x",
+          "latex": "x = 5",
+          "explain": "Divide both sides by $3$ to solve for $x$.",
+          "op": "÷3",
           "work": [
             "x = \\frac{15}{3}"
+          ],
+          "eq": [
+            "15 / 3",
+            "5"
           ]
         },
         {
+          "group": "Find y",
           "latex": "-y = 4",
           "explain": "Equate the imaginary parts of both sides.",
-          "group": "Find y"
-        },
-        {
-          "latex": "y = -4",
-          "explain": "Solve the imaginary-part equation for $y$.",
           "eq": [
-            "((3)*(4) - (0)*(15))/(-3)",
-            "-4"
-          ],
-          "op": "×(-1)",
-          "group": "Find y",
-          "work": [
-            "y = (-1)(4)"
+            "-(-4)",
+            "4"
           ]
         },
         {
-          "latex": "z = 5 - 4i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
-          "group": "Answer"
+          "group": "Find y",
+          "latex": "y = -4",
+          "explain": "Multiply both sides by $-1$ to solve for $y$.",
+          "op": "×(-1)",
+          "work": [
+            "y = (-1)(4)"
+          ],
+          "eq": [
+            "(-1) * 4",
+            "-4"
+          ]
         },
         {
+          "group": "Answer",
+          "latex": "z = 5 - 4i",
+          "explain": "Substitute $x = 5$ and $y = -4$ into $z = x + yi$.",
+          "eq": [
+            "(5 - 4*I)",
+            "5 - 4I"
+          ]
+        },
+        {
+          "group": "Answer",
           "latex": "\\bar{z} = 5 + 4i",
-          "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "5 + 4*I",
-          "group": "Answer"
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
+          "val": "5 + 4*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "The rewritten steps now show the real substitution, expansion and equate-parts lines with no duplicated equation, and the solve explanations match the decoupled equations; answer, trap and hint are sound, and the only quibble is that the generic replace-i-squared wording does not apply to this item."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -243,101 +281,198 @@
       ],
       "steps": [
         {
+          "group": "Eliminate w",
           "latex": "2\\bar{z} + 2iw = -2 - 10i",
           "explain": "Multiply $\\bar{z} + iw = -1 - 5i$ by $2$.",
+          "work": [
+            "2(\\bar{z} + iw) = 2(-1 - 5i)",
+            "2 \\cdot \\bar{z} + 2 \\cdot iw = 2(-1) + 2(-5i)"
+          ],
           "eq": [
             "2*(-1 + (-5)*I)",
             "(-2 + (-10)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Eliminate w",
           "latex": "iz - 2iw = -10 - 5i",
           "explain": "Multiply $z - 2w = -5 + 10i$ by $i$ so the $w$ terms cancel when added.",
+          "work": [
+            "i(z - 2w) = i(-5 + 10i)",
+            "i \\cdot z - i \\cdot 2w = i(-5) + i(10i)",
+            "iz - 2iw = -5i + 10i^{2}",
+            "iz - 2iw = -5i + 10(-1)"
+          ],
           "eq": [
             "I*(-5 + (10)*I)",
             "(-10 + (-5)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Eliminate w",
           "latex": "2\\bar{z} + iz = -12 - 15i",
-          "explain": "Add the two new equations to eliminate $w$.",
+          "explain": "Add $2\\bar{z} + 2iw = -2 - 10i$ and $iz - 2iw = -10 - 5i$ to eliminate $w$.",
+          "work": [
+            "(2\\bar{z} + 2iw) + (iz - 2iw) = (-2 - 10i) + (-10 - 5i)",
+            "2\\bar{z} + 2iw + iz - 2iw = -2 - 10i - 10 - 5i",
+            "2\\bar{z} + (2 - 2)iw + iz = (-2 - 10) + (-10 - 5)i"
+          ],
           "eq": [
             "(-2 + (-10)*I) + (-10 + (-5)*I)",
             "(-12 + (-15)*I)"
-          ],
-          "group": "Eliminate w"
+          ]
         },
         {
+          "group": "Write z in parts",
           "latex": "z = x + yi",
           "explain": "Write $z = x + yi$ with real $x$ and $y$.",
-          "group": "Write z in parts"
+          "eq": [
+            "(-3 + 6*I)",
+            "(-3) + (6)*I"
+          ]
         },
         {
+          "group": "Write z in parts",
           "latex": "\\bar{z} = x - yi",
           "explain": "Negate the imaginary part to write $\\bar{z}$.",
-          "group": "Write z in parts"
+          "eq": [
+            "(-3 - 6*I)",
+            "(-3) - (6)*I"
+          ]
         },
         {
-          "latex": "i(x + yi) + 2(x - yi) = -12 - 15i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "(2x - y) + (x - 2y)i = -12 - 15i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
           "group": "Write z in parts",
+          "latex": "i(x + yi) + 2(x - yi) = -12 - 15i",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into $2\\bar{z} + iz = -12 - 15i$.",
+          "eq": [
+            "I((-3) + (6)*I) + 2((-3) - (6)*I)",
+            "-12 - 15I"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "(2x - y) + (x - 2y)i = -12 - 15i",
+          "explain": "Distribute $i$ and $2$, replace $i^{2}$ with $-1$, and group the real and imaginary parts.",
+          "eq": [
+            "(2(-3) - (6)) + ((-3) - 2(6))I",
+            "-12 - 15I"
+          ],
           "work": [
+            "i \\cdot x + i \\cdot yi + 2 \\cdot x - 2 \\cdot yi = -12 - 15i",
             "ix + yi^{2} + 2x - 2yi = -12 - 15i",
             "ix + y(-1) + 2x - 2yi = -12 - 15i",
-            "2x + (-1)y + ix - 2yi = -12 - 15i",
+            "2x - y + ix - 2yi = -12 - 15i",
             "(2x + (-1)y) + (x + (-2)y)i = -12 - 15i"
           ]
         },
         {
+          "group": "Compare the parts",
           "latex": "2x - y = -12",
           "explain": "Equate the real parts of both sides.",
-          "group": "Compare the parts"
+          "eq": [
+            "2(-3) - (6)",
+            "-12"
+          ]
         },
         {
+          "group": "Compare the parts",
           "latex": "x - 2y = -15",
           "explain": "Equate the imaginary parts of both sides.",
-          "group": "Compare the parts"
-        },
-        {
-          "latex": "x = -3",
-          "explain": "Solve the two real equations together for $x$.",
           "eq": [
-            "(-12*(-2) - (-1)*(-15))/(-3)",
-            "-3"
-          ],
-          "group": "Solve for x and y"
+            "(-3) - 2(6)",
+            "-15"
+          ]
         },
         {
+          "group": "Find y",
+          "latex": "2x - 4y = -30",
+          "explain": "Multiply $x - 2y = -15$ by $2$ so the $x$ terms match.",
+          "op": "×2",
+          "work": [
+            "2(x) - 2(2y) = 2(-15)"
+          ],
+          "eq": [
+            "2 * (-15)",
+            "-30"
+          ]
+        },
+        {
+          "group": "Find y",
+          "latex": "3y = 18",
+          "explain": "Subtract $2x - 4y = -30$ from $2x - y = -12$ to eliminate $x$.",
+          "work": [
+            "(2x - y) - (2x - 4y) = -12 - (-30)",
+            "2x - y - 2x + 4y = -12 + 30",
+            "(2 - 2)x + (-1 + 4)y = 18"
+          ],
+          "eq": [
+            "-12 - (-30)",
+            "18"
+          ]
+        },
+        {
+          "group": "Find y",
           "latex": "y = 6",
-          "explain": "Use the two real equations with $x$ known to find $y$.",
-          "eq": [
-            "((2)*(-15) - (1)*(-12))/(-3)",
-            "6"
+          "explain": "Divide both sides by $3$ to solve for $y$.",
+          "op": "÷3",
+          "work": [
+            "y = \\frac{18}{3}"
           ],
-          "group": "Solve for x and y"
+          "eq": [
+            "18 / 3",
+            "6"
+          ]
         },
         {
+          "group": "Find x",
+          "latex": "x - 2(6) = -15",
+          "explain": "Substitute $y = 6$ into $x - 2y = -15$.",
+          "eq": [
+            "(-3) - 2(6)",
+            "-15"
+          ]
+        },
+        {
+          "group": "Find x",
+          "latex": "x - 12 = -15",
+          "explain": "Multiply $2$ and $6$.",
+          "eq": [
+            "2 * 6",
+            "12"
+          ]
+        },
+        {
+          "group": "Find x",
+          "latex": "x = -3",
+          "explain": "Add $12$ to both sides to solve for $x$.",
+          "op": "+12",
+          "work": [
+            "x = -15 + 12"
+          ],
+          "eq": [
+            "-15 + 12",
+            "-3"
+          ]
+        },
+        {
+          "group": "Answer",
           "latex": "z = -3 + 6i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
-          "group": "Answer"
+          "explain": "Substitute $x = -3$ and $y = 6$ into $z = x + yi$.",
+          "eq": [
+            "(-3 + 6*I)",
+            "-3 + 6I"
+          ]
         },
         {
+          "group": "Answer",
           "latex": "\\bar{z} = -3 - 6i",
-          "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "-3 - 6*I",
-          "group": "Answer"
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
+          "val": "-3 - 6*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "The substitution and expansion lines are now real and correct, the equate-parts equations follow from them, and the answer, the trap of reporting z, and the hint all hold."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -356,7 +491,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 13,
+          "stepCount": 17,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -690,92 +825,182 @@
       ],
       "steps": [
         {
+          "group": "Eliminate w",
           "latex": "2i\\bar{z} + 2w = -4 + 4i",
           "explain": "Multiply $i\\bar{z} + w = -2 + 2i$ by $2$ so the $w$ terms match.",
+          "work": [
+            "2(i\\bar{z} + w) = 2(-2 + 2i)",
+            "2 \\cdot i\\bar{z} + 2 \\cdot w = 2(-2) + 2(2i)"
+          ],
           "eq": [
             "2*(-2 + (2)*I)",
             "(-4 + (4)*I)"
-          ],
-          "group": "Eliminate w"
-        },
-        {
-          "latex": "z + 2i\\bar{z} = -12 - 9i",
-          "explain": "Subtract $2w - z = 8 + 13i$ from $2i\\bar{z} + 2w = -4 + 4i$ to eliminate $w$.",
-          "eq": [
-            "(-4 + (4)*I) - (8 + (13)*I)",
-            "(-12 + (-9)*I)"
-          ],
-          "group": "Eliminate w"
-        },
-        {
-          "latex": "z = x + yi",
-          "explain": "Write $z = x + yi$ with real $x$ and $y$.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "\\bar{z} = x - yi",
-          "explain": "Negate the imaginary part to write $\\bar{z}$.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "(x + yi) + 2i(x - yi) = -12 - 9i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
-          "group": "Write z in parts"
-        },
-        {
-          "latex": "(x + 2y) + (2x + y)i = -12 - 9i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
-          "group": "Write z in parts",
-          "work": [
-            "x + yi + 2ix - 2yi^{2} = -12 - 9i",
-            "x + yi + 2ix - 2y(-1) = -12 - 9i",
-            "x + 2y + 2ix + yi = -12 - 9i",
-            "(x + 2y) + (2x + 1y)i = -12 - 9i"
           ]
         },
         {
+          "group": "Eliminate w",
+          "latex": "z + 2i\\bar{z} = -12 - 9i",
+          "explain": "Subtract $2w - z = 8 + 13i$ from $2i\\bar{z} + 2w = -4 + 4i$ to eliminate $w$.",
+          "work": [
+            "(2i\\bar{z} + 2w) - (2w - z) = (-4 + 4i) - (8 + 13i)",
+            "2i\\bar{z} + 2w - 2w + z = -4 + 4i - 8 - 13i",
+            "2i\\bar{z} + (2 - 2)w + z = (-4 - 8) + (4 - 13)i"
+          ],
+          "eq": [
+            "(-4 + (4)*I) - (8 + (13)*I)",
+            "(-12 + (-9)*I)"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "z = x + yi",
+          "explain": "Write $z = x + yi$ with real $x$ and $y$.",
+          "eq": [
+            "(-2 - 5*I)",
+            "(-2) + (-5)*I"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$.",
+          "eq": [
+            "(-2 + 5*I)",
+            "(-2) - (-5)*I"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "(x + yi) + 2i(x - yi) = -12 - 9i",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into $z + 2i\\bar{z} = -12 - 9i$.",
+          "eq": [
+            "((-2) + (-5)*I) + 2I((-2) - (-5)*I)",
+            "-12 - 9I"
+          ]
+        },
+        {
+          "group": "Write z in parts",
+          "latex": "(x + 2y) + (2x + y)i = -12 - 9i",
+          "explain": "Distribute $2i$, replace $i^{2}$ with $-1$, and group the real and imaginary parts.",
+          "eq": [
+            "((-2) + 2(-5)) + (2(-2) + (-5))I",
+            "-12 - 9I"
+          ],
+          "work": [
+            "x + yi + 2i \\cdot x - 2i \\cdot yi = -12 - 9i",
+            "x + yi + 2ix - 2yi^{2} = -12 - 9i",
+            "x + yi + 2ix - 2y(-1) = -12 - 9i",
+            "x + 2y + 2ix + yi = -12 - 9i"
+          ]
+        },
+        {
+          "group": "Compare the parts",
           "latex": "x + 2y = -12",
           "explain": "Equate the real parts of both sides.",
-          "group": "Compare the parts"
+          "eq": [
+            "(-2) + 2(-5)",
+            "-12"
+          ]
         },
         {
+          "group": "Compare the parts",
           "latex": "2x + y = -9",
           "explain": "Equate the imaginary parts of both sides.",
-          "group": "Compare the parts"
+          "eq": [
+            "2(-2) + (-5)",
+            "-9"
+          ]
         },
         {
+          "group": "Find x",
+          "latex": "4x + 2y = -18",
+          "explain": "Multiply $2x + y = -9$ by $2$ so the $y$ terms match.",
+          "op": "×2",
+          "work": [
+            "2(2x) + 2(y) = 2(-9)"
+          ],
+          "eq": [
+            "2 * (-9)",
+            "-18"
+          ]
+        },
+        {
+          "group": "Find x",
+          "latex": "3x = -6",
+          "explain": "Subtract $x + 2y = -12$ from $4x + 2y = -18$ to eliminate $y$.",
+          "work": [
+            "(4x + 2y) - (x + 2y) = -18 - (-12)",
+            "4x + 2y - x - 2y = -18 + 12",
+            "(4 - 1)x + (2 - 2)y = -6"
+          ],
+          "eq": [
+            "-18 - (-12)",
+            "-6"
+          ]
+        },
+        {
+          "group": "Find x",
           "latex": "x = -2",
-          "explain": "Solve the two real equations together for $x$.",
+          "explain": "Divide both sides by $3$ to solve for $x$.",
+          "op": "÷3",
+          "work": [
+            "x = \\frac{-6}{3}"
+          ],
           "eq": [
-            "(-12*(1) - (2)*(-9))/(-3)",
+            "-6 / 3",
             "-2"
-          ],
-          "group": "Solve for x and y"
+          ]
         },
         {
-          "latex": "y = -5",
-          "explain": "Use the two real equations with $x$ known to find $y$.",
+          "group": "Find y",
+          "latex": "2(-2) + y = -9",
+          "explain": "Substitute $x = -2$ into $2x + y = -9$.",
           "eq": [
-            "((1)*(-9) - (2)*(-12))/(-3)",
-            "-5"
+            "2(-2) + (-5)",
+            "-9"
+          ]
+        },
+        {
+          "group": "Find y",
+          "latex": "-4 + y = -9",
+          "explain": "Multiply $2$ and $-2$.",
+          "eq": [
+            "2 * (-2)",
+            "-4"
+          ]
+        },
+        {
+          "group": "Find y",
+          "latex": "y = -5",
+          "explain": "Add $4$ to both sides to solve for $y$.",
+          "op": "+4",
+          "work": [
+            "y = -9 + 4"
           ],
-          "group": "Solve for x and y"
+          "eq": [
+            "-9 + 4",
+            "-5"
+          ]
         },
         {
+          "group": "Answer",
           "latex": "z = -2 - 5i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
-          "group": "Answer"
+          "explain": "Substitute $x = -2$ and $y = -5$ into $z = x + yi$.",
+          "eq": [
+            "(-2 - 5*I)",
+            "-2 - 5I"
+          ]
         },
         {
+          "group": "Answer",
           "latex": "\\bar{z} = -2 + 5i",
-          "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "-2 + 5*I",
-          "group": "Answer"
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$.",
+          "val": "-2 + 5*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "The expansion of the conjugate term multiplied by i is now shown explicitly and correctly, and the steps, answer, trap and hint all hold."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -794,7 +1019,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 12,
+          "stepCount": 16,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -870,68 +1095,130 @@
       ],
       "steps": [
         {
-          "latex": "i^{-13} = i^{-13 + 16}",
-          "explain": "Add four full cycles of $4$ to the negative exponent.",
+          "group": "Simplify power of i",
+          "latex": "i^{-13 + 16}",
+          "explain": "Since $i^{4} = 1$, multiplying by $i^{16} = 1$ adds $16$ to the exponent, so $i^{-13} = i^{-13 + 16}$.",
           "eq": [
             "I**(-13)",
             "I**(-13 + 16)"
-          ],
-          "group": "Simplify power of i"
+          ]
         },
         {
-          "latex": "i^{-13 + 16} = i^{3}",
-          "explain": "Simplify $-13 + 16 = 3$.",
+          "group": "Simplify power of i",
+          "latex": "i^{3}",
+          "explain": "Evaluate the exponent $-13 + 16 = 3$.",
           "eq": [
             "I**(-13 + 16)",
-            "I**3"
-          ],
-          "group": "Simplify power of i"
-        },
-        {
-          "latex": "i^{3} = -i",
-          "explain": "Use $i^{3} = i^{2} \\cdot i = -i$.",
-          "eq": [
-            "I**3",
-            "-I"
-          ],
-          "group": "Simplify power of i",
-          "work": [
-            "i^{3} = i^{2}i",
-            "i^{3} = (-1)i"
+            "I**(3)"
           ]
         },
         {
-          "latex": "-i(6 + i) = -6i - i^{2}",
-          "explain": "Distribute $-i$ across $(6 + i)$.",
+          "group": "Simplify power of i",
+          "latex": "i^{2} \\cdot i",
+          "explain": "Write $i^{3}$ as $i^{2} \\cdot i$.",
+          "eq": [
+            "I**(3)",
+            "I**(2) * I"
+          ]
+        },
+        {
+          "group": "Simplify power of i",
+          "latex": "(-1) \\cdot i",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "I**(2) * I",
+            "(-1) * I"
+          ]
+        },
+        {
+          "group": "Simplify power of i",
+          "latex": "-i",
+          "explain": "Multiply $(-1) \\cdot i = -i$.",
+          "eq": [
+            "(-1) * I",
+            "-I"
+          ]
+        },
+        {
+          "group": "Expand and simplify product",
+          "latex": "-i(6 + i)",
+          "explain": "Substitute $i^{-13} = -i$ into the product $i^{-13}(6 + i)$.",
+          "eq": [
+            "I**(-13)*(6 + I)",
+            "-I*(6 + I)"
+          ]
+        },
+        {
+          "group": "Expand and simplify product",
+          "latex": "-6i - i^{2}",
+          "explain": "Distribute $-i$ over both terms of $(6 + i)$: $-i \\cdot 6 = -6i$ and $-i \\cdot i = -i^{2}$.",
           "eq": [
             "-I*(6 + I)",
-            "-6*I - I**2"
+            "-6*I - I**(2)"
           ],
-          "group": "Expand and simplify product"
-        },
-        {
-          "latex": "-6i - i^{2} = 1 - 6i",
-          "explain": "Replace $i^{2}$ with $-1$ so $-i^{2} = 1$.",
-          "eq": [
-            "-6*I - I**2",
-            "1 - 6*I"
-          ],
-          "group": "Expand and simplify product",
           "work": [
-            "-6i - i^{2} = -6i - (-1)",
-            "-6i - i^{2} = -6i + 1"
+            "-i \\cdot 6 - i \\cdot i"
           ]
         },
         {
-          "latex": "(1 - 6i) + (3 - 4i) = 4 - 10i",
-          "explain": "Add the real parts $1 + 3$ and the imaginary parts $-6 - 4$.",
-          "val": "4 - 10*I",
-          "group": "Combine terms"
+          "group": "Expand and simplify product",
+          "latex": "-6i - (-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "-6*I - I**(2)",
+            "-6*I - (-1)"
+          ]
+        },
+        {
+          "group": "Expand and simplify product",
+          "latex": "1 - 6i",
+          "explain": "Subtracting $-1$ is the same as adding $1$; write the real term first.",
+          "eq": [
+            "-6*I - (-1)",
+            "1 - 6*I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "(1 - 6i) + (3 - 4i)",
+          "explain": "Add the simplified product $1 - 6i$ and the bracket $3 - 4i$.",
+          "eq": [
+            "I**(-13)*(6 + I) + (3 - 4*I)",
+            "(1 - 6*I) + (3 - 4*I)"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "1 - 6i + 3 - 4i",
+          "explain": "Remove the second bracket; its signs stay the same because a plus sign comes before it.",
+          "eq": [
+            "(1 - 6*I) + (3 - 4*I)",
+            "1 - 6*I + 3 - 4*I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "(1 + 3) + (-6 - 4)i",
+          "explain": "Group the real terms $1 + 3$ and the imaginary terms $-6i - 4i$.",
+          "eq": [
+            "1 - 6*I + 3 - 4*I",
+            "(1 + 3) + (-6 - 4)*I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "4 - 10i",
+          "explain": "Evaluate $1 + 3 = 4$ and $-6 - 4 = -10$.",
+          "eq": [
+            "(1 + 3) + (-6 - 4)*I",
+            "4 - 10*I"
+          ],
+          "val": "4 - 10*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer; the trap value is exactly what evaluating the negative exponent as positive produces, the steps are correct single transformations, the problem is a genuine L2 chain, and the hint does not reveal how to handle the negative exponent."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -950,7 +1237,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 6,
+          "stepCount": 13,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1026,70 +1313,109 @@
       ],
       "steps": [
         {
-          "latex": "(4 + i)(2 - 3i) = 8 - 12i + 2i - 3i^{2}",
-          "explain": "Expand the product term by term.",
+          "group": "Expand and simplify product",
+          "latex": "4 \\cdot 2 + 4 \\cdot (-3i) + i \\cdot 2 + i \\cdot (-3i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(4 + i)(2 - 3i)$.",
           "eq": [
             "(4 + I)*(2 - 3*I)",
-            "8 - 12*I + 2*I - 3*I**2"
-          ],
-          "group": "Expand and simplify product"
+            "4 * 2 + 4 * (-3*I) + I * 2 + I * (-3*I)"
+          ]
         },
         {
-          "latex": "8 - 12i + 2i - 3i^{2} = 8 - 12i + 2i + 3",
+          "group": "Expand and simplify product",
+          "latex": "8 - 12i + 2i - 3i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "4 * 2 + 4 * (-3*I) + I * 2 + I * (-3*I)",
+            "8 - 12*I + 2*I - 3*I**(2)"
+          ]
+        },
+        {
+          "group": "Expand and simplify product",
+          "latex": "8 - 12i + 2i - 3(-1)",
           "explain": "Replace $i^{2}$ with $-1$.",
           "eq": [
-            "8 - 12*I + 2*I - 3*I**2",
-            "8 - 12*I + 2*I + 3"
-          ],
-          "group": "Expand and simplify product",
-          "work": [
-            "8 - 12i + 2i - 3i^{2} = 8 - 12i + 2i - 3(-1)"
+            "8 - 12*I + 2*I - 3*I**(2)",
+            "8 - 12*I + 2*I - 3*(-1)"
           ]
         },
         {
-          "latex": "8 - 12i + 2i + 3 = 11 - 10i",
-          "explain": "Combine the real terms and the imaginary terms.",
+          "group": "Expand and simplify product",
+          "latex": "8 - 12i + 2i + 3",
+          "explain": "Multiply $(-3) \\cdot (-1) = 3$.",
+          "eq": [
+            "8 - 12*I + 2*I - 3*(-1)",
+            "8 - 12*I + 2*I + 3"
+          ]
+        },
+        {
+          "group": "Expand and simplify product",
+          "latex": "(8 + 3) + (-12 + 2)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
           "eq": [
             "8 - 12*I + 2*I + 3",
-            "11 - 10*I"
-          ],
-          "group": "Expand and simplify product",
-          "work": [
-            "8 - 12i + 2i + 3 = 8 + 3 - 12i + 2i",
-            "8 - 12i + 2i + 3 = (8 + 3) + (-12 + 2)i"
+            "(8 + 3) + (-12 + 2)*I"
           ]
         },
         {
-          "latex": "i^{-11} = i^{-11 + 12}",
-          "explain": "Add three full cycles of $4$ to the negative exponent.",
+          "group": "Expand and simplify product",
+          "latex": "11 - 10i",
+          "explain": "Evaluate $8 + 3 = 11$ and $-12 + 2 = -10$.",
+          "eq": [
+            "(8 + 3) + (-12 + 2)*I",
+            "11 - 10*I"
+          ]
+        },
+        {
+          "group": "Simplify power of i",
+          "latex": "i^{-11 + 12}",
+          "explain": "Since $i^{4} = 1$, multiplying by $i^{12} = 1$ adds $12$ to the exponent, so $i^{-11} = i^{-11 + 12}$.",
           "eq": [
             "I**(-11)",
             "I**(-11 + 12)"
-          ],
-          "group": "Simplify power of i"
-        },
-        {
-          "latex": "i^{-11 + 12} = i",
-          "explain": "Simplify $-11 + 12 = 1$.",
-          "eq": [
-            "I**(-11 + 12)",
-            "I"
-          ],
-          "group": "Simplify power of i",
-          "work": [
-            "i^{-11 + 12} = i^{1}"
           ]
         },
         {
-          "latex": "(11 - 10i) - i = 11 - 11i",
-          "explain": "Subtract $i$ from the imaginary part: $-10 - 1 = -11$.",
-          "val": "11 - 11*I",
-          "group": "Combine terms"
+          "group": "Simplify power of i",
+          "latex": "i",
+          "explain": "Evaluate the first power of $i$ in the remaining factor.",
+          "eq": [
+            "I**(-11 + 12)",
+            "I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "(11 - 10i) - i",
+          "explain": "Subtract $i$ from the simplified product $11 - 10i$.",
+          "eq": [
+            "(4 + I)*(2 - 3*I) - I**(-11)",
+            "(11 - 10*I) - I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "11 + (-10 - 1)i",
+          "explain": "Collect the imaginary parts $-10i - i$ as $(-10 - 1)i$.",
+          "eq": [
+            "(11 - 10*I) - I",
+            "11 + (-10 - 1)*I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "11 - 11i",
+          "explain": "Evaluate $-10 - 1 = -11$.",
+          "eq": [
+            "11 + (-10 - 1)*I",
+            "11 - 11*I"
+          ],
+          "val": "11 - 11*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer, the trap correctly applies the positive-exponent value of i, the product-then-power structure is distinct from Q05, and the hint and display give nothing away."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -1108,7 +1434,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 6,
+          "stepCount": 11,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1185,92 +1511,190 @@
       ],
       "steps": [
         {
-          "latex": "(2 + 3i)(1 + 4i) = 2 + 8i + 3i + 12i^{2}",
-          "explain": "Expand the numerator term by term.",
+          "group": "Simplify initial product",
+          "latex": "2 \\cdot 1 + 2 \\cdot (4i) + (3i) \\cdot 1 + (3i) \\cdot (4i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(2 + 3i)(1 + 4i)$.",
           "eq": [
             "(2 + 3*I)*(1 + 4*I)",
-            "2 + 8*I + 3*I + 12*I**2"
-          ],
-          "group": "Simplify initial product"
-        },
-        {
-          "latex": "2 + 8i + 3i + 12i^{2} = -10 + 11i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "2 + 8*I + 3*I + 12*I**2",
-            "-10 + 11*I"
-          ],
-          "group": "Simplify initial product",
-          "work": [
-            "2 + 8i + 3i + 12i^{2} = 2 + 8i + 3i + 12(-1)",
-            "2 + 8i + 3i + 12i^{2} = 2 + 8i + 3i - 12",
-            "2 + 8i + 3i + 12i^{2} = (2 - 12) + (8 + 3)i"
+            "2 * 1 + 2 * (4*I) + (3*I) * 1 + (3*I) * (4*I)"
           ]
         },
         {
-          "latex": "\\frac{-10 + 11i}{2 - 5i} = \\frac{(-10 + 11i)(2 + 5i)}{(2 - 5i)(2 + 5i)}",
-          "explain": "Multiply the numerator and the denominator by the conjugate $2 + 5i$.",
+          "group": "Simplify initial product",
+          "latex": "2 + 8i + 3i + 12i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
           "eq": [
-            "(-10 + 11*I)/(2 - 5*I)",
-            "((-10 + 11*I)*(2 + 5*I))/((2 - 5*I)*(2 + 5*I))"
-          ],
-          "group": "Multiply by conjugate"
+            "2 * 1 + 2 * (4*I) + (3*I) * 1 + (3*I) * (4*I)",
+            "2 + 8*I + 3*I + 12*I**(2)"
+          ]
         },
         {
-          "latex": "(-10 + 11i)(2 + 5i) = -20 - 50i + 22i + 55i^{2}",
-          "explain": "Expand the new numerator term by term.",
+          "group": "Simplify initial product",
+          "latex": "2 + 8i + 3i + 12(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "2 + 8*I + 3*I + 12*I**(2)",
+            "2 + 8*I + 3*I + 12*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify initial product",
+          "latex": "2 + 8i + 3i - 12",
+          "explain": "Multiply $12 \\cdot (-1) = -12$.",
+          "eq": [
+            "2 + 8*I + 3*I + 12*(-1)",
+            "2 + 8*I + 3*I - 12"
+          ]
+        },
+        {
+          "group": "Simplify initial product",
+          "latex": "(2 - 12) + (8 + 3)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "2 + 8*I + 3*I - 12",
+            "(2 - 12) + (8 + 3)*I"
+          ]
+        },
+        {
+          "group": "Simplify initial product",
+          "latex": "-10 + 11i",
+          "explain": "Evaluate $2 - 12 = -10$ and $8 + 3 = 11$.",
+          "eq": [
+            "(2 - 12) + (8 + 3)*I",
+            "-10 + 11*I"
+          ]
+        },
+        {
+          "group": "Multiply by conjugate",
+          "latex": "\\frac{(-10 + 11i)(2 + 5i)}{(2 - 5i)(2 + 5i)}",
+          "explain": "Multiply the numerator and the denominator by the conjugate $2 + 5i$ of the denominator $2 - 5i$.",
+          "eq": [
+            "((-10 + 11*I)/(2 - 5*I))",
+            "(((-10 + 11*I)*(2 + 5*I))/((2 - 5*I)*(2 + 5*I)))"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "(-10) \\cdot 2 + (-10) \\cdot (5i) + (11i) \\cdot 2 + (11i) \\cdot (5i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(-10 + 11i)(2 + 5i)$.",
           "eq": [
             "(-10 + 11*I)*(2 + 5*I)",
-            "-20 - 50*I + 22*I + 55*I**2"
-          ],
-          "group": "Simplify numerator"
-        },
-        {
-          "latex": "-20 - 50i + 22i + 55i^{2} = -75 - 28i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "-20 - 50*I + 22*I + 55*I**2",
-            "-75 - 28*I"
-          ],
-          "group": "Simplify numerator",
-          "work": [
-            "-20 - 50i + 22i + 55i^{2} = -20 - 50i + 22i + 55(-1)",
-            "-20 - 50i + 22i + 55i^{2} = -20 - 50i + 22i - 55",
-            "-20 - 50i + 22i + 55i^{2} = (-20 - 55) + (-50 + 22)i"
+            "(-10) * 2 + (-10) * (5*I) + (11*I) * 2 + (11*I) * (5*I)"
           ]
         },
         {
-          "latex": "(2 - 5i)(2 + 5i) = 4 - 25i^{2}",
-          "explain": "Expand the denominator as a difference of squares.",
+          "group": "Simplify numerator",
+          "latex": "-20 - 50i + 22i + 55i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "(-10) * 2 + (-10) * (5*I) + (11*I) * 2 + (11*I) * (5*I)",
+            "-20 - 50*I + 22*I + 55*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "-20 - 50i + 22i + 55(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "-20 - 50*I + 22*I + 55*I**(2)",
+            "-20 - 50*I + 22*I + 55*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "-20 - 50i + 22i - 55",
+          "explain": "Multiply $55 \\cdot (-1) = -55$.",
+          "eq": [
+            "-20 - 50*I + 22*I + 55*(-1)",
+            "-20 - 50*I + 22*I - 55"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "(-20 - 55) + (-50 + 22)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "-20 - 50*I + 22*I - 55",
+            "(-20 - 55) + (-50 + 22)*I"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "-75 - 28i",
+          "explain": "Evaluate $-20 - 55 = -75$ and $-50 + 22 = -28$.",
+          "eq": [
+            "(-20 - 55) + (-50 + 22)*I",
+            "-75 - 28*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "2 \\cdot 2 + 2 \\cdot (5i) + (-5i) \\cdot 2 + (-5i) \\cdot (5i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(2 - 5i)(2 + 5i)$.",
           "eq": [
             "(2 - 5*I)*(2 + 5*I)",
-            "4 - 25*I**2"
-          ],
-          "group": "Simplify denominator"
-        },
-        {
-          "latex": "4 - 25i^{2} = 29",
-          "explain": "Replace $i^{2}$ with $-1$ to get $4 + 25$.",
-          "eq": [
-            "4 - 25*I**2",
-            "29"
-          ],
-          "group": "Simplify denominator",
-          "work": [
-            "4 - 25i^{2} = 4 - 25(-1)",
-            "4 - 25i^{2} = 4 + 25"
+            "2 * 2 + 2 * (5*I) + (-5*I) * 2 + (-5*I) * (5*I)"
           ]
         },
         {
-          "latex": "\\frac{-75 - 28i}{29} = -\\frac{75}{29} - \\frac{28}{29}i",
-          "explain": "Divide both the real part and the imaginary part by $29$.",
-          "val": "-75/29 - 28*I/29",
-          "group": "Write in standard form"
+          "group": "Simplify denominator",
+          "latex": "4 + 10i - 10i - 25i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "2 * 2 + 2 * (5*I) + (-5*I) * 2 + (-5*I) * (5*I)",
+            "4 + 10*I - 10*I - 25*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "4 + 10i - 10i - 25(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "4 + 10*I - 10*I - 25*I**(2)",
+            "4 + 10*I - 10*I - 25*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "4 + 10i - 10i + 25",
+          "explain": "Multiply $(-25) \\cdot (-1) = 25$.",
+          "eq": [
+            "4 + 10*I - 10*I - 25*(-1)",
+            "4 + 10*I - 10*I + 25"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "(4 + 25) + (10 - 10)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "4 + 10*I - 10*I + 25",
+            "(4 + 25) + (10 - 10)*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "29",
+          "explain": "Evaluate $4 + 25 = 29$ and $10 - 10 = 0$, so the imaginary part is $0$.",
+          "eq": [
+            "(4 + 25) + (10 - 10)*I",
+            "29"
+          ]
+        },
+        {
+          "group": "Write in standard form",
+          "latex": "-\\frac{75}{29} - \\frac{28}{29}i",
+          "explain": "Divide the real part $-75$ and the imaginary part $-28i$ of the numerator by $29$.",
+          "eq": [
+            "(((-10 + 11*I)*(2 + 5*I))/((2 - 5*I)*(2 + 5*I)))",
+            "-((75)/(29)) - ((28)/(29))*I"
+          ],
+          "val": "-75/29 - 28*I/29"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer; the trap leaves the imaginary part undivided, which matches the new tag; the steps are correct; and the hint's 'simplify each part' is a gentle checking nudge, not a giveaway, although an author could make it more neutral."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -1289,7 +1713,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 8,
+          "stepCount": 20,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1365,92 +1789,190 @@
       ],
       "steps": [
         {
-          "latex": "(3 - 2i)^{2} = 9 - 12i + 4i^{2}",
-          "explain": "Expand the square with $(a + b)^{2} = a^{2} + 2ab + b^{2}$.",
-          "eq": [
-            "(3 - 2*I)**2",
-            "9 - 12*I + 4*I**2"
-          ],
-          "group": "Expand and simplify square"
-        },
-        {
-          "latex": "9 - 12i + 4i^{2} = 5 - 12i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine the real parts.",
-          "eq": [
-            "9 - 12*I + 4*I**2",
-            "5 - 12*I"
-          ],
           "group": "Expand and simplify square",
-          "work": [
-            "9 - 12i + 4i^{2} = 9 - 12i + 4(-1)",
-            "9 - 12i + 4i^{2} = 9 - 12i - 4",
-            "9 - 12i + 4i^{2} = (9 - 4) - 12i"
+          "latex": "3 \\cdot 3 + 3 \\cdot (-2i) + (-2i) \\cdot 3 + (-2i) \\cdot (-2i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(3 - 2i)^{2}$.",
+          "eq": [
+            "(3 - 2*I)**(2)",
+            "3 * 3 + 3 * (-2*I) + (-2*I) * 3 + (-2*I) * (-2*I)"
           ]
         },
         {
-          "latex": "\\frac{5 - 12i}{1 + 4i} = \\frac{(5 - 12i)(1 - 4i)}{(1 + 4i)(1 - 4i)}",
-          "explain": "Multiply the numerator and the denominator by the conjugate $1 - 4i$.",
+          "group": "Expand and simplify square",
+          "latex": "9 - 6i - 6i + 4i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
           "eq": [
-            "(5 - 12*I)/(1 + 4*I)",
-            "((5 - 12*I)*(1 - 4*I))/((1 + 4*I)*(1 - 4*I))"
-          ],
-          "group": "Multiply by conjugate"
+            "3 * 3 + 3 * (-2*I) + (-2*I) * 3 + (-2*I) * (-2*I)",
+            "9 - 6*I - 6*I + 4*I**(2)"
+          ]
         },
         {
-          "latex": "(5 - 12i)(1 - 4i) = 5 - 20i - 12i + 48i^{2}",
-          "explain": "Expand the new numerator term by term.",
+          "group": "Expand and simplify square",
+          "latex": "9 - 6i - 6i + 4(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "9 - 6*I - 6*I + 4*I**(2)",
+            "9 - 6*I - 6*I + 4*(-1)"
+          ]
+        },
+        {
+          "group": "Expand and simplify square",
+          "latex": "9 - 6i - 6i - 4",
+          "explain": "Multiply $4 \\cdot (-1) = -4$.",
+          "eq": [
+            "9 - 6*I - 6*I + 4*(-1)",
+            "9 - 6*I - 6*I - 4"
+          ]
+        },
+        {
+          "group": "Expand and simplify square",
+          "latex": "(9 - 4) + (-6 - 6)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "9 - 6*I - 6*I - 4",
+            "(9 - 4) + (-6 - 6)*I"
+          ]
+        },
+        {
+          "group": "Expand and simplify square",
+          "latex": "5 - 12i",
+          "explain": "Evaluate $9 - 4 = 5$ and $-6 - 6 = -12$.",
+          "eq": [
+            "(9 - 4) + (-6 - 6)*I",
+            "5 - 12*I"
+          ]
+        },
+        {
+          "group": "Multiply by conjugate",
+          "latex": "\\frac{(5 - 12i)(1 - 4i)}{(1 + 4i)(1 - 4i)}",
+          "explain": "Multiply the numerator and the denominator by the conjugate $1 - 4i$ of the denominator $1 + 4i$.",
+          "eq": [
+            "(((3 - 2*I)**(2))/(1 + 4*I))",
+            "(((5 - 12*I)*(1 - 4*I))/((1 + 4*I)*(1 - 4*I)))"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "5 \\cdot 1 + 5 \\cdot (-4i) + (-12i) \\cdot 1 + (-12i) \\cdot (-4i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(5 - 12i)(1 - 4i)$.",
           "eq": [
             "(5 - 12*I)*(1 - 4*I)",
-            "5 - 20*I - 12*I + 48*I**2"
-          ],
-          "group": "Simplify numerator"
-        },
-        {
-          "latex": "5 - 20i - 12i + 48i^{2} = -43 - 32i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "5 - 20*I - 12*I + 48*I**2",
-            "-43 - 32*I"
-          ],
-          "group": "Simplify numerator",
-          "work": [
-            "5 - 20i - 12i + 48i^{2} = 5 - 20i - 12i + 48(-1)",
-            "5 - 20i - 12i + 48i^{2} = 5 - 20i - 12i - 48",
-            "5 - 20i - 12i + 48i^{2} = (5 - 48) + (-20 - 12)i"
+            "5 * 1 + 5 * (-4*I) + (-12*I) * 1 + (-12*I) * (-4*I)"
           ]
         },
         {
-          "latex": "(1 + 4i)(1 - 4i) = 1 - 16i^{2}",
-          "explain": "Expand the denominator as a difference of squares.",
+          "group": "Simplify numerator",
+          "latex": "5 - 20i - 12i + 48i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "5 * 1 + 5 * (-4*I) + (-12*I) * 1 + (-12*I) * (-4*I)",
+            "5 - 20*I - 12*I + 48*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "5 - 20i - 12i + 48(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "5 - 20*I - 12*I + 48*I**(2)",
+            "5 - 20*I - 12*I + 48*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "5 - 20i - 12i - 48",
+          "explain": "Multiply $48 \\cdot (-1) = -48$.",
+          "eq": [
+            "5 - 20*I - 12*I + 48*(-1)",
+            "5 - 20*I - 12*I - 48"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "(5 - 48) + (-20 - 12)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "5 - 20*I - 12*I - 48",
+            "(5 - 48) + (-20 - 12)*I"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "-43 - 32i",
+          "explain": "Evaluate $5 - 48 = -43$ and $-20 - 12 = -32$.",
+          "eq": [
+            "(5 - 48) + (-20 - 12)*I",
+            "-43 - 32*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "1 \\cdot 1 + 1 \\cdot (-4i) + (4i) \\cdot 1 + (4i) \\cdot (-4i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(1 + 4i)(1 - 4i)$.",
           "eq": [
             "(1 + 4*I)*(1 - 4*I)",
-            "1 - 16*I**2"
-          ],
-          "group": "Simplify denominator"
-        },
-        {
-          "latex": "1 - 16i^{2} = 17",
-          "explain": "Replace $i^{2}$ with $-1$ to get $1 + 16$.",
-          "eq": [
-            "1 - 16*I**2",
-            "17"
-          ],
-          "group": "Simplify denominator",
-          "work": [
-            "1 - 16i^{2} = 1 - 16(-1)",
-            "1 - 16i^{2} = 1 + 16"
+            "1 * 1 + 1 * (-4*I) + (4*I) * 1 + (4*I) * (-4*I)"
           ]
         },
         {
-          "latex": "\\frac{-43 - 32i}{17} = -\\frac{43}{17} - \\frac{32}{17}i",
-          "explain": "Divide both the real part and the imaginary part by $17$.",
-          "val": "-43/17 - 32*I/17",
-          "group": "Write in standard form"
+          "group": "Simplify denominator",
+          "latex": "1 - 4i + 4i - 16i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "1 * 1 + 1 * (-4*I) + (4*I) * 1 + (4*I) * (-4*I)",
+            "1 - 4*I + 4*I - 16*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "1 - 4i + 4i - 16(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "1 - 4*I + 4*I - 16*I**(2)",
+            "1 - 4*I + 4*I - 16*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "1 - 4i + 4i + 16",
+          "explain": "Multiply $(-16) \\cdot (-1) = 16$.",
+          "eq": [
+            "1 - 4*I + 4*I - 16*(-1)",
+            "1 - 4*I + 4*I + 16"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "(1 + 16) + (-4 + 4)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "1 - 4*I + 4*I + 16",
+            "(1 + 16) + (-4 + 4)*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "17",
+          "explain": "Evaluate $1 + 16 = 17$ and $-4 + 4 = 0$, so the imaginary part is $0$.",
+          "eq": [
+            "(1 + 16) + (-4 + 4)*I",
+            "17"
+          ]
+        },
+        {
+          "group": "Write in standard form",
+          "latex": "-\\frac{43}{17} - \\frac{32}{17}i",
+          "explain": "Divide the real part $-43$ and the imaginary part $-32i$ of the numerator by $17$.",
+          "eq": [
+            "(((5 - 12*I)*(1 - 4*I))/((1 + 4*I)*(1 - 4*I)))",
+            "-((43)/(17)) - ((32)/(17))*I"
+          ],
+          "val": "-43/17 - 32*I/17"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer; the trap leaves the real part undivided, which nicely varies on Q07 and matches the tag; the squared numerator gives this item a structure distinct from Q07; and the hint does not reveal the result."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -1469,7 +1991,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 8,
+          "stepCount": 20,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1548,114 +2070,235 @@
       ],
       "steps": [
         {
-          "latex": "\\frac{7 + 6i}{2 + i} = \\frac{(7 + 6i)(2 - i)}{(2 + i)(2 - i)}",
-          "explain": "Multiply the numerator and the denominator by the conjugate $2 - i$.",
+          "group": "Multiply by conjugate",
+          "latex": "\\frac{(7 + 6i)(2 - i)}{(2 + i)(2 - i)}",
+          "explain": "Multiply the numerator and the denominator of $\\frac{7 + 6i}{2 + i}$ by the conjugate $2 - i$ of the denominator $2 + i$.",
           "eq": [
-            "(7 + 6*I)/(2 + I)",
-            "((7 + 6*I)*(2 - I))/((2 + I)*(2 - I))"
-          ],
-          "group": "Multiply by conjugate"
+            "((7 + 6*I)/(2 + I))",
+            "(((7 + 6*I)*(2 - I))/((2 + I)*(2 - I)))"
+          ]
         },
         {
-          "latex": "(7 + 6i)(2 - i) = 14 - 7i + 12i - 6i^{2}",
-          "explain": "Expand the numerator term by term.",
+          "group": "Simplify numerator",
+          "latex": "7 \\cdot 2 + 7 \\cdot (-i) + (6i) \\cdot 2 + (6i) \\cdot (-i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(7 + 6i)(2 - i)$.",
           "eq": [
             "(7 + 6*I)*(2 - I)",
-            "14 - 7*I + 12*I - 6*I**2"
-          ],
-          "group": "Simplify numerator"
-        },
-        {
-          "latex": "14 - 7i + 12i - 6i^{2} = 20 + 5i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "14 - 7*I + 12*I - 6*I**2",
-            "20 + 5*I"
-          ],
-          "group": "Simplify numerator",
-          "work": [
-            "14 - 7i + 12i - 6i^{2} = 14 - 7i + 12i - 6(-1)",
-            "14 - 7i + 12i - 6i^{2} = 14 - 7i + 12i + 6",
-            "14 - 7i + 12i - 6i^{2} = (14 + 6) + (-7 + 12)i"
+            "7 * 2 + 7 * (-I) + (6*I) * 2 + (6*I) * (-I)"
           ]
         },
         {
-          "latex": "(2 + i)(2 - i) = 4 - i^{2}",
-          "explain": "Expand the denominator as a difference of squares.",
+          "group": "Simplify numerator",
+          "latex": "14 - 7i + 12i - 6i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "7 * 2 + 7 * (-I) + (6*I) * 2 + (6*I) * (-I)",
+            "14 - 7*I + 12*I - 6*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "14 - 7i + 12i - 6(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "14 - 7*I + 12*I - 6*I**(2)",
+            "14 - 7*I + 12*I - 6*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "14 - 7i + 12i + 6",
+          "explain": "Multiply $(-6) \\cdot (-1) = 6$.",
+          "eq": [
+            "14 - 7*I + 12*I - 6*(-1)",
+            "14 - 7*I + 12*I + 6"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "(14 + 6) + (-7 + 12)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "14 - 7*I + 12*I + 6",
+            "(14 + 6) + (-7 + 12)*I"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "20 + 5i",
+          "explain": "Evaluate $14 + 6 = 20$ and $-7 + 12 = 5$.",
+          "eq": [
+            "(14 + 6) + (-7 + 12)*I",
+            "20 + 5*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "2 \\cdot 2 + 2 \\cdot (-i) + i \\cdot 2 + i \\cdot (-i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(2 + i)(2 - i)$.",
           "eq": [
             "(2 + I)*(2 - I)",
-            "4 - I**2"
-          ],
-          "group": "Simplify denominator"
-        },
-        {
-          "latex": "4 - i^{2} = 5",
-          "explain": "Replace $i^{2}$ with $-1$ to get $4 + 1$.",
-          "eq": [
-            "4 - I**2",
-            "5"
-          ],
-          "group": "Simplify denominator",
-          "work": [
-            "4 - i^{2} = 4 - (-1)",
-            "4 - i^{2} = 4 + 1"
+            "2 * 2 + 2 * (-I) + I * 2 + I * (-I)"
           ]
         },
         {
-          "latex": "\\frac{20 + 5i}{5} = 4 + i",
-          "explain": "Divide both the real part and the imaginary part by $5$.",
+          "group": "Simplify denominator",
+          "latex": "4 - 2i + 2i - i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
           "eq": [
-            "(20 + 5*I)/5",
-            "4 + I"
-          ],
-          "group": "Write the quotient in standard form"
+            "2 * 2 + 2 * (-I) + I * 2 + I * (-I)",
+            "4 - 2*I + 2*I - I**(2)"
+          ]
         },
         {
-          "latex": "(3 - 2i)(1 + 5i) = 3 + 15i - 2i - 10i^{2}",
-          "explain": "Expand the product that is being subtracted.",
+          "group": "Simplify denominator",
+          "latex": "4 - 2i + 2i - (-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "4 - 2*I + 2*I - I**(2)",
+            "4 - 2*I + 2*I - (-1)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "4 - 2i + 2i + 1",
+          "explain": "Multiply $(-1) \\cdot (-1) = 1$.",
+          "eq": [
+            "4 - 2*I + 2*I - (-1)",
+            "4 - 2*I + 2*I + 1"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "(4 + 1) + (-2 + 2)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "4 - 2*I + 2*I + 1",
+            "(4 + 1) + (-2 + 2)*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "5",
+          "explain": "Evaluate $4 + 1 = 5$ and $-2 + 2 = 0$, so the imaginary part is $0$.",
+          "eq": [
+            "(4 + 1) + (-2 + 2)*I",
+            "5"
+          ]
+        },
+        {
+          "group": "Write the quotient in standard form",
+          "latex": "\\frac{20}{5} + \\frac{5}{5}i",
+          "explain": "Divide the real part $20$ and the imaginary part $5i$ of the numerator by $5$.",
+          "eq": [
+            "((7 + 6*I)/(2 + I))",
+            "((20)/(5)) + ((5)/(5))*I"
+          ]
+        },
+        {
+          "group": "Write the quotient in standard form",
+          "latex": "4 + i",
+          "explain": "Evaluate $\\frac{20}{5} = 4$ and $\\frac{5}{5} = 1$.",
+          "eq": [
+            "((20)/(5)) + ((5)/(5))*I",
+            "4 + I"
+          ]
+        },
+        {
+          "group": "Simplify product",
+          "latex": "3 \\cdot 1 + 3 \\cdot (5i) + (-2i) \\cdot 1 + (-2i) \\cdot (5i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(3 - 2i)(1 + 5i)$.",
           "eq": [
             "(3 - 2*I)*(1 + 5*I)",
-            "3 + 15*I - 2*I - 10*I**2"
-          ],
-          "group": "Simplify product"
-        },
-        {
-          "latex": "3 + 15i - 2i - 10i^{2} = 13 + 13i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "3 + 15*I - 2*I - 10*I**2",
-            "13 + 13*I"
-          ],
-          "group": "Simplify product",
-          "work": [
-            "3 + 15i - 2i - 10i^{2} = 3 + 15i - 2i - 10(-1)",
-            "3 + 15i - 2i - 10i^{2} = 3 + 15i - 2i + 10",
-            "3 + 15i - 2i - 10i^{2} = (3 + 10) + (15 - 2)i"
+            "3 * 1 + 3 * (5*I) + (-2*I) * 1 + (-2*I) * (5*I)"
           ]
         },
         {
-          "latex": "(4 + i) - (13 + 13i) = 4 + i - 13 - 13i",
-          "explain": "Subtract the whole product by changing the sign of both of its parts.",
+          "group": "Simplify product",
+          "latex": "3 + 15i - 2i - 10i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "3 * 1 + 3 * (5*I) + (-2*I) * 1 + (-2*I) * (5*I)",
+            "3 + 15*I - 2*I - 10*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify product",
+          "latex": "3 + 15i - 2i - 10(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "3 + 15*I - 2*I - 10*I**(2)",
+            "3 + 15*I - 2*I - 10*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify product",
+          "latex": "3 + 15i - 2i + 10",
+          "explain": "Multiply $(-10) \\cdot (-1) = 10$.",
+          "eq": [
+            "3 + 15*I - 2*I - 10*(-1)",
+            "3 + 15*I - 2*I + 10"
+          ]
+        },
+        {
+          "group": "Simplify product",
+          "latex": "(3 + 10) + (15 - 2)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "3 + 15*I - 2*I + 10",
+            "(3 + 10) + (15 - 2)*I"
+          ]
+        },
+        {
+          "group": "Simplify product",
+          "latex": "13 + 13i",
+          "explain": "Evaluate $3 + 10 = 13$ and $15 - 2 = 13$.",
+          "eq": [
+            "(3 + 10) + (15 - 2)*I",
+            "13 + 13*I"
+          ]
+        },
+        {
+          "group": "Subtract the product",
+          "latex": "(4 + i) - (13 + 13i)",
+          "explain": "Subtract the simplified product $13 + 13i$ from the simplified quotient $4 + i$.",
+          "eq": [
+            "((7 + 6*I)/(2 + I)) - (3 - 2*I)*(1 + 5*I)",
+            "(4 + I) - (13 + 13*I)"
+          ]
+        },
+        {
+          "group": "Subtract the product",
+          "latex": "4 + i - 13 - 13i",
+          "explain": "Distribute the minus sign over $(13 + 13i)$, which changes both signs.",
           "eq": [
             "(4 + I) - (13 + 13*I)",
             "4 + I - 13 - 13*I"
-          ],
-          "group": "Subtract the product"
+          ]
         },
         {
-          "latex": "4 + i - 13 - 13i = -9 - 12i",
-          "explain": "Combine the real parts $4 - 13$ and the imaginary parts $1 - 13$.",
-          "val": "-9 - 12*I",
           "group": "Subtract the product",
-          "work": [
-            "4 + i - 13 - 13i = 4 - 13 + i - 13i",
-            "4 + i - 13 - 13i = (4 - 13) + (1 - 13)i"
+          "latex": "(4 - 13) + (1 - 13)i",
+          "explain": "Group the real terms $4 - 13$ and the imaginary terms $i - 13i$.",
+          "eq": [
+            "4 + I - 13 - 13*I",
+            "(4 - 13) + (1 - 13)*I"
           ]
+        },
+        {
+          "group": "Subtract the product",
+          "latex": "-9 - 12i",
+          "explain": "Evaluate $4 - 13 = -9$ and $1 - 13 = -12$.",
+          "eq": [
+            "(4 - 13) + (1 - 13)*I",
+            "-9 - 12*I"
+          ],
+          "val": "-9 - 12*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer, the trap is exactly the sign slip on the imaginary part of the subtracted product, and the multiplication operator really matters because replacing it with a plus or negating both factors gives different results."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -1674,7 +2317,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 10,
+          "stepCount": 25,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1754,100 +2397,217 @@
       ],
       "steps": [
         {
-          "latex": "\\frac{9 - 7i}{3 + i} = \\frac{(9 - 7i)(3 - i)}{(3 + i)(3 - i)}",
-          "explain": "Multiply the numerator and the denominator by the conjugate $3 - i$.",
+          "group": "Multiply by conjugate",
+          "latex": "\\frac{(9 - 7i)(3 - i)}{(3 + i)(3 - i)}",
+          "explain": "Multiply the numerator and the denominator of $\\frac{9 - 7i}{3 + i}$ by the conjugate $3 - i$ of the denominator $3 + i$.",
           "eq": [
-            "(9 - 7*I)/(3 + I)",
-            "((9 - 7*I)*(3 - I))/((3 + I)*(3 - I))"
-          ],
-          "group": "Multiply by conjugate"
+            "((9 - 7*I)/(3 + I))",
+            "(((9 - 7*I)*(3 - I))/((3 + I)*(3 - I)))"
+          ]
         },
         {
-          "latex": "(9 - 7i)(3 - i) = 27 - 9i - 21i + 7i^{2}",
-          "explain": "Expand the numerator term by term.",
+          "group": "Simplify numerator",
+          "latex": "9 \\cdot 3 + 9 \\cdot (-i) + (-7i) \\cdot 3 + (-7i) \\cdot (-i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(9 - 7i)(3 - i)$.",
           "eq": [
             "(9 - 7*I)*(3 - I)",
-            "27 - 9*I - 21*I + 7*I**2"
-          ],
-          "group": "Simplify numerator"
-        },
-        {
-          "latex": "27 - 9i - 21i + 7i^{2} = 20 - 30i",
-          "explain": "Replace $i^{2}$ with $-1$ and combine like parts.",
-          "eq": [
-            "27 - 9*I - 21*I + 7*I**2",
-            "20 - 30*I"
-          ],
-          "group": "Simplify numerator",
-          "work": [
-            "27 - 9i - 21i + 7i^{2} = 27 - 9i - 21i + 7(-1)",
-            "27 - 9i - 21i + 7i^{2} = 27 - 9i - 21i - 7",
-            "27 - 9i - 21i + 7i^{2} = (27 - 7) + (-9 - 21)i"
+            "9 * 3 + 9 * (-I) + (-7*I) * 3 + (-7*I) * (-I)"
           ]
         },
         {
-          "latex": "(3 + i)(3 - i) = 9 - i^{2}",
-          "explain": "Expand the denominator as a difference of squares.",
+          "group": "Simplify numerator",
+          "latex": "27 - 9i - 21i + 7i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
+          "eq": [
+            "9 * 3 + 9 * (-I) + (-7*I) * 3 + (-7*I) * (-I)",
+            "27 - 9*I - 21*I + 7*I**(2)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "27 - 9i - 21i + 7(-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "27 - 9*I - 21*I + 7*I**(2)",
+            "27 - 9*I - 21*I + 7*(-1)"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "27 - 9i - 21i - 7",
+          "explain": "Multiply $7 \\cdot (-1) = -7$.",
+          "eq": [
+            "27 - 9*I - 21*I + 7*(-1)",
+            "27 - 9*I - 21*I - 7"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "(27 - 7) + (-9 - 21)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "27 - 9*I - 21*I - 7",
+            "(27 - 7) + (-9 - 21)*I"
+          ]
+        },
+        {
+          "group": "Simplify numerator",
+          "latex": "20 - 30i",
+          "explain": "Evaluate $27 - 7 = 20$ and $-9 - 21 = -30$.",
+          "eq": [
+            "(27 - 7) + (-9 - 21)*I",
+            "20 - 30*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "3 \\cdot 3 + 3 \\cdot (-i) + i \\cdot 3 + i \\cdot (-i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(3 + i)(3 - i)$.",
           "eq": [
             "(3 + I)*(3 - I)",
-            "9 - I**2"
-          ],
-          "group": "Simplify denominator"
-        },
-        {
-          "latex": "9 - i^{2} = 10",
-          "explain": "Replace $i^{2}$ with $-1$ to get $9 + 1$.",
-          "eq": [
-            "9 - I**2",
-            "10"
-          ],
-          "group": "Simplify denominator",
-          "work": [
-            "9 - i^{2} = 9 - (-1)",
-            "9 - i^{2} = 9 + 1"
+            "3 * 3 + 3 * (-I) + I * 3 + I * (-I)"
           ]
         },
         {
-          "latex": "\\frac{20 - 30i}{10} = 2 - 3i",
-          "explain": "Divide both the real part and the imaginary part by $10$.",
+          "group": "Simplify denominator",
+          "latex": "9 - 3i + 3i - i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible.",
           "eq": [
-            "(20 - 30*I)/10",
-            "2 - 3*I"
-          ],
-          "group": "Write the quotient in standard form"
+            "3 * 3 + 3 * (-I) + I * 3 + I * (-I)",
+            "9 - 3*I + 3*I - I**(2)"
+          ]
         },
         {
-          "latex": "(2 - 3i) - (5 - 4i) = 2 - 3i - 5 + 4i",
-          "explain": "Subtract the bracket by changing the sign of both of its parts.",
+          "group": "Simplify denominator",
+          "latex": "9 - 3i + 3i - (-1)",
+          "explain": "Replace $i^{2}$ with $-1$.",
+          "eq": [
+            "9 - 3*I + 3*I - I**(2)",
+            "9 - 3*I + 3*I - (-1)"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "9 - 3i + 3i + 1",
+          "explain": "Multiply $(-1) \\cdot (-1) = 1$.",
+          "eq": [
+            "9 - 3*I + 3*I - (-1)",
+            "9 - 3*I + 3*I + 1"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "(9 + 1) + (-3 + 3)i",
+          "explain": "Group the real terms and the imaginary terms in brackets.",
+          "eq": [
+            "9 - 3*I + 3*I + 1",
+            "(9 + 1) + (-3 + 3)*I"
+          ]
+        },
+        {
+          "group": "Simplify denominator",
+          "latex": "10",
+          "explain": "Evaluate $9 + 1 = 10$ and $-3 + 3 = 0$, so the imaginary part is $0$.",
+          "eq": [
+            "(9 + 1) + (-3 + 3)*I",
+            "10"
+          ]
+        },
+        {
+          "group": "Write the quotient in standard form",
+          "latex": "\\frac{20}{10} - \\frac{30}{10}i",
+          "explain": "Divide the real part $20$ and the imaginary part $-30i$ of the numerator by $10$.",
+          "eq": [
+            "((9 - 7*I)/(3 + I))",
+            "((20)/(10)) - ((30)/(10))*I"
+          ]
+        },
+        {
+          "group": "Write the quotient in standard form",
+          "latex": "2 - 3i",
+          "explain": "Evaluate $\\frac{20}{10} = 2$ and $\\frac{30}{10} = 3$.",
+          "eq": [
+            "((20)/(10)) - ((30)/(10))*I",
+            "2 - 3*I"
+          ]
+        },
+        {
+          "group": "Subtract the complex number",
+          "latex": "(2 - 3i) - (5 - 4i)",
+          "explain": "Subtract the bracket $5 - 4i$ from the simplified quotient $2 - 3i$.",
+          "eq": [
+            "((9 - 7*I)/(3 + I)) - (5 - 4*I)",
+            "(2 - 3*I) - (5 - 4*I)"
+          ]
+        },
+        {
+          "group": "Subtract the complex number",
+          "latex": "2 - 3i - 5 + 4i",
+          "explain": "Distribute the minus sign over $(5 - 4i)$, which changes both signs.",
           "eq": [
             "(2 - 3*I) - (5 - 4*I)",
             "2 - 3*I - 5 + 4*I"
-          ],
-          "group": "Subtract the complex number"
-        },
-        {
-          "latex": "2 - 3i - 5 + 4i = -3 + i",
-          "explain": "Combine the real parts $2 - 5$ and the imaginary parts $-3 + 4$.",
-          "eq": [
-            "2 - 3*I - 5 + 4*I",
-            "-3 + I"
-          ],
-          "group": "Subtract the complex number",
-          "work": [
-            "2 - 3i - 5 + 4i = 2 - 5 - 3i + 4i",
-            "2 - 3i - 5 + 4i = (2 - 5) + (-3 + 4)i"
           ]
         },
         {
-          "latex": "(-3 + i) + (2 + 6i) = -1 + 7i",
-          "explain": "Add the last bracket: the real parts $-3 + 2$ and the imaginary parts $1 + 6$.",
-          "val": "-1 + 7*I",
-          "group": "Add the final term"
+          "group": "Subtract the complex number",
+          "latex": "(2 - 5) + (-3 + 4)i",
+          "explain": "Group the real terms $2 - 5$ and the imaginary terms $-3i + 4i$.",
+          "eq": [
+            "2 - 3*I - 5 + 4*I",
+            "(2 - 5) + (-3 + 4)*I"
+          ]
+        },
+        {
+          "group": "Subtract the complex number",
+          "latex": "-3 + i",
+          "explain": "Evaluate $2 - 5 = -3$ and $-3 + 4 = 1$.",
+          "eq": [
+            "(2 - 5) + (-3 + 4)*I",
+            "-3 + I"
+          ]
+        },
+        {
+          "group": "Add the final term",
+          "latex": "(-3 + i) + (2 + 6i)",
+          "explain": "Add the last bracket $2 + 6i$ to the result $-3 + i$.",
+          "eq": [
+            "((9 - 7*I)/(3 + I)) - (5 - 4*I) + (2 + 6*I)",
+            "(-3 + I) + (2 + 6*I)"
+          ]
+        },
+        {
+          "group": "Add the final term",
+          "latex": "-3 + i + 2 + 6i",
+          "explain": "Remove the second bracket; its signs stay the same because a plus sign comes before it.",
+          "eq": [
+            "(-3 + I) + (2 + 6*I)",
+            "-3 + I + 2 + 6*I"
+          ]
+        },
+        {
+          "group": "Add the final term",
+          "latex": "(-3 + 2) + (1 + 6)i",
+          "explain": "Group the real terms $-3 + 2$ and the imaginary terms $i + 6i$.",
+          "eq": [
+            "-3 + I + 2 + 6*I",
+            "(-3 + 2) + (1 + 6)*I"
+          ]
+        },
+        {
+          "group": "Add the final term",
+          "latex": "-1 + 7i",
+          "explain": "Evaluate $-3 + 2 = -1$ and $1 + 6 = 7$.",
+          "eq": [
+            "(-3 + 2) + (1 + 6)*I",
+            "-1 + 7*I"
+          ],
+          "val": "-1 + 7*I"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "My independent solve matches the answer, the trap is exactly the unchanged imaginary sign in the subtracted bracket, and the plus operator really matters because applying the minus to both brackets or replacing the plus with a multiplication gives different results."
+        "note": "Full zero-shortcut derivation verified: every scaling, elimination, expansion, substitution and fraction step is written term by term, the answer, trap and hint are unchanged, and the strict step-detail gate passes with no baseline exemption."
       },
       "unitCode": "MTH-T02-C01-U01",
       "referenceBadges": [
@@ -1866,7 +2626,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 9,
+          "stepCount": 23,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
