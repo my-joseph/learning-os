@@ -127,7 +127,7 @@ Use these shared controls when working on the Studio shell.
 | Search row and search icon | `StudioSearchTrigger` in `components/shell/StudioSearchPalette.tsx` | Full-width ListRow in the sidebar and a compact toolbar icon. |
 | Search overlay and filter chip | `StudioSearchPalette` in `components/shell/StudioSearchPalette.tsx` | Dialog search preset, SegmentedChips, and CommandItem rows. |
 | Row menu | `DrillRowActions` in `components/shell/DrillRowActions.tsx` | RowMenu with sidebar and search placements. |
-| Segmented workspace control | `WorkspaceSwitch` in `components/workspace/WorkspaceSwitch.tsx` | Math and Programming links use SegmentedNav from the shared Tabs module. |
+| Subject picker | `SubjectPicker` in `components/workspace/SubjectPicker.tsx`, subjects in `lib/subjects.ts` | Popover list of subjects (bold name, grey one-line description, check on the current one). Add a subject with one `SUBJECTS` entry. |
 
 ## Math answer variants
 

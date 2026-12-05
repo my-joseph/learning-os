@@ -14,7 +14,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/shadcn/Tooltip";
-import { WorkspaceSwitch } from "@/components/workspace/WorkspaceSwitch";
+import { SubjectPicker } from "@/components/workspace/SubjectPicker";
 import { DrillSwitcher } from "./DrillSwitcher";
 import { StudioSearchTrigger } from "./StudioSearchPalette";
 
@@ -65,6 +65,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   onCloseDrawer,
 }) => {
   const switcherRef = useRef<HTMLDivElement | null>(null);
+  // Only drill subjects (math, code) are Studio workspaces; other subjects (English) just navigate.
+  const handleSelectSubject = (id: string) => {
+    if (id === "math" || id === "code") onSelectWorkspace(id);
+  };
   const [settledClosed, setSettledClosed] = useState(!isOpen);
 
   useEffect(() => {
@@ -113,13 +117,12 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
     return (
       <div className="w-full h-full flex flex-col overflow-hidden bg-surface-panel">
         <div className="min-h-space-14 shrink-0 px-space-3 pr-space-14 flex items-center justify-between border-b border-border/80 dark:border-border">
-          <WorkspaceSwitch
-            variant="sidebar"
-            workspace={workspace}
-            pillWorkspace={pillWorkspace}
-            onSelectWorkspace={onSelectWorkspace}
+          <SubjectPicker
+            current={pillWorkspace}
             mathHref={mathHref}
             codeHref={codeHref}
+            onSelectSubject={handleSelectSubject}
+            className="min-w-0"
           />
         </div>
         <div className="shrink-0 pl-space-2_5 pr-space-3_5 pt-space-2_5">
@@ -184,13 +187,12 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
             <TooltipContent side="bottom">Close sidebar</TooltipContent>
           </Tooltip>
 
-          <WorkspaceSwitch
-            variant="sidebar"
-            workspace={workspace}
-            pillWorkspace={pillWorkspace}
-            onSelectWorkspace={onSelectWorkspace}
+          <SubjectPicker
+            current={pillWorkspace}
             mathHref={mathHref}
             codeHref={codeHref}
+            onSelectSubject={handleSelectSubject}
+            className="min-w-0"
           />
         </div>
 

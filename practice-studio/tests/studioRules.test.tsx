@@ -202,7 +202,7 @@ assert.match(studioSidebar, /hitArea="sidebarToggle"/);
 assert.match(studioSidebar, /isOpen \? "var\(--panel-left\)" : "var\(--space-0\)"/);
 assert.match(studioSidebar, /w-panel-left/);
 assert.match(studioSidebar, /bg-surface-panel/);
-assert.match(studioSidebar, /<WorkspaceSwitch/);
+assert.match(studioSidebar, /<SubjectPicker/);
 assert.match(studioSidebar, /<DrillSwitcher/);
 assert.doesNotMatch(studioSidebar, /Generate drill set|Reset all/);
 assert.match(readFileSync("src/components/workspace/PlainAnswerField.tsx", "utf8"), /bg-surface-raised/);
@@ -700,8 +700,8 @@ assert.match(mathItemView, /problem\.plainText && !isChoice/);
     />
   );
   assert.match(openSidebarHtml, /role="tree"/);
-  assert.match(openSidebarHtml, /aria-label="Math"/);
-  assert.match(openSidebarHtml, /aria-label="Programming"/);
+  assert.match(openSidebarHtml, /aria-label="Subject: Math\. Change subject"/, "sidebar header is the subject picker");
+  assert.doesNotMatch(openSidebarHtml, /aria-label="Workspace"/, "the old icon-only switcher is gone");
   assert.doesNotMatch(openSidebarHtml, />MTH</);
   assert.doesNotMatch(openSidebarHtml, />PRG</);
   assert.match(openSidebarHtml, /aria-label="Collapse sidebar"/);
@@ -751,7 +751,7 @@ assert.match(mathItemView, /problem\.plainText && !isChoice/);
     />
   );
   assert.doesNotMatch(embeddedSidebarHtml, /aria-label="Collapse sidebar"/);
-  assert.match(embeddedSidebarHtml, /aria-label="Math"/);
+  assert.match(embeddedSidebarHtml, /aria-label="Subject: Math\. Change subject"/);
   assert.doesNotMatch(embeddedSidebarHtml, />MTH</);
 
   const headerOpenHtml = renderToStaticMarkup(
@@ -902,7 +902,7 @@ assert.match(mathItemView, /problem\.plainText && !isChoice/);
     ["StudioSidebar.tsx", studioSidebar],
     ["StudioHeader.tsx", studioHeader],
     ["StudioShell.tsx", studioShell],
-    ["WorkspaceSwitch.tsx", readFileSync("src/components/workspace/WorkspaceSwitch.tsx", "utf8")],
+    ["SubjectPicker.tsx", readFileSync("src/components/workspace/SubjectPicker.tsx", "utf8")],
     ["MathPalette.tsx", readFileSync("src/components/math/MathPalette.tsx", "utf8")],
   ] as const) {
     assert.doesNotMatch(src, /\b(?:amber|yellow|emerald|rose)-\d/, `${label} must not use raw palette classes`);
