@@ -49,12 +49,14 @@
           "eq": [
             "9 * 7",
             "63"
-          ]
+          ],
+          "group": "Substitute"
         },
         {
           "latex": "A = 63",
           "explain": "Multiply to get the area in square centimeters.",
-          "val": "63"
+          "val": "63",
+          "group": "Multiply"
         }
       ],
       "review": {
@@ -110,7 +112,8 @@
           "eq": [
             "4 * 8",
             "39 - 7"
-          ]
+          ],
+          "op": "-7"
         },
         {
           "latex": "4x = 32",

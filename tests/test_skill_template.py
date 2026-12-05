@@ -103,3 +103,11 @@ def test_step_math_rejects_new_ingest_without_check(tmp_path):
     with pytest.raises(AiContractError, match=r"\[Q01\] Step 1 explanation"):
         ingest_ai_drill(draft, data_root=str(tmp_path / "data"), vault_dir=TEMPLATE_DIR)
     assert not (tmp_path / "data").exists()
+
+
+def test_template_shows_op_and_group_shapes():
+    """The optional step display fields must stay copyable: at least one op and one all-or-none group set."""
+    steps = [step for problem in _draft()["problems"] for step in problem["steps"]]
+    assert any("op" in step for step in steps)
+    grouped = [problem for problem in _draft()["problems"] if any("group" in s for s in problem["steps"])]
+    assert grouped and all(all("group" in s for s in p["steps"]) for p in grouped)
