@@ -32,6 +32,13 @@ export interface UnitReviewResult {
   masteryCap?: { capped: boolean; reason: string } | null;
 }
 
+export interface SyncProgressInfo {
+  step: number;
+  total: number;
+  stage: string;
+  label: string;
+}
+
 export interface SyncState {
   phase: SyncPhase;
   at?: string | null;
@@ -40,12 +47,16 @@ export interface SyncState {
   message?: string | null;
   failedSteps?: string[];
   isPilot?: boolean;
+  progress?: SyncProgressInfo | null;
+  timedOut?: boolean;
 }
 
 export const INITIAL_SYNC_STATE: SyncState = { phase: "idle" };
 
 /** Client-side ceiling slightly above the server's 90s subprocess timeout so `/api/sync-notion` can never hang in `syncing`. */
 export const DEFAULT_SYNC_TIMEOUT_MS = 100_000;
+/** Maximum client wait without any feedback/chunk from the server (matches the 90s server subprocess deadline). */
+export const DEFAULT_SYNC_FEEDBACK_TIMEOUT_MS = 90_000;
 
 interface UseProgressSyncOptions {
   setStatus: React.Dispatch<React.SetStateAction<StatusMessage | null>>;
@@ -150,6 +161,7 @@ export async function executeNotionSync(options: {
   nowIso?: string;
   attemptDate?: string;
   timeoutMs?: number;
+  onProgress?: (progress: SyncProgressInfo) => void;
 }): Promise<ExecuteNotionSyncResult> {
   const {
     currentDrill,
@@ -160,6 +172,7 @@ export async function executeNotionSync(options: {
     nowIso = new Date().toISOString(),
     attemptDate,
     timeoutMs = DEFAULT_SYNC_TIMEOUT_MS,
+    onProgress,
   } = options;
 
   // Hard guard: labs are submitted via `labs/common/submit_lab.py` (`npm run submit`), never drill sync.
@@ -203,32 +216,140 @@ export async function executeNotionSync(options: {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   let timedOut = false;
   let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+  let feedbackHandle: ReturnType<typeof setTimeout> | null = null;
+  let rejectTimeout: ((err: Error) => void) | null = null;
+  const hasTimeout = typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0;
+  const feedbackTimeoutMs = hasTimeout ? Math.min(timeoutMs, DEFAULT_SYNC_FEEDBACK_TIMEOUT_MS) : 0;
+
+  const triggerTimeout = (ms: number) => {
+    timedOut = true;
+    controller?.abort();
+    const label = ms >= 1_000 ? `${Math.round(ms / 1_000)}s` : `${ms}ms`;
+    rejectTimeout?.(new Error(`Notion sync timed out after ${label}.`));
+  };
+
+  const resetFeedbackTimer = () => {
+    if (!hasTimeout || feedbackTimeoutMs <= 0) return;
+    if (feedbackHandle !== null) clearTimeout(feedbackHandle);
+    feedbackHandle = setTimeout(() => {
+      feedbackHandle = null;
+      triggerTimeout(feedbackTimeoutMs);
+    }, feedbackTimeoutMs);
+  };
+
+  const timeoutPromise = hasTimeout
+    ? new Promise<never>((_, reject) => {
+        rejectTimeout = reject;
+        timeoutHandle = setTimeout(() => {
+          timeoutHandle = null;
+          triggerTimeout(timeoutMs);
+        }, timeoutMs);
+        resetFeedbackTimer();
+      })
+    : null;
+
+  const raceTimeout = <T,>(promise: Promise<T>): Promise<T> => {
+    if (!timeoutPromise) return promise;
+    promise.catch(() => {});
+    return Promise.race([promise, timeoutPromise]);
+  };
 
   let res: Response;
+  let data: SyncResponseLike;
+  let httpOk: boolean;
+  let httpStatus: number;
   try {
     const fetchPromise = fetchFn("/api/sync-notion", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/x-ndjson, application/json",
+      },
       body: JSON.stringify(fullDocToSync),
       ...(controller ? { signal: controller.signal } : {}),
     });
 
-    if (typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutHandle = setTimeout(() => {
-          timeoutHandle = null;
-          timedOut = true;
-          controller?.abort();
-          const label =
-            timeoutMs >= 1_000 ? `${Math.round(timeoutMs / 1_000)}s` : `${timeoutMs}ms`;
-          reject(new Error(`Notion sync timed out after ${label}.`));
-        }, timeoutMs);
-      });
-      // Prevent unhandled rejection if fetch rejects after timeout wins the race.
-      fetchPromise.catch(() => {});
-      res = await Promise.race([fetchPromise, timeoutPromise]);
+    res = await raceTimeout(fetchPromise);
+    resetFeedbackTimer();
+    httpOk = res.ok;
+    httpStatus = res.status;
+
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("application/x-ndjson") && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalEvent: { status?: number; body?: SyncResponseLike } | null = null;
+      const processLine = (rawLine: string) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        const parsed = JSON.parse(line) as {
+          type?: string;
+          step?: number;
+          total?: number;
+          stage?: string;
+          label?: string;
+          status?: number;
+          body?: SyncResponseLike;
+        };
+        if (parsed.type === "progress") {
+          onProgress?.({
+            step: Number(parsed.step ?? 0),
+            total: Number(parsed.total ?? 0),
+            stage: String(parsed.stage ?? ""),
+            label: String(parsed.label ?? ""),
+          });
+        } else if (parsed.type === "result") {
+          finalEvent = parsed;
+        }
+      };
+
+      while (true) {
+        const { value, done } = await raceTimeout(reader.read());
+        if (done) break;
+        resetFeedbackTimer();
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? "";
+        for (const line of lines) processLine(line);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) processLine(buffer);
+      if (!finalEvent) {
+        return {
+          syncState: {
+            phase: "error",
+            message: "Sync stream ended unexpectedly.",
+          },
+          toast: {
+            text: "Notion Sync error: Sync stream ended unexpectedly.",
+            type: "fail",
+          },
+          stampedDoc: null,
+          postedPayload: fullDocToSync,
+        };
+      }
+      const ev = finalEvent as { status?: number; body?: SyncResponseLike };
+      httpStatus = ev.status ?? res.status;
+      httpOk = httpStatus >= 200 && httpStatus < 300;
+      data = ev.body ?? {};
     } else {
-      res = await fetchPromise;
+      try {
+        data = (await raceTimeout(res.json())) as SyncResponseLike;
+      } catch {
+        return {
+          syncState: {
+            phase: "error",
+            message: `Sync failed (HTTP ${res.status}).`,
+          },
+          toast: {
+            text: `Notion Sync error: HTTP ${res.status}`,
+            type: "fail",
+          },
+          stampedDoc: null,
+          postedPayload: fullDocToSync,
+        };
+      }
     }
   } catch (err: unknown) {
     if (timedOut) {
@@ -237,6 +358,7 @@ export async function executeNotionSync(options: {
         syncState: {
           phase: "error",
           message: errMsg,
+          timedOut: true,
         },
         toast: {
           text: `${errMsg} Your progress is saved locally — retry when ready.`,
@@ -267,32 +389,20 @@ export async function executeNotionSync(options: {
       clearTimeout(timeoutHandle);
       timeoutHandle = null;
     }
+    if (feedbackHandle !== null) {
+      clearTimeout(feedbackHandle);
+      feedbackHandle = null;
+    }
   }
 
-  let data: SyncResponseLike;
-  try {
-    data = (await res.json()) as SyncResponseLike;
-  } catch {
-    return {
-      syncState: {
-        phase: "error",
-        message: `Sync failed (HTTP ${res.status}).`,
-      },
-      toast: {
-        text: `Notion Sync error: HTTP ${res.status}`,
-        type: "fail",
-      },
-      stampedDoc: null,
-      postedPayload: fullDocToSync,
-    };
-  }
-
-  if (!res.ok || (!data.ok && !data.partial)) {
-    const errMsg = data.error || `Notion Sync failed (HTTP ${res.status})`;
+  if (!httpOk || (!data.ok && !data.partial)) {
+    const errMsg = data.error || `Notion Sync failed (HTTP ${httpStatus})`;
     return {
       syncState: {
         phase: "error",
         message: errMsg,
+        timedOut: Boolean(data.timedOut),
+        failedSteps: data.failedSteps,
       },
       toast: {
         text: `Notion Sync error: ${errMsg}`,
@@ -502,7 +612,10 @@ export function useProgressSync({ setStatus }: UseProgressSyncOptions) {
 
       syncingRef.current = true;
       setIsSyncing(true);
-      setSyncState({ phase: "syncing" });
+      setSyncState({
+        phase: "syncing",
+        progress: { step: 0, total: 0, stage: "saving", label: "Saving local progress…" },
+      });
       setStatus({
         text: `Syncing ${drillLabel} (${liveScore}/${maxScore}) to Notion...`,
         type: "warn",
@@ -527,6 +640,14 @@ export function useProgressSync({ setStatus }: UseProgressSyncOptions) {
           currentDrill: docToSync,
           statusOverride,
           getLatestDrill,
+          onProgress: (progress) => {
+            if (
+              syncGenRef.current === syncGen &&
+              (!getLatestDrill || getLatestDrill()?.drillId === syncedDrillId)
+            ) {
+              setSyncState({ phase: "syncing", progress });
+            }
+          },
         });
 
         // Ignore the result if the learner switched drills while the sync ran.

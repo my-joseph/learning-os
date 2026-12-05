@@ -112,14 +112,28 @@ export function ReviewSyncPage({
 
   let next = "Sync to update mastery and schedule";
   let nextTone = "text-foreground-secondary";
+  let progressDetails: string | undefined;
   let failureDetails: string | undefined;
   if (syncing) {
-    next = "Updating mastery and review schedule…";
+    const prog = syncState.progress;
+    if (prog && prog.total > 0 && prog.step > 0) {
+      next = `Syncing… step ${prog.step} of ${prog.total}`;
+      progressDetails = prog.label || undefined;
+    } else if (prog?.label) {
+      next = `Syncing… ${prog.label}`;
+    } else {
+      next = "Updating mastery and review schedule…";
+    }
   } else if (error) {
     next = syncState.phase === "offline"
       ? "You’re offline. Your progress is saved locally."
       : "Couldn’t sync. Try again.";
     nextTone = statusTone.wrong.text;
+    if (syncState.timedOut) {
+      failureDetails = "Notion sync timed out. Your progress is saved locally.";
+    } else if (syncState.failedSteps?.length) {
+      failureDetails = syncState.failedSteps.map(syncFailureLabel).join(" · ");
+    }
   } else if (partial) {
     next = "Synced with problems. Retry to finish.";
     nextTone = warningTone.text;
@@ -167,7 +181,9 @@ export function ReviewSyncPage({
         </p>
         <div role="status" className={`mt-space-1 h-space-12 overflow-y-auto text-sm ${nextTone}`}>
           <p>{next}</p>
-          {failureDetails && <p className="text-xs">{failureDetails}</p>}
+          {(progressDetails || failureDetails) && (
+            <p className="text-xs">{progressDetails ?? failureDetails}</p>
+          )}
         </div>
         <div className="mx-auto mt-space-2 grid max-w-xs grid-cols-2 gap-space-3">
           <Button variant="resultOutline" size={null} className="h-touch text-sm font-semibold" onClick={onBackToQuiz}>

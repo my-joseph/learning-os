@@ -1226,6 +1226,74 @@ async function main() {
       );
       assert.equal(pipedC05Doc.problems?.find((p) => p.id === "Q02")?.state?.skipped, true);
       assert.equal(pipedC05Doc.problems?.find((p) => p.id === "Q03")?.state?.attempts, undefined);
+
+      // Streaming NDJSON mode emits progress events and final stamped result
+      setNotionDrillSyncSpawnerForTests(async ({ onProgress }) => {
+        onProgress?.({ type: "progress", step: 1, total: 4, stage: "drillPage", label: "Updating drill record…" });
+        onProgress?.({ type: "progress", step: 2, total: 4, stage: "pageContent", label: "Updating drill page blocks…" });
+        return {
+          code: 0,
+          stderr: "",
+          stdout: JSON.stringify({ ok: true, drillPageId: "stream-notion-page-1", unitReviews: {} }),
+        };
+      });
+      const streamRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson, application/json",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      assert.equal(streamRes.status, 200);
+      assert.match(streamRes.headers.get("content-type") || "", /application\/x-ndjson/);
+      const streamLines = (await streamRes.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; step?: number; status?: number; body?: Record<string, unknown> });
+      assert.ok(streamLines.some((ev) => ev.type === "progress" && ev.step === 1));
+      assert.ok(streamLines.some((ev) => ev.type === "progress" && ev.step === 2));
+      const finalStreamEvent = streamLines[streamLines.length - 1];
+      assert.equal(finalStreamEvent.type, "result");
+      assert.equal(finalStreamEvent.status, 200);
+      assert.equal(finalStreamEvent.body?.ok, true);
+      assert.equal(finalStreamEvent.body?.notionPageId, "stream-notion-page-1");
+
+      // Streaming NDJSON mode also reports timed-out subprocess as status 504 result event
+      setNotionDrillSyncSpawnerForTests(async () => ({
+        code: null,
+        stdout: "",
+        stderr: "Notion sync timed out after 90s.",
+        timedOut: true,
+      }));
+      const streamTimeoutRes = await syncNotionPOST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/x-ndjson",
+          },
+          body: JSON.stringify({
+            drillId: stampDrillId,
+            unitCode,
+            sessionSummary: updatedSummary,
+          }),
+        })
+      );
+      const timeoutLines = (await streamTimeoutRes.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; status?: number; body?: Record<string, unknown> });
+      const timeoutEvent = timeoutLines[timeoutLines.length - 1];
+      assert.equal(timeoutEvent.type, "result");
+      assert.equal(timeoutEvent.status, 504);
+      assert.equal(timeoutEvent.body?.timedOut, true);
     }
 
     console.log("save-state and sync-notion route tests passed");
