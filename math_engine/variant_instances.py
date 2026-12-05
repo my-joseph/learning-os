@@ -97,7 +97,7 @@ def _radical_problem(parameters: Any) -> tuple[dict[str, Any], tuple[bool, bool]
         },
         {
             "latex": rf"{a}x+{b}={d}(x+{c})^2",
-            "explain": f"Multiply both sides by ${d}$.",
+            "explain": f"Multiply both sides by ${d}$ to clear the denominator.",
             "eq": [f"{d}*(({numerator})/{d})", numerator],
         },
         {
@@ -141,7 +141,7 @@ def _radical_problem(parameters: Any) -> tuple[dict[str, Any], tuple[bool, bool]
         "commonTrapTag": TRAP,
         "level": 3,
         "form": "direct",
-        "prompt": f"Solve ${equation}$ over the reals. Enter the value of $x$.",
+        "prompt": f"Solve ${equation}$ over the reals and enter $x$ as a number.",
         "context": "",
         "display": equation,
         "plainText": f"sqrt(({a}*x+{b})/{d}) = x+{c}",

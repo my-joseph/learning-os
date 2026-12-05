@@ -1158,12 +1158,15 @@ class TestQualityGates(unittest.TestCase):
         import re
 
         from math_engine.ai_drill_ingest import (
+            load_math_period_baseline,
             load_step_detail_baseline,
+            problem_math_period_fingerprint,
             problem_step_fingerprint,
             validate_ai_problem_contract,
         )
 
         baseline = load_step_detail_baseline()["drills"]
+        math_period_baseline = load_math_period_baseline()["drills"]
 
         active_root = "drills/data"
         self.assertTrue(os.path.exists(active_root), f"{active_root} must exist")
@@ -1225,10 +1228,12 @@ class TestQualityGates(unittest.TestCase):
                     # Contract validation: two-way matching, safe parser trap evaluation
                     # Legacy drills predate the solution-leak gate (07 §4); it applies to new ingests.
                     stored = baseline.get(drill["drillId"], {}).get(pid)
+                    mp_stored = math_period_baseline.get(drill["drillId"], {}).get(pid)
                     validate_ai_problem_contract(
                         p,
                         enforce_leak_gate=False,
                         legacy_work=stored == problem_step_fingerprint(p),
+                        legacy_math_period=mp_stored == problem_math_period_fingerprint(p),
                     )
 
         self.assertGreater(total_checked, 0)

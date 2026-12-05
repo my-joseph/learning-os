@@ -105,7 +105,7 @@ Copy that JSON list directly into `draft["blindSolve"]` (never show the code to 
 Spawn **one** fresh reviewer subagent for the whole draft. Give it the brief, the draft path, `rules/04_code.md`, `rules/07_problem_generation.md` §4, and `docs/prg_reviewer_spec.md`. Tell it to write its verdict to `scratch/reviews/<draft-name>-review.json` and reply only `done`.
 
 Ask it to check the whole draft for:
-1. **No leaks**: `prompt`, `starterCode`, `inputHint`, `checkpointHint`, `examples`, and `visibleTests[].name` never reveal the solution, bug location, hidden-test inputs, or `commonTrapTag` cases (`examples` must show 2–3 normal cases only for coding problems — tracing/predict-output with a fixed `codeSnippet` may omit them — plus `constraints` when the input has limits).
+1. **No leaks**: `prompt`, `starterCode`, `inputHint`, `checkpointHint`, `examples`, and `visibleTests[].name` never reveal the solution, bug location, hidden-test inputs, or `commonTrapTag` cases (`examples` must show 2–3 normal cases only for coding problems — tracing/predict-output with a fixed `codeSnippet` may omit them — plus `constraints` when the input has limits). If any learner-visible field uses inline/display math spans outside code blocks, no sentence may end with a math span followed by a period (`rules/03_stem.md` §2).
 2. **Realistic domains**: production domains, no `foo`/`bar`/`test1`, no duplicate `(archetypeKey, context)`.
 3. **Rubric & Layer 3**: every archetype's `qualityChecks` fits the problem, and `solutionCode` has zero `must` findings.
 4. **Mix & levels**: matches the brief, level spread, and `>= 1` non-implement item when `count >= 4`.

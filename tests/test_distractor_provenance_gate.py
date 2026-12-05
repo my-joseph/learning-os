@@ -72,7 +72,7 @@ def _valid_choice_problem(**overrides) -> dict:
         "archetype": "problem-solving",
         "archetypeKey": "t02-c01-u01-power-periodicity",
         "context": "",
-        "prompt": "Find the positive integer $n$ for which $(1 + i)^n = 256$.",
+        "prompt": "Find the positive integer $n$ for which $(1 + i)^n = 256$",
         "display": "(1 + i)^{2} = 2i",
         "givens": {"one": 1, "t": 256},
         "constants": {"two": 2},
@@ -123,10 +123,10 @@ def _valid_choice_problem(**overrides) -> dict:
         "verificationLevel": "partial",
         "steps": [
             {"latex": "(1 + i)^2 = 2i", "explain": "Square the base first.", "eq": ["(1 + I)**2", "2*I"]},
-            {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite the power with $n = 2m$."},
+            {"latex": "(1 + i)^n = (2i)^m", "explain": "Rewrite the power with $n = 2m$"},
             {"latex": "2^{m} = 256", "explain": "Match the magnitudes."},
-            {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$."},
-            {"latex": "m = 8", "explain": "Express $256$ as a power of $2$.", "eq": ["2**8", "256"]},
+            {"latex": "2^m = 2^8", "explain": "Rewrite the right side with base $2$"},
+            {"latex": "m = 8", "explain": "Express $256$ as a power of $2$", "eq": ["2**8", "256"]},
             {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
             {
                 "latex": "n = 16",

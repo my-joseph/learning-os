@@ -163,9 +163,9 @@ def test_count_real_steps_rejects_padding_and_canonical_equivalents() -> None:
     draft["problems"][1]["steps"] = [
         {"latex": "7 + 4x = 39", "explain": "Reorder the given left-hand side."},
         {"latex": "4x = 39 - 7", "explain": "Subtract $7$ from both sides.", "eq": "4*x - (39 - 7)"},
-        {"latex": "32 = {4x}", "explain": "Simplify $39 - 7$ to $32$.", "eq": "4*x - 32"},
+        {"latex": "32 = {4x}", "explain": "Simplify $39 - 7$ to $32$", "eq": "4*x - 32"},
         {"latex": "4x = -7 + 39", "explain": "Repeat an earlier non-adjacent step."},
-        {"latex": "x = 8", "explain": "Divide both sides by $4$.", "val": "8"},
+        {"latex": "x = 8", "explain": "Divide both sides by $4$", "val": "8"},
     ]
     errs = ai_drill_ingest.check_ai_drill(draft, vault_dir=str(TEMPLATE_DIR))
     assert any("L2 problem has 3 real step(s)" in e for e in errs), errs

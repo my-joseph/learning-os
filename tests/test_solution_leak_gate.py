@@ -129,7 +129,7 @@ class ContractWithConstants(unittest.TestCase):
     def test_trap_may_use_a_constant(self):
         # Adding 2 + r instead of computing 2r is a real misconception.
         prob = perimeter_problem(
-            prompt="A circular plaza has radius $15$ meters. Its circumference is $C = c\\pi$ meters. Find $c$.",
+            prompt="A circular plaza has radius $15$ meters. Its circumference is $C = c\\pi$ meters. Find $c$",
             display="C = 2\\pi r",
             plainText="c = 2 * 15",
             givens={"radius": 15},
@@ -159,7 +159,7 @@ class ContractWithConstants(unittest.TestCase):
 
     def test_leak_gate_can_be_skipped_for_legacy_drills(self):
         prob = perimeter_problem(
-            prompt="A plot has length $14$ m and width $8$ m. Find the perimeter using $14 + 14 + 8 + 8$."
+            prompt="A plot has length $14$ m and width $8$ m. Find the perimeter using $14 + 14 + 8 + 8$"
         )
         with self.assertRaises(AiContractError):
             validate_ai_problem_contract(copy.deepcopy(prob))
@@ -168,7 +168,7 @@ class ContractWithConstants(unittest.TestCase):
     def test_exponents_count_as_stated_givens(self):
         # Before: ^2/^3 were stripped, so "3" in 2^3 looked missing and the AI re-listed it.
         prob = perimeter_problem(
-            prompt="Evaluate $2^3 \\times 2^4$.",
+            prompt="Evaluate $2^3 \\times 2^4$",
             display="2^3 \\times 2^4",
             plainText="2^3 * 2^4",
             givens={"base": 2, "exp1": 3, "exp2": 4},

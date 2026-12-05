@@ -1152,12 +1152,110 @@ def check_gate_g6(
 
 
 # ---------------------------------------------------------------------------
+# Sentence-Final Math Period Detector (rules/03_stem.md §2, learner 2026-11-29)
+# ---------------------------------------------------------------------------
+
+_CODE_SPAN_RE = re.compile(r"```[\s\S]*?```|`[^`\n]*`")
+_SENTENCE_MATH_SPAN_RE = re.compile(
+    r"(?:"
+    r"(?<!\\)\$\$(?:\\\$|[^$])+?(?<!\\)\$\$"
+    r"|(?<!\\)\$(?:\\\$|[^$\r\n])+?(?<!\\)\$"
+    r"|(?<!\\)\\\([\s\S]+?\\\)"
+    r"|(?<!\\)\\\[[\s\S]+?\\\]"
+    r")"
+)
+_SENTENCE_END_PERIOD_RE = re.compile(r"[ \t]*\.(?!\.|\d)(?:[ \t]*(?:\r?\n|$)|[ \t]+)")
+_TOP_LEVEL_TEXT_FIELDS = ("prompt", "context", "checkpointHint", "inputHint", "placeholder", "category")
+
+
+def iter_learner_visible_text_fields(prob: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return ``(field_path, text)`` for every non-empty learner-visible prose/math field."""
+    fields: list[tuple[str, str]] = []
+
+    def _add(name: str, value: Any) -> None:
+        if isinstance(value, str) and value.strip():
+            fields.append((name, value))
+
+    for key in _TOP_LEVEL_TEXT_FIELDS:
+        _add(key, prob.get(key))
+
+    for idx, step in enumerate(prob.get("steps") or []):
+        if isinstance(step, dict):
+            _add(f"steps[{idx}].explain", step.get("explain"))
+            _add(f"steps[{idx}].group", step.get("group"))
+
+    spec = prob.get("answerSpec") or {}
+    if isinstance(spec, dict):
+        for idx, opt in enumerate(spec.get("options") or []):
+            if isinstance(opt, dict):
+                _add(f"options[{idx}].label", opt.get("label"))
+                _add(f"options[{idx}].text", opt.get("text"))
+
+    for idx, ex in enumerate(prob.get("examples") or []):
+        if isinstance(ex, dict):
+            _add(f"examples[{idx}].explanation", ex.get("explanation"))
+
+    for idx, constraint in enumerate(prob.get("constraints") or []):
+        _add(f"constraints[{idx}]", constraint)
+
+    for idx, test in enumerate(prob.get("visibleTests") or []):
+        if isinstance(test, dict):
+            _add(f"visibleTests[{idx}].name", test.get("name"))
+
+    fig = prob.get("figure")
+    if isinstance(fig, dict):
+        for key in ("title", "note", "caption"):
+            _add(f"figure.{key}", fig.get(key))
+        for idx, lbl in enumerate(fig.get("labels") or []):
+            if isinstance(lbl, dict):
+                _add(f"figure.labels[{idx}].text", lbl.get("text"))
+        for idx, mrk in enumerate(fig.get("markers") or []):
+            if isinstance(mrk, dict):
+                _add(f"figure.markers[{idx}].label", mrk.get("label"))
+        for idx, plt in enumerate(fig.get("plots") or []):
+            if isinstance(plt, dict):
+                for key in ("text", "label", "expression"):
+                    _add(f"figure.plots[{idx}].{key}", plt.get(key))
+
+    return fields
+
+
+def has_sentence_final_math_period(text: str, *, strip_code: bool = True) -> bool:
+    """True when ``text`` ends any sentence with a math span followed by a period."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    cleaned = _CODE_SPAN_RE.sub(" CODE ", text) if strip_code else text
+    for match in _SENTENCE_MATH_SPAN_RE.finditer(cleaned):
+        if _SENTENCE_END_PERIOD_RE.match(cleaned[match.end() :]):
+            return True
+    return False
+
+
+def sentence_final_math_period_errors(
+    prob: dict[str, Any],
+    *,
+    pid: str | None = None,
+    strip_code: bool = True,
+) -> list[str]:
+    """Return actionable errors for learner-visible fields ending a sentence with math + period."""
+    item_id = pid or str(prob.get("variantId") or prob.get("id") or "?")
+    errors: list[str] = []
+    for field, text in iter_learner_visible_text_fields(prob):
+        if has_sentence_final_math_period(text, strip_code=strip_code):
+            errors.append(
+                f"[{item_id}] {field} ends a sentence with a math span followed by a period "
+                "(the learner may read it as a multiplication dot); "
+                "drop the period after the equation or rephrase so the sentence does not end in math."
+            )
+    return errors
+
+
+# ---------------------------------------------------------------------------
 # Choice Prompt Option Duplication Detector (07 §4)
 # ---------------------------------------------------------------------------
 
 _CHOICE_FLAW_LINE_RE = re.compile(r"^\s*Line \d+:.*$", re.MULTILINE)
 _INLINE_DOLLAR_RE = re.compile(r"(?<!\\)\$[^$\n]+\$")
-_CODE_SPAN_RE = re.compile(r"```[\s\S]*?```|`[^`\n]*`")
 _CHOICE_ENUM_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(r"(?:^|[\s:;(\n])A,\s+(?!(?:and|or)\b)\S[^;\n]{0,120}?;\s*B,\s+\S"),

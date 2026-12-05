@@ -210,11 +210,11 @@ def test_pilot_passes_strict_gates(tmp_path, monkeypatch, capsys):
     assert len(pilot["steps"]) == 17
     assert step_field_errors(pilot) == []
     assert step_detail_errors(pilot) == []
-    assert ingest.validate_ai_problem_contract(pilot)
+    assert ingest.validate_ai_problem_contract(pilot, legacy_math_period=True)
     saved_gates = json.dumps(pilot["qualityGates"], sort_keys=True)
     assert ingest.verify_problem(pilot)
     assert json.dumps(pilot["qualityGates"], sort_keys=True) == saved_gates
-    assert ingest.check_ai_drill(doc, allow_step_detail_baseline=False) == []
+    assert ingest.check_ai_drill(doc, allow_step_detail_baseline=False, allow_math_period_baseline=True) == []
     assert "Q03" not in ingest.load_step_detail_baseline(ROOT)["drills"].get(PILOT, {})
     path = tmp_path / PILOT_PATH.name
     write(path, doc)
