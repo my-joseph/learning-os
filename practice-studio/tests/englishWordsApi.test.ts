@@ -326,4 +326,18 @@ describe("My words API", () => {
     const none = await post({ action: "words", which: "slipping" });
     assert.deepEqual(none.json, { words: [] });
   });
+
+  it("opens a shared daily time box on start and rejects after expiry", async () => {
+    writeBank();
+    const started = await post({ action: "start" });
+    assert.equal(started.status, 200);
+    assert.ok(typeof started.json.remainingMs === "number" && started.json.remainingMs > 0);
+    const sentencesPath = path.join(progressDir, "_english", "sentences.json");
+    const state = JSON.parse(readFileSync(sentencesPath, "utf8"));
+    state.daily.expires = Date.now() - 1;
+    writeFileSync(sentencesPath, JSON.stringify(state));
+    const expired = await post({ action: "start" });
+    assert.equal(expired.status, 409);
+    assert.deepEqual(expired.json, { error: "time_box" });
+  });
 });

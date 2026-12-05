@@ -41,7 +41,7 @@ function sameOrigin(request: Request): boolean {
 
 const isInt = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
 
-/** POST {action: item | hint | meet | answer | calibrate | words, ...}. Only known fields are forwarded. */
+/** POST {action: start | item | hint | meet | answer | calibrate | words, ...}. Only known fields are forwarded. */
 export async function POST(request: Request) {
   if (!sameOrigin(request) || !(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
     return json({ error: "bad_request" }, 400);
@@ -63,6 +63,7 @@ export async function POST(request: Request) {
     return bad();
   }
   const { action, wordId, itemId } = body;
+  if (action === "start") return call({ cmd: "start" });
   const wordOk = typeof wordId === "string" && WORD_ID.test(wordId);
 
   if (action === "item") {

@@ -1,3 +1,4 @@
+import { readLocalJson } from "@/lib/english/localJson";
 import { runVocabAdd, VOCAB_BRIDGE_STATUS } from "@/lib/english/words/vocabBridge";
 
 export const dynamic = "force-dynamic";
@@ -10,48 +11,8 @@ const STATUSES = new Set(["New word", "Learning", "Pending review"]);
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const error = (code: keyof typeof VOCAB_BRIDGE_STATUS) => json({ error: code }, VOCAB_BRIDGE_STATUS[code]);
 
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (origin === null) return true;
-  try {
-    const url = new URL(request.url);
-    const sender = new URL(origin);
-    return sender.protocol === url.protocol && sender.host === (request.headers.get("host") ?? url.host);
-  } catch {
-    return false;
-  }
-}
-
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  if (!request.body || Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return null;
-  const reader = request.body.getReader();
-  const bytes = new Uint8Array(MAX_BODY_BYTES);
-  let length = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (length + value.length > bytes.length) {
-        void reader.cancel().catch(() => undefined);
-        return null;
-      }
-      bytes.set(value, length);
-      length += value.length;
-    }
-    const data: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length)));
-    if (data && typeof data === "object" && !Array.isArray(data)) return data as Record<string, unknown>;
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-  return null;
-}
-
 export async function POST(request: Request) {
-  const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
-  if (!sameOrigin(request) || contentType !== "application/json") return error("bad_request");
-  const body = await readBody(request);
+  const body = await readLocalJson(request, MAX_BODY_BYTES);
   if (!body || Object.keys(body).some((key) => !FIELDS.has(key))) return error("bad_request");
 
   for (const [key, limit] of Object.entries(TEXT_LIMITS)) {

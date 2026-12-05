@@ -121,6 +121,10 @@ def test_plan_and_summary_carry_no_text(bank):
 
 def test_item_has_no_key_and_only_meet_card_has_scene_fields(bank):
     ids = meet_two(bank)
+    meet_out = sess.item(DAY1, ids[0], None, 1)
+    assert meet_out["card"]["originalLine"].startswith(LINE) and meet_out["card"]["metIn"].startswith(SCENE)
+    assert meet_out["item"]["type"] == wi.T_MEET
+    assert "originalLine" not in json.dumps(meet_out["item"]).replace('"localOnly": ["metIn", "originalLine"]', "")
     due = sess.plan(DAY2)["due"]
     assert due
     out = sess.item(DAY2, due[0]["wordId"], due[0]["itemId"])
@@ -129,10 +133,6 @@ def test_item_has_no_key_and_only_meet_card_has_scene_fields(bank):
         assert key not in out["item"]
     for needle in (SCENE, LINE, THAI):
         assert needle not in blob
-    meet_out = sess.item(DAY1, ids[0], None, 1)
-    assert meet_out["card"]["originalLine"].startswith(LINE) and meet_out["card"]["metIn"].startswith(SCENE)
-    assert meet_out["item"]["type"] == wi.T_MEET
-    assert "originalLine" not in json.dumps(meet_out["item"]).replace('"localOnly": ["metIn", "originalLine"]', "")
 
 
 def test_unknown_word_and_stale_item_are_short_codes(bank):

@@ -28,7 +28,11 @@ async function mount(handler: (call: Call) => unknown) {
   globalThis.fetch = (async (input: any, init?: any) => {
     const call: Call = { method: init?.method ?? "GET", url: String(input), body: init?.body ? JSON.parse(String(init.body)) : undefined };
     calls.push(call);
-    const out = handler(call);
+    const out = call.body?.action === "start" ? (handler(call) ?? { remainingMs: 600_000 }) : handler(call);
+    if (out && typeof out === "object" && "__status" in out) {
+      const { __status, ...rest } = out as { __status: number } & Record<string, unknown>;
+      return new Response(JSON.stringify(rest), { status: __status });
+    }
     return out === undefined ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(out), { status: 200 });
   }) as typeof fetch;
   const { createRoot } = await import("react-dom/client");
@@ -108,6 +112,13 @@ describe("My words page", () => {
       assert.match(t.el.textContent ?? "", /2 answered · 1 correct · 0 spelling slips · 0 other words that work · 1 to see again · 1 new words met/);
       assert.match(t.el.textContent ?? "", /out of fresh items[\s\S]*1/i);
       assert.match(t.el.textContent ?? "", /AI-written items or your own usage checks/);
+      const sentences = t.el.querySelector<HTMLAnchorElement>('a[href="/english/sentences?from=words"]')!;
+      assert.ok(sentences);
+      sentences.addEventListener("click", (event) => event.preventDefault());
+      await act(async () => sentences.click());
+      const { readSentenceHandoff } = await import("../src/lib/english/sentenceHandoff");
+      assert.equal(readSentenceHandoff()?.wordDue, 2);
+      assert.equal(readSentenceHandoff()?.session, answerCall.body!.session);
     } finally { await t.cleanup(); }
   });
 
@@ -300,6 +311,20 @@ describe("My words page", () => {
       fail = false;
       await t.click("Retry");
       assert.match(t.el.textContent ?? "", /Nothing is due right now/);
+    } finally { await t.cleanup(); }
+  });
+
+  it("stops with Time box reached when start returns time_box", async () => {
+    const t = await mount((call) => {
+      const summary = base(call);
+      if (summary) return summary;
+      if (call.method === "GET") return plan({ due: [{ wordId: w("1"), itemId: i("1") }] });
+      if (call.body?.action === "start") return { __status: 409, error: "time_box" };
+      return undefined;
+    });
+    try {
+      await t.click("Start session");
+      assert.match(t.el.textContent ?? "", /Time box reached/);
     } finally { await t.cleanup(); }
   });
 });

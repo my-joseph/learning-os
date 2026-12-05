@@ -6,6 +6,7 @@ import { NewWordButton } from "@/components/english/NewWordDialog";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
+import { saveSentenceHandoff } from "@/lib/english/sentenceHandoff";
 import { statusTone } from "@/lib/statusTone";
 import { buildQueue, feedbackFor, requeueMissed, SPEED_INTRO, timeUp, type Feedback, type QueueEntry } from "@/lib/english/words/sessionModel";
 import { CALIBRATION_WORDS, getDeviceId, ItemTimer, makeToken } from "@/lib/english/words/timing";
@@ -21,9 +22,26 @@ type Phase = "asking" | "slip" | "answered";
 interface Stats { answered: number; correct: number; slips: number; alternatives: number; wrong: number; met: number; speed: number; timeBox: boolean }
 const NO_STATS: Stats = { answered: 0, correct: 0, slips: 0, alternatives: 0, wrong: 0, met: 0, speed: 0, timeBox: false };
 
+class BridgeRequestError extends Error {
+  code?: string;
+  constructor(status: number, code?: string) {
+    super(String(status));
+    this.code = code;
+  }
+}
+
 async function send<T>(body: object): Promise<T> {
   const response = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error(String(response.status));
+  if (!response.ok) {
+    let code: string | undefined;
+    try {
+      const data = (await response.json()) as { error?: string };
+      if (typeof data?.error === "string") code = data.error;
+    } catch {
+      // Ignore non-JSON error bodies.
+    }
+    throw new BridgeRequestError(response.status, code);
+  }
   return response.json() as Promise<T>;
 }
 
@@ -93,6 +111,7 @@ export function WordSessionClient() {
   const [lists, setLists] = useState<Partial<Record<ListKey, string[]>>>({});
   const sessionRef = useRef(makeToken());
   const startedAt = useRef(0);
+  const wordDue = useRef(0);
   const timer = useRef<ItemTimer | null>(null);
   const continueRef = useRef<HTMLButtonElement | null>(null);
   const attemptKey = useRef(makeToken());
@@ -119,7 +138,11 @@ export function WordSessionClient() {
     attemptKey.current = makeToken();
     send<WordItemResponse>(entry.mode === "new" ? { action: "item", wordId: entry.wordId, stage: 1 } : { action: "item", wordId: entry.wordId, itemId: entry.itemId })
       .then((data) => { if (active) { setCurrent(data); timer.current = new ItemTimer(); } })
-      .catch(() => { if (active) setItemError(true); });
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof BridgeRequestError && error.code === "time_box") void openSummary(true);
+        else setItemError(true);
+      });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryId, view, retryTick]);
@@ -141,10 +164,28 @@ export function WordSessionClient() {
     catch { setSummaryError(true); }
   }, []);
 
-  function begin() {
-    if (!plan) return;
+  async function begin() {
+    if (!plan || busy) return;
     const built = buildQueue(plan);
-    sessionRef.current = makeToken(); startedAt.current = Date.now(); setStats(NO_STATS); setIndex(0);
+    const totalMs = (plan.caps.minutes ?? 10) * 60_000;
+    let remainingMs = totalMs;
+    setBusy(true);
+    try {
+      const started = await send<{ remainingMs?: number }>({ action: "start" });
+      if (typeof started.remainingMs === "number") remainingMs = started.remainingMs;
+    } catch (error) {
+      if (error instanceof BridgeRequestError && error.code === "time_box") {
+        void openSummary(true);
+        return;
+      }
+      setLoadError(true);
+      return;
+    } finally {
+      setBusy(false);
+    }
+    sessionRef.current = makeToken();
+    startedAt.current = Date.now() - Math.max(0, totalMs - remainingMs);
+    wordDue.current = 0; setStats(NO_STATS); setIndex(0);
     setSpeedLeft(built.speed);
     if (built.retrieval.length) { setQueue(built.retrieval); setView("run"); } else afterRetrieval(built.speed, false);
   }
@@ -164,8 +205,9 @@ export function WordSessionClient() {
       if (following >= queue.length || expired) void openSummary(expired && following < queue.length); else setIndex(following);
       return;
     }
+    if (entry?.mode === "due") wordDue.current += 1;
     if (following >= queue.length || expired) {
-      afterRetrieval(speedLeft, expired && following < queue.length);
+      afterRetrieval(speedLeft, expired);
     } else setIndex(following);
   }
 
@@ -176,7 +218,10 @@ export function WordSessionClient() {
       await send({ action: "meet", wordId: entry.wordId, session: sessionRef.current, attemptKey: attemptKey.current });
       setStats((previous) => ({ ...previous, met: previous.met + 1 }));
       next();
-    } catch { setSubmitError(true); } finally { setBusy(false); }
+    } catch (error) {
+      if (error instanceof BridgeRequestError && error.code === "time_box") void openSummary(true);
+      else setSubmitError(true);
+    } finally { setBusy(false); }
   }
 
   async function showHint() {
@@ -216,7 +261,10 @@ export function WordSessionClient() {
         alternatives: previous.alternatives + (data.result === "valid_alternative" ? 1 : 0),
         wrong: previous.wrong + (mode !== "speed" && data.result === "wrong" ? 1 : 0),
       }));
-    } catch { setSubmitError(true); } finally { setBusy(false); }
+    } catch (error) {
+      if (error instanceof BridgeRequestError && error.code === "time_box") void openSummary(true);
+      else setSubmitError(true);
+    } finally { setBusy(false); }
   }
 
   async function calibrate() {
@@ -231,7 +279,10 @@ export function WordSessionClient() {
       const done = calibrationCount + 1;
       setCalibrationText(""); timer.current = new ItemTimer();
       if (done >= (plan?.speed?.calibrationNeeded ?? 3)) { setQueue(speedLeft); setIndex(0); setView("run"); } else setCalibrationCount(done);
-    } catch { setCalibrationError(true); } finally { setBusy(false); }
+    } catch (error) {
+      if (error instanceof BridgeRequestError && error.code === "time_box") void openSummary(true);
+      else setCalibrationError(true);
+    } finally { setBusy(false); }
   }
 
   async function showWords(key: ListKey) {
@@ -271,7 +322,14 @@ export function WordSessionClient() {
         {(Object.keys(lists) as ListKey[]).map((key) => <section key={key} aria-label={LIST_LABEL[key]} className="space-y-1 text-sm"><h3 className="font-semibold">{LIST_LABEL[key]}</h3>{lists[key]?.length ? <ul className="list-disc pl-5">{lists[key]!.map((word) => <li key={word}>{word}</li>)}</ul> : <p className="text-foreground-secondary">None.</p>}</section>)}
       </Card>}
       {summary && summary.state !== "ok" && <Notice title="No words yet">Your word bank is empty.</Notice>}
-      <div className="flex flex-wrap gap-2"><Button type="button" variant="primary" onClick={() => { setPlan(null); setView("home"); setReload((value) => value + 1); }}>Back to start</Button></div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="primary" onClick={() => { setPlan(null); setView("home"); setReload((value) => value + 1); }}>Back to start</Button>
+        {startedAt.current > 0 && <Button asChild variant="outline">
+          <a href="/english/sentences?from=words" onClick={() => saveSentenceHandoff({
+            session: sessionRef.current, startedAt: startedAt.current, wordDue: Math.min(wordDue.current, plan.caps.maxDueItems),
+          })}>Practise sentences</a>
+        </Button>}
+      </div>
     </Shell>;
   }
 
@@ -371,7 +429,7 @@ export function WordSessionClient() {
       </ul>}
       {(plan.outOfItems ?? 0) > 0 && !plan.nothing && <p className="text-sm text-foreground-secondary">{plan.outOfItems} word{plan.outOfItems === 1 ? "" : "s"} cannot be asked yet: out of fresh items.</p>}
       <div className="flex flex-wrap gap-2">
-        {!plan.nothing && <Button type="button" variant="primary" onClick={begin}>Start session</Button>}
+        {!plan.nothing && <Button type="button" variant="primary" disabled={busy} onClick={() => void begin()}>Start session</Button>}
         <Button type="button" variant={plan.nothing ? "primary" : "outline"} onClick={() => void openSummary()}>See my progress</Button>
       </div>
     </Card>

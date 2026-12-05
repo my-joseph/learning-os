@@ -1,6 +1,6 @@
 # English format extraction foundation
 
-This foundation defines the format-card contract, local migration and catalogue checks. Section planning, extraction workers, persistent ledger, originality comparison, and Studio or practice generation are future work. The existing math and programming source commands do not support English, and their PDF discovery skips the English source folders.
+This foundation defines the format-card contract, local migration and catalogue checks. Section planning, extraction workers, persistent ledger, originality comparison, and format-card-driven Studio or practice generation are future work. Practice built directly from the learner's own vocabulary bank (My words, [Sentence Builder](english_sentence_builder.md)) is separate from this foundation and does not use format cards. The existing math and programming source commands do not support English, and their PDF discovery skips the English source folders.
 
 Use the [A1 route allowlist](sources.md#english-a1-expansion) for manual, source-free format review. Registered beginner or mixed sections require a task-level judgment. Registering a listening or speaking resource does not grant a supported skill value or convert it to reading.
 
@@ -63,10 +63,10 @@ Format cards describe question shapes only. The language-vault archetype layer, 
 | 2 | Multi-select | All mentioned details. Compare keyed sets independent of order. | Use labelled checkboxes and distinguish an unanswered group from a valid empty selection. |
 | 3 | Grid or compound fields | Details from multiple texts and decision plus evidence. Check fields individually with a defined assessment contract. | Label by row and column or subquestion and keep the stimulus reachable. |
 
-Priority is a design recommendation, not an implementation order. The current English Studio supports detail choice, evidence copy and a bespoke profile draft/rewrite panel. Other capabilities in the matrix remain proposals. No Studio items or practice are created by this foundation.
+Priority is a design recommendation, not an implementation order. The current English Studio supports detail choice, evidence copy and a bespoke profile draft/rewrite panel; the Sentence Builder adds local chunk ordering of the learner's own bank sentences (keyboard move controls, one check) outside the format-card pipeline. Other capabilities in the matrix remain proposals for format-card items. No Studio items or practice are created by this foundation.
 
 ## Personal vocabulary in future practice
 
 Mix suitable words from the personal vocabulary bank with new words flexibly. Vary the selections to avoid repeating the same words. Choose words that fit the level, task and intended sense. `personalVocabEligible` identifies formats that can use a bank word naturally.
 
-Generate bank-derived practice locally and store it only under gitignored `progress/_english/`. Keep the bank, its words, derived prompts and items, and identifying metadata out of repository files, PRs, teammate messages, logs, telemetry and external model requests. Production use is deferred until explicitly authorized and local data handling is verified.
+Generate bank-derived practice locally and store it only under gitignored `progress/_english/`. Keep the bank, its words, derived prompts and items, and identifying metadata out of repository files, PRs, teammate messages, logs, telemetry and external model requests. Format-card practice from bank words stays deferred until explicitly authorized and local data handling is verified. The learner authorized the local [Sentence Builder](english_sentence_builder.md) (2026-12-05), which follows these data rules and is not a format-card item.
