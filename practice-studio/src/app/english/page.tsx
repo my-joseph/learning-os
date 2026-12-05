@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NewWordButton } from "@/components/english/NewWordDialog";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
 
@@ -6,8 +7,10 @@ export default function EnglishHomePage() {
   return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
-        <p className="font-mono text-xs text-foreground-secondary">English</p>
-        <Heading className="text-2xl sm:text-3xl">English</Heading>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Heading className="text-2xl sm:text-3xl">English</Heading>
+          <NewWordButton variant="primary" />
+        </div>
         <p className="text-sm text-foreground-secondary">Practice that runs on this computer.</p>
       </header>
       <Card className="space-y-2 p-5 sm:p-6">

@@ -13,6 +13,12 @@ Add writes all entered columns, including "Where I met it" and "Original line", 
 
 The CLI returns one JSON response with sync status and, on a successful write, the word's opaque ID. If it reports `local_save_failed` with `notionSynced: true`, pull the local snapshot with `python -m english_engine.vocab_bank sync` after resolving the disk error to pick up the page already created in Notion.
 
+## Add a word from Practice Studio
+
+Choose **New word** on `/english` or `/english/words`. The word is required. Choose any applicable parts of speech and optionally add a meaning, an example, or a use for recall. **More details** opens the scene fields, notes, source, and status. The default status is **New word**. The form joins lines in text areas with spaces for the vocabulary engine.
+
+The Studio sends the form to `POST /api/english/vocab`, which uses the same CLI, duplicate check, and sync modes described above. A successful live save updates Notion and `progress/_english/vocab.json`. My words reloads its session plan and applies its existing spelling, duplicate, item eligibility, and daily limits. The dialog specifies whether the entry has enough detail for a recall prompt. Choose **Add anyway** only when you intend to keep a duplicate. If the dialog reports a partial save to Notion, run `python -m english_engine.vocab_bank sync` after resolving the local write error.
+
 ## Stages (`english_engine/word_stages.py`)
 Stages are the detail inside the measurement draft's word states. Evidence counts only **fresh** items: neither the prompt id nor the item id has been shown for that word before (a miss shows the answer, so a retested item is not fresh). A repeat of the same prompt or item counts for nothing, so the recall gate needs a different item on each of its two days.
 
@@ -101,7 +107,7 @@ After the retrieval block and new words the client stops at about 10 minutes (th
 
 **Speed capture.** For typed items the client sends the first-keystroke latency, plus flags for a tab or window switch and a pause longer than 30 s (`IDLE_MS`); the engine discards flagged trials. Total time stays on the page (the record has no field for it). The device id is a random local id kept in this browser's storage (`d_` + 16 hex), not a fingerprint. Calibration is three copy-type trials stored per device.
 
-**Summary view.** Words per stage, fluent count (and stage-4 words whose fluent status is `not yet measured`), slipping words (a recent miss or a dropped stage) and words out of fresh items (`exhausted_option_a`, or no item built yet), with the note that such words need AI items or the learner's own usage checks. Empty states: no snapshot (sync first), an empty list and nothing due.
+**Summary view.** Words per stage, fluent count (and stage-4 words whose fluent status is `not yet measured`), slipping words (a recent miss or a dropped stage) and words out of fresh items (`exhausted_option_a`, or no item built yet), with the note that such words need AI items or the learner's own usage checks. Empty states: no snapshot (add a word or sync existing vocabulary), an empty list and nothing due.
 
 ## Records and privacy
 A record holds only typed opaque ids (`w_`, `i_`, `p_`, `a_`, `s_`, `d_` + 16 hex, made by `opaque_id`; `wordId` comes from `opaque_word_id` of the Notion page id, never from the word, so a raw word is rejected), `kind`, `stage`, `result`, `latencyMs`, flags (`help`, `firstTry`, `idle`, `tabSwitch`) and a date. Validation rejects any other key and any id that does not match its form. Calibration trials hold only a date and a latency per device id. `save_store` writes atomically and refuses any path outside `progress/_english/`. Attempts dated before the word's latest record are rejected (`clock_backwards`), duplicate attempt ids are ignored, and unknown word ids are refused. `record_spontaneous` keeps the evidence field (date and activity type id, once a day per word); detection is a later build step.
