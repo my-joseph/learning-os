@@ -665,6 +665,10 @@ async function runTests() {
     {
       const tok1 = q01Tokens[0];
       const tok2 = q01Tokens[1];
+      const opened = await variantGET(new NextRequest(
+        `http://127.0.0.1:3000/api/variant?drillId=DRL-MTH-T01-C04-99&qid=Q01&mode=open&token=${tok1}`
+      ));
+      const { session: { generation } } = await opened.json();
 
       // Steps BEFORE attempting -> 403
       const lockedSteps = await revealGET(
@@ -685,7 +689,7 @@ async function runTests() {
       // Display + Hint via /api/reveal -> 200
       const displayRes = await revealGET(
         new NextRequest(
-          `http://127.0.0.1:3000/api/reveal?variantToken=${tok1}&drillId=DRL-MTH-T01-C04-99&qid=Q01&part=display`
+          `http://127.0.0.1:3000/api/reveal?variantToken=${tok1}&drillId=DRL-MTH-T01-C04-99&qid=Q01&part=display&generation=${generation}`
         )
       );
       assert.equal(displayRes.status, 200);
@@ -695,7 +699,7 @@ async function runTests() {
 
       const hintRes = await revealGET(
         new NextRequest(
-          `http://127.0.0.1:3000/api/reveal?variantToken=${tok1}&drillId=DRL-MTH-T01-C04-99&qid=Q01&part=hint`
+          `http://127.0.0.1:3000/api/reveal?variantToken=${tok1}&drillId=DRL-MTH-T01-C04-99&qid=Q01&part=hint&generation=${generation}`
         )
       );
       assert.equal(hintRes.status, 200);

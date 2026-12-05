@@ -7,16 +7,15 @@ import {
 import {
   computeCheckAnswerTransition,
   computeSkipProblemTransition,
-  mergeRevealedPatchIntoDrill,
-  RevealPart,
 } from "@/hooks/useDrill";
 import { redactProblemForReview } from "@/lib/redact";
 import { hasSubstantiveAttempt, isSubstantiveVerdict } from "@/lib/reviewGuard";
 import type { ReviewItem } from "@/lib/reviewItems";
 import { drillHref } from "@/lib/routes";
-import { sendPracticeAction, waitForPracticeAction } from "@/lib/practiceActions";
+import { sendPracticeActionDetailed, waitForPracticeAction } from "@/lib/practiceActions";
 import { getAttemptElapsedMs, TelemetryTimerState } from "@/lib/telemetryTimer";
 import { plainTitle } from "@/lib/titleText";
+import { fetchRevealJson, needsPracticeRecovery } from "@/lib/revealClient";
 
 export const CLIENT_REVIEW_INTERVALS: Record<number, number> = {
   1: 1,
@@ -298,44 +297,13 @@ export async function saveReviewProblemState(
   }
 }
 
-async function fetchRevealedParts(
-  drillId: string,
-  qid: string,
-  parts: RevealPart[],
-  fetchFn: typeof fetch = fetch
-): Promise<Partial<Problem>> {
-  const patch: Partial<Problem> = {};
-  for (const part of parts) {
-    try {
-      const res = await fetchFn(
-        `/api/reveal?drill=${encodeURIComponent(drillId)}&q=${encodeURIComponent(qid)}&part=${part}`
-      );
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (part === "steps") {
-        if (Array.isArray(data.steps)) patch.steps = data.steps;
-        if (typeof data.answerDisplay === "string") patch.answerDisplay = data.answerDisplay;
-        if (typeof data.answerPlain === "string") patch.answerPlain = data.answerPlain;
-      } else if (part === "display") {
-        if (typeof data.display === "string") patch.display = data.display;
-        if (typeof data.plainText === "string") patch.plainText = data.plainText;
-      } else if (part === "solution") {
-        if (typeof data.solutionCode === "string") patch.solutionCode = data.solutionCode;
-      }
-    } catch {
-      // ignore transient reveal error
-    }
-  }
-  return patch;
-}
-
 /**
  * Full check wiring for a Daily Review item:
  * 1. POST `/api/check-answer`
  * 2. Compute problem state transition (`computeCheckAnswerTransition`)
  * 3. If substantive verdict:
  *    - POST `/api/review-items` with the server's check event ID
- *    - GET `/api/reveal` for earned `steps` / `display`
+ *    - Return the earned parts for the UI to fetch independently
  */
 export async function executeReviewItemCheck(params: {
   drillDoc: DrillDocument;
@@ -347,10 +315,12 @@ export async function executeReviewItemCheck(params: {
   today?: string;
   existingOutcome?: ReviewSessionItemOutcome | null;
   fetchFn?: typeof fetch;
+  recover?: () => Promise<unknown>;
 }): Promise<{
   updatedDoc: DrillDocument;
   nextTimerState: TelemetryTimerState;
   result: CheckResult;
+  partsToReveal: Array<"steps" | "display">;
   outcome: ReviewSessionItemOutcome | null;
 } | null> {
   const {
@@ -363,6 +333,7 @@ export async function executeReviewItemCheck(params: {
     today,
     existingOutcome = null,
     fetchFn = fetch,
+    recover,
   } = params;
 
   const trimmed = inputVal.trim();
@@ -370,20 +341,24 @@ export async function executeReviewItemCheck(params: {
 
   const cycle = drillDoc.problems.find((p) => p.id === item.qid)?.state.cycleStartedAt ?? null;
   await waitForPracticeAction(drillDoc.drillId, item.qid);
-  const checkRes = await fetchFn("/api/check-answer", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      drillId: drillDoc.drillId,
-      problemId: item.qid,
-      subject: drillDoc.subject,
-      input: trimmed,
-      cycleStartedAt: cycle,
-      durationMs: getAttemptElapsedMs(timerState, item.qid, now),
-    }),
+  const checkRes = await fetchRevealJson<CheckResult>("/api/check-answer", {
+    fetchFn,
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        drillId: drillDoc.drillId,
+        problemId: item.qid,
+        subject: drillDoc.subject,
+        input: trimmed,
+        cycleStartedAt: cycle,
+        durationMs: getAttemptElapsedMs(timerState, item.qid, now),
+      }),
+    },
   });
-  if (!checkRes.ok) return null;
-  const rawResult: CheckResult = await checkRes.json();
+  if (needsPracticeRecovery(checkRes)) await recover?.();
+  const rawResult = checkRes.data;
+  if (!checkRes.ok || !rawResult) return null;
 
   const transition = computeCheckAnswerTransition(
     drillDoc,
@@ -395,7 +370,7 @@ export async function executeReviewItemCheck(params: {
   );
   if (!transition) return null;
 
-  let updatedDoc = transition.updatedDoc;
+  const updatedDoc = transition.updatedDoc;
   const updatedProb = updatedDoc.problems.find((p) => p.id === item.qid);
 
   if (!isSubstantiveVerdict(transition.result.verdict) || !updatedProb) {
@@ -403,6 +378,7 @@ export async function executeReviewItemCheck(params: {
       updatedDoc,
       nextTimerState: transition.nextTimerState,
       result: transition.result,
+      partsToReveal: [],
       outcome: existingOutcome,
     };
   }
@@ -462,24 +438,11 @@ export async function executeReviewItemCheck(params: {
     outcome = { ...existingOutcome, correctOnRetry: true };
   }
 
-  if (transition.partsToReveal.length > 0) {
-    const patch = await fetchRevealedParts(
-      drillDoc.drillId,
-      item.qid,
-      transition.partsToReveal,
-      fetchFn
-    );
-    if (Object.keys(patch).length > 0) {
-      updatedDoc =
-        mergeRevealedPatchIntoDrill(updatedDoc, drillDoc.drillId, item.qid, patch) ??
-        updatedDoc;
-    }
-  }
-
   return {
     updatedDoc,
     nextTimerState: transition.nextTimerState,
     result: transition.result,
+    partsToReveal: transition.partsToReveal,
     outcome,
   };
 }
@@ -497,6 +460,7 @@ export async function executeReviewItemSkip(params: {
   today?: string;
   existingOutcome?: ReviewSessionItemOutcome | null;
   fetchFn?: typeof fetch;
+  recover?: () => Promise<unknown>;
 }): Promise<{
   updatedDoc: DrillDocument;
   nextTimerState: TelemetryTimerState;
@@ -511,15 +475,18 @@ export async function executeReviewItemSkip(params: {
     today,
     existingOutcome = null,
     fetchFn = fetch,
+    recover,
   } = params;
 
   const problem = drillDoc.problems.find((p) => p.id === item.qid);
   if (!problem) return null;
-  const event = await sendPracticeAction(drillDoc.drillId, item.qid, {
+  const skip = await sendPracticeActionDetailed(drillDoc.drillId, item.qid, {
     action: "skip",
     input: problem.state.userInput,
     durationMs: getAttemptElapsedMs(timerState, item.qid, now),
   }, problem.state.cycleStartedAt ?? null, fetchFn);
+  if (needsPracticeRecovery(skip)) await recover?.();
+  const event = skip.data;
   if (!event?.eventId) return null;
 
   const transition = computeSkipProblemTransition(

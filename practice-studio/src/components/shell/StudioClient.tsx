@@ -42,7 +42,7 @@ import { readLastDrillId, writeLastDrillId } from "@/lib/lastDrillStorage";
 import { getDrillTotalMs, getProblemDisplayMs } from "@/lib/telemetryTimer";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { plainTitle } from "@/lib/titleText";
-import { sendPracticeAction } from "@/lib/practiceActions";
+import { getProblemCycles, sendPracticeAction } from "@/lib/practiceActions";
 import { getPersistedStatusOverride } from "@/lib/sessionSummary";
 
 export interface StudioClientProps {
@@ -154,6 +154,10 @@ export const StudioClient: React.FC<StudioClientProps> = ({
     handlePrevQuestion,
     handleNextQuestion,
     handleSelectQuestion,
+    isSetupLoading,
+    isStepsLoading,
+    getRevealError,
+    retryReveal,
   } = useDrill({
     triggerAutoSave,
     saveNow,
@@ -257,7 +261,12 @@ export const StudioClient: React.FC<StudioClientProps> = ({
         }
       } else {
         await flushAutoSave();
-        const reset = await sendPracticeAction(targetId, "", { action: "reset-all" });
+        const response = await fetch(`/api/drill?id=${encodeURIComponent(targetId)}`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Reset could not be saved. Try again.");
+        const doc = await response.json() as DrillDocument;
+        const reset = await sendPracticeAction(targetId, "", {
+          action: "reset-all", problemCycles: getProblemCycles(doc),
+        });
         if (!reset?.cycleStartedAt) throw new Error("Reset could not be saved. Try again.");
         setStatus({ text: "Drill reset to initial state.", type: "pass" });
         setResetTargetId(null);
@@ -471,6 +480,12 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                   onHintRevealed={() => handleHintRevealed(prob.id)}
                   onSetupRevealed={() => handleSetupRevealed(prob.id)}
                   onSolutionRevealed={() => handleSolutionRevealed(prob.id)}
+                  loadingSetup={isSetupLoading(prob.id)}
+                  setupError={getRevealError(prob.id, "display")}
+                  onRetrySetup={() => void retryReveal(prob.id, "display")}
+                  loadingSteps={isStepsLoading(prob.id)}
+                  stepsError={getRevealError(prob.id, "steps")}
+                  onRetrySteps={() => void retryReveal(prob.id, "steps")}
                   onBeforeFetchVariant={flushAutoSave}
                   onExampleViewed={(viewedAt) => handleExampleViewed(prob.id, viewedAt)}
                   onSimilarProgressSync={(patch) => handleSimilarProgressSync(prob.id, patch)}
@@ -517,6 +532,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 onResetProblem={() => handleResetProblem(prob.id)}
                 onHintRevealed={() => handleHintRevealed(prob.id)}
                 onSolutionRevealed={() => handleSolutionRevealed(prob.id)}
+                loadingSteps={isStepsLoading(prob.id)}
+                stepsError={getRevealError(prob.id, "steps")}
+                onRetrySteps={() => void retryReveal(prob.id, "steps")}
                 onPrevQuestion={handlePrevQuestion}
                 onNextQuestion={handleNextQuestion}
                 onOpenReview={() => setViewMode("review")}

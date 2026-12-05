@@ -264,6 +264,10 @@ export interface VariantSessionRecord {
   hintsRevealed?: number;
   setupRevealed?: boolean;
   stepsRevealed?: boolean;
+  /** Server-side variant reset generation, incremented on reset/cycle change. */
+  generation?: number;
+  /** Server-side processed operation IDs for idempotent retries (stripped before sending to browser). */
+  recordedOpIds?: string[];
   durationMs?: number;
   servedAt: string;
   /** Optional learner annotations on this similar session (isolated from the main problem). */
@@ -364,6 +368,10 @@ export interface ProblemState {
   variantsSeen?: string[];
   /** Server-derived backward-compat list of bank variant IDs substantively attempted (stripped before sending to browser). */
   variantsAttempted?: string[];
+  /** Server-side processed operation IDs for idempotent retries (stripped before sending to browser). */
+  recordedOpIds?: string[];
+  /** Server-only receipts for committed Reset requests. */
+  resetReceipts?: Array<{ key: string; cycle: string }>;
 }
 
 export type EngineeringArchetype =

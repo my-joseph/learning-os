@@ -23,7 +23,7 @@ import {
   reviewItemKey,
   writeReviewItemsStore,
 } from "@/lib/reviewItems";
-import { isSubstantiveVerdict, isTimestampInCycle } from "@/lib/reviewGuard";
+import { isSubstantiveVerdict } from "@/lib/reviewGuard";
 import { cycleAttempts, openedSimilarTokens, similarUnlock } from "@/lib/similarTabs";
 import { loadServedVariant } from "@/lib/variants";
 import { Problem, ProblemState } from "@/types/drill";
@@ -79,6 +79,11 @@ export async function GET(req: NextRequest) {
         { status: 403 }
       );
     }
+    const generationParam = searchParams.get("generation");
+    const generation = generationParam === null ? undefined : Number(generationParam);
+    if (generation !== undefined && generation !== (resolved.record.generation ?? 0)) {
+      return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+    }
     const loadedVariant = loadServedVariant(drillId, problemId, resolved.record.variantId);
     if (!loadedVariant) {
       return NextResponse.json({ error: "Variant not found" }, { status: 404 });
@@ -95,8 +100,14 @@ export async function GET(req: NextRequest) {
 
     if (partParam === "hint") {
       if (!hasCorrectInCycle) {
+        const opId = searchParams.get("opId");
+        if (generation === undefined) {
+          return NextResponse.json({ error: "The similar question generation is required" }, { status: 409 });
+        }
         updateVariantSession(drillId, loadedVariant.unitCode, problemId, variantToken, {
           hintIncrement: 1,
+          expectedGeneration: generation,
+          operationId: isSafeId(opId) && opId.length <= 100 ? opId : undefined,
         });
       }
       return NextResponse.json({ checkpointHint: loadedVariant.variant.checkpointHint || "" });
@@ -106,8 +117,12 @@ export async function GET(req: NextRequest) {
     if (part === "display") {
       // Equation set-up is allowed on request; marks the variant as assisted only before a substantive attempt.
       if (!hasSubstantiveInCycle) {
+        if (generation === undefined) {
+          return NextResponse.json({ error: "The similar question generation is required" }, { status: 409 });
+        }
         updateVariantSession(drillId, loadedVariant.unitCode, problemId, variantToken, {
           setupRevealed: true,
+          expectedGeneration: generation,
         });
       }
       return NextResponse.json(
@@ -121,15 +136,6 @@ export async function GET(req: NextRequest) {
         { error: "Requested part is locked until earned" },
         { status: 403 }
       );
-    }
-    const recordInCycle = isTimestampInCycle(
-      resolved.record.servedAt,
-      resolved.state.cycleStartedAt
-    );
-    if (!hasCorrectInCycle && !(recordInCycle && resolved.record.stepsRevealed)) {
-      updateVariantSession(drillId, loadedVariant.unitCode, problemId, variantToken, {
-        stepsRevealed: true,
-      });
     }
     return NextResponse.json(
       extractRevealedPart(loadedVariant.variant as Partial<Problem>, "steps")
@@ -167,6 +173,11 @@ export async function GET(req: NextRequest) {
   const progress = readProgress(drillId);
   const state = (progress?.problems?.[problemId] as ProblemState | undefined) ?? null;
 
+  const requestCycle = searchParams.get("cycleStartedAt");
+  if (requestCycle !== null && (requestCycle || null) !== (state?.cycleStartedAt ?? null)) {
+    return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+  }
+
   if (!isPartUnlocked(part, state)) {
     return NextResponse.json(
       { error: "Requested part is locked until earned" },
@@ -190,17 +201,35 @@ export async function POST(req: NextRequest) {
     if (!doc || (!problem && action !== "reset-all")) {
       return NextResponse.json({ error: "Drill or problem not found" }, { status: 404 });
     }
+    const savedProblems = readProgress(drillId)?.problems;
+    const operationId = isSafeId(body.operationId) && body.operationId.length <= 100
+      ? body.operationId
+      : undefined;
+    const receiptKey = operationId && (action === "reset" || action === "reset-all" || action === "reset-review")
+      ? `${action}:${operationId}`
+      : undefined;
+    if (receiptKey) {
+      const receiptQid = action === "reset-all" ? doc.problems[0]?.id : qid;
+      const saved = receiptQid ? savedProblems?.[receiptQid] as ProblemState | undefined : undefined;
+      const receipt = saved?.resetReceipts?.find(({ key }) => key === receiptKey);
+      if (receipt) {
+        return NextResponse.json({ cycleStartedAt: receipt.cycle, replayed: true });
+      }
+    }
     if (action === "reset-all") {
-      return NextResponse.json({ cycleStartedAt: resetPractice(doc, doc.problems, { resetSummary: true }) });
+      const cycles = body.problemCycles;
+      if (!cycles || doc.problems.some((p) =>
+        cycles[p.id] !== ((savedProblems?.[p.id] as ProblemState | undefined)?.cycleStartedAt ?? null)
+      )) {
+        return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+      }
+      return NextResponse.json({ cycleStartedAt: resetPractice(doc, doc.problems, { resetSummary: true, receiptKey }) });
     }
     if (!problem) return NextResponse.json({ error: "Problem not found" }, { status: 404 });
-    if (action === "reset") {
-      return NextResponse.json({ cycleStartedAt: resetPractice(doc, [problem]) });
-    }
     if (action === "start-review" || action === "reset-review") {
       const key = reviewItemKey(drillId, qid);
       const saved = loadSavedReviewItems();
-      const previous = readProgress(drillId)?.problems?.[qid] as ProblemState | undefined;
+      const previous = savedProblems?.[qid] as ProblemState | undefined;
       const cycle = previous?.cycleStartedAt;
       if (body.cycleStartedAt !== undefined && body.cycleStartedAt !== (cycle ?? null)) {
         return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
@@ -222,12 +251,19 @@ export async function POST(req: NextRequest) {
         cycleStartedAt: resetPractice(doc, [problem], {
           reviewBaseLevel: unfinished ? previous.reviewBaseLevel : item.level,
           keepReviewHelp: Boolean(unfinished),
+          receiptKey,
         }),
       });
     }
     const cycle = currentPracticeCycle(drillId, qid);
     if (body.cycleStartedAt !== undefined && body.cycleStartedAt !== cycle) {
       return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+    }
+    if (action === "reset") {
+      if ((body.cycleStartedAt ?? null) !== cycle) {
+        return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+      }
+      return NextResponse.json({ cycleStartedAt: resetPractice(doc, [problem], { receiptKey }) });
     }
     if (action === "skip") {
       const input = typeof body.input === "string" ? body.input : "";
@@ -254,7 +290,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
     if (action === "hint" || action === "setup" || action === "steps") {
-      if (!recordPracticeHelp(doc, qid, action)) {
+      if (!recordPracticeHelp(doc, qid, action, operationId)) {
         return NextResponse.json({ error: "Requested part is locked until earned" }, { status: 403 });
       }
       return NextResponse.json({ ok: true });

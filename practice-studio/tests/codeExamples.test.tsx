@@ -228,7 +228,7 @@ const closedAssistHtml = renderToStaticMarkup(
     onToggleHint={noop}
     showSolution={false}
     onToggleSolution={noop}
-    stepsUnopenedUnattempted={true}
+
     hasSetup={true}
     showSetup={false}
     setupUnopenedUnattempted={true}
@@ -248,7 +248,7 @@ const openAssistHtml = renderToStaticMarkup(
     onToggleHint={noop}
     showSolution={true}
     onToggleSolution={noop}
-    stepsUnopenedUnattempted={false}
+
     showStepsHeader={true}
     hasSetup={true}
     showSetup={true}

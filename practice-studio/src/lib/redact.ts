@@ -608,6 +608,8 @@ export function redactProblemStateForClient(
   delete copy.reviewBaseLevel;
   delete copy.variantsSeen;
   delete copy.variantsAttempted;
+  delete copy.recordedOpIds;
+  delete copy.resetReceipts;
   delete (copy as unknown as Record<string, unknown>).activeVariant;
   if (state.variants && typeof state.variants === "object") {
     const cleanVariants: Record<string, VariantSessionRecord> = {};
@@ -624,6 +626,7 @@ export function redactProblemStateForClient(
         ...(typeof rec.hintsRevealed === "number" ? { hintsRevealed: rec.hintsRevealed } : {}),
         ...(rec.setupRevealed ? { setupRevealed: true } : {}),
         ...(rec.stepsRevealed ? { stepsRevealed: true } : {}),
+        ...(typeof rec.generation === "number" ? { generation: rec.generation } : {}),
         ...(typeof rec.durationMs === "number" ? { durationMs: rec.durationMs } : {}),
         ...(typeof rec.divergedStep === "number" ? { divergedStep: rec.divergedStep } : {}),
         ...(typeof rec.selfScore === "number" ? { selfScore: rec.selfScore } : {}),

@@ -98,7 +98,12 @@ export function recordTestReport(
 export function resetPractice(
   doc: DrillDocument,
   problems: Problem[],
-  options: { resetSummary?: boolean; reviewBaseLevel?: number; keepReviewHelp?: boolean } = {}
+  options: {
+    resetSummary?: boolean;
+    reviewBaseLevel?: number;
+    keepReviewHelp?: boolean;
+    receiptKey?: string;
+  } = {}
 ): string {
   const now = Date.now();
   const saved = readProgress(doc.drillId);
@@ -141,6 +146,12 @@ export function resetPractice(
     const problem = targets.get(qid)!;
     const next = resetProblemForRetry({ ...problem, state }, cycle).state;
     delete next.reviewBaseLevel;
+    delete next.recordedOpIds;
+    if (options.receiptKey && qid === problems[0]?.id) {
+      next.resetReceipts = [
+        ...(state.resetReceipts || []), { key: options.receiptKey, cycle },
+      ].slice(-64);
+    }
     if (options.reviewBaseLevel !== undefined) next.reviewBaseLevel = options.reviewBaseLevel;
     if (options.keepReviewHelp && state.cycleStartedAt) {
       if (isTimestampInCycle(state.reviewHintRevealedAt, state.cycleStartedAt)) {
@@ -158,14 +169,16 @@ export function resetPractice(
 }
 
 export function recordPracticeHelp(
-  doc: DrillDocument, qid: string, action: "hint" | "setup" | "steps"
+  doc: DrillDocument, qid: string, action: "hint" | "setup" | "steps", operationId?: string
 ): boolean {
   const problem = doc.problems.find((p) => p.id === qid);
   if (!problem || (action === "hint" && !hasCheckpointHint(problem.checkpointHint))) return false;
   if (action === "setup" && !problem.display && !problem.plainText) return false;
+  const opKey = operationId && `${action}:${operationId}`;
   let allowed = true;
   mutateProblemState(doc.drillId, doc.unitCode, qid, (state) => {
     const ts = practiceTimestamp(state.cycleStartedAt ?? null);
+    if (opKey && state.recordedOpIds?.includes(opKey)) return;
     if (action === "steps" && !hasSubstantiveAttempt(state)) {
       allowed = false;
       return;
@@ -176,10 +189,12 @@ export function recordPracticeHelp(
     } else if (action === "setup" && !hasSubstantiveAttempt(state)) {
       state.setupRevealedBeforeAnswer = true;
       state.reviewSetupRevealedAt = ts;
-    } else if (action === "steps" && !isLockedAfterCorrect(state)) {
+    } else if (action === "steps" && !isLockedAfterCorrect(state) &&
+        !(state.reviewStepsRevealedAt && isTimestampInCycle(state.reviewStepsRevealedAt, state.cycleStartedAt))) {
       state.solutionRevealedBeforeAnswer = true;
       state.reviewStepsRevealedAt = ts;
     }
+    if (opKey) state.recordedOpIds = [...(state.recordedOpIds || []), opKey].slice(-64);
   });
   return allowed;
 }

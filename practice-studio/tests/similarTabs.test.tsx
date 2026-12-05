@@ -1493,6 +1493,7 @@ async function testReviewCycleIsolation() {
       session: {
         attempts: unknown[];
         hintsRevealed: number;
+        generation: number;
         setupRevealed: boolean;
         stepsRevealed: boolean;
         durationMs: number;
@@ -1546,6 +1547,7 @@ async function testReviewCycleIsolation() {
           qid: "Q01",
           variantToken: newTok1,
           action: "reveal-steps",
+          generation: openNew1.session.generation,
         }),
       })
     );
@@ -1626,7 +1628,10 @@ async function testReviewCycleIsolation() {
     // 7c. The server starts a new cycle, locking Similar until another original check.
     const retry = await revealPOST(new NextRequest("http://127.0.0.1:3000/api/reveal", {
       method: "POST",
-      body: JSON.stringify({ drillId, qid: "Q01", action: "reset" }),
+      body: JSON.stringify({
+        drillId, qid: "Q01", action: "reset",
+        cycleStartedAt: (readProgress(drillId)?.problems?.Q01 as ProblemState)?.cycleStartedAt ?? null,
+      }),
     }));
     assert.equal(retry.status, 200);
     const { cycleStartedAt } = await retry.json();
@@ -1802,6 +1807,8 @@ async function testExecuteSimilarStepsReveal() {
     qid: "Q02",
     variantToken: "vtok1",
     action: "reveal-steps",
+    generation: 0,
+    operationId: "steps",
   });
 
   // 2. Cached steps + local solutionRevealedBeforeAnswer already true (e.g. retry after transient network error):
@@ -2169,7 +2176,14 @@ async function testSkipParityAndResetCycleWrap() {
     // Cycle 2 (Reset after serving only 01 & 02; 03 was NEVER served yet!)
     const reset1 = await (await revealPOST(new NextRequest("http://127.0.0.1:3000/api/reveal", {
       method: "POST",
-      body: JSON.stringify({ drillId, action: "reset-all" }),
+      body: JSON.stringify({
+        drillId, action: "reset-all",
+        problemCycles: Object.fromEntries(
+          ["Q01", "Q02"].map((qid) => [
+            qid, (readProgress(drillId)?.problems?.[qid] as ProblemState)?.cycleStartedAt ?? null,
+          ])
+        ),
+      }),
     }))).json();
     assert.ok(reset1.cycleStartedAt);
 
@@ -2218,7 +2232,14 @@ async function testSkipParityAndResetCycleWrap() {
     // Cycle 3 (Reset AFTER full bank exhaustion in Cycle 2 -> exhausted resets to false, tabs = [], wraps from 01!)
     const reset2 = await (await revealPOST(new NextRequest("http://127.0.0.1:3000/api/reveal", {
       method: "POST",
-      body: JSON.stringify({ drillId, action: "reset-all" }),
+      body: JSON.stringify({
+        drillId, action: "reset-all",
+        problemCycles: Object.fromEntries(
+          ["Q01", "Q02"].map((qid) => [
+            qid, (readProgress(drillId)?.problems?.[qid] as ProblemState)?.cycleStartedAt ?? null,
+          ])
+        ),
+      }),
     }))).json();
     await checkAnswerPOST(
       new NextRequest("http://127.0.0.1:3000/api/check-answer", {

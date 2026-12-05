@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadLabDetailFromDisk } from "@/lib/labs";
 import { isSafeId } from "@/lib/paths";
+import { getSavedReviewCycle, readProgress } from "@/lib/progress";
 import { isLabId } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
@@ -24,5 +25,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Lab not found" }, { status: 404 });
   }
 
+  const reviewQid = searchParams.get("reviewQid");
+  if (isSafeId(reviewQid)) {
+    return NextResponse.json({ ...lab, reviewCycle: getSavedReviewCycle(readProgress(id), reviewQid) });
+  }
   return NextResponse.json(lab);
 }
