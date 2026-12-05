@@ -313,6 +313,17 @@ def _is_timeout_failure(err: BaseException | str | None = None) -> bool:
     return rem is not None and rem <= 0
 
 
+def _page_is_gone(page_id: str, token: str) -> bool:
+    """True when a saved page was archived, trashed or deleted (a retry must not reuse it)."""
+    try:
+        page = notion_request("GET", f"pages/{page_id}", token)
+    except RuntimeError as err:
+        if "HTTP 404" in str(err):
+            return True
+        raise
+    return bool(page.get("archived") or page.get("in_trash"))
+
+
 def _sync_drill_to_notion_with_deadline(
     drill_doc: dict,
     path: str,
@@ -530,6 +541,12 @@ def _sync_drill_to_notion_with_deadline(
 
     with sync_progress(emit_retry_note if progress_cb is not None else None):
         emit_progress(1, "drillPage", "Updating drill record…")
+        retry_pending = set(retry["failedSteps"]) if retry else None
+        if retry and _page_is_gone(retry["drillPageId"], token):
+            # The saved drill page was trashed since the partial sync: never stamp it. Find or create the
+            # replacement (fresh-sync path) and write its content; later steps stay as the retry planned.
+            retry_pending = (retry_pending - {"blockCleanup"}) | {"pageContent"}
+            retry = None
         if retry:
             page_id = retry["drillPageId"]
             id_map[drill_id] = {"id": page_id, "title": title}
@@ -540,7 +557,7 @@ def _sync_drill_to_notion_with_deadline(
                 token,
                 {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}},
             )
-            results = q.get("results", [])
+            results = [r for r in q.get("results", []) if not r.get("archived") and not r.get("in_trash")]
             if results:
                 page_id = results[0]["id"]
                 notion_request("PATCH", f"pages/{page_id}", token, {"icon": icon_payload, "properties": props})
@@ -555,7 +572,7 @@ def _sync_drill_to_notion_with_deadline(
             id_map[drill_id] = {"id": page_id, "title": title}
             save_id_map(id_map)
 
-        pending = set(retry["failedSteps"]) if retry else None
+        pending = retry_pending
         failed_steps = []
         cleanup_ids = []
         timed_out = False
@@ -627,7 +644,13 @@ def _sync_drill_to_notion_with_deadline(
                     unit_blocks = get_all_blocks(parent_page_id, token)
                     anchor = section_end(unit_blocks, "Mistake Log")
                     if not _has_mistake_log_entry(unit_blocks, attempt_date, drill_id, id_map):
-                        insert_after(parent_page_id, anchor, [bullet(log_line, id_map)], token)
+                        insert_after(
+                            parent_page_id,
+                            anchor,
+                            [bullet(log_line, id_map)],
+                            token,
+                            known_ids=[b["id"] for b in unit_blocks],
+                        )
                 except (OSError, RuntimeError) as err:
                     failed_steps.append("mistakeLog")
                     if _is_timeout_failure(err):

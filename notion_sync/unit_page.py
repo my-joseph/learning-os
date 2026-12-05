@@ -45,7 +45,7 @@ from notion_sync.blocks import (
     toggle_block,
     validate_blocks_clean,
 )
-from notion_sync.client import get_all_blocks, load_env, notion_request, require_token
+from notion_sync.client import get_all_blocks, load_env, notion_request, require_token, write_children
 from notion_sync.figures import (
     Uploader,
     caption_rich_text,
@@ -155,16 +155,22 @@ def section_end(blocks: list[dict], heading_contains: str) -> str | None:
     return blocks[end]["id"]
 
 
-def insert_after(parent_id: str, after_id: str | None, blocks: list[dict], token: str, chunk: int = 100) -> None:
-    """Insert blocks in order after `after_id` (append at the end when None)."""
+def insert_after(
+    parent_id: str, after_id: str | None, blocks: list[dict], token: str, chunk: int = 100, known_ids=None
+) -> None:
+    """Insert blocks in order after `after_id` (append at the end when None).
+
+    A lost response or 5xx never inserts a batch twice: the parent's children are re-read first and only
+    the missing blocks are written (`write_children`). `known_ids` are the ids already on the parent."""
     if _is_dry_run():
         return
+    known = {str(b["id"]) for b in get_all_blocks(parent_id, token)} if known_ids is None else set(known_ids)
     for i in range(0, len(blocks), chunk):
-        payload: dict = {"children": blocks[i : i + chunk]}
-        if after_id:
-            payload["after"] = after_id
-        res = notion_request("PATCH", f"blocks/{parent_id}/children", token, payload)
+        res = write_children(
+            parent_id, blocks[i : i + chunk], token, after=after_id, known_ids=known, request=notion_request
+        )
         results = res.get("results") or []
+        known.update(str(b["id"]) for b in results if b.get("id"))
         if after_id and results:
             after_id = results[-1]["id"]
 
@@ -291,7 +297,7 @@ def write_page(
     if _is_dry_run(dry_run):
         return f"dry run: {len(dry_blocks)} top-level blocks for {code} ({mode}); target ok; nothing sent"
     blocks = spec_to_blocks(spec, id_map, lambda svg, name: upload_svg(svg, name, token), code)
-    insert_after(entry["id"], anchor, blocks, token)
+    insert_after(entry["id"], anchor, blocks, token, known_ids=[b["id"] for b in existing])
     if mode == "new":
         return f"wrote {len(blocks)} blocks to empty page {code}"
     return f"inserted {len(blocks)} blocks into section {after!r} of {code}"
@@ -687,7 +693,7 @@ def move_section_to_end(code: str, heading_needle: str, token: str, id_map: dict
     if _is_dry_run(dry_run):
         return f"dry run: would move {len(section_blocks)} top-level block(s) of {title!r} to end of {code}"
 
-    insert_after(page_id, None, cloned, token)
+    insert_after(page_id, None, cloned, token, known_ids=[b["id"] for b in existing])
     after_append = get_all_blocks(page_id, token)
     if len(after_append) < len(existing) + len(cloned) or not any(
         heading_text(b) == title for b in after_append[len(existing) :]

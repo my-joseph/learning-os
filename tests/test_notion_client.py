@@ -102,7 +102,7 @@ def test_deadline_rejects_retry_after_without_room_for_request(monkeypatch, budg
     monkeypatch.setattr(notion_client.urllib.request, "urlopen", rate_limited)
     monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
     with notion_client.sync_deadline(budget), pytest.raises(TimeoutError, match="deadline exceeded"):
-        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok", known_ids=[])
     assert len(calls) == 1
     assert sleeps == []
 
@@ -176,7 +176,7 @@ def test_append_blocks_batches_up_to_100(monkeypatch):
 
     monkeypatch.setattr(notion_client, "notion_request", fake_request)
     blocks = [{"type": "divider", "divider": {}} for _ in range(250)]
-    notion_client.append_blocks("page-1", blocks, "tok")
+    notion_client.append_blocks("page-1", blocks, "tok", known_ids=[])
     assert batches == [
         ("PATCH", "blocks/page-1/children", 100),
         ("PATCH", "blocks/page-1/children", 100),
@@ -231,7 +231,7 @@ def test_slow_committed_append_is_sent_once_as_on_main(monkeypatch):
     monkeypatch.setattr(notion_client.time, "monotonic", lambda: now)
     monkeypatch.setattr(notion_client.time, "sleep", sleep)
     with notion_client.sync_deadline(75):
-        notion_client.append_blocks("p1", blocks, "tok")
+        notion_client.append_blocks("p1", blocks, "tok", known_ids=[])
     assert timeouts == [30.0]
     assert committed == blocks
     assert now == 20
@@ -254,7 +254,7 @@ def test_incomplete_read_after_commit_is_surfaced_without_retry_as_on_main(monke
     monkeypatch.setattr(notion_client.urllib.request, "urlopen", write)
     monkeypatch.setattr(notion_client.time, "sleep", lambda _seconds: None)
     with notion_client.sync_deadline(75), pytest.raises(http.client.IncompleteRead) as exc:
-        notion_client.append_blocks("p1", blocks, "tok")
+        notion_client.append_blocks("p1", blocks, "tok", known_ids=[])
     assert exc.value is error
     assert committed == blocks
 
@@ -276,7 +276,7 @@ def test_retry_after_fits_budget_and_preserves_main_call_count(monkeypatch, retr
     monkeypatch.setattr(notion_client.time, "monotonic", lambda: sum(sleeps))
     monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
     with notion_client.sync_deadline(75):
-        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok", known_ids=[])
     assert calls == ["PATCH", "PATCH"]
     assert sleeps == [retry_after]
 
@@ -297,7 +297,7 @@ def test_invalid_negative_retry_after_does_not_retry_as_on_main(monkeypatch):
     monkeypatch.setattr(notion_client.urllib.request, "urlopen", rate_limited)
     monkeypatch.setattr(notion_client.time, "sleep", fake_sleep)
     with notion_client.sync_deadline(75), pytest.raises(ValueError, match="non-negative"):
-        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok")
+        notion_client.append_blocks("p1", [{"type": "divider", "divider": {}}], "tok", known_ids=[])
     assert len(calls) == 1
     assert sleeps == [-1]
 

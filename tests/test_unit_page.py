@@ -417,7 +417,7 @@ def test_drill_sync_inserts_at_end_of_section_6_when_section_7_follows(monkeypat
             return {"id": "drill-page-1"}
         return {"results": []}
 
-    def fake_insert_after(parent_id, after_id, blocks, token):
+    def fake_insert_after(parent_id, after_id, blocks, token, known_ids=None):
         insert_calls.append((parent_id, after_id, blocks))
         for block in blocks:
             body = block[block["type"]]
