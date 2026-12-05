@@ -631,3 +631,52 @@ def test_state_plus_minus_rejects_omitted_or_wrong_roots(lines) -> None:
     prob = _roots()
     prob["steps"][1]["state"] = lines
     assert state_errors(prob), lines
+
+
+def _compact_roots(step_latex: str) -> dict:
+    return {
+        "id": "Q06",
+        "display": "(x - 1)^2 = 4",
+        "answerSpec": {"type": "number", "value": "3"},
+        "steps": [
+            {"latex": "(x - 1)^2 = 4", "explain": "Given.", "group": "A"},
+            {"latex": step_latex, "explain": "Roots.", "group": "B"},
+        ],
+    }
+
+
+@pytest.mark.parametrize("step", [r"x = 1 \pm 2", r"x = 1 \pm2", r"x = 1\pm 2", r"x = 1\pm2"])
+def test_state_plus_minus_compact_and_spaced_forms_are_both_roots(step) -> None:
+    for box in ([step], ["x = 3", "x = -1"]):
+        prob = _compact_roots(step)
+        prob["steps"][1]["state"] = box
+        assert state_errors(prob) == [], (step, box)
+    for box in (["x = 3"], ["x = -1"], ["(x - 1)^2 = 4"]):
+        prob = _compact_roots(step)
+        prob["steps"][1]["state"] = box
+        assert state_errors(prob), (step, box)
+
+
+def test_state_plus_minus_command_end_is_not_a_word_boundary() -> None:
+    from math_engine.step_fields import _pm_lines
+
+    assert _pm_lines(r"x = 1 \pm3") == ["x = 1 +3", "x = 1 -3"]
+    assert len(_pm_lines(r"x = 1\pm 2")) == 2
+    assert _pm_lines(r"x = \pmatrix") == [r"x = \pmatrix"]
+
+
+def test_state_repeats_a_plus_minus_given_from_a_quad_separated_display() -> None:
+    prob = {
+        "id": "Q07",
+        "display": r"x = 1 \pm 2 \quad y = 3",
+        "answerSpec": {"type": "number", "value": "3"},
+        "steps": [
+            {"latex": "y = 3", "explain": "Given.", "group": "A", "state": [r"x = 1 \pm 2", "y = 3"]},
+            {"latex": "x + y = 7", "explain": "Sum.", "group": "B"},
+        ],
+    }
+    assert state_errors(prob) == []
+    prob["steps"][0]["state"] = ["x = 3", "x = -1", "y = 3"]
+    assert state_errors(prob) == []
+    prob["steps"][0]["state"] = [r"x = 1 \pm 3", "y = 3"]
+    assert state_errors(prob)

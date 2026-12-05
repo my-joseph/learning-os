@@ -823,12 +823,25 @@ def _pm_lines(raw: Any) -> Optional[List[str]]:
     """``x = a \\pm b`` stands for both roots: [raw] without a sign, two lines with one, None for more than one."""
     if not isinstance(raw, str):
         return None
-    count = len(re.findall(r"\\pm\b", raw))
+    count = len(re.findall(r"\\pm(?![A-Za-z])", raw))
     if count == 0:
         return [raw]
     if count > 1:
         return None
-    return [re.sub(r"\\pm\b", "+", raw), re.sub(r"\\pm\b", "-", raw)]
+    return [re.sub(r"\\pm(?![A-Za-z])", "+", raw), re.sub(r"\\pm(?![A-Za-z])", "-", raw)]
+
+
+def _given_pieces(prob: Dict[str, Any]) -> List[str]:
+    """Raw equation pieces of the givens (``display``, else the prompt's inline math), split like ``_known_equations``."""
+    pieces = [x for x in _split_equations_from_display(str(prob.get("display") or "")) if "=" in x]
+    if pieces:
+        return pieces
+    return [
+        piece
+        for inline in _INLINE_MATH_RE.findall(str(prob.get("prompt") or ""))
+        for piece in _split_equations_from_display(inline)
+        if "=" in piece
+    ]
 
 
 def _value_line(eq: Equation) -> Optional[Tuple[sp.Symbol, sp.Expr]]:
@@ -891,6 +904,10 @@ def state_errors(prob: Dict[str, Any]) -> List[str]:
             pieces = _pm_lines(raw) or []
             if len(pieces) == 2:
                 sources += [eq for piece in pieces if (eq := _read_line(piece, imaginary)) is not None]
+        for piece in _given_pieces(prob):
+            expanded = _pm_lines(piece) or []
+            if len(expanded) == 2:
+                sources += [eq for line in expanded if (eq := _read_line(line, imaginary)) is not None]
         found = _solved_values(prob, index, imaginary)
         problems: List[str] = []
         for number, eq in read:
