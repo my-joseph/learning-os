@@ -342,7 +342,7 @@
         },
         {
           "group": "Write z in parts",
-          "latex": "i(x + yi) + 2(x - yi) = -12 - 15i",
+          "latex": "2(x - yi) + i(x + yi) = -12 - 15i",
           "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into $2\\bar{z} + iz = -12 - 15i$.",
           "eq": [
             "I((-3) + (6)*I) + 2((-3) - (6)*I)",
@@ -1378,7 +1378,7 @@
         {
           "group": "Simplify power of i",
           "latex": "i",
-          "explain": "Evaluate the first power of $i$ in the remaining factor.",
+          "explain": "Evaluate the exponent $-11 + 12 = 1$ and simplify the first power to $i$.",
           "eq": [
             "I**(-11 + 12)",
             "I"
@@ -1391,6 +1391,15 @@
           "eq": [
             "(4 + I)*(2 - 3*I) - I**(-11)",
             "(11 - 10*I) - I"
+          ]
+        },
+        {
+          "group": "Combine terms",
+          "latex": "11 - 10i - i",
+          "explain": "Remove the brackets around the first term group.",
+          "eq": [
+            "11 - 10i - i",
+            "11 + (-10 - 1)*I"
           ]
         },
         {
@@ -1434,7 +1443,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 11,
+          "stepCount": 12,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1566,7 +1575,7 @@
         },
         {
           "group": "Multiply by conjugate",
-          "latex": "\\frac{(-10 + 11i)(2 + 5i)}{(2 - 5i)(2 + 5i)}",
+          "latex": "\\begin{gathered}\\frac{-10 + 11i}{2 - 5i} \\\\ \\frac{(-10 + 11i)(2 + 5i)}{(2 - 5i)(2 + 5i)}\\end{gathered}",
           "explain": "Multiply the numerator and the denominator by the conjugate $2 + 5i$ of the denominator $2 - 5i$.",
           "eq": [
             "((-10 + 11*I)/(2 - 5*I))",
@@ -1683,6 +1692,15 @@
         },
         {
           "group": "Write in standard form",
+          "latex": "\\frac{-75 - 28i}{29}",
+          "explain": "Place the simplified numerator over the simplified denominator.",
+          "eq": [
+            "((-75 - 28i)/(29))",
+            "-((75)/(29)) - ((28)/(29))*I"
+          ]
+        },
+        {
+          "group": "Write in standard form",
           "latex": "-\\frac{75}{29} - \\frac{28}{29}i",
           "explain": "Divide the real part $-75$ and the imaginary part $-28i$ of the numerator by $29$.",
           "eq": [
@@ -1713,7 +1731,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 20,
+          "stepCount": 21,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -1844,7 +1862,7 @@
         },
         {
           "group": "Multiply by conjugate",
-          "latex": "\\frac{(5 - 12i)(1 - 4i)}{(1 + 4i)(1 - 4i)}",
+          "latex": "\\begin{gathered}\\frac{5 - 12i}{1 + 4i} \\\\ \\frac{(5 - 12i)(1 - 4i)}{(1 + 4i)(1 - 4i)}\\end{gathered}",
           "explain": "Multiply the numerator and the denominator by the conjugate $1 - 4i$ of the denominator $1 + 4i$.",
           "eq": [
             "(((3 - 2*I)**(2))/(1 + 4*I))",
@@ -1961,6 +1979,15 @@
         },
         {
           "group": "Write in standard form",
+          "latex": "\\frac{-43 - 32i}{17}",
+          "explain": "Place the simplified numerator over the simplified denominator.",
+          "eq": [
+            "((-43 - 32i)/(17))",
+            "-((43)/(17)) - ((32)/(17))*I"
+          ]
+        },
+        {
+          "group": "Write in standard form",
           "latex": "-\\frac{43}{17} - \\frac{32}{17}i",
           "explain": "Divide the real part $-43$ and the imaginary part $-32i$ of the numerator by $17$.",
           "eq": [
@@ -1991,7 +2018,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 20,
+          "stepCount": 21,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -2188,7 +2215,7 @@
         },
         {
           "group": "Write the quotient in standard form",
-          "latex": "\\frac{20}{5} + \\frac{5}{5}i",
+          "latex": "\\begin{gathered}\\frac{20 + 5i}{5} \\\\ \\frac{20}{5} + \\frac{5}{5}i\\end{gathered}",
           "explain": "Divide the real part $20$ and the imaginary part $5i$ of the numerator by $5$.",
           "eq": [
             "((7 + 6*I)/(2 + I))",
@@ -2515,6 +2542,15 @@
         },
         {
           "group": "Write the quotient in standard form",
+          "latex": "\\frac{20 - 30i}{10}",
+          "explain": "Place the simplified numerator over the simplified denominator.",
+          "eq": [
+            "((20 - 30i)/(10))",
+            "((20)/(10)) - ((30)/(10))*I"
+          ]
+        },
+        {
+          "group": "Write the quotient in standard form",
           "latex": "\\frac{20}{10} - \\frac{30}{10}i",
           "explain": "Divide the real part $20$ and the imaginary part $-30i$ of the numerator by $10$.",
           "eq": [
@@ -2626,7 +2662,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 23,
+          "stepCount": 24,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
