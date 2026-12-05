@@ -81,6 +81,8 @@ export interface Step {
   op?: string;
   /** Optional ordered ghost working lines (same shape as `latex`, 1-6 lines) shown after the `op` ghost and before the result. Display only. */
   work?: string[];
+  /** Optional "Current equations" box (1-4 equations) shown under a group's last step; only on that step. Display only. */
+  state?: string[];
   /** Optional short heading shown above a contiguous run of steps. Independent of `unit`. */
   group?: string;
 }

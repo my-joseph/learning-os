@@ -245,6 +245,13 @@ const exampleSteps = formatWorkedExampleVariant(
   "tok"
 ).steps;
 assert.deepEqual(exampleSteps, [{ latex: "x = 4", explain: "Divide.", op: "÷3", work: ["x = \\frac{12}{3}", "x = 4"], group: "Answer" }]);
+// `state` (Current equations box) is kept by worked examples, in order, and dropped before an attempt (inside steps[]).
+const stateSteps = formatWorkedExampleVariant(
+  { prompt: "p", steps: [{ latex: "x = 4", explain: "Done.", group: "A", state: ["x = 4", 5, "y = 2"] }] },
+  "tok"
+).steps;
+assert.deepEqual(stateSteps, [{ latex: "x = 4", explain: "Done.", state: ["x = 4", "y = 2"], group: "A" }]);
+assert.equal(JSON.stringify(redactProblem({ ...leakingMathProblem, steps: [{ latex: "x = 4", explain: "e", group: "A", state: ["SENTINEL_STATE"] }] }, null, "MATH")).includes("SENTINEL_STATE"), false);
 assert.equal("value" in redactedLeaking.answerSpec, false);
 assert.equal("accepted" in redactedLeaking.answerSpec, false);
 

@@ -1080,6 +1080,7 @@ export function formatWorkedExampleVariant(
       explain: typeof st.explain === "string" ? st.explain : "",
       ...(typeof st.op === "string" ? { op: st.op } : {}),
       ...(Array.isArray(st.work) ? { work: st.work.filter((line): line is string => typeof line === "string") } : {}),
+      ...(Array.isArray(st.state) ? { state: st.state.filter((line): line is string => typeof line === "string") } : {}),
       ...(typeof st.group === "string" ? { group: st.group } : {}),
     }));
 

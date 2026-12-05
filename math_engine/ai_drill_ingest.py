@@ -591,6 +591,20 @@ def validate_ai_problem_contract(
                         f"[{pid}] Step {s_idx + 1} 'work' line {w_idx + 1} has control characters or corrupted LaTeX macros: {line!r}"
                     )
 
+    for s_idx, st in enumerate(prob.get("steps") or []):
+        if isinstance(st, dict) and isinstance(st.get("state"), list):
+            st["state"] = [heal_latex_string(w) if isinstance(w, str) else w for w in st["state"]]
+            for w_idx, line in enumerate(st["state"]):
+                if isinstance(line, str) and (
+                    re.search(r"[\x0c\r\x08\x0b]", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))rac\{", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))ight[)\]}]", line)
+                    or find_bare_words(line)
+                ):
+                    raise AiContractError(
+                        f"[{pid}] Step {s_idx + 1} 'state' line {w_idx + 1} has control characters, corrupted LaTeX or bare English words: {line!r}"
+                    )
+
     # 9. Granular Step-by-Step Derivation Standard (00_core §7, 03_stem §1, 06 §2.1)
     steps = prob.get("steps", [])
     if not steps or not isinstance(steps, list):

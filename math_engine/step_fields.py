@@ -26,6 +26,20 @@ The fields are independent of ``steps[].unit`` (bridge drills) and of the L2 rea
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
     every step has one, the groups are contiguous (A, B, A is invalid), and there are at least 2 groups.
+
+``state`` gate (the "Current equations" box)
+    An optional list of 1-4 equations (each at most ``MAX_WORK_LINE_LEN`` characters) allowed ONLY on the LAST
+    step of a group. It is a display summary, not a step: it never counts toward the L2/G2 floor. The box lists
+    every equation still in play and every value found so far, after that step. Rules:
+
+    * Each line is side-wise equal (either orientation) to a given equation or to the ``latex`` of a step at or
+      before the group's last step, never to a ``work`` line. A true but underived line is rejected.
+    * Stale: once a variable is solved (``var = number``) at or before that step, no state line may mention it
+      except the ``var = value`` line itself.
+    * Incomplete: every solved variable must appear as its ``var = value`` line (a variable with two solved values,
+      such as the two roots of a quadratic, needs both lines). Conjugates use ``\\bar{z}`` and ``z`` as separate
+      symbols, the same notation as ``work``.
+    * No duplicates, no unparseable lines (rejected, never skipped), at most 4 lines (split the group otherwise).
 """
 
 from __future__ import annotations
@@ -47,6 +61,7 @@ MAX_OP_LEN = 24
 MAX_GROUP_LEN = 40
 MAX_WORK_LINES = 6
 MAX_WORK_LINE_LEN = 200
+MAX_STATE_LINES = 4
 
 _OP_SYMBOLS = {"+": "+", "-": "-", "−": "-", "×": "*", "÷": "/"}
 _OP_RE = re.compile(r"^\s*([+\-−×÷])\s*(\S.*?)\s*$")
@@ -785,8 +800,91 @@ def work_errors(prob: Dict[str, Any], *, legacy: bool = False) -> List[str]:
 
 
 def step_field_errors(prob: Dict[str, Any], *, legacy_work: bool = False) -> List[str]:
-    """Return all operation, working and group field errors for one problem."""
-    return [*op_errors(prob), *work_errors(prob, legacy=legacy_work), *group_errors(prob)]
+    """Return all operation, working, group and state field errors for one problem."""
+    return [*op_errors(prob), *work_errors(prob, legacy=legacy_work), *group_errors(prob), *state_errors(prob)]
+
+
+def _group_last_steps(steps: List[Any]) -> set[int]:
+    """Indexes of the last step of each group (empty when the problem is ungrouped or has no group labels)."""
+    labels = [s.get("group") if isinstance(s, dict) else None for s in steps]
+    if not all(isinstance(label, str) and label.strip() for label in labels):
+        return set()
+    return {i for i, label in enumerate(labels) if i == len(labels) - 1 or labels[i + 1] != label}
+
+
+def _solved_values(prob: Dict[str, Any], upto: int, imaginary: bool) -> Dict[sp.Symbol, List[sp.Expr]]:
+    found: Dict[sp.Symbol, List[sp.Expr]] = {}
+    for step in prob["steps"][: upto + 1]:
+        raw = step.get("latex") if isinstance(step, dict) else None
+        line = _read_line(raw, imaginary) if isinstance(raw, str) else None
+        solved = _solved(line.evaluated) if line else None
+        if solved and not any(_exact_equal(solved[1], old) for old in found.get(solved[0], [])):
+            found.setdefault(solved[0], []).append(solved[1])
+    return found
+
+
+def _same_equation(a: MathLine, b: MathLine) -> bool:
+    return _same_sides(a, b) or _same_sides(a, b[::-1])
+
+
+def state_errors(prob: Dict[str, Any]) -> List[str]:
+    """Check the optional ``steps[].state`` "Current equations" box (last step of a group only)."""
+    steps = prob.get("steps")
+    if not isinstance(steps, list):
+        return []
+    pid = prob.get("id", "?")
+    last_steps = _group_last_steps(steps)
+    imaginary = _is_imaginary_problem(prob)
+    errors: List[str] = []
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict) or "state" not in step:
+            continue
+        label = f"[{pid}] Step {index + 1} state"
+        lines = step["state"]
+        if index not in last_steps:
+            errors.append(f"{label} is only allowed on the last step of a group (and the problem needs groups).")
+            continue
+        if not isinstance(lines, list) or not 1 <= len(lines) <= MAX_STATE_LINES:
+            errors.append(f"{label} must be a list of 1-{MAX_STATE_LINES} equations; split the group if it needs more.")
+            continue
+        if any(
+            not isinstance(x, str) or not x.strip() or len(x) > MAX_WORK_LINE_LEN or _CONTROL_RE.search(x)
+            for x in lines
+        ):
+            errors.append(f"{label} lines must be non-empty strings of at most {MAX_WORK_LINE_LEN} characters.")
+            continue
+        read = [_read_line(x, imaginary) for x in lines]
+        bad = [i + 1 for i, eq in enumerate(read) if eq is None or len(eq.evaluated) != 2]
+        if bad:
+            errors.append(f"{label} line(s) {', '.join(map(str, bad))} must be single equations that can be parsed.")
+            continue
+        sources = _known_equations(prob, index + 1, imaginary)
+        found = _solved_values(prob, index, imaginary)
+        problems: List[str] = []
+        for number, eq in enumerate(read, 1):
+            if not any(_same_equation(eq.evaluated, src.evaluated) for src in sources):
+                problems.append(f"line {number} is not a given or an earlier step result")
+        for a in range(len(read)):
+            for b in range(a + 1, len(read)):
+                if _same_equation(read[a].evaluated, read[b].evaluated):
+                    problems.append(f"lines {a + 1} and {b + 1} are duplicates")
+        for number, eq in enumerate(read, 1):
+            own = _solved(eq.evaluated)
+            is_value_line = own is not None and any(
+                own[0] == var and _exact_equal(own[1], value) for var, values in found.items() for value in values
+            )
+            stale = [str(v) for v in found if any(v in side.free_symbols for side in eq.evaluated)]
+            if stale and not is_value_line:
+                problems.append(f"line {number} still uses solved variable {', '.join(stale)}")
+        for var, values in found.items():
+            for value in values:
+                if not any(
+                    (own := _solved(eq.evaluated)) and own[0] == var and _exact_equal(own[1], value) for eq in read
+                ):
+                    problems.append(f"the found value of {var} is missing")
+        if problems:
+            errors.append(f"{label} rejected: {'; '.join(problems)}.")
+    return errors
 
 
 def _solved(line: MathLine) -> Optional[Tuple[sp.Symbol, sp.Expr]]:

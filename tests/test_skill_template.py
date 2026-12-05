@@ -119,3 +119,13 @@ def test_template_shows_op_and_group_shapes():
 def test_template_shows_a_work_shape():
     steps = [step for problem in _draft()["problems"] for step in problem["steps"]]
     assert any(isinstance(step.get("work"), list) for step in steps)
+
+
+def test_template_shows_a_state_shape_and_the_contract_enforces_it():
+    """The Current equations box stays copyable, and a bad box fails the same contract that ingest and variants use."""
+    draft = _draft()
+    grouped = next(p for p in draft["problems"] if any("state" in s for s in p["steps"]))
+    assert all(isinstance(s["state"], list) for s in grouped["steps"] if "state" in s)
+    grouped["steps"][-1]["state"] = ["A = 64"]
+    errors = check_ai_drill(draft, vault_dir=TEMPLATE_DIR, allow_step_detail_baseline=False)
+    assert any("state" in str(error) for error in errors)
