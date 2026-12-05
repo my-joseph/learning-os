@@ -59,7 +59,8 @@
           "eq": [
             "2*(3 + (1)*I)",
             "(6 + (2)*I)"
-          ]
+          ],
+          "group": "Eliminate w"
         },
         {
           "latex": "z + 2\\bar{z} = 15 + 4i",
@@ -67,31 +68,38 @@
           "eq": [
             "(9 + (2)*I) + (6 + (2)*I)",
             "(15 + (4)*I)"
-          ]
+          ],
+          "group": "Eliminate w"
         },
         {
           "latex": "z = x + yi",
-          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+          "explain": "Write $z = x + yi$ with real $x$ and $y$.",
+          "group": "Write z in parts"
         },
         {
           "latex": "\\bar{z} = x - yi",
-          "explain": "Negate the imaginary part to write $\\bar{z}$."
+          "explain": "Negate the imaginary part to write $\\bar{z}$.",
+          "group": "Write z in parts"
         },
         {
           "latex": "(x + yi) + 2(x - yi) = 15 + 4i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation."
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
+          "group": "Write z in parts"
         },
         {
           "latex": "(3x) + (-y)i = 15 + 4i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms."
+          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
+          "group": "Write z in parts",
+          "work": [
+            "x + yi + 2x - 2yi = 15 + 4i",
+            "(1 + 2)x + (1 - 2)yi = 15 + 4i",
+            "3x + (-1)yi = 15 + 4i"
+          ]
         },
         {
           "latex": "3x = 15",
-          "explain": "Equate the real parts of both sides."
-        },
-        {
-          "latex": "-y = 4",
-          "explain": "Equate the imaginary parts of both sides."
+          "explain": "Equate the real parts of both sides.",
+          "group": "Find x"
         },
         {
           "latex": "x = 5",
@@ -99,7 +107,17 @@
           "eq": [
             "(15*(-1) - (0)*(4))/(-3)",
             "5"
+          ],
+          "op": "÷3",
+          "group": "Find x",
+          "work": [
+            "x = \\frac{15}{3}"
           ]
+        },
+        {
+          "latex": "-y = 4",
+          "explain": "Equate the imaginary parts of both sides.",
+          "group": "Find y"
         },
         {
           "latex": "y = -4",
@@ -107,16 +125,23 @@
           "eq": [
             "((3)*(4) - (0)*(15))/(-3)",
             "-4"
+          ],
+          "op": "×(-1)",
+          "group": "Find y",
+          "work": [
+            "y = (-1)(4)"
           ]
         },
         {
           "latex": "z = 5 - 4i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$."
+          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
+          "group": "Answer"
         },
         {
           "latex": "\\bar{z} = 5 + 4i",
           "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "5 + 4*I"
+          "val": "5 + 4*I",
+          "group": "Answer"
         }
       ],
       "review": {
@@ -223,7 +248,8 @@
           "eq": [
             "2*(-1 + (-5)*I)",
             "(-2 + (-10)*I)"
-          ]
+          ],
+          "group": "Eliminate w"
         },
         {
           "latex": "iz - 2iw = -10 - 5i",
@@ -231,7 +257,8 @@
           "eq": [
             "I*(-5 + (10)*I)",
             "(-10 + (-5)*I)"
-          ]
+          ],
+          "group": "Eliminate w"
         },
         {
           "latex": "2\\bar{z} + iz = -12 - 15i",
@@ -239,31 +266,44 @@
           "eq": [
             "(-2 + (-10)*I) + (-10 + (-5)*I)",
             "(-12 + (-15)*I)"
-          ]
+          ],
+          "group": "Eliminate w"
         },
         {
           "latex": "z = x + yi",
-          "explain": "Write $z = x + yi$ with real $x$ and $y$."
+          "explain": "Write $z = x + yi$ with real $x$ and $y$.",
+          "group": "Write z in parts"
         },
         {
           "latex": "\\bar{z} = x - yi",
-          "explain": "Negate the imaginary part to write $\\bar{z}$."
+          "explain": "Negate the imaginary part to write $\\bar{z}$.",
+          "group": "Write z in parts"
         },
         {
           "latex": "i(x + yi) + 2(x - yi) = -12 - 15i",
-          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation."
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation.",
+          "group": "Write z in parts"
         },
         {
           "latex": "(2x - y) + (x - 2y)i = -12 - 15i",
-          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms."
+          "explain": "Expand the products, replace $i^{2}$ with $-1$, and group the real terms and the imaginary terms.",
+          "group": "Write z in parts",
+          "work": [
+            "ix + yi^{2} + 2x - 2yi = -12 - 15i",
+            "ix + y(-1) + 2x - 2yi = -12 - 15i",
+            "2x + (-1)y + ix - 2yi = -12 - 15i",
+            "(2x + (-1)y) + (x + (-2)y)i = -12 - 15i"
+          ]
         },
         {
           "latex": "2x - y = -12",
-          "explain": "Equate the real parts of both sides."
+          "explain": "Equate the real parts of both sides.",
+          "group": "Compare the parts"
         },
         {
           "latex": "x - 2y = -15",
-          "explain": "Equate the imaginary parts of both sides."
+          "explain": "Equate the imaginary parts of both sides.",
+          "group": "Compare the parts"
         },
         {
           "latex": "x = -3",
@@ -271,7 +311,8 @@
           "eq": [
             "(-12*(-2) - (-1)*(-15))/(-3)",
             "-3"
-          ]
+          ],
+          "group": "Solve for x and y"
         },
         {
           "latex": "y = 6",
@@ -279,16 +320,19 @@
           "eq": [
             "((2)*(-15) - (1)*(-12))/(-3)",
             "6"
-          ]
+          ],
+          "group": "Solve for x and y"
         },
         {
           "latex": "z = -3 + 6i",
-          "explain": "Combine $x$ and $y$ into $z = x + yi$."
+          "explain": "Combine $x$ and $y$ into $z = x + yi$.",
+          "group": "Answer"
         },
         {
           "latex": "\\bar{z} = -3 - 6i",
           "explain": "The question asks for the conjugate, so negate the imaginary part of $z$.",
-          "val": "-3 - 6*I"
+          "val": "-3 - 6*I",
+          "group": "Answer"
         }
       ],
       "review": {

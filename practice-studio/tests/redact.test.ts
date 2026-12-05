@@ -19,6 +19,7 @@ import {
   canRevealSolution,
   canRevealSteps,
   computeSafePlaceholder,
+  formatWorkedExampleVariant,
   isPartUnlocked,
   projectReviewRunResponse,
   projectTestRunReport,
@@ -220,7 +221,7 @@ const leakingMathProblem: Problem = {
   answerPlain: "42",
   inputHint: "Enter integer (e.g. 42)",
   checkpointHint: "Divide both sides by 2.",
-  steps: [{ latex: "x = 42", explain: "Divide by 2." }],
+  steps: [{ latex: "x = 42", explain: "Divide by 2.", op: "÷2", work: ["SENTINEL_WORK_LINE"], group: "SENTINEL_GROUP_HEADING" }],
   state: makeState(),
 };
 
@@ -233,6 +234,17 @@ assert.equal(redactedLeaking.placeholder, "Enter integer");
 assert.equal(redactedLeaking.hasSetup, true);
 assert.equal("display" in redactedLeaking, false);
 assert.equal("steps" in redactedLeaking, false);
+// Optional step fields `op` and `group` live inside steps[], so they are stripped with the steps until unlocked.
+assert.equal(JSON.stringify(redactedLeaking).includes("SENTINEL_GROUP_HEADING"), false);
+assert.equal(JSON.stringify(redactedLeaking).includes("÷2"), false);
+assert.equal(JSON.stringify(redactedLeaking).includes("SENTINEL_WORK_LINE"), false);
+
+// Worked examples keep op/group on their steps (display fields, unchanged in meaning) and still drop unknown keys.
+const exampleSteps = formatWorkedExampleVariant(
+  { prompt: "p", steps: [{ latex: "x = 4", explain: "Divide.", op: "÷3", work: ["x = \\frac{12}{3}", "x = 4"], group: "Answer", secret: "no" }] },
+  "tok"
+).steps;
+assert.deepEqual(exampleSteps, [{ latex: "x = 4", explain: "Divide.", op: "÷3", work: ["x = \\frac{12}{3}", "x = 4"], group: "Answer" }]);
 assert.equal("value" in redactedLeaking.answerSpec, false);
 assert.equal("accepted" in redactedLeaking.answerSpec, false);
 
