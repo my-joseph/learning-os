@@ -86,6 +86,7 @@ export const BRIDGE_STATUS: Record<string, number> = {
   retry_not_allowed: 409,
   not_target: 409,
   clock_backwards: 409,
+  time_box: 409,
   timeout: 504,
   unavailable: 503,
 };

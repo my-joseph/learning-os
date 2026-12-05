@@ -15,14 +15,14 @@ from english_engine import sentence_progress as progress
 from english_engine import vocab_bank
 from english_engine import word_items as wi
 from english_engine import word_stages as ws
-from english_engine.word_session import SESSION_MINUTES, BridgeError, _locked, _token
+from english_engine.word_session import BridgeError, _locked
 
 MAX_REQUEST_BYTES = 4096
-SESSION_MS = SESSION_MINUTES * 60_000
 _CAPS = {
-    "minutes": SESSION_MINUTES,
-    "maxOrder": sb.MAX_S1_PER_SESSION,
-    "maxWriting": sb.MAX_S2_PER_SESSION,
+    "minutes": progress.PRACTICE_MINUTES,
+    "maxOrder": sb.MAX_S1_PER_DAY,
+    "maxWriting": sb.MAX_S2_PER_DAY,
+    "maxConfirm": sb.MAX_CONFIRM_PER_ROUND,
     "maxDue": ws.MAX_DUE_ITEMS_PER_SESSION,
     "minWords": sb.MIN_S2_WORDS,
     "maxWords": sb.MAX_S2_WORDS,
@@ -47,17 +47,11 @@ def _writing_id(entry: dict[str, str]) -> str:
     return ws.opaque_id("itemId", f"s2:{entry['id']}:{entry['word']}:{progress.sentence_id(entry['sentence'])}")
 
 
-def _order_item(
-    entry: dict[str, str],
-    word_id: str,
-    started: dict,
-    state: dict,
-    today: str,
-) -> sb.ChunkItem | None:
+def _eligible_item(entry: dict, word_id: str, started: dict, state: dict, today: str) -> sb.ChunkItem | None:
     if word_id in started:
         return None
     item = sb.chunk_item(entry)
-    if not item or state["choices"].get(item.sentence_id) == "skip":
+    if not item or progress.skipped(state["choices"].get(item.sentence_id)):
         return None
     review = state["review"].get(item.item_id)
     if review and (not review["due"] or review["due"] > today):
@@ -65,71 +59,99 @@ def _order_item(
     return item
 
 
-def _order_token(item: sb.ChunkItem, session: dict) -> str:
-    # Per-session secret keeps the client from reconstructing the order from its public ID or shuffle.
-    return ws.opaque_id("itemId", f"{session['shuffleSeed']}:{item.original}:{item.order}")
+def _confirmed_before(state: dict, item: sb.ChunkItem, today: str) -> bool:
+    choice = state["choices"].get(item.sentence_id)
+    return isinstance(choice, dict) and choice["choice"] == "confirm" and choice["day"] < today
 
 
-def _next_card(state: dict, session: dict, entries: dict, started: dict, today: str) -> dict:
-    active = session["active"]
-    if active:
-        wid = active["wordId"]
-        entry = entries.get(wid)
-        if entry and active["kind"] == "write" and _writing_id(entry) == active["itemId"]:
-            return _writing_card(entry, active["itemId"], state["choices"])
-        item = _order_item(entry, wid, started, state, today) if entry else None
-        if item and _order_token(item, session) == active["itemId"]:
-            if active["kind"] == "order" and state["choices"].get(item.sentence_id) == "confirm":
-                return {"kind": "order", "itemId": active["itemId"], "chunks": item.shuffled(session["shuffleSeed"])}
-            if active["kind"] == "confirm" and item.sentence_id not in state["choices"]:
-                return {"kind": "confirm", "itemId": active["itemId"], "sentence": item.original}
-        session["active"] = None
+def _needs_confirmation(state: dict, item: sb.ChunkItem) -> bool:
+    # Version 1 stored no date, so an old confirmation cannot establish an earlier round.
+    return state["choices"].get(item.sentence_id) in (None, "confirm")
 
-    can_order = (
-        len(session["order"]) < sb.MAX_S1_PER_SESSION
-        and session["wordDue"] + len(session["order"]) + len(session["write"]) < ws.MAX_DUE_ITEMS_PER_SESSION
-    )
-    if can_order:
-        candidates = []
-        for wid, entry in entries.items():
-            item = _order_item(entry, wid, started, state, today)
-            if item and item.item_id not in session["order"]:
-                review = state["review"].get(item.item_id)
-                candidates.append((review["due"] if review else today, review is None, wid, item))
-        if candidates:
-            _, _, wid, item = min(candidates)
-            confirmed = state["choices"].get(item.sentence_id) == "confirm"
-            token = _order_token(item, session)
-            session["active"] = {"kind": "order" if confirmed else "confirm", "wordId": wid, "itemId": token}
-            if confirmed:
-                session["order"].append(item.item_id)
-                if item.sentence_id not in state["seen"]:
-                    state["seen"].append(item.sentence_id)
-                return {"kind": "order", "itemId": token, "chunks": item.shuffled(session["shuffleSeed"])}
-            return {"kind": "confirm", "itemId": token, "sentence": item.original}
 
-    can_write = (
-        len(session["write"]) < sb.MAX_S2_PER_SESSION
-        and session["wordDue"] + len(session["order"]) + len(session["write"]) < ws.MAX_DUE_ITEMS_PER_SESSION
-    )
-    if can_write:
-        # Prefer words seen in this round, then words already started, with opaque-id tie breaks.
-        for wid in sorted(entries, key=lambda wid: (wid not in session["orderedWords"], wid not in started, wid)):
-            entry = entries[wid]
-            if not sb.english_script(entry["word"]) or len(entry["word"]) > wi.MAX_TEXT:
-                continue
-            iid = _writing_id(entry)
-            if iid in session["write"]:
-                continue
-            session["write"].append(iid)
-            session["active"] = {"kind": "write", "wordId": wid, "itemId": iid}
-            return _writing_card(entry, iid, state["choices"])
+def _item_token(item: sb.ChunkItem, round_state: dict, kind: str) -> str:
+    # The secret shuffle seed keeps public IDs from exposing the order.
+    return ws.opaque_id("itemId", f"{round_state['shuffleSeed']}:{kind}:{item.original}:{item.order}")
+
+
+def _active_card(state: dict, round_state: dict, entries: dict, started: dict, today: str) -> dict | None:
+    active = round_state["active"]
+    if not active:
+        return None
+    wid, iid, kind = active["wordId"], active["itemId"], active["kind"]
+    entry = entries.get(wid)
+    if not entry:
+        return None
+    if kind == "write" and _writing_id(entry) == iid:
+        return _writing_card(entry, iid, state["choices"])
+    item = _eligible_item(entry, wid, started, state, today)
+    if not item or _item_token(item, round_state, kind) != iid:
+        return None
+    if kind == "order" and round_state["phase"] == "practice" and _confirmed_before(state, item, today):
+        return {"kind": kind, "itemId": iid, "chunks": item.shuffled(round_state["shuffleSeed"])}
+    if kind == "confirm" and round_state["phase"] == "confirm" and _needs_confirmation(state, item):
+        return {"kind": kind, "itemId": iid, "sentence": item.original}
+    return None
+
+
+def _next_card(state: dict, day: dict, entries: dict, started: dict, today: str) -> dict:
+    round_state = day["round"]
+    active_card = _active_card(state, round_state, entries, started, today)
+    if active_card:
+        return active_card
+    round_state["active"] = None
+
+    if round_state["phase"] == "practice":
+        if progress.remaining_due(day) > 0:
+            if len(round_state["order"]) < sb.MAX_S1_PER_DAY:
+                candidates = []
+                for wid, entry in entries.items():
+                    item = _eligible_item(entry, wid, started, state, today)
+                    if item and _confirmed_before(state, item, today) and item.sentence_id not in round_state["order"]:
+                        review = state["review"].get(item.item_id)
+                        candidates.append((review["due"] if review else today, review is None, wid, item))
+                if candidates:
+                    _, _, wid, item = min(candidates)
+                    round_state["order"].append(item.sentence_id)
+                    if item.sentence_id not in state["seen"]:
+                        state["seen"].append(item.sentence_id)
+                    return _serve_item(state, round_state, entries, started, today, wid, "order", item)
+            if len(round_state["write"]) < sb.MAX_S2_PER_DAY:
+                # Prefer words seen in this round, then words already started, with opaque-id tie breaks.
+                for wid in sorted(
+                    entries, key=lambda wid: (wid not in round_state["orderedWords"], wid not in started, wid)
+                ):
+                    entry = entries[wid]
+                    if not sb.english_script(entry["word"]) or len(entry["word"]) > wi.MAX_TEXT:
+                        continue
+                    iid = _writing_id(entry)
+                    if iid not in round_state["write"]:
+                        round_state["write"].append(iid)
+                        round_state["active"] = {"kind": "write", "wordId": wid, "itemId": iid}
+                        return _writing_card(entry, iid, state["choices"])
+        round_state["phase"] = "confirm"
+
+    if round_state["phase"] == "confirm" and len(round_state["confirm"]) < sb.MAX_CONFIRM_PER_ROUND:
+        for wid, entry in sorted(entries.items()):
+            item = _eligible_item(entry, wid, started, state, today)
+            if item and _needs_confirmation(state, item) and item.sentence_id not in round_state["confirm"]:
+                round_state["confirm"].append(item.sentence_id)
+                return _serve_item(state, round_state, entries, started, today, wid, "confirm", item)
+
+    round_state["phase"] = "done"
     return {"kind": "done", "reason": "finished" if entries else "no_words"}
 
 
-def _writing_card(entry: dict[str, str], item_id: str, choices: dict[str, str]) -> dict:
+def _serve_item(
+    state: dict, round_state: dict, entries: dict, started: dict, today: str, wid: str, kind: str, item: sb.ChunkItem
+) -> dict:
+    round_state["active"] = {"kind": kind, "wordId": wid, "itemId": _item_token(item, round_state, kind)}
+    return _active_card(state, round_state, entries, started, today)
+
+
+def _writing_card(entry: dict[str, str], item_id: str, choices: dict) -> dict:
     scene = entry["useFor"].strip()
-    if choices.get(progress.sentence_id(scene)) == "skip":
+    if progress.skipped(choices.get(progress.sentence_id(scene))):
         scene = ""
     return {
         "kind": "write",
@@ -139,28 +161,21 @@ def _writing_card(entry: dict[str, str], item_id: str, choices: dict[str, str]) 
     }
 
 
-def _new_session(req: dict, now: int, today: str) -> dict:
-    start = req.get("startedAt", now)
-    word_due = req.get("wordDue", 0)
-    if type(start) is not int or not 0 <= start <= now + 5_000:
-        raise BridgeError("bad_request")
-    if type(word_due) is not int or not 0 <= word_due <= ws.MAX_DUE_ITEMS_PER_SESSION:
-        raise BridgeError("bad_request")
+def _new_round() -> dict:
     return {
-        "day": today,
-        "expires": min(start, now) + SESSION_MS,
         "shuffleSeed": ws.opaque_id("session", secrets.token_hex(16)),
-        "wordDue": word_due,
+        "phase": "practice",
         "order": [],
         "orderedWords": [],
         "write": [],
+        "confirm": [],
         "active": None,
     }
 
 
-def _check_card(req: dict, state: dict, sid: str, session: dict, entries: dict, started: dict, today: str) -> dict:
+def _check_card(req: dict, state: dict, round_state: dict, entries: dict, started: dict, today: str) -> dict:
     cmd, iid = req["cmd"], req.get("itemId")
-    active = session["active"]
+    active = round_state["active"]
     if not active or active["kind"] != cmd or iid != active["itemId"]:
         raise BridgeError("stale_item")
     wid = active["wordId"]
@@ -174,26 +189,26 @@ def _check_card(req: dict, state: dict, sid: str, session: dict, entries: dict, 
         if _writing_id(entry) != iid:
             raise BridgeError("stale_item")
         reference = entry["sentence"]
-        if state["choices"].get(progress.sentence_id(reference)) == "skip":
+        if progress.skipped(state["choices"].get(progress.sentence_id(reference))):
             reference = ""
         checks = sb.check_writing(answer, entry["word"], reference)
-        state["writing"].append({"day": today, "session": sid, "itemId": iid, "checks": checks})
+        state["writing"].append({"day": today, "itemId": iid, "checks": checks})
         return {"kind": "written", "checks": checks}
-    item = _order_item(entry, wid, started, state, today)
-    if not item or _order_token(item, session) != iid:
+    item = _eligible_item(entry, wid, started, state, today)
+    if not item or _item_token(item, round_state, cmd) != iid:
         raise BridgeError("stale_item")
     if cmd == "confirm":
         choice = req.get("choice")
         if choice not in ("confirm", "skip"):
             raise BridgeError("bad_request")
-        if item.sentence_id in state["choices"]:
+        if round_state["phase"] != "confirm" or not _needs_confirmation(state, item):
             raise BridgeError("stale_item")
-        state["choices"][item.sentence_id] = choice
+        state["choices"][item.sentence_id] = {"choice": choice, "day": today}
         return {"kind": "confirmed"}
-    if state["choices"].get(item.sentence_id) != "confirm":
+    if round_state["phase"] != "practice" or not _confirmed_before(state, item, today):
         raise BridgeError("stale_item")
     order = req.get("order")
-    chunks = item.shuffled(session["shuffleSeed"])
+    chunks = item.shuffled(round_state["shuffleSeed"])
     if (
         not isinstance(order, list)
         or any(type(index) is not int for index in order)
@@ -206,7 +221,7 @@ def _check_card(req: dict, state: dict, sid: str, session: dict, entries: dict, 
     if not matched and misses <= len(sb.REVIEW_GAPS):
         next_day = (date.fromisoformat(today) + timedelta(days=sb.REVIEW_GAPS[misses - 1])).isoformat()
     state["review"][item.item_id] = {"due": next_day, "misses": misses}
-    session["orderedWords"].append(wid)
+    round_state["orderedWords"].append(wid)
     return {"kind": "ordered", "matched": matched, "sentence": item.original}
 
 
@@ -216,27 +231,27 @@ def dispatch(req: dict[str, Any], *, now: int | None = None) -> dict:
         return {"caps": _CAPS}
     if cmd not in ("start", "next", "confirm", "order", "write"):
         raise BridgeError("bad_request")
-    sid = ws.opaque_id("session", _token(req.get("session")))
     today = req.get("today", date.today().isoformat())
     ws._parse_date(today)
-    now = time.time_ns() // 1_000_000 if now is None else now
     # Check the destination and its directory before opening the shared lock.
     progress.store_path()
     with _locked():
         state = progress.load()
-        sessions = state["sessions"]
-        if cmd == "start" and sid not in sessions:
-            state["sessions"] = {key: value for key, value in sessions.items() if value["expires"] > now}
-            state["sessions"][sid] = _new_session(req, now, today)
-        session = state["sessions"].get(sid)
-        if not session or session["day"] != today or session["expires"] <= now:
+        clock = time.time_ns() // 1_000_000 if now is None else now
+        day = progress.practice_day(state, today, clock, start=cmd == "start")
+        if not day or day["expires"] <= clock:
             return {"kind": "done", "reason": "time"}
+        if day["round"] is None:
+            if cmd != "start":
+                raise BridgeError("stale_item")
+            day["round"] = _new_round()
+        round_state = day["round"]
         entries, started = _entries(), ws.load_store()["words"]
         if cmd in ("start", "next"):
-            result = _next_card(state, session, entries, started, today)
+            result = _next_card(state, day, entries, started, today)
         else:
-            result = _check_card(req, state, sid, session, entries, started, today)
-            session["active"] = None
+            result = _check_card(req, state, round_state, entries, started, today)
+            round_state["active"] = None
         progress.save(state)
         return result
 

@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import time
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -29,7 +30,6 @@ from english_engine import word_items as wi
 from english_engine import word_stages as ws
 
 SPEED_ROUND_MAX = 6  # words in one optional speed round (provisional)
-SESSION_MINUTES = 10  # the session is time-boxed to about this long (the client enforces it)
 MAX_ANSWER_CHARS = 200
 MAX_LATENCY_MS = 10 * 60 * 1000
 _TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
@@ -64,6 +64,7 @@ class Context:
     usage: dict[str, list[dict[str, Any]]]  # opaque word id -> authored closed usage checks
     usage_status: str  # missing | ok | invalid
     seen_sentences: frozenset[str] = frozenset()
+    skipped_sentences: frozenset[str] = frozenset()
 
 
 def _valid_check(check: Any) -> bool:
@@ -134,6 +135,7 @@ def _load(today: str) -> Context:
     entries = [e for e in bank.get("entries", []) if e.get("id") and e.get("word")]
     by_id = {ws.opaque_word_id(e["id"]): e for e in entries}
     usage, usage_status = _load_usage(by_id)
+    seen, skipped = sentence_progress.excluded_sentences()
     return Context(
         "ok" if entries else "empty_bank",
         today,
@@ -142,7 +144,8 @@ def _load(today: str) -> Context:
         store,
         usage,
         usage_status,
-        sentence_progress.seen_sentences(),
+        seen,
+        skipped,
     )
 
 
@@ -157,6 +160,29 @@ def _locked():
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _practice_day(today: str) -> tuple[dict, dict, int]:
+    """Open or resume today's time box under the shared lock."""
+    ws._parse_date(today)
+    now = time.time_ns() // 1_000_000
+    state = sentence_progress.load()
+    previous = state.get("daily")
+    day = sentence_progress.practice_day(state, today, now, start=True)
+    if not day or day["expires"] <= now:
+        raise BridgeError("time_box")
+    if day is not previous:
+        sentence_progress.save(state)
+    return state, day, day["expires"] - now
+
+
+def _reserve_due(state: dict, day: dict, item_id: str) -> None:
+    if item_id in day["wordDue"]:
+        return  # Resuming an item or doing its same-round retest uses its original slot.
+    if sentence_progress.remaining_due(day) <= 0:
+        raise BridgeError("cap")
+    day["wordDue"].append(item_id)
+    sentence_progress.save(state)
 
 
 # --- Items -----------------------------------------------------------------------------------------------------------
@@ -177,6 +203,7 @@ def _build(ctx: Context, word_id: str, stage: int) -> list[dict[str, Any]]:
         days_since_meet=_days_since_meet(ctx, word_id),
         usage_checks=ctx.usage.get(word_id),
         seen_sentences=ctx.seen_sentences,
+        skipped_sentences=ctx.skipped_sentences,
     )
 
 
@@ -223,8 +250,9 @@ def _new_candidates(ctx: Context, room: int) -> list[str]:
             continue
         pool = [e for e in ctx.entries if e is not entry]
         ready = wi.build_items(
-            entry, 2, pool=pool, days_since_meet=wi.NEAR_AFTER_DAYS, seen_sentences=ctx.seen_sentences
-        ) or _build(ctx, wid, 3)
+            entry, 2, pool=pool, days_since_meet=wi.NEAR_AFTER_DAYS,
+            seen_sentences=ctx.seen_sentences, skipped_sentences=ctx.skipped_sentences,
+        ) or _build(ctx, wid, 3)  # fmt: skip
         if ready:
             out.append(wid)
     return out
@@ -260,12 +288,16 @@ def plan(today: str, device: str | None = None) -> dict[str, Any]:
         "maxDueItems": ws.MAX_DUE_ITEMS_PER_SESSION,
         "maxNewPerDay": ws.MAX_NEW_PER_DAY,
         "newToday": len(ws.introduced_on(ctx.store, today)),
-        "minutes": SESSION_MINUTES,
+        "minutes": sentence_progress.PRACTICE_MINUTES,
     }
     if ctx.state != "ok":
         return {"state": ctx.state, "today": today, "caps": caps, "due": [], "new": [], "speed": None}
     planned = ws.plan_session(ctx.store, today)
+    day = sentence_progress.load().get("daily")
+    reserved = set(day["wordDue"]) if day and day["day"] == today else set()
+    slots = sentence_progress.remaining_due(day) if day and day["day"] == today else ws.MAX_DUE_ITEMS_PER_SESSION
     due: list[dict[str, str]] = []
+    offered: set[str] = set()
     out_of_items = deferred = 0
     for slot in planned["due"] + planned["deferred"]:
         wid = slot["wordId"]
@@ -275,10 +307,17 @@ def plan(today: str, device: str | None = None) -> dict[str, Any]:
         fresh = _fresh_for(ctx, wid, _target_stage(status["stage"]))
         if not fresh:
             out_of_items += 1
-        elif len(due) < ws.MAX_DUE_ITEMS_PER_SESSION:
-            due.append({"wordId": wid, "itemId": fresh[0]["itemId"]})
         else:
-            deferred += 1
+            iid = fresh[0]["itemId"]
+            if iid in offered:
+                continue
+            if iid not in reserved:
+                if slots <= 0:
+                    deferred += 1
+                    continue
+                slots -= 1
+            offered.add(iid)
+            due.append({"wordId": wid, "itemId": iid})
     room = max(0, ws.MAX_NEW_PER_DAY - caps["newToday"])
     new = ws.plan_session(ctx.store, today, _new_candidates(ctx, room))["new"] if room else []
     speed = _speed_state(ctx, device)
@@ -298,13 +337,25 @@ def plan(today: str, device: str | None = None) -> dict[str, Any]:
 
 
 # --- Item, hint, words list ------------------------------------------------------------------------------------------
-def item(today: str, word_id: str, item_id: str | None = None, stage: int | None = None) -> dict[str, Any]:
+def item(
+    today: str, word_id: str, item_id: str | None = None, stage: int | None = None, *, mode: str = "due"
+) -> dict[str, Any]:
     """ONE public item (no key). The stage-1 meet card also carries the local-only scene fields."""
-    ctx = _load(today)
-    found = _find_item(ctx, word_id, item_id, stage)
-    out: dict[str, Any] = {"item": wi.public_item(found)}
-    if found["type"] == wi.T_MEET:
-        out["card"] = wi.meet_card(ctx.by_id[word_id])
+    with _locked():
+        ctx = _load(today)
+        found = _find_item(ctx, word_id, item_id, stage)
+        state, day, _ = _practice_day(today)
+        out: dict[str, Any] = {"item": wi.public_item(found)}
+        if found["type"] == wi.T_MEET:
+            entry = ctx.by_id[word_id]
+            raw_sentence = entry.get("sentence") or ""
+            if raw_sentence.strip() and sentence_progress.sentence_id(raw_sentence) in ctx.skipped_sentences:
+                entry = {**entry, "sentence": ""}
+            out["card"] = wi.meet_card(entry)
+        elif mode == "speed":
+            _check_target(ctx, found, mode)
+        else:
+            _reserve_due(state, day, found["itemId"])
     return out
 
 
@@ -358,6 +409,8 @@ def hint(today: str, word_id: str, item_id: str, session: str) -> dict[str, Any]
         _check_target(ctx, found, "due")
         if not found.get("hasHint"):
             raise BridgeError("no_hint")
+        state, day, _ = _practice_day(today)
+        _reserve_due(state, day, item_id)
         pairs = _load_hints()
         if [session_id, item_id] not in pairs:
             pairs.append([session_id, item_id])
@@ -455,6 +508,7 @@ def meet(today: str, word_id: str, session: str, attempt_key: str) -> dict[str, 
     with _locked():
         ctx = _load(today)
         found = _find_item(ctx, word_id, None, 1)
+        _practice_day(today)
         word = ctx.store["words"].get(word_id)
         if word is None:
             if ws.introduce_word(ctx.store, word_id, today) == "cap":
@@ -512,6 +566,9 @@ def answer(
             ]
             if not mine or mine[-1]["result"] != ws.RESULT_SLIP:
                 raise BridgeError("retry_not_allowed")
+        state, day, _ = _practice_day(today)
+        if mode == "due":
+            _reserve_due(state, day, item_id)
         detail = wi.check_detail(found, text)
         result = detail["result"]
         helped = [session_id, item_id] in _load_hints()
@@ -559,6 +616,7 @@ def calibrate(today: str, device: str, latency_ms: int) -> dict[str, Any]:
     ):
         raise BridgeError("bad_request")
     with _locked():
+        _practice_day(today)
         store = ws.load_store()
         ws.record_calibration(store, device, latency_ms, today)
         ws.save_store(store)
@@ -573,12 +631,19 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
     try:
         if cmd == "plan":
             return plan(today, req.get("device"))
+        if cmd == "start":
+            with _locked():
+                _, _, remaining_ms = _practice_day(today)
+            return {"remainingMs": remaining_ms}
         if cmd == "summary":
             return summary(today)
         if cmd == "words":
             return words(today, str(req.get("which")))
         if cmd == "item":
-            return item(today, str(req.get("wordId")), req.get("itemId"), req.get("stage"))
+            mode = req.get("mode", "due")
+            if mode not in ("due", "speed"):
+                raise BridgeError("bad_request")
+            return item(today, str(req.get("wordId")), req.get("itemId"), req.get("stage"), mode=mode)
         if cmd == "hint":
             return hint(today, str(req.get("wordId")), str(req.get("itemId")), req.get("session"))
         if cmd == "meet":
@@ -602,7 +667,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
 
 _EXIT = {
     "bad_request": 2, "unknown_word": 3, "stale_item": 4, "cap": 5, "no_hint": 6, "clock_backwards": 7,
-    "retry_not_allowed": 8, "not_target": 9,
+    "retry_not_allowed": 8, "not_target": 9, "time_box": 10,
 }  # fmt: skip
 
 

@@ -584,12 +584,18 @@ def _usage_item(entry: dict[str, Any], n: int, check: dict[str, Any]) -> dict[st
     )  # fmt: skip
 
 
-def _without_seen_sentence(entry: dict[str, Any], stage: int, seen_sentences: frozenset[str]) -> dict[str, Any]:
+def _without_excluded_sentence(
+    entry: dict[str, Any], stage: int, seen_sentences: frozenset[str], skipped_sentences: frozenset[str]
+) -> tuple[dict[str, Any], str | None]:
     from english_engine.sentence_progress import sentence_id
 
-    if stage in (2, 3) and seen_sentences and sentence_id(entry.get("sentence") or "") in seen_sentences:
-        return {**entry, "sentence": ""}
-    return entry
+    if stage in (2, 3) and (entry.get("sentence") or "").strip() and (seen_sentences or skipped_sentences):
+        sid = sentence_id(entry.get("sentence") or "")
+        if sid in skipped_sentences:
+            return {**entry, "sentence": ""}, "sentence_skipped"
+        if sid in seen_sentences:
+            return {**entry, "sentence": ""}, "sentence_seen"
+    return entry, None
 
 
 def build_items(
@@ -601,11 +607,12 @@ def build_items(
     usage_checks: list[dict[str, Any]] | None = None,
     alternatives: list[str] | None = None,
     seen_sentences: frozenset[str] = frozenset(),
+    skipped_sentences: frozenset[str] = frozenset(),
 ) -> list[dict[str, Any]]:
     """Items for one word at one stage. `pool` is the learner's other words (distractors); `days_since_meet` gates
     look-alike distractors; `usage_checks` are authored closed usage checks (stage 4 builds nothing without them);
     `alternatives` are other correct words known from a solver or the learner. Every item passes the leak check."""
-    entry = _without_seen_sentence(entry, stage, seen_sentences)
+    entry, _ = _without_excluded_sentence(entry, stage, seen_sentences, skipped_sentences)
     items, _reasons = _build(entry, stage, pool or [], days_since_meet, usage_checks, alternatives)
     return items
 
@@ -740,6 +747,7 @@ def gap_report(
     usage_checks: dict[str, list[dict[str, Any]]] | None = None,
     days_since_meet: int = NEAR_AFTER_DAYS,
     seen_sentences: frozenset[str] = frozenset(),
+    skipped_sentences: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     """Per opaque word id: items built and fresh items REMAINING per stage (against `store`, the word-stage records),
     the stages with none built, the stages used up (`exhausted_option_a`) and reason codes. Counts and codes only:
@@ -756,7 +764,7 @@ def gap_report(
         why: dict[str, list[str]] = {}
         exhausted: list[int] = []
         for stage in STAGES:
-            source = _without_seen_sentence(entry, stage, seen_sentences)
+            source, exclusion = _without_excluded_sentence(entry, stage, seen_sentences, skipped_sentences)
             items, reasons = _build(
                 source, stage, [e for e in entries if e is not entry], days_since_meet,
                 (usage_checks or {}).get(wid), None,
@@ -765,14 +773,14 @@ def gap_report(
             counts[str(stage)] = len(items)
             remaining[str(stage)] = len(fresh)
             if not items:
-                if source is not entry:
-                    reasons.append("sentence_seen")
                 totals[str(stage)] += 1
-                why[str(stage)] = sorted(set(reasons))
+                why[str(stage)] = sorted(set(reasons) - ({"no_sentence"} if exclusion else set()))
             elif stage > 1 and not fresh:
                 exhausted.append(stage)
                 used_up[str(stage)] += 1
                 why[str(stage)] = ["exhausted_option_a"]
+            if exclusion:
+                why.setdefault(str(stage), []).append(exclusion)
         words[wid] = {
             "counts": counts,
             "remaining": remaining,
@@ -791,8 +799,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.parse_args(argv)
     from english_engine import sentence_progress, vocab_bank
 
+    seen, skipped = sentence_progress.excluded_sentences()
     report = gap_report(
-        vocab_bank.load_bank()["entries"], store=ws.load_store(), seen_sentences=sentence_progress.seen_sentences()
+        vocab_bank.load_bank()["entries"], store=ws.load_store(), seen_sentences=seen, skipped_sentences=skipped
     )
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0

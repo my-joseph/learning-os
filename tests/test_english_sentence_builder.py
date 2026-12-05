@@ -26,10 +26,29 @@ def ask(cmd, session=SESSION, today=DAY, now=NOW, **fields):
     return ss.dispatch({"cmd": cmd, "session": session, "today": today, **fields}, now=now)
 
 
+def next_day(day=DAY, offset=1):
+    return (date.fromisoformat(day) + timedelta(days=offset)).isoformat()
+
+
 def choose(card, choice="confirm", **params):
     assert card["kind"] == "confirm"
     assert ask("confirm", itemId=card["itemId"], choice=choice, **params) == {"kind": "confirmed"}
     return ask("next", **params)
+
+
+def confirm_round(card, choice="confirm", **params):
+    """Advance through write items in round 1 and confirm/skip end-of-round confirm cards."""
+    confirmed = []
+    while card["kind"] != "done":
+        if card["kind"] == "write":
+            ask("write", itemId=card["itemId"], text="I wrote a short clear sentence.", **params)
+            card = ask("next", **params)
+        elif card["kind"] == "confirm":
+            confirmed.append(card["sentence"])
+            card = choose(card, choice=choice, **params)
+        else:
+            pytest.fail(f"unexpected card during confirmation round: {card}")
+    return confirmed
 
 
 def permutation(card, item):
@@ -131,7 +150,7 @@ def test_writing_limited_checks():
     assert not sb.check_writing(" ".join(["these are basic words"] * 6), "word", "")["wordCount"]
 
 
-def test_confirmation_freshness_and_stage_isolation():
+def test_confirmation_batch_then_next_day_order_and_stage_isolation():
     sample = entry("basket", "Yesterday, I carried the basket.", useFor="Holding loose apples on a walk")
     duplicate = entry("carry", "yesterday, i carried the basket!", "duplicate")
     vb.save_bank({"entries": [sample]})
@@ -140,57 +159,128 @@ def test_confirmation_freshness_and_stage_isolation():
     assert wi.T_CLOZE_SENTENCE in {i["type"] for i in wi.build_items(sample, 3)}
     pool = [entry(w, "", w) for w in ("spoon", "window", "hammer")]
     assert wi.T_PICK_WORD_SENTENCE in {i["type"] for i in wi.build_items(sample, 2, pool=pool)}
-    card = choose(ask("start"))
-    item = sb.chunk_item(sample)
-    assert set(card) == {"kind", "itemId", "chunks"}
-    assert card["kind"] == "order" and card["itemId"] != item.item_id
-    assert sorted(card["chunks"]) == sorted(item.order)
-    assert ask("next") == card
-    with pytest.raises(words.BridgeError, match="bad_request"):
-        ask("order", itemId=card["itemId"], order=[0] * len(card["chunks"]))
-    order = permutation(card, item)
-    assert ask("order", itemId=card["itemId"], order=order) == {
-        "kind": "ordered",
-        "matched": True,
-        "sentence": sample["sentence"],
-    }
-    with pytest.raises(words.BridgeError, match="stale_item"):
-        ask("order", itemId=card["itemId"], order=order)
-    vb.save_bank({"entries": [sample, duplicate, *pool]})
-    assert sp.sentence_id(sample["sentence"]) in sp.seen_sentences()
-    assert sp.sentence_id(duplicate["sentence"]) in sp.seen_sentences()
-    ctx = words._load(DAY)
-    for e in (sample, duplicate):
-        key = ws.opaque_word_id(e["id"])
-        assert wi.T_CLOZE_SENTENCE not in {i["type"] for i in words._build(ctx, key, 3)}
-        assert wi.T_PICK_WORD_SENTENCE not in {i["type"] for i in words._build(ctx, key, 2)}
-    report = wi.gap_report([{**sample, "useFor": ""}, *pool], seen_sentences=sp.seen_sentences())
-    assert "sentence_seen" in report["words"][wid]["reasons"]["2"]
-    card = ask("next")
+
+    # Round 1 (DAY): unconfirmed sentence is NOT served for ordering; writing comes first, then end-of-round confirm.
+    card = ask("start")
     assert card["kind"] == "write"
     submitted = "SYNTHETIC TRANSIENT DRAFT FOR PRIVACY"
     assert ask("write", itemId=card["itemId"], text=submitted)["kind"] == "written"
     with pytest.raises(words.BridgeError, match="stale_item"):
         ask("write", itemId=card["itemId"], text=submitted)
+
+    confirm_card = ask("next")
+    assert confirm_card["kind"] == "confirm"
+    assert confirm_card["sentence"] == sample["sentence"]
+    # Probe: confirm -> order same-round / same-day path is impossible.
+    item = sb.chunk_item(sample)
+    round_state = sp.load()["daily"]["round"]
+    forged_order_id = ss._item_token(item, round_state, "order")
+    with pytest.raises(words.BridgeError, match="stale_item"):
+        ask("order", itemId=forged_order_id, order=list(range(len(item.order))))
+    assert ask("confirm", itemId=confirm_card["itemId"], choice="confirm") == {"kind": "confirmed"}
+    with pytest.raises(words.BridgeError, match="stale_item"):
+        ask("order", itemId=forged_order_id, order=list(range(len(item.order))))
+    assert ask("next") == {"kind": "done", "reason": "finished"}
+    assert ask("start", session="same-day-reopen") == {"kind": "done", "reason": "finished"}
+    assert not sp.excluded_sentences()[0]
+    assert set(sp.load()["writing"][0]) == {"day", "itemId", "checks"}
+
+    # Round 2 (next local day): previously confirmed sentence is now served for ordering.
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2, session="day2-session")
+    assert set(card) == {"kind", "itemId", "chunks"}
+    assert card["kind"] == "order" and card["itemId"] != item.item_id
+    assert sorted(card["chunks"]) == sorted(item.order)
+    assert ask("next", today=day2, session="day2-session") == card
+    with pytest.raises(words.BridgeError, match="bad_request"):
+        ask("order", today=day2, session="day2-session", itemId=card["itemId"], order=[0] * len(card["chunks"]))
+    order = permutation(card, item)
+    assert ask("order", today=day2, session="day2-session", itemId=card["itemId"], order=order) == {
+        "kind": "ordered",
+        "matched": True,
+        "sentence": sample["sentence"],
+    }
+    with pytest.raises(words.BridgeError, match="stale_item"):
+        ask("order", today=day2, session="day2-session", itemId=card["itemId"], order=order)
+
+    vb.save_bank({"entries": [sample, duplicate, *pool]})
+    seen, skipped = sp.excluded_sentences()
+    assert sp.sentence_id(sample["sentence"]) in seen
+    assert sp.sentence_id(duplicate["sentence"]) in seen
+    assert not skipped
+    ctx = words._load(day2)
+    for e in (sample, duplicate):
+        key = ws.opaque_word_id(e["id"])
+        assert wi.T_CLOZE_SENTENCE not in {i["type"] for i in words._build(ctx, key, 3)}
+        assert wi.T_PICK_WORD_SENTENCE not in {i["type"] for i in words._build(ctx, key, 2)}
+    report = wi.gap_report([{**sample, "useFor": ""}, *pool], seen_sentences=seen, skipped_sentences=skipped)
+    assert "sentence_seen" in report["words"][wid]["reasons"]["2"]
+    assert "sentence_seen" in report["words"][wid]["reasons"]["3"]
     assert ws.evaluate_word(ws.load_store()["words"].get(wid, {})) == before
     assert not ws.store_path().exists()
     records = sp.store_path().read_text()
     assert all(value not in records for value in (sample["sentence"], submitted))
-    assert set(sp.load()["writing"][0]) == {"day", "session", "itemId", "checks"}
 
 
-def test_skip_is_global_and_does_not_show_or_use_the_sentence_again():
-    sample = entry("basket", "I carried the basket outside.")
-    vb.save_bank({"entries": [sample]})
-    card = choose(ask("start"), "skip")
-    assert card["kind"] == "write"
-    assert ask("write", itemId=card["itemId"], text=sample["sentence"])["checks"]["ownSentence"]
-    assert sp.load()["choices"] == {sp.sentence_id(sample["sentence"]): "skip"}
-    assert not sp.seen_sentences()
+def test_confirm_batch_cap_and_same_round_order_impossible():
+    entries = [
+        entry(word, f"We carried a {word} all day.", str(i))
+        for i, word in enumerate(("basket", "bottle", "camera", "guitar", "hammer", "ladder", "pillow"))
+    ]
+    vb.save_bank({"entries": entries})
+    card = ask("start")
+    confirmed = confirm_round(card)
+    assert len(confirmed) == sb.MAX_CONFIRM_PER_ROUND
+    assert ss.dispatch({"cmd": "plan"})["caps"]["maxConfirm"] == sb.MAX_CONFIRM_PER_ROUND
+    # Re-opening the same day does not allow ordering any of the confirmed sentences.
+    assert ask("start", session="same-day-again") == {"kind": "done", "reason": "finished"}
+    day2 = next_day(DAY, 1)
+    day2_card = ask("start", today=day2, session="day2-session")
+    assert day2_card["kind"] == "order"
+
+
+def test_skip_is_honoured_everywhere_including_my_words_and_gap_report(monkeypatch, capsys):
+    sample = entry("basket", "I carried the basket outside.", useFor="A woven container for carrying goods")
+    pool = [entry(w, "", w, useFor=f"Use for {w} today") for w in ("spoon", "window", "hammer")]
+    vb.save_bank({"entries": [sample, *pool]})
+    wid = ws.opaque_word_id(sample["id"])
+    confirm_round(ask("start"), choice="skip")
+    seen, skipped = sp.excluded_sentences()
+    assert sp.sentence_id(sample["sentence"]) in skipped
+    assert not seen
+    assert sp.load()["choices"] == {sp.sentence_id(sample["sentence"]): {"choice": "skip", "day": DAY}}
+
     dupe = entry("outside", "I carried the basket outside!", "another-entry", useFor=sample["sentence"])
-    vb.save_bank({"entries": [sample, dupe]})
-    card = ask("start", session="another-session")
-    assert card["kind"] == "write" and not card["scene"] and "sentence" not in card
+    vb.save_bank({"entries": [sample, dupe, *pool]})
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2, session="another-session")
+    seen_words = []
+    while card["kind"] != "done":
+        assert card["kind"] == "write" and not card["scene"] and "sentence" not in card
+        seen_words.append(card["word"])
+        assert ask("write", today=day2, session="another-session", itemId=card["itemId"], text=sample["sentence"])[
+            "checks"
+        ]["ownSentence"]
+        card = ask("next", today=day2, session="another-session")
+    assert len(seen_words) == sb.MAX_S2_PER_DAY
+
+    # Skipped sentences stop stage 2 pick_word_for_sentence, stage 3 cloze_sentence, and stage 1 meet card in My words.
+    monkeypatch.setattr(words.time, "time_ns", lambda: NOW * 1_000_000)
+    ctx = words._load(day2)
+    for e in (sample, dupe):
+        key = ws.opaque_word_id(e["id"])
+        assert wi.T_PICK_WORD_SENTENCE not in {i["type"] for i in words._build(ctx, key, 2)}
+        assert wi.T_CLOZE_SENTENCE not in {i["type"] for i in words._build(ctx, key, 3)}
+    meet_card = words.item(day2, wid, stage=1)["card"]
+    assert meet_card["sentence"] == ""
+
+    report = wi.gap_report([{**sample, "useFor": ""}, *pool], seen_sentences=seen, skipped_sentences=skipped)
+    assert "sentence_skipped" in report["words"][wid]["reasons"]["2"]
+    assert "sentence_skipped" in report["words"][wid]["reasons"]["3"]
+    assert "sentence_seen" not in report["words"][wid]["reasons"]["2"]
+    assert wi.main(["gap"]) == 0
+    cli_report = json.loads(capsys.readouterr().out)
+    assert "sentence_skipped" in cli_report["words"][wid]["reasons"]["2"]
 
 
 def test_started_word_is_ineligible_even_if_it_has_no_attempts():
@@ -204,6 +294,7 @@ def test_started_word_is_ineligible_even_if_it_has_no_attempts():
     card = ask("start")
     assert card["kind"] == "write"
     ask("write", itemId=card["itemId"], text="We had baskets near the doors.")
+    assert ask("next") == {"kind": "done", "reason": "finished"}
     assert ws.load_store() == original
     assert ws.evaluate_word(ws.load_store()["words"][wid]) == before
 
@@ -211,56 +302,126 @@ def test_started_word_is_ineligible_even_if_it_has_no_attempts():
 def test_word_started_after_order_is_served_cannot_be_checked():
     sample = entry("basket", "I carried the basket outside.")
     vb.save_bank({"entries": [sample]})
-    card = choose(ask("start"))
-    words.meet(DAY, ws.opaque_word_id(sample["id"]), "words-session", "meet-attempt-123")
+    confirm_round(ask("start", now=None))
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2, session="day2-session", now=None)
+    assert card["kind"] == "order"
+    words.meet(day2, ws.opaque_word_id(sample["id"]), "words-session", "meet-attempt-123")
     with pytest.raises(words.BridgeError, match="stale_item"):
-        ask("order", itemId=card["itemId"], order=list(range(len(card["chunks"]))))
-    assert ask("next")["kind"] == "write"
+        ask(
+            "order",
+            today=day2,
+            session="day2-session",
+            itemId=card["itemId"],
+            order=list(range(len(card["chunks"]))),
+            now=None,
+        )
+    assert ask("next", today=day2, session="day2-session", now=None)["kind"] == "write"
 
 
 def test_independent_review_dates_and_no_same_day_retry():
     vb.save_bank({"entries": [entry("basket", "I carried the basket outside.")]})
-    card = choose(ask("start"))
-    assert ask("order", itemId=card["itemId"], order=list(range(len(card["chunks"]))))["matched"] is False
-    assert ask("start", session="same-day-other")["kind"] == "write"
-    due = (date.fromisoformat(DAY) + timedelta(days=sb.REVIEW_GAPS[0])).isoformat()
+    confirm_round(ask("start"))
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2, session="day2-session")
+    assert card["kind"] == "order"
+    assert (
+        ask("order", today=day2, session="day2-session", itemId=card["itemId"], order=list(range(len(card["chunks"]))))[
+            "matched"
+        ]
+        is False
+    )
+    assert ask("start", today=day2, session="same-day-other")["kind"] == "write"
+    due = next_day(day2, sb.REVIEW_GAPS[0])
     card = ask("start", session="next-day-session", today=due)
     assert card["kind"] == "order"
     ask("order", session="next-day-session", today=due, itemId=card["itemId"], order=list(range(len(card["chunks"]))))
     [review] = sp.load()["review"].values()
-    assert review["due"] == (date.fromisoformat(due) + timedelta(days=sb.REVIEW_GAPS[1])).isoformat()
+    assert review["due"] == next_day(due, sb.REVIEW_GAPS[1])
 
 
-@pytest.mark.parametrize("word_due", [0, ws.MAX_DUE_ITEMS_PER_SESSION - 1, ws.MAX_DUE_ITEMS_PER_SESSION])
-def test_session_caps_including_my_words(word_due):
+@pytest.mark.parametrize("word_due_count", [0, ws.MAX_DUE_ITEMS_PER_SESSION - 1, ws.MAX_DUE_ITEMS_PER_SESSION])
+def test_daily_caps_shared_with_my_words_and_repeated_opens_continue_same_budget(word_due_count):
     entries = [
         entry(word, f"We carried a {word} all day.", str(i))
         for i, word in enumerate(("basket", "bottle", "camera", "guitar", "hammer", "ladder", "pillow"))
     ]
     vb.save_bank({"entries": entries})
-    budget = ws.MAX_DUE_ITEMS_PER_SESSION - word_due
-    card = ask("start", wordDue=word_due)
+    # Confirm first 5 on DAY, then remaining 2 on DAY2 so all 7 are confirmed by DAY3.
+    confirm_round(ask("start", today=DAY))
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2)
+    while card["kind"] != "done":
+        if card["kind"] == "order":
+            ask("order", today=day2, itemId=card["itemId"], order=list(range(len(card["chunks"]))))
+        elif card["kind"] == "write":
+            ask("write", today=day2, itemId=card["itemId"], text="I wrote a short sentence.")
+        elif card["kind"] == "confirm":
+            card = choose(card, today=day2)
+            continue
+        card = ask("next", today=day2)
+
+    day3 = next_day(DAY, 2)
+    state = sp.load()
+    day_state = sp.practice_day(state, day3, NOW, start=True)
+    day_state["wordDue"] = [ws.opaque_id("itemId", f"due-{i}") for i in range(word_due_count)]
+    sp.save(state)
+
+    budget = ws.MAX_DUE_ITEMS_PER_SESSION - word_due_count
+    card = ask("start", today=day3, session="open-1")
     ordered = written = 0
     while card["kind"] != "done":
-        if card["kind"] == "confirm":
-            card = choose(card)
         if card["kind"] == "order":
             ordered += 1
-            ask("order", itemId=card["itemId"], order=list(range(len(card["chunks"]))))
+            # Re-opening mid-round continues from the same budget and caps.
+            if ordered == 2:
+                resumed = ask("start", today=day3, session="open-mid-round")
+                assert resumed == card
+            ask("order", today=day3, session="open-1", itemId=card["itemId"], order=list(range(len(card["chunks"]))))
         elif card["kind"] == "write":
             written += 1
-            ask("write", itemId=card["itemId"], text="I wrote a short sentence.")
+            ask("write", today=day3, session="open-1", itemId=card["itemId"], text="I wrote a short sentence.")
         else:
-            pytest.fail("unexpected card")
-        card = ask("next")
-    assert ordered == min(sb.MAX_S1_PER_SESSION, budget)
-    assert written == min(sb.MAX_S2_PER_SESSION, budget - ordered)
+            pytest.fail(f"unexpected card: {card}")
+        card = ask("next", today=day3, session="open-1")
+    assert ordered == min(sb.MAX_S1_PER_DAY, budget)
+    assert written == min(sb.MAX_S2_PER_DAY, budget - ordered)
+    # Repeated page open on the same day never resets the 5+2 caps (no 5+5+2).
+    assert ask("start", today=day3, session="open-again") == {"kind": "done", "reason": "finished"}
 
 
-def test_shared_deadline_survives_reload():
-    vb.save_bank({"entries": [entry("basket", "I carried the basket outside.")]})
-    assert ask("start", startedAt=NOW - ss.SESSION_MS + 1)["kind"] == "confirm"
-    assert ask("start", now=NOW + 1) == {"kind": "done", "reason": "time"}
+def test_shared_time_box_with_my_words_and_writing_pruned_by_day(monkeypatch):
+    entries = [
+        entry(word, f"We carried a {word} all day.", str(i), useFor=f"Using a {word} outside")
+        for i, word in enumerate(("basket", "bottle", "camera", "guitar"))
+    ]
+    vb.save_bank({"entries": entries})
+    # Day 1: Sentence Builder starts the 10-minute box and writes up to 2 writing records.
+    card = ask("start", today=DAY, now=NOW)
+    assert card["kind"] == "write"
+    ask("write", today=DAY, now=NOW, itemId=card["itemId"], text="I wrote one sentence today.")
+    assert len(sp.load()["writing"]) == 1
+    assert sp.load()["writing"][0]["day"] == DAY
+
+    # My words sees the SAME daily deadline and rejects once expired.
+    monkeypatch.setattr(words.time, "time_ns", lambda: (NOW + sp.PRACTICE_MS - 500) * 1_000_000)
+    assert words.dispatch({"cmd": "start", "today": DAY}) == {"remainingMs": 500}
+    monkeypatch.setattr(words.time, "time_ns", lambda: (NOW + sp.PRACTICE_MS) * 1_000_000)
+    assert words.dispatch({"cmd": "start", "today": DAY}) == {"error": "time_box"}
+    assert ask("start", today=DAY, now=NOW + sp.PRACTICE_MS, session="reopen-expired") == {
+        "kind": "done",
+        "reason": "time",
+    }
+
+    # Day 2: starting a new day prunes Day 1 writing records so state["writing"] does not grow without limit.
+    day2 = next_day(DAY, 1)
+    card = ask("start", today=day2, now=NOW + sp.PRACTICE_MS + 1_000)
+    assert all(record["day"] == day2 for record in sp.load()["writing"])
+    assert len(sp.load()["writing"]) == 0
+    assert card["kind"] == "write"
+    ask("write", today=day2, now=NOW + sp.PRACTICE_MS + 2_000, itemId=card["itemId"], text="Another day new sentence.")
+    assert len(sp.load()["writing"]) == 1
+    assert sp.load()["writing"][0]["day"] == day2
 
 
 def test_private_fields_are_not_accessed(monkeypatch):

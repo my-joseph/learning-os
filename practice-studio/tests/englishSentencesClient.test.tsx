@@ -3,7 +3,7 @@ import { it } from "node:test";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 
-it("uses the My words budget and supports keyboard movement and private writing feedback", async () => {
+it("orders chunks with keyboard movement, checks writing privately, and shows end-of-round confirmations", async () => {
   const { window } = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost/english/sentences?from=words", pretendToBeVisual: true });
   Object.assign(globalThis, { window, self: window, IS_REACT_ACT_ENVIRONMENT: true });
   for (const key of ["document", "navigator", "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "HTMLTextAreaElement"] as const) {
@@ -14,8 +14,9 @@ it("uses the My words budget and supports keyboard movement and private writing 
   const handoff = { session: "synthetic-shared-round", startedAt: Date.now() - 1_000, wordDue: 3 };
   const { saveSentenceHandoff } = await import("../src/lib/english/sentenceHandoff");
   saveSentenceHandoff(handoff);
-  const caps = { minutes: 10, minWords: 4, maxWords: 20, maxWritingChars: 400 };
+  const caps = { minutes: 10, maxOrder: 5, maxWriting: 2, maxConfirm: 5, minWords: 4, maxWords: 20, maxWritingChars: 400 };
   const sentence = "I carried a basket.";
+  const nextSentence = "We opened the small bottle.";
   const chunks = ["basket", "I", "a", "carried"];
   const draft = "The baskets near the door were empty.";
   const order = { kind: "order", itemId: "i_1111111111111111", chunks };
@@ -26,10 +27,14 @@ it("uses the My words budget and supports keyboard movement and private writing 
     const body = JSON.parse(String(init.body));
     calls.push(body);
     switch (body.action) {
-      case "start": return Response.json({ kind: "confirm", itemId: order.itemId, sentence });
+      case "start": return Response.json(order);
       case "confirm": return Response.json({ kind: "confirmed" });
-      case "next":
-        return Response.json(nextCount++ === 0 ? order : { kind: "write", itemId: "i_2222222222222222", word: "basket" });
+      case "next": {
+        nextCount += 1;
+        if (nextCount === 1) return Response.json({ kind: "write", itemId: "i_2222222222222222", word: "basket", scene: "" });
+        if (nextCount === 2) return Response.json({ kind: "confirm", itemId: "i_3333333333333333", sentence: nextSentence });
+        return Response.json({ kind: "done", reason: "finished" });
+      }
       case "order": return Response.json({ kind: "ordered", matched: false, sentence });
       case "write": return Response.json({
         kind: "written", checks: { containsWord: true, wordCount: true, english: true, ownSentence: true },
@@ -50,10 +55,7 @@ it("uses the My words budget and supports keyboard movement and private writing 
   try {
     await act(async () => root.render(<SentenceSessionClient fromWords />));
     await click("Continue session");
-    assert.deepEqual(calls[0], { action: "start", ...handoff });
-    assert.ok(el.textContent?.includes(sentence));
-    await click("This sentence is correct");
-    assert.ok(!el.textContent?.includes(sentence));
+    assert.deepEqual(calls[0], { action: "start", session: handoff.session });
     assert.equal(button("Check order")?.disabled, true);
     await click("basket");
     await click("I");
@@ -82,6 +84,11 @@ it("uses the My words budget and supports keyboard movement and private writing 
     assert.doesNotMatch(el.textContent ?? "", /correct/i);
     assert.ok(!el.textContent?.includes(draft));
     assert.equal(el.querySelector("textarea"), null);
+    await click("Continue");
+    assert.match(el.textContent ?? "", /Check these sentences for next time/);
+    assert.ok(el.textContent?.includes(nextSentence));
+    await click("This sentence is correct");
+    assert.match(el.textContent ?? "", /Session finished/);
   } finally {
     await act(async () => root.unmount());
     globalThis.fetch = originalFetch;

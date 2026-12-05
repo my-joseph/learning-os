@@ -18,6 +18,7 @@ interface Caps {
   minutes: number;
   maxOrder: number;
   maxWriting: number;
+  maxConfirm?: number;
   minWords: number;
   maxWords: number;
   maxWritingChars: number;
@@ -126,7 +127,7 @@ export function WritingFeedback({ checks, caps }: { checks: WritingChecks; caps:
 }
 
 const TITLES = {
-  confirm: "Is this sentence ready to use?",
+  confirm: "Check these sentences for next time",
   order: "Order the chunks",
   write: "Write your own",
   ordered: "Order checked",
@@ -184,12 +185,8 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
 
   function start() {
     const handoff = fromWords ? readSentenceHandoff() : null;
-    if (fromWords && !handoff) {
-      setCard({ kind: "done", reason: "time" });
-      return;
-    }
     session.current ??= handoff?.session ?? makeToken();
-    void advance("start", handoff ? { startedAt: handoff.startedAt, wordDue: handoff.wordDue } : {});
+    void advance("start");
   }
 
   const title = card?.kind === "written" && card.checks.containsWord
@@ -216,7 +213,7 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
           <Button disabled={busy} onClick={start}>{fromWords ? "Continue session" : "Start session"}</Button>
         </>}
         {card?.kind === "confirm" && <>
-          <p className="text-sm text-foreground-secondary">Confirm this sentence from your word bank before using it for practice.</p>
+          <p className="text-sm text-foreground-secondary">Confirm each sentence for a later day, or skip it so it is not used.</p>
           <div className="rounded-lg border border-border bg-surface-panel p-4 text-base leading-relaxed">
             <FormattedText text={card.sentence} />
           </div>

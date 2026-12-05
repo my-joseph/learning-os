@@ -28,7 +28,11 @@ async function mount(handler: (call: Call) => unknown) {
   globalThis.fetch = (async (input: any, init?: any) => {
     const call: Call = { method: init?.method ?? "GET", url: String(input), body: init?.body ? JSON.parse(String(init.body)) : undefined };
     calls.push(call);
-    const out = handler(call);
+    const out = call.body?.action === "start" ? (handler(call) ?? { remainingMs: 600_000 }) : handler(call);
+    if (out && typeof out === "object" && "__status" in out) {
+      const { __status, ...rest } = out as { __status: number } & Record<string, unknown>;
+      return new Response(JSON.stringify(rest), { status: __status });
+    }
     return out === undefined ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(out), { status: 200 });
   }) as typeof fetch;
   const { createRoot } = await import("react-dom/client");
@@ -307,6 +311,20 @@ describe("My words page", () => {
       fail = false;
       await t.click("Retry");
       assert.match(t.el.textContent ?? "", /Nothing is due right now/);
+    } finally { await t.cleanup(); }
+  });
+
+  it("stops with Time box reached when start returns time_box", async () => {
+    const t = await mount((call) => {
+      const summary = base(call);
+      if (summary) return summary;
+      if (call.method === "GET") return plan({ due: [{ wordId: w("1"), itemId: i("1") }] });
+      if (call.body?.action === "start") return { __status: 409, error: "time_box" };
+      return undefined;
+    });
+    try {
+      await t.click("Start session");
+      assert.match(t.el.textContent ?? "", /Time box reached/);
     } finally { await t.cleanup(); }
   });
 });
