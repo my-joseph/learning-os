@@ -340,7 +340,12 @@ def test_add_variants_library_call_prints_distractor_provenance_warnings(
             {"latex": "2^m = 2^4", "explain": "Rewrite the right side with base $2$."},
             {"latex": "m = 4", "explain": "Equate the exponents."},
             {"latex": "n = 2m", "explain": "Recover the exponent of the original base."},
-            {"latex": "n = 8", "explain": "Double $m$ to recover $n$.", "eq": ["(1 + I)**8", "16"]},
+            {
+                "latex": "n = 8",
+                "work": ["n = 2(4)"],
+                "explain": "Double $m$ to recover $n$.",
+                "eq": ["(1 + I)**8", "16"],
+            },
         ],
         "review": {"verdict": "pass", "note": "Verified choice variant."},
     }

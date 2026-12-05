@@ -22,6 +22,9 @@ The fields are independent of ``steps[].unit`` (bridge drills) and of the L2 rea
     for each transformation, including whole-side operations, scaling, elimination, substitution and rearrangement.
     Written structure must distinguish each line from preceding working and the result. Padding and commutation alone
     are rejected. The detail gate requires visible intermediate forms for recognized shortcut-prone transformations.
+    Show the full complex quotient as one fraction before splitting it into real and imaginary parts. The full fraction
+    may be on the other side of the same equation. Show the written substitution before simplifying it, including
+    when carrying an expression from one equality to the next.
 
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
@@ -52,6 +55,7 @@ import itertools
 import random
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
@@ -543,15 +547,19 @@ def _constant_ratio(result: sp.Expr, source: sp.Expr) -> Optional[sp.Expr]:
 def _definitions(known: List[Equation]) -> Dict[sp.Symbol, List[Tuple[sp.Expr, Equation]]]:
     defs: Dict[sp.Symbol, List[Tuple[sp.Expr, Equation]]] = {}
     for eq in known:
+        if len(eq.evaluated) != 2:
+            continue
         for var, expr in (eq.evaluated, eq.evaluated[::-1]):
             if var.is_Symbol and var not in expr.free_symbols:
                 defs.setdefault(var, []).append((expr, eq))
     return defs
 
 
-def _substitution_source(result: MathLine, known: List[Equation]) -> Optional[StepSource]:
+def _substitutions(result: MathLine, known: List[Equation]) -> Iterator[Tuple[Equation, Dict[sp.Symbol, Equation]]]:
     defs = _definitions(known)
     for eq in known:
+        if len(eq.evaluated) != len(result):
+            continue
         symbols = sorted(_symbols(eq.evaluated) & defs.keys(), key=str)
         if not symbols:
             continue
@@ -565,8 +573,12 @@ def _substitution_source(result: MathLine, known: List[Equation]) -> Optional[St
             replacements = {var: expr for var, expr, _ in choices if expr is not None}
             substituted = tuple(side.xreplace(replacements) for side in eq.evaluated)
             if _same_sides(substituted, result):
-                sources = (eq, *(source for _, _, source in choices if source is not None))
-                return StepSource("substitute_eq", sources)
+                yield eq, {var: source for var, _, source in choices if source is not None}
+
+
+def _substitution_source(result: MathLine, known: List[Equation]) -> Optional[StepSource]:
+    for formula, definitions in _substitutions(result, known):
+        return StepSource("substitute_eq", (formula, *definitions.values()))
     return None
 
 
@@ -592,7 +604,7 @@ def _prove_step_source(
     if previous is not None and _same_sides(previous.evaluated, result):
         return StepSource("same_eq", (previous,))
     if len(result) != 2:
-        return None
+        return _substitution_source(result, known)
     left, right = result
     # Recent equations first, with equivalent repeats excluded from elimination.
     ordered = list({eq.evaluated: eq for eq in known}.values())[::-1]
@@ -640,16 +652,27 @@ def _factors(expr: sp.Expr) -> Tuple[sp.Expr, ...]:
     return (expr,)
 
 
-def _written_key(expr: sp.Expr) -> tuple:
+def _has_outer_imaginary_sign(expr: sp.Expr) -> bool:
+    return (
+        expr.is_Mul and len(expr.args) == 2 and expr.args[0] == -1 and expr.args[1].is_Mul and sp.I in expr.args[1].args
+    )
+
+
+def _written_key(expr: sp.Expr, *, preserve_imaginary_sign: bool = False) -> tuple:
+    def key(arg: sp.Expr) -> tuple:
+        return _written_key(arg, preserve_imaginary_sign=preserve_imaginary_sign)
+
     if expr.is_Add:
-        return ("add", frozenset(Counter(map(_written_key, expr.args)).items()))
+        return ("add", frozenset(Counter(map(key, expr.args)).items()))
     if expr.is_Mul:
-        return ("mul", frozenset(Counter(map(_written_key, _factors(expr))).items()))
-    return (expr.func, tuple(map(_written_key, expr.args))) if expr.args else (expr,)
+        if preserve_imaginary_sign and _has_outer_imaginary_sign(expr):
+            return ("negative_product", key(expr.args[1]))
+        return ("mul", frozenset(Counter(map(key, _factors(expr))).items()))
+    return (expr.func, tuple(map(key, expr.args))) if expr.args else (expr,)
 
 
-def _line_key(eq: Equation) -> tuple:
-    return tuple(map(_written_key, eq.written))
+def _line_key(eq: Equation, *, preserve_imaginary_sign: bool = False) -> tuple:
+    return tuple(_written_key(side, preserve_imaginary_sign=preserve_imaginary_sign) for side in eq.written)
 
 
 def _squash(text: str) -> str:
@@ -669,10 +692,14 @@ def _squash(text: str) -> str:
     return "=".join(map(unwrap, text.split("=")))
 
 
+def _syntax_tree(plain: str, imaginary: bool) -> ast.expr:
+    return ast.parse(_insert_implicit_mul(_prepare_expr(plain, imaginary)), mode="eval").body
+
+
 def _padding_counts(plain: str, imaginary: bool) -> Counter:
     # Inspect the operator tree before SymPy flattens multiplication: an
     # explicit unit factor and the numeral in a signed literal differ.
-    tree = ast.parse(_insert_implicit_mul(_prepare_expr(plain, imaginary)), mode="eval")
+    tree = _syntax_tree(plain, imaginary)
 
     def literal(node, value):
         return isinstance(node, ast.Constant) and type(node.value) is int and node.value == value
@@ -759,11 +786,13 @@ def _work_error(step, current, previous, source, imaginary, label, *, legacy=Fal
         term.doit() for side in source_sides for node in sp.preorder_traversal(side) for term in _terms(node)
     }
     source_terms.update(term.doit() for side in source_sides for term in _expanded_terms(side))
+    preserve_imaginary_sign = source.kind == "substitute_eq"
+    result_key = _line_key(current, preserve_imaginary_sign=preserve_imaginary_sign)
     for i, line in enumerate(lines, 1):
         written = _read_line(line, imaginary)
         if written is None:
             return f"{label} line {i} rejected: it cannot be read as unevaluated working."
-        if _line_key(written) == _line_key(current):
+        if _line_key(written, preserve_imaginary_sign=preserve_imaginary_sign) == result_key:
             return f"{label} line {i} rejected: it only reorders the result."
         padding = _line_padding(line, imaginary)
         if padding - source_padding or any(_cancelling_padding(side, source_terms) for side in written.written):
@@ -782,6 +811,13 @@ def _step_context(prob: Dict[str, Any], index: int, imaginary: bool):
     current = _read_line(raw, imaginary) if isinstance(raw, str) else None
     previous = _read_line(preceding, imaginary) if isinstance(preceding, str) else None
     known = _known_equations(prob, index, imaginary)
+    if current and len(current.evaluated) == 1:
+        lines = [prob.get("display"), *(s.get("latex") for s in prob["steps"][:index] if isinstance(s, dict))]
+        known.extend(
+            eq
+            for line in lines
+            if isinstance(line, str) and (eq := _read_line(line, imaginary)) and len(eq.evaluated) == 1
+        )
     source = _prove_step_source(step, current, previous, known, imaginary) if current else None
     return current, previous, known, source
 
@@ -1239,15 +1275,177 @@ def _drops_conjugate(current: Equation, known: List[Equation]) -> bool:
     return False
 
 
+def _complex_parts(side: sp.Expr) -> set[str]:
+    """Identify written real and imaginary terms, treating coefficient symbols as real."""
+    parts = set()
+    real_symbols = {symbol: sp.Dummy(real=True) for symbol in side.free_symbols}
+    for term in _terms(side):
+        value = sp.expand(term.doit().xreplace(real_symbols))
+        if value.is_zero:
+            continue
+        if value.is_real:
+            parts.add("real")
+        elif term.has(sp.I) and value.is_imaginary:
+            parts.add("imaginary")
+        else:
+            parts.add("mixed")
+    return parts
+
+
+@lru_cache(maxsize=4096)
+def _is_complex_split(side: sp.Expr) -> bool:
+    if not side.has(sp.I):
+        return False
+    # A unit factor around a split does not turn it back into a single fraction.
+    if side.is_Mul:
+        factors = [factor for factor in _factors(side) if factor.doit() not in (1, -1)]
+        if len(factors) == 1:
+            side = factors[0]
+    return side.is_Add and _complex_parts(side) == {"real", "imaginary"}
+
+
+def _is_full_complex_fraction(line: Equation, index: int) -> bool:
+    # The SymPy tree flattens multiplication and division. Read the syntax
+    # tree to distinguish a whole fraction from a product of separate factors.
+    plain = latex_to_plain(_line_sides(line.raw)[index])
+    if any(_padding_counts(plain, True).values()):
+        return False
+    node = _syntax_tree(plain, True)
+    if isinstance(node, ast.UnaryOp):
+        node = node.operand
+    if not isinstance(node, ast.BinOp) or not isinstance(node.op, ast.Div):
+        return False
+    numerator = _to_expr(ast.unparse(node.left), True, evaluate=False)
+    denominator = _to_expr(ast.unparse(node.right), True, evaluate=False)
+    return (
+        numerator is not None
+        and denominator is not None
+        and numerator.has(sp.I)
+        and _complex_parts(denominator) == {"real"}
+        and denominator.doit() not in (1, -1)
+        and not any(
+            _is_complex_split(node) and _exact_equal(node.doit(), line.evaluated[index])
+            for node in sp.preorder_traversal(numerator)
+        )
+    )
+
+
+def _quotient_lines(raw: Any, imaginary: bool) -> List[Equation]:
+    if not isinstance(raw, str):
+        return []
+    wrapped = re.fullmatch(r"\\begin\{(aligned|gathered)\}(.*?)\\end\{\1\}", raw.strip(), re.DOTALL)
+    if wrapped:
+        rows = [row.replace("&", "").strip() for row in wrapped[2].split(r"\\")]
+    else:
+        rows = [raw]
+    return [line for row in rows if (line := _read_line(row, imaginary)) is not None]
+
+
+def _quotient_split_error(
+    current: Equation, previous_rows: List[Equation], origins: List[Equation], work: List[Equation]
+) -> Optional[str]:
+    for position, side in enumerate(current.written):
+        if not _is_complex_split(side):
+            continue
+        origin = next(
+            (
+                line
+                for line in reversed(origins)
+                if len(line.written) == len(current.written)
+                and (
+                    any(factor.is_Pow and factor.exp == -1 for factor in _factors(line.written[position]))
+                    or _is_complex_split(line.written[position])
+                )
+                and _same_sides(line.evaluated, current.evaluated)
+            ),
+            None,
+        )
+        if origin is None or _is_complex_split(origin.written[position]):
+            continue
+        if (
+            len(current.written) == 2
+            and _exact_equal(*current.evaluated)
+            and _is_full_complex_fraction(current, 1 - position)
+        ):
+            continue
+        before_split = itertools.takewhile(lambda line: not _is_complex_split(line.written[position]), work)
+        if any(
+            _same_sides(line.evaluated, current.evaluated) and _is_full_complex_fraction(line, position)
+            for line in itertools.chain(previous_rows, before_split)
+        ):
+            continue
+        return "show the full complex quotient as one equivalent fraction before splitting its parts."
+    return None
+
+
+def _written_substitution(expr: sp.Expr, replacements: Dict[sp.Symbol, sp.Expr]) -> sp.Expr:
+    if not expr.args:
+        return replacements.get(expr, expr)
+    if expr.free_symbols.isdisjoint(replacements):
+        return expr
+    args = [_written_substitution(arg, replacements) for arg in expr.args]
+    if expr.is_Add:
+        args = [term for arg in args for term in _terms(arg)]
+    elif expr.is_Mul and not _has_outer_imaginary_sign(expr):
+        args = [factor for arg in args for factor in _factors(arg)]
+    return expr.func(*args, evaluate=False)
+
+
+def _substitution_error(
+    current: Equation,
+    previous: Optional[Equation],
+    known: List[Equation],
+    prior: set[Equation],
+    source: Optional[StepSource],
+    work: List[Equation],
+) -> Optional[str]:
+    if not prior or (previous and _same_sides(previous.evaluated, current.evaluated)):
+        return None
+    if source and source.kind != "substitute_eq":
+        return None
+
+    def substitution_key(side: sp.Expr) -> tuple:
+        # Keep subtraction distinct from adding an imaginary term with an explicit negative coefficient.
+        return _written_key(side, preserve_imaginary_sign=True)
+
+    visible = _line_key(work[0] if work else current, preserve_imaginary_sign=True)
+    chain_sides = set()
+    if len(current.written) == 2 and _exact_equal(*current.evaluated):
+        chain_sides.update(visible)
+        if previous:
+            chain_sides.update(_line_key(previous, preserve_imaginary_sign=True))
+    needs_work = False
+    for formula, definitions in _substitutions(current.evaluated, known):
+        if not any(
+            eq in prior and any(side.args and var in side.free_symbols for side in formula.evaluated)
+            for var, eq in definitions.items()
+        ):
+            continue
+        needs_work = True
+        replacements = {
+            var: eq.written[1] if eq.evaluated[0] == var else eq.written[0] for var, eq in definitions.items()
+        }
+        expected = tuple(substitution_key(_written_substitution(side, replacements)) for side in formula.written)
+        if expected == visible or chain_sides.issuperset(expected):
+            return None
+    if needs_work:
+        return "show the substituted expression on its own line before simplifying."
+    return None
+
+
 def step_detail_errors(prob: Dict[str, Any]) -> List[str]:
-    """Reject structurally recognized shortcuts and report unproven working for Review."""
+    """Check visible derivations, including a full complex fraction before splitting and an explicit substitution."""
     steps = prob.get("steps")
     if not isinstance(steps, list):
         return []
     imaginary = _is_imaginary_problem(prob)
     errors = []
+    prior = set()
+    quotient_history = []
+    previous_rows = []
     for index, step in enumerate(steps):
         if not isinstance(step, dict):
+            previous_rows = []
             continue
         label = f"[{prob.get('variantId') or prob.get('id', '?')}] Step {index + 1}"
         current, previous, known, source = _step_context(prob, index, imaginary)
@@ -1257,6 +1455,16 @@ def step_detail_errors(prob: Dict[str, Any]) -> List[str]:
                 errors.append(error)
             else:
                 work = [_read_line(line, imaginary) for line in step["work"]]
+        if imaginary:
+            if not index and previous:
+                previous_rows = [previous]
+                quotient_history.append(previous)
+            rows = [current] if current else _quotient_lines(step.get("latex"), imaginary)
+            for row in rows:
+                if error := _quotient_split_error(row, previous_rows, [*known, *quotient_history], work):
+                    errors.append(f"{label} must {error}")
+                quotient_history.append(row)
+            previous_rows = rows
         if current is None:
             continue
         solved = _solved(current.written) or _solved(current.evaluated)
@@ -1272,6 +1480,9 @@ def step_detail_errors(prob: Dict[str, Any]) -> List[str]:
             [prior.get("latex") for prior in steps[:index] if isinstance(prior, dict)],
         ):
             errors.append(f"{label} is missing a derivation for the single-variable result.")
+        if error := _substitution_error(current, previous, known, prior, source, work):
+            errors.append(f"{label} must {error}")
+        prior.add(current)
         if source is None:
             if _drops_conjugate(current, known):
                 errors.append(f"{label} replaces a conjugate with its unconjugated variable.")
