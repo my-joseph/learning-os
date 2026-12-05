@@ -29,15 +29,15 @@ def test_partly_landed_append_writes_only_the_missing_suffix():
     assert out["final"] == OLD + NEW
 
 
-def test_identical_blocks_already_on_the_page_are_not_mistaken_for_the_batch():
+def test_identical_blocks_already_on_the_page_are_not_mistaken_for_the_batch(monkeypatch):
     fake = sim.FakeNotion([{"on": ("PATCH", "blocks/p/children"), "mode": "drop_reset", "times": 1}])
     fake.blocks["p"] = [dict(sim.para("same"), id="pre-1"), dict(sim.para("same"), id="pre-2")]
-    fake.install(pytest.MonkeyPatch(), client)
+    fake.install(monkeypatch, client)
     client.append_blocks("p", [sim.para("same"), sim.para("same")], "tok", known_ids=["pre-1", "pre-2"])
     assert fake.texts("p") == ["same"] * 4
 
 
-def test_unexpected_foreign_blocks_fail_closed_instead_of_replaying():
+def test_unexpected_foreign_blocks_fail_closed_instead_of_replaying(monkeypatch):
     fake = sim.FakeNotion([{"on": ("PATCH", "blocks/p/children"), "mode": "drop_reset", "times": 1}])
     fake.blocks["p"] = []
     orig = fake._apply
@@ -48,12 +48,10 @@ def test_unexpected_foreign_blocks_fail_closed_instead_of_replaying():
         return orig(method, endpoint, payload, limit)
 
     fake._apply = foreign
-    mp = pytest.MonkeyPatch()
-    fake.install(mp, client)
+    fake.install(monkeypatch, client)
     with pytest.raises(RuntimeError, match="could not be reconciled"):
         client.append_blocks("p", [sim.para("a")], "tok", known_ids=[])
     assert len(fake.child_patches("p")) == 1
-    mp.undo()
 
 
 def test_failed_reread_is_surfaced_and_nothing_is_replayed(monkeypatch):
