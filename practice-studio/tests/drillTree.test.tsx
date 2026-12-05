@@ -329,12 +329,11 @@ assert.match(
   mathTreeHtml,
   /aria-selected="true"[^>]*>(?:(?!<\/button>).)*?<span class="sr-only">In progress<\/span><\/span><span class="[^"]*font-medium[^>]*>Set 3<\/span>/
 );
-// Set 4 (hasNotes: true) renders StatusDot followed by NoteBadge
+// Tree rows no longer carry the notes / due-today message badge (learner feedback 2026-12-05); the status dot stays.
 assert.match(mathTreeHtml, /<span class="sr-only">Needs retry<\/span>/);
-const noteBadgeClasses =
-  mathTreeHtml.match(/<span class="([^"]*)" title="Has notes or mistake tags">/)?.[1] ?? "";
-assert.match(noteBadgeClasses, /size-space-3_5/);
-assert.doesNotMatch(noteBadgeClasses, /bg-/);
+assert.doesNotMatch(mathTreeHtml, /lucide-message-square/, "no message icon on tree rows");
+assert.doesNotMatch(mathTreeHtml, /title="Has notes or mistake tags"|title="Due today/, "no note/due badge title");
+assert.doesNotMatch(mathTreeHtml, /<span class="sr-only">(?:Has notes|Due today)<\/span>/, "no note/due badge text");
 
 // 3) All type icons (Sigma, Code2, FlaskConical, Shuffle) removed; only Layers kept on Topic rows
 assert.doesNotMatch(mathTreeHtml, /lucide-sigma/);
@@ -684,7 +683,7 @@ assert.match(prgSidebarHtml, /data-sidebar-leaf="LAB-PRG-T01-C01-01"/);
 assert.match(prgSidebarHtml, /data-sidebar-leaf="LAB-PRG-T01-C01-02"/);
 assert.match(prgSidebarHtml, /data-sidebar-row="leaf-3"/);
 assert.match(prgSidebarHtml, /aria-label="Actions for TinyEventEmitter &amp; PromisePool"/);
-assert.match(prgSidebarHtml, /Due today/);
+assert.doesNotMatch(prgSidebarHtml, /Due today/, "tree rows no longer show a due-today badge");
 assert.match(prgSidebarHtml, /aria-current="true"/);
 
 // Unit-scoped lab selected in PRG sidebar expands Topic -> Chapter -> Unit -> Lab leaf (level 4)

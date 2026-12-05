@@ -397,7 +397,7 @@ assert.match(mathHtml, /Complex Numbers/);
 assert.doesNotMatch(mathHtml, />U01</);
 assert.doesNotMatch(mathHtml, />U02</);
 assert.match(mathHtml, />Set 3</);
-assert.match(mathHtml, /Due today/);
+assert.doesNotMatch(mathHtml, /Due today/, "tree rows no longer show a due-today badge");
 assert.match(mathHtml, /title="In progress"><span class="[^"]*\bbg-accent\b/);
 assert.ok(mathHtml.includes(statusTone.wrong.dot));
 // MTH-T01 starts collapsed so Fractions drills inside aren't expanded
@@ -442,7 +442,7 @@ assert.match(codeSearchHtml, /aria-expanded="false"[^>]*aria-haspopup="dialog"[^
 assert.match(codeSearchHtml, /aria-expanded="false"[^>]*aria-haspopup="dialog"[^>]*data-state="closed"[^>]*>[^<]*<svg/);
 assert.match(codeSearchHtml, /Closures/);
 assert.doesNotMatch(codeSearchHtml, />U02</);
-assert.match(codeSearchHtml, /Has notes/);
+assert.doesNotMatch(codeSearchHtml, /Has notes/, "tree rows no longer show a notes badge");
 assert.doesNotMatch(codeSearchHtml, />Current</, "searching hides Current section");
 assert.doesNotMatch(codeSearchHtml, />DRL-PRG-/);
 

@@ -11,7 +11,6 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Layers,
-  MessageSquare,
   Search,
   SlidersHorizontal,
   X,
@@ -164,46 +163,6 @@ function StatusDot({ status }: { status: PickerStatus }) {
       <span className="sr-only">{label}</span>
     </span>
   );
-}
-
-function NoteBadge({
-  hasNotes,
-  isDueToday,
-}: {
-  hasNotes: boolean;
-  isDueToday: boolean;
-}) {
-  if (isDueToday) {
-    return (
-      <Badge
-        variant="status"
-        className="size-space-3_5 p-0 rounded-none gap-0 inline-flex items-center justify-center shrink-0"
-        title={hasNotes ? "Due today · has notes" : "Due today"}
-      >
-        <MessageSquare
-          className="size-space-3 text-foreground fill-current"
-          aria-hidden="true"
-        />
-        <span className="sr-only">Due today</span>
-      </Badge>
-    );
-  }
-  if (hasNotes) {
-    return (
-      <Badge
-        variant="status"
-        className="size-space-3_5 p-0 rounded-none gap-0 inline-flex items-center justify-center shrink-0"
-        title="Has notes or mistake tags"
-      >
-        <MessageSquare
-          className="size-space-3 text-foreground-faint"
-          aria-hidden="true"
-        />
-        <span className="sr-only">Has notes</span>
-      </Badge>
-    );
-  }
-  return null;
 }
 
 function CountPill({ count, isSidebar = false }: { count: number; isSidebar?: boolean }) {
@@ -724,12 +683,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
         currentPinnedItem.title, currentPinnedItem.kind, currentPinnedItem.id, currentPinnedItem.unitCode
       )
     : "";
-  const currentPinnedHasNotes = currentPinnedItem
-    ? currentPinnedItem.hasNotes || Boolean(currentDrillHasNotes)
-    : false;
-  const currentPinnedIsDue = currentPinnedItem
-    ? dueUnitSet.has(currentPinnedItem.unitCode)
-    : false;
 
   const isTreeEmpty = isUnifiedCodeSidebar
     ? !showLabsSection && !showDrillsSection
@@ -862,11 +815,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
     const title = curriculumTitle(item.title, item.kind, item.id, item.unitCode);
     const rowLabel = label === item.title ? title : plainTitle(label);
     const fullTitle = rowLabel === title ? title : `${title} · ${rowLabel}`;
-    const hasNotes =
-      isCurrent && currentDrillHasNotes !== null
-        ? item.hasNotes || currentDrillHasNotes
-        : item.hasNotes;
-    const isDueToday = dueUnitSet.has(item.unitCode);
     const rowProps = {
       role: "treeitem",
       "aria-level": level,
@@ -884,7 +832,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
     const leading = (
       <>
         <StatusDot status={item.practiceStatus} />
-        <NoteBadge hasNotes={hasNotes} isDueToday={isDueToday} />
       </>
     );
     if (isSidebar) {
@@ -1127,22 +1074,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
                             </div>
                           ))}
                         </div>
-                        <div className="grid grid-cols-2 gap-x-space-2 gap-y-space-1 px-space-1 pt-space-1 border-t border-surface-hover dark:border-border/70">
-                          <div className="flex items-center gap-space-1_5 text-2xs text-foreground-subtle">
-                            <MessageSquare
-                              className="size-space-3 text-foreground-faint shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span className="truncate">Notes</span>
-                          </div>
-                          <div className="flex items-center gap-space-1_5 text-2xs text-foreground-subtle">
-                            <MessageSquare
-                              className="size-space-3 text-foreground fill-current shrink-0"
-                              aria-hidden="true"
-                            />
-                            <span className="truncate">Due today</span>
-                          </div>
-                        </div>
                       </div>
                     </PopoverContent>
                   </div>
@@ -1166,10 +1097,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
                   } transition-colors flex items-center gap-space-1_5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/70 dark:focus-visible:ring-indigo-400/70`}
                 >
                   <StatusDot status={currentPinnedItem.practiceStatus} />
-                  <NoteBadge
-                    hasNotes={currentPinnedHasNotes}
-                    isDueToday={currentPinnedIsDue}
-                  />
                   <span className={`${isSidebar ? "text-sm" : "text-xs"} font-normal text-foreground truncate min-w-0 flex-1`}>
                     {currentPinnedItem.setLabel
                       ? `${currentPinnedTitle} · ${currentPinnedItem.setLabel}`
