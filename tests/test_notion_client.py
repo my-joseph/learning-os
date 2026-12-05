@@ -163,3 +163,84 @@ def test_plain_checkout_without_env_is_empty(tmp_path, monkeypatch):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     assert load_env() == {}
+
+
+def test_append_blocks_batches_up_to_100(monkeypatch):
+    batches = []
+
+    def fake_request(method, endpoint, token, payload=None):
+        batches.append((method, endpoint, len(payload["children"])))
+        return {"results": [{"id": f"b-{len(batches)}-{i}"} for i in range(len(payload["children"]))]}
+
+    monkeypatch.setattr(notion_client, "notion_request", fake_request)
+    blocks = [{"type": "divider", "divider": {}} for _ in range(250)]
+    created = notion_client.append_blocks("page-1", blocks, "tok")
+    assert batches == [
+        ("PATCH", "blocks/page-1/children", 100),
+        ("PATCH", "blocks/page-1/children", 100),
+        ("PATCH", "blocks/page-1/children", 50),
+    ]
+    assert len(created) == 250
+
+
+def test_delete_blocks_runs_concurrently_under_deadline(monkeypatch):
+    import threading
+
+    seen_threads = set()
+    lock = threading.Lock()
+
+    def slow_delete(method, endpoint, token, payload=None):
+        import time
+
+        with lock:
+            seen_threads.add(threading.get_ident())
+        time.sleep(0.05)
+        return {}
+
+    monkeypatch.setattr(notion_client, "notion_request", slow_delete)
+    with notion_client.sync_deadline(5.0):
+        failed = notion_client.delete_blocks([f"b-{i}" for i in range(10)], "tok", "test")
+    assert failed == []
+    assert len(seen_threads) > 1
+
+
+def test_429_storm_with_long_retry_after_fails_fast_under_deadline(monkeypatch):
+    sleeps = []
+    calls = []
+
+    def storm(req, context=None, timeout=None):
+        calls.append(timeout)
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "30"},
+            io.BytesIO(b"busy"),
+        )
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", storm)
+    monkeypatch.setattr(notion_client.time, "sleep", sleeps.append)
+    with notion_client.sync_deadline(75.0), pytest.raises(TimeoutError, match="deadline exceeded"):
+        notion_request("GET", "pages/p1", "tok")
+    assert len(calls) == 1
+    assert sleeps == []
+
+
+def test_429_storm_stays_within_deadline(monkeypatch):
+    import time
+
+    def storm(req, context=None, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "rate limited",
+            {"Retry-After": "0.15"},
+            io.BytesIO(b"busy"),
+        )
+
+    monkeypatch.setattr(notion_client.urllib.request, "urlopen", storm)
+    t0 = time.monotonic()
+    with notion_client.sync_deadline(0.4), pytest.raises(TimeoutError, match="deadline exceeded"):
+        notion_request("GET", "pages/p1", "tok")
+    elapsed = time.monotonic() - t0
+    assert elapsed < 0.8
