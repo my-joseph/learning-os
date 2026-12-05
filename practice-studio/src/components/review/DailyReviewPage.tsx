@@ -1021,6 +1021,13 @@ export const DailyReviewPage: React.FC = () => {
     if (cycle === expectedCycle) {
       const { userInput, userCode, mistakeNote, revisitNote } = latest.state;
       restored = { ...restored, state: { ...restored.state, userInput, userCode, mistakeNote, revisitNote } };
+    } else {
+      // Reset keeps notes, so keep any note typed before or during the timed-out Reset.
+      const { mistakeNote, revisitNote } = latest.state;
+      const state = { ...restored.state, mistakeNote: mistakeNote || "" };
+      if (revisitNote) state.revisitNote = revisitNote;
+      else delete state.revisitNote;
+      restored = { ...restored, state };
     }
     if (hasReviewCycle) reviewCycles.current.set(key, Promise.resolve(cycle));
     else reviewCycles.current.delete(key);

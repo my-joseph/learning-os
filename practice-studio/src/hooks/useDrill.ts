@@ -818,7 +818,12 @@ export function useDrill({
         if (!fresh) continue;
         if ((fresh.state.cycleStartedAt ?? null) !== expectedCycles[p.id]) {
           updatedCycles.push(p.id);
-          restored.set(p.id, fresh);
+          // Reset keeps notes, so keep any note typed before or during the timed-out Reset.
+          const { mistakeNote, revisitNote } = p.state;
+          const state = { ...fresh.state, mistakeNote: mistakeNote || "" };
+          if (revisitNote) state.revisitNote = revisitNote;
+          else delete state.revisitNote;
+          restored.set(p.id, { ...fresh, state });
         } else if (p === before.problems.find((item) => item.id === p.id)) {
           // Keep unsaved drafts when the server is still on the same cycle.
           const { userInput, userCode, mistakeNote, revisitNote } = p.state;

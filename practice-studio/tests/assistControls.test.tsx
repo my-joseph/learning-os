@@ -1787,6 +1787,52 @@ describe("Studio assist controls root causes & hardening", () => {
     });
   }
 
+  it("A timed-out Reset that committed keeps notes typed before it, and the next save carries them", async () => {
+    const fx = createTempRouteFixture();
+    const realTimeout = globalThis.setTimeout;
+    try {
+      const routes = await assistRoutes(fx.drillId);
+      const { useDrill } = await import("../src/hooks/useDrill");
+      const initialCycle = await routes.reset(null);
+      await routes.revealPost({ action: "skip", cycleStartedAt: initialCycle });
+      const delayed = delayRoute(routes.revealPostRequest);
+      let resetCalls = 0;
+      globalThis.fetch = async (input, init) => {
+        if (String(input) === "/api/reveal" && init?.method === "POST" &&
+            JSON.parse(String(init.body)).action === "reset" && ++resetCalls === 1) {
+          return delayed.fetch(input, init);
+        }
+        return routes.fetch(input, init);
+      };
+      globalThis.setTimeout = ((cb, ms, ...args) =>
+        realTimeout(cb, ms === 8_000 ? 25 : ms, ...args)) as typeof setTimeout;
+      let live: ReturnType<typeof useDrill>;
+      function Harness() {
+        live = useDrill({ triggerAutoSave: () => {}, saveNow: async () => true, setStatus: () => {} });
+        return null;
+      }
+      root = await mountRoot(document.getElementById("root")!);
+      await act(async () => root!.render(<Harness />));
+      await act(async () => { await live!.loadDrill(fx.drillId); });
+      await act(async () => {
+        live!.handleMistakeNoteChange("Q01", "typed mistake note");
+        live!.handleRevisitNoteChange("Q01", "typed revisit note");
+      });
+      await act(async () => { assert.equal(await live!.handleResetProblem("Q01"), false); });
+      assert.equal((await delayed.deliver()).status, 200);
+      await act(async () => { assert.equal(await live!.handleResetProblem("Q01"), true); });
+      const state = live!.getLatestDrill()!.problems[0].state;
+      assert.notEqual(state.cycleStartedAt, initialCycle);
+      assert.equal(state.mistakeNote, "typed mistake note");
+      assert.equal(state.revisitNote, "typed revisit note");
+      // Autosave writes the latest in-memory document, so this is what gets saved next.
+      assert.equal(live!.getLatestDrill()!.problems[0].state.mistakeNote, "typed mistake note");
+    } finally {
+      globalThis.setTimeout = realTimeout;
+      fx.cleanup();
+    }
+  });
+
   it("Daily Review retries a timed-out Reset and uses the committed review cycle", async () => {
     const fx = createTempRouteFixture();
     const realTimeout = globalThis.setTimeout;
