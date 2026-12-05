@@ -1,4 +1,4 @@
-"""Optional display fields on ``steps[]``: ``op`` (ghost operation), ``expand`` (ghost expansion) and ``group`` (heading).
+"""Optional display fields on ``steps[]``: ``op`` (ghost operation), ``work`` (ordered ghost working lines) and ``group`` (heading).
 
 Both fields are optional and independent of ``steps[].unit`` (bridge drills) and of the L2 real-step floor
 (``count_real_steps`` reads only ``latex`` and ``explain``). Rules: ``rules/03_stem.md`` §1, ``rules/06_quality_contract.md`` §2.1.
@@ -17,11 +17,14 @@ Both fields are optional and independent of ``steps[].unit`` (bridge drills) and
     equation: ``display`` when it is one single equation, otherwise the only inline ``$...$`` equation of the
     prompt; if neither is unique, ``op`` on step 1 is rejected.
 
-``expand`` gate
-    One LaTeX line, same shape as the step's ``latex``, showing the expanded form before simplifying. It must parse
-    (otherwise rejected), be equivalent side by side to the previous line (with this step's ``op`` applied when
-    present) and to the step's result, have more top-level terms than the expression it expands, and not be identical
-    to ``latex``. Complex numbers: keep ``i^{2}`` visible in ``expand``; ``i^{2} = -1`` is applied in ``latex``.
+``work`` gate
+    An ordered list of 1-6 LaTeX lines (each the same shape as the step's ``latex``) showing the working between the
+    source line and the result, e.g. expand -> replace ``i^{2}`` -> group like terms -> combine. Every line must parse
+    (otherwise rejected, never skipped) and, side by side, be equivalent to the step's source (the previous line, with
+    this step's ``op`` applied when present) and to the result. It must differ textually (whitespace ignored, nothing
+    evaluated) from the line before it (the previous line for the first entry), from every other entry and from
+    ``latex``. Grouping lines such as ``(1 + 2)x + (1 - 2)yi = c`` are compared unevaluated as text and by value for
+    equivalence. Complex numbers: keep ``i^{2}`` visible until the line that replaces it by ``-1``.
 
 ``group`` gate
     A short English heading (1-40 characters, no ``$``, ``\\`` or control characters). If any step has ``group``
@@ -40,7 +43,8 @@ from math_engine._parse import WHITELIST_CONSTANTS, WHITELIST_FUNCS, SafeParseEr
 
 MAX_OP_LEN = 24
 MAX_GROUP_LEN = 40
-MAX_EXPAND_LEN = 200
+MAX_WORK_LINES = 6
+MAX_WORK_LINE_LEN = 200
 
 _OP_SYMBOLS = {"+": "+", "-": "-", "−": "-", "×": "*", "÷": "/"}
 _OP_RE = re.compile(r"^\s*([+\-−×÷])\s*(\S.*?)\s*$")
@@ -367,7 +371,7 @@ def group_errors(prob: Dict[str, Any]) -> List[str]:
 
 
 # ---------------------------------------------------------------------------
-# expand: ghost expansion line shown between the previous line and the result
+# work: ordered ghost working lines shown between the source line and the result
 # ---------------------------------------------------------------------------
 
 
@@ -397,11 +401,6 @@ def _line_exprs(latex: Any, imaginary: bool, evaluate: bool = True) -> Optional[
     return exprs
 
 
-def _top_terms(expr: sp.Expr) -> int:
-    """Number of top-level additive terms of an UNEVALUATED expression (a product of sums counts as one term)."""
-    return len(expr.args) if isinstance(expr, sp.Add) else 1
-
-
 def _apply_op(side: sp.Expr, operator: str, operand: sp.Expr) -> sp.Expr:
     if operator == "+":
         return side + operand
@@ -412,25 +411,11 @@ def _apply_op(side: sp.Expr, operator: str, operand: sp.Expr) -> sp.Expr:
     return side / operand
 
 
-def _apply_op_unevaluated(side: sp.Expr, operator: str, operand: sp.Expr) -> sp.Expr:
-    if operator == "+":
-        return sp.Add(side, operand, evaluate=False)
-    if operator == "-":
-        return sp.Add(side, sp.Mul(-1, operand, evaluate=False), evaluate=False)
-    if operator == "*":
-        return sp.Mul(side, operand, evaluate=False)
-    return sp.Mul(side, sp.Pow(operand, -1, evaluate=False), evaluate=False)
+def work_errors(prob: Dict[str, Any]) -> List[str]:
+    """Return one error per problem step whose ``work`` list is invalid, unparseable or not a valid chain.
 
-
-def expand_errors(prob: Dict[str, Any]) -> List[str]:
-    """Return one error per step whose ``expand`` line is invalid, unparseable or not a real expansion.
-
-    The source of step N is the previous line (step N-1's ``latex``; the given equation for step 1), with this
-    step's valid ``op`` applied to each side when ``op`` is present. ``expand`` must be the same shape as ``latex``
-    (one equation or one bare expression) and, side by side, equivalent to BOTH the source and the result, with more
-    top-level terms than the source on at least one side (so it is a real expansion), and it must not be identical to
-    the result. An unparseable line is rejected, never skipped. Complex numbers: keep ``i^{2}`` visible in
-    ``expand`` and apply ``i^{2} = -1`` in ``latex``; equivalence is checked with ``i`` as the imaginary unit.
+    See the module docstring. The source of step N is the previous line (the given equation for step 1) with this
+    step's valid ``op`` applied to each side when ``op`` is present.
     """
     steps = prob.get("steps")
     if not isinstance(steps, list):
@@ -439,67 +424,84 @@ def expand_errors(prob: Dict[str, Any]) -> List[str]:
     imaginary = _is_imaginary_problem(prob)
     errors: List[str] = []
     for index, step in enumerate(steps):
-        if not isinstance(step, dict) or "expand" not in step:
+        if not isinstance(step, dict) or "work" not in step:
             continue
-        label = f"[{pid}] Step {index + 1} expand"
-        line = step["expand"]
-        if not isinstance(line, str) or not line.strip():
-            errors.append(f"{label} must be a non-empty LaTeX string.")
+        label = f"[{pid}] Step {index + 1} work"
+        lines = step["work"]
+        if not isinstance(lines, list) or not 1 <= len(lines) <= MAX_WORK_LINES:
+            errors.append(f"{label} must be a list of 1 to {MAX_WORK_LINES} LaTeX lines.")
             continue
-        if len(line) > MAX_EXPAND_LEN or _CONTROL_RE.search(line):
-            errors.append(f"{label} rejected: longer than {MAX_EXPAND_LEN} characters or contains control characters.")
+        bad = [i for i, line in enumerate(lines) if not isinstance(line, str) or not line.strip()]
+        if bad:
+            errors.append(f"{label} line {bad[0] + 1} must be a non-empty LaTeX string.")
             continue
-        expanded = _line_exprs(line, imaginary)
-        expanded_raw = _line_exprs(line, imaginary, evaluate=False)
+        too_long = [i for i, line in enumerate(lines) if len(line) > MAX_WORK_LINE_LEN or _CONTROL_RE.search(line)]
+        if too_long:
+            errors.append(
+                f"{label} line {too_long[0] + 1} rejected: longer than {MAX_WORK_LINE_LEN} characters or has control characters."
+            )
+            continue
+        parsed = [_line_exprs(line, imaginary) for line in lines]
+        unreadable = [i for i, exprs in enumerate(parsed) if exprs is None]
+        if unreadable:
+            errors.append(
+                f"{label} line {unreadable[0] + 1} rejected: it cannot be read as one parseable equation or expression."
+            )
+            continue
         result = _line_exprs(step.get("latex"), imaginary)
-        if expanded is None or expanded_raw is None:
-            errors.append(f"{label} rejected: the line cannot be read as one parseable equation or expression.")
-            continue
         if result is None:
-            errors.append(f"{label} rejected: this step's latex cannot be read, so the expansion cannot be checked.")
+            errors.append(f"{label} rejected: this step's latex cannot be read, so the working cannot be checked.")
             continue
         previous_latex = steps[index - 1].get("latex") if index else given_equation(prob)
         source = _line_exprs(previous_latex, imaginary)
-        source_raw = _line_exprs(previous_latex, imaginary, evaluate=False)
-        if source is None or source_raw is None:
+        if source is None:
             where = "the previous step" if index else "the given equation (display / prompt)"
-            errors.append(f"{label} rejected: {where} cannot be read as parseable math; omit expand on this step.")
+            errors.append(f"{label} rejected: {where} cannot be read as parseable math; omit work on this step.")
             continue
         if "op" in step:
-            parsed, _reason = parse_op(step["op"])
-            operand = _to_expr(parsed[1], imaginary) if parsed else None
-            operand_raw = _to_expr(parsed[1], imaginary, evaluate=False) if parsed else None
-            if parsed is None or operand is None or operand_raw is None or parsed[0] in "*/" and operand == 0:
-                errors.append(
-                    f"{label} rejected: this step's op is invalid, so the source of the expansion is unknown."
-                )
+            op_parsed, _reason = parse_op(step["op"])
+            operand = _to_expr(op_parsed[1], imaginary) if op_parsed else None
+            if op_parsed is None or operand is None or (op_parsed[0] in "*/" and operand == 0):
+                errors.append(f"{label} rejected: this step's op is invalid, so the source of the working is unknown.")
                 continue
-            source = [_apply_op(side, parsed[0], operand) for side in source]
-            source_raw = [_apply_op_unevaluated(side, parsed[0], operand_raw) for side in source_raw]
-        if not (len(expanded) == len(result) == len(source)):
+            source = [_apply_op(side, op_parsed[0], operand) for side in source]
+        if any(len(exprs) != len(result) or len(exprs) != len(source) for exprs in parsed):
             errors.append(
-                f"{label} rejected: it must have the same shape (equation or expression) as latex and its source."
+                f"{label} rejected: every line must have the same shape (equation or expression) as latex and its source."
             )
             continue
-        if not all(_equal(e, s) for e, s in zip(expanded, source)):
-            errors.append(
-                f"{label} does not match: it is not equivalent to the expression it expands (the previous line)."
-            )
+        wrong = next(
+            (i for i, exprs in enumerate(parsed) if not all(_equal(e, s) for e, s in zip(exprs, source))), None
+        )
+        if wrong is not None:
+            errors.append(f"{label} line {wrong + 1} does not match: it is not equivalent to the source line.")
             continue
-        if not all(_equal(e, r) for e, r in zip(expanded, result)):
-            errors.append(f"{label} does not match: it is not equivalent to this step's result.")
+        wrong = next(
+            (i for i, exprs in enumerate(parsed) if not all(_equal(e, r) for e, r in zip(exprs, result))), None
+        )
+        if wrong is not None:
+            errors.append(f"{label} line {wrong + 1} does not match: it is not equivalent to this step's result.")
             continue
-        counts = [(_top_terms(e), _top_terms(s)) for e, s in zip(expanded_raw, source_raw)]
-        if not (all(e >= s for e, s in counts) and any(e > s for e, s in counts)):
-            errors.append(
-                f"{label} rejected: it is not a real expansion (it needs more terms than the expression it expands)."
-            )
-            continue
-        if re.sub(r"\s+", "", line) == re.sub(r"\s+", "", str(step.get("latex"))):
-            errors.append(f"{label} rejected: it is identical to the result; expand is the step before simplifying.")
+        texts = [_squash(line) for line in lines]
+        before = [_squash(str(previous_latex)), *texts[:-1]]
+        for i, (text, prior) in enumerate(zip(texts, before)):
+            if text == prior:
+                errors.append(f"{label} line {i + 1} rejected: it repeats the line before it.")
+                break
+        else:
+            if len(set(texts)) != len(texts):
+                errors.append(f"{label} rejected: a line appears twice.")
+            elif _squash(str(step.get("latex"))) in texts:
+                errors.append(
+                    f"{label} rejected: a line is identical to the result (latex); the result is shown after the working."
+                )
     return errors
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", "", text)
 
 
 def step_field_errors(prob: Dict[str, Any]) -> List[str]:
     """All ``op`` and ``group`` errors for one problem (empty when valid or when neither field is used)."""
-    return [*op_errors(prob), *expand_errors(prob), *group_errors(prob)]
+    return [*op_errors(prob), *work_errors(prob), *group_errors(prob)]

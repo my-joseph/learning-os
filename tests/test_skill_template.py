@@ -113,6 +113,6 @@ def test_template_shows_op_and_group_shapes():
     assert grouped and all(all("group" in s for s in p["steps"]) for p in grouped)
 
 
-def test_template_shows_an_expand_shape():
+def test_template_shows_a_work_shape():
     steps = [step for problem in _draft()["problems"] for step in problem["steps"]]
-    assert any("expand" in step for step in steps)
+    assert any(isinstance(step.get("work"), list) for step in steps)

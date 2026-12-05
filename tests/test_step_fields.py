@@ -9,12 +9,12 @@ import pytest
 from math_engine import ai_drill_ingest
 from math_engine.ai_drill_ingest import AiContractError, count_real_steps
 from math_engine.step_fields import (
-    expand_errors,
     given_equation,
     group_errors,
     op_errors,
     parse_op,
     step_field_errors,
+    work_errors,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,57 +182,89 @@ def _contract_problem() -> dict:
     return copy.deepcopy(template["problems"][1])
 
 
-def _product() -> dict:
+def _grouping() -> dict:
     return {
         "id": "Q03",
-        "display": "(a + b)(c + d) = 0",
-        "prompt": "Expand $(a + b)(c + d) = 0$.",
-        "answerSpec": {"type": "number", "value": "0"},
+        "display": "(x + yi) + 2(x - yi) = 15 + 4i",
+        "prompt": "Solve $(x + yi) + 2(x - yi) = 15 + 4i$.",
+        "answerSpec": {"type": "complex", "value": "5 - 4*I"},
         "steps": [
             {
-                "latex": "a c + a d + b c + b d = 0",
-                "explain": "Expand the product.",
-                "expand": "(a)(c) + (a)(d) + (b)(c) + (b)(d) = 0",
+                "latex": "(3x) + (-y)i = 15 + 4i",
+                "explain": "Expand and combine.",
+                "work": [
+                    "x + yi + 2x - 2yi = 15 + 4i",
+                    "(1 + 2)x + (1 - 2)yi = 15 + 4i",
+                    "3x + (-1)yi = 15 + 4i",
+                ],
             }
         ],
     }
 
 
-def test_correct_expand_passes_and_does_not_count_toward_the_floor() -> None:
-    prob = _product()
-    assert expand_errors(prob) == []
+def test_valid_multi_line_work_chain_passes_and_does_not_count_toward_the_floor() -> None:
+    prob = _grouping()
+    assert work_errors(prob) == []
     without = copy.deepcopy(prob)
-    del without["steps"][0]["expand"]
+    del without["steps"][0]["work"]
     assert count_real_steps(prob) == count_real_steps(without)
 
 
-def test_wrong_term_in_expand_fails() -> None:
-    prob = _product()
-    prob["steps"][0]["expand"] = "(a)(c) + (a)(d) + (b)(c) + (b)(e) = 0"
-    errors = expand_errors(prob)
-    assert len(errors) == 1 and "not equivalent" in errors[0]
+def test_grouping_form_with_unevaluated_brackets_is_accepted() -> None:
+    prob = _grouping()
+    prob["steps"][0]["work"] = ["(1 + 2)x + (1 - 2)yi = 15 + 4i"]
+    assert work_errors(prob) == []
 
 
-def test_expand_identical_to_result_or_not_an_expansion_is_rejected() -> None:
-    prob = _product()
-    prob["steps"][0]["expand"] = "a c + a d + b c + b d = 0"
-    assert any("identical to the result" in e for e in expand_errors(prob))
-    prob["steps"][0]["expand"] = "(a + b)(c + d) = 0"  # a copy of the source: fewer terms than the result
-    assert any("not a real expansion" in e for e in expand_errors(prob))
+def test_wrong_middle_line_fails() -> None:
+    prob = _grouping()
+    prob["steps"][0]["work"][1] = "(1 + 3)x + (1 - 2)yi = 15 + 4i"
+    errors = work_errors(prob)
+    assert len(errors) == 1 and "line 2" in errors[0] and "not equivalent" in errors[0]
 
 
-def test_unparseable_expand_is_rejected_not_skipped() -> None:
-    prob = _product()
-    for bad in ["(a)(c) + \\bar{a} = 0", "a = b = c", "\\text{expand}", "(a)(c) + (a)(d", ""]:
-        prob["steps"][0]["expand"] = bad
-        errors = expand_errors(prob)
-        assert errors and ("parseable" in errors[0] or "non-empty" in errors[0]), bad
-    prob = _product()
-    prob["steps"][0]["latex"] = "a c + \\bar{a} = 0"
-    assert any("cannot be read" in e for e in expand_errors(prob))
+def test_duplicate_or_repeated_lines_fail() -> None:
+    prob = _grouping()
+    prob["steps"][0]["work"] = ["x + yi + 2x - 2yi = 15 + 4i", "x + yi +  2x - 2yi = 15 + 4i"]
+    assert any("repeats the line before it" in e for e in work_errors(prob))
+    prob["steps"][0]["work"] = [
+        "x + yi + 2x - 2yi = 15 + 4i",
+        "(1 + 2)x + (1 - 2)yi = 15 + 4i",
+        "x + yi + 2x - 2yi = 15 + 4i",
+    ]
+    assert any("appears twice" in e for e in work_errors(prob))
+    # the first line may not copy the line it works from, and no line may copy the result
+    prob["steps"][0]["work"] = ["(x + yi) + 2(x - yi) = 15 + 4i"]
+    assert any("repeats the line before it" in e for e in work_errors(prob))
+    prob["steps"][0]["work"] = ["x + yi + 2x - 2yi = 15 + 4i", "(3x) + (-y)i = 15 + 4i"]
+    assert any("identical to the result" in e for e in work_errors(prob))
 
 
-def test_expand_complex_keeps_i_squared_visible_and_uses_the_result_with_i_squared_applied() -> None:
+def test_unparseable_or_malformed_work_is_rejected_not_skipped() -> None:
+    prob = _grouping()
+    for bad in (
+        ["x + \\bar{y} = 15 + 4i"],
+        ["a = b = c"],
+        ["\\text{expand}"],
+        ["x + (y = 1"],
+        [""],
+        "x = 1",
+        [3],
+        [],
+        ["x"] * 7,
+    ):
+        prob["steps"][0]["work"] = bad
+        errors = work_errors(prob)
+        assert errors, bad
+    prob = _grouping()
+    prob["steps"][0]["latex"] = "(3x) + \\bar{y} = 15 + 4i"
+    assert any("cannot be read" in e for e in work_errors(prob))
+    prob = _grouping()
+    prob["steps"][0]["work"] = ["x + yi = 15"]  # parses but is a different equation
+    assert work_errors(prob)
+
+
+def test_work_with_i_squared_replacement_chain() -> None:
     prob = {
         "id": "Q04",
         "display": "w = (2 + 3i)(4 - i)",
@@ -241,36 +273,39 @@ def test_expand_complex_keeps_i_squared_visible_and_uses_the_result_with_i_squar
         "steps": [
             {
                 "latex": "w = 11 + 10i",
-                "explain": "Multiply out and use $i^{2} = -1$.",
-                "expand": "w = (2)(4) - 2i + 12i - 3i^{2}",
+                "explain": "Multiply out.",
+                "work": [
+                    "w = (2)(4) - 2i + 12i - 3i^{2}",
+                    "w = 8 - 2i + 12i - 3(-1)",
+                    "w = (8 + 3) + (-2 + 12)i",
+                ],
             }
         ],
     }
-    assert expand_errors(prob) == []
-    prob["steps"][0]["expand"] = "w = (2)(4) - 2i + 12i + 3i^{2}"
-    assert expand_errors(prob)
+    assert work_errors(prob) == []
+    prob["steps"][0]["work"][1] = "w = 8 - 2i + 12i + 3(-1)"
+    assert work_errors(prob)
 
 
-def test_expand_and_op_are_checked_independently_and_together() -> None:
+def test_work_and_op_are_checked_independently_and_together() -> None:
     prob = {
         "id": "Q05",
         "display": "2(x + 3) = 14",
         "prompt": "",
         "answerSpec": {"type": "number", "value": "4"},
         "steps": [
-            {"latex": "2x + 6 = 14", "explain": "Distribute.", "expand": "2 x + 2*3 = 14"},
+            {"latex": "2x + 6 = 14", "explain": "Distribute.", "work": ["2 x + 2*3 = 14"]},
             {"latex": "2x = 8", "explain": "Subtract $6$.", "op": "-6"},
         ],
     }
     assert step_field_errors(prob) == []
-    prob["steps"][1]["op"] = "-5"  # op wrong, expand still fine
+    prob["steps"][1]["op"] = "-5"
     errors = step_field_errors(prob)
     assert len(errors) == 1 and "op" in errors[0]
     prob["steps"][1]["op"] = "-6"
-    prob["steps"][0]["expand"] = "2 x + 5 = 14"  # expand wrong, op still fine
+    prob["steps"][0]["work"] = ["2 x + 5 = 14"]
     errors = step_field_errors(prob)
-    assert len(errors) == 1 and "expand" in errors[0]
-    # both on one step: the source is the previous line with the op applied
+    assert len(errors) == 1 and "work" in errors[0]
     both = {
         "id": "Q06",
         "display": "2(x + 3) + 1 = 15",
@@ -281,7 +316,7 @@ def test_expand_and_op_are_checked_independently_and_together() -> None:
                 "latex": "2x + 6 = 14",
                 "explain": "Subtract $1$, then distribute.",
                 "op": "-1",
-                "expand": "2 x + 2*3 + 1 - 1 = 15 - 1",
+                "work": ["2 x + 2*3 + 1 - 1 = 15 - 1"],
             }
         ],
     }
@@ -292,7 +327,7 @@ def test_every_stored_problem_that_uses_the_fields_passes_the_gates() -> None:
     used = 0
     for path in sorted((ROOT / "drills" / "data").glob("MTH-*/*.json")):
         for problem in json.loads(path.read_text(encoding="utf-8")).get("problems", []):
-            if any(isinstance(s, dict) and ({"op", "expand", "group"} & set(s)) for s in problem.get("steps") or []):
+            if any(isinstance(s, dict) and ({"op", "work", "group"} & set(s)) for s in problem.get("steps") or []):
                 assert step_field_errors(problem) == [], f"{path.name}/{problem.get('id')}"
                 used += 1
     assert used >= 2

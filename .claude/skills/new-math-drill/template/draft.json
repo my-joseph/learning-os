@@ -310,7 +310,9 @@
         {
           "latex": "17w - w^2 = 70",
           "explain": "Distribute $w$ over $(17 - w)$.",
-          "expand": "w \\cdot 17 - w \\cdot w = 70"
+          "work": [
+            "w \\cdot 17 - w \\cdot w = 70"
+          ]
         },
         {
           "latex": "w^2 - 17w + 70 = 0",

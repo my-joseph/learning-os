@@ -560,18 +560,28 @@ def validate_ai_problem_contract(prob: Dict[str, Any], enforce_leak_gate: bool =
                 )
 
     for s_idx, st in enumerate(prob.get("steps", [])):
-        for step_key in ("latex", "expand"):
-            if step_key in st and isinstance(st[step_key], str):
-                st[step_key] = heal_latex_string(st[step_key])
-                if re.search(r"[\x0c\r\x08\x0b]", st[step_key]):
-                    raise AiContractError(
-                        f"[{pid}] Step {s_idx + 1} '{step_key}' contains invalid control characters: {repr(st[step_key])}"
-                    )
-                if re.search(r"(?:^|(?<=[\s({\[]))rac\{", st[step_key]) or re.search(
-                    r"(?:^|(?<=[\s({\[]))ight[)\]}]", st[step_key]
+        if "latex" in st and isinstance(st["latex"], str):
+            st["latex"] = heal_latex_string(st["latex"])
+            if re.search(r"[\x0c\r\x08\x0b]", st["latex"]):
+                raise AiContractError(
+                    f"[{pid}] Step {s_idx + 1} 'latex' contains invalid control characters: {repr(st['latex'])}"
+                )
+            if re.search(r"(?:^|(?<=[\s({\[]))rac\{", st["latex"]) or re.search(
+                r"(?:^|(?<=[\s({\[]))ight[)\]}]", st["latex"]
+            ):
+                raise AiContractError(
+                    f"[{pid}] Step {s_idx + 1} 'latex' contains corrupted LaTeX macros: {repr(st['latex'])}"
+                )
+        if isinstance(st.get("work"), list):
+            st["work"] = [heal_latex_string(w) if isinstance(w, str) else w for w in st["work"]]
+            for w_idx, line in enumerate(st["work"]):
+                if isinstance(line, str) and (
+                    re.search(r"[\x0c\r\x08\x0b]", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))rac\{", line)
+                    or re.search(r"(?:^|(?<=[\s({\[]))ight[)\]}]", line)
                 ):
                     raise AiContractError(
-                        f"[{pid}] Step {s_idx + 1} '{step_key}' contains corrupted LaTeX macros: {repr(st[step_key])}"
+                        f"[{pid}] Step {s_idx + 1} 'work' line {w_idx + 1} has control characters or corrupted LaTeX macros: {line!r}"
                     )
 
     # 9. Granular Step-by-Step Derivation Standard (00_core §7, 03_stem §1, 06 §2.1)
@@ -598,13 +608,13 @@ def validate_ai_problem_contract(prob: Dict[str, Any], enforce_leak_gate: bool =
             raise AiContractError(
                 f"[{pid}] Step {s_idx + 1} 'latex' contains bare English words {bare_step}; wrap prose in \\text{{...}}: {repr(latex_str)}"
             )
-        expand_str = st.get("expand")
-        if isinstance(expand_str, str) and expand_str.strip():
-            bare_expand = find_bare_words(expand_str)
-            if bare_expand:
-                raise AiContractError(
-                    f"[{pid}] Step {s_idx + 1} 'expand' contains bare English words {bare_expand}; wrap prose in \\text{{...}}: {repr(expand_str)}"
-                )
+        if isinstance(st.get("work"), list):
+            for w_idx, line in enumerate(st["work"]):
+                bare_work = find_bare_words(line) if isinstance(line, str) else None
+                if bare_work:
+                    raise AiContractError(
+                        f"[{pid}] Step {s_idx + 1} 'work' line {w_idx + 1} contains bare English words {bare_work}; wrap prose in \\text{{...}}: {line!r}"
+                    )
 
     # Optional display fields steps[].op (ghost operation) and steps[].group (heading): rules/03_stem.md §1.
     step_field_issues = step_field_errors(prob)
