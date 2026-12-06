@@ -23,7 +23,7 @@ A problem is **passed** only when all three layers agree:
 For a lab milestone, the visible and hidden suites each need a complete passing report. A missing suite or a runner
 failure blocks the verdict, and hidden failures appear only in aggregate. Terminal drill submit (`npm run submit`) uses the
 same complete-report rule: a scheduled suite with no complete report, or with no real test case (Node's file-level
-entry for a file that registered none does not count), is one failed case and the question is Needs Retry. Runner-level failures are flagged as synthetic cases, so the declared-count case is not added twice for the same suite. When any
+entry for a file that registered none does not count), is one failed case and the question is Needs Retry. Runner-level failures are flagged as synthetic cases, so the declared-count case is not added twice for the same suite. File-level Node records are identified from reporter event metadata (not the test title); a file that fails to load is a synthetic suite failure and never counts as a caught trap mutant. When any
 layer fails, the verdict is **revise**. Each submission is one attempt.
 
 ## Runner isolation (`code_engine/sandbox.py`)

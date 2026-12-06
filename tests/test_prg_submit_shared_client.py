@@ -717,3 +717,83 @@ def test_trap_gate_accepts_a_real_failed_hidden_assertion_from_a_complete_run(mo
     monkeypatch.setattr(ingest, "generate_mutants_for_problem", lambda p: [])
     ingest.check_mutation_testing("Q01", prob, require_trap_mutant=True)
     assert seen == [False]  # the hidden-only run is requested explicitly
+
+
+# --- N1b: file-level Node entries are identified by reporter metadata, not by name --------------------------
+
+
+def _require_node():
+    import shutil
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+
+
+def test_real_node_test_titled_like_the_scheduled_path_is_graded(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"] = []
+    vis = _visible_file(ws)
+    vis.write_text(
+        "const test = require('node:test');\n"
+        f"test({json.dumps('../work/' + vis.name)}, () => {{}});\n"
+        f"test({json.dumps(vis.name)}, () => {{}});\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert [c["passed"] for c in cases] == [True, True]
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is True and summary["practiceStatus"] == "Graded"
+
+
+def test_real_node_module_load_failure_is_a_suite_failure_not_a_real_case(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"] = []
+    _visible_file(ws).write_text("throw new Error('boom at load');\n", encoding="utf-8")
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
+    assert "boom" not in json.dumps(cases)
+
+
+def test_real_node_failed_registered_assertion_is_not_synthetic(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"] = []
+    _visible_file(ws).write_text(
+        "const test = require('node:test');\nconst assert = require('node:assert');\n"
+        "test('[Q01-T01] fails', () => { assert.strictEqual(1, 2); });\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert len(cases) == 1 and not cases[0]["passed"] and not cases[0].get("synthetic")
+
+
+def test_trap_gate_rejects_a_mutant_that_fails_to_load_and_accepts_a_real_hidden_failure(tmp_path):
+    _require_node()
+    import shutil  # noqa: F401
+
+    from code_engine import ai_drill_ingest as ingest
+
+    base = {
+        "id": "Q01",
+        "entryPoint": "addNums",
+        "codeType": "problem-solving",
+        "prompt": "Implement `addNums(a, b)`.",
+        "starterCode": "function addNums(a, b) {\n  return 0;\n}\nmodule.exports = { addNums };\n",
+        "solutionCode": "function addNums(a, b) {\n  return a + b;\n}\nmodule.exports = { addNums };\n",
+        "visibleTests": [{"name": "adds", "testCode": "assert.strictEqual(addNums(1, 2), 3);"}],
+        "hiddenTests": [{"name": "negatives", "testCode": "assert.strictEqual(addNums(-4, 1), -3);"}],
+        "commonTrapTag": "sign",
+    }
+    loads_badly = {**base, "trapMutant": "throw new Error('mutant fails to load');\nmodule.exports = {};\n"}
+    wrong = {
+        **base,
+        "trapMutant": "function addNums(a, b) {\n  return Math.abs(a) + Math.abs(b);\n}\nmodule.exports = { addNums };\n",
+    }
+    equivalent = {**base, "trapMutant": base["solutionCode"]}
+    with pytest.raises(ingest.AiContractError, match="complete hidden test report"):
+        ingest.check_mutation_testing("Q01", loads_badly, require_trap_mutant=True, allow_missing_lint=True)
+    with pytest.raises(ingest.AiContractError, match="passed all hidden tests"):
+        ingest.check_mutation_testing("Q01", equivalent, require_trap_mutant=True, allow_missing_lint=True)
+    ingest.check_mutation_testing("Q01", wrong, require_trap_mutant=True, allow_missing_lint=True)

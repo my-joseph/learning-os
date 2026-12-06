@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -220,7 +221,11 @@ def run_node_junit_cmd(
     With `require_complete=True` (terminal submit) a run that exits 0 but yields no complete report is
     returned as one failed case instead of an empty list, so a scheduled suite can never vanish."""
     eff_timeout = timeout_sec if timeout_sec is not None else DEFAULT_TIMEOUT_SEC
-    proc = run_node_fn(list(node_args), cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
+    args = list(node_args)
+    marker: str | None = None
+    if require_complete:
+        args, marker = _with_entry_reporter(args, Path(sandbox_root))
+    proc = run_node_fn(args, cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
     bounded = _check_proc_bounds(
         proc,
         timeout_sec=eff_timeout,
@@ -237,9 +242,11 @@ def run_node_junit_cmd(
         if not parsed and proc.returncode != 0:
             return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
         return parsed
-    parsed = _real_node_cases(
-        parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden), str(node_args[-1])
-    )
+    cases = parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden)
+    parsed, file_level_failure = _split_file_level(cases, marker, proc.stderr, str(args[-1]))
+    if file_level_failure:
+        # A file that failed to load/run registered no real test: a runner-level failure, never assertion evidence.
+        return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
     if parsed:
         return parsed
     # Strict mode: any run without a complete report (none, truncated, rejected, or no real test) gets the
@@ -252,12 +259,87 @@ def _execution_failure(proc: SandboxResult, qid_hint: str, force_hidden: bool, f
     return _error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)
 
 
-def _real_node_cases(cases: list[dict[str, Any]], scheduled_path: str) -> list[dict[str, Any]]:
-    """Drop the passing file-level entry Node 24 reports for a test file that registered no tests.
+# Node attaches `entryFile` to the events of tests registered by the file, never to the file-level record it
+# emits for a file that registered nothing or failed to load. This reporter prints one marked JSON line per such
+# event on stderr (Node's permission model forbids a file destination: fsync is disabled).
+_ENTRY_REPORTER_JS = """export default async function* entryEvents(source) {
+  for await (const event of source) {
+    if (event.type === 'test:pass' || event.type === 'test:fail') {
+      yield '%MARK% ' + JSON.stringify({ name: event.data.name, passed: event.type === 'test:pass', entryFile: event.data.entryFile || null, line: event.data.line, column: event.data.column, nesting: event.data.nesting }) + '\\n';
+    }
+  }
+}
+"""
 
-    Given the absolute scheduled path, that entry is named exactly that path, so a real test (even one titled
-    like the file's basename) is never mistaken for it; file-level failures stay."""
-    return [c for c in cases if not (c.get("passed") and c.get("name") == scheduled_path)]
+
+def _with_entry_reporter(args: list[str], sandbox_root: Path) -> tuple[list[str], str | None]:
+    """Add the entry-event reporter (stderr, per-run marker) right after the junit reporter."""
+    try:
+        idx = args.index("--test-reporter=junit")
+        sandbox_root.mkdir(parents=True, exist_ok=True)
+        marker = f"@@ENTRY-{secrets.token_hex(8)}@@"
+        reporter = sandbox_root / f"entry_events_reporter_{marker[8:-2]}.mjs"
+        reporter.write_text(_ENTRY_REPORTER_JS.replace("%MARK%", marker), encoding="utf-8")
+    except (ValueError, OSError):
+        return args, None
+    extra = [
+        "--test-reporter-destination=stdout",
+        f"--test-reporter={reporter}",
+        "--test-reporter-destination=stderr",
+    ]
+    return [*args[: idx + 1], *extra, *args[idx + 1 :]], marker
+
+
+def _is_file_level(event: dict[str, Any], scheduled_arg: str) -> bool:
+    """A record Node emits for the file itself, not for a test the file registered.
+
+    Registered tests carry `entryFile` under process isolation. The sandbox runs `--test-isolation=none`, where
+    no event has it, so the file-level record is the one at 1:1 named exactly after the scheduled argument: a
+    registered test sits after the file's `require` lines and cannot start at line 1, column 1."""
+    if event.get("entryFile"):
+        return False
+    return (
+        event.get("name") == scheduled_arg
+        and event.get("line") == 1
+        and event.get("column") == 1
+        and not event.get("nesting")
+    )
+
+
+def _split_file_level(
+    cases: list[dict[str, Any]], marker: str | None, stderr: str, scheduled_arg: str
+) -> tuple[list[dict[str, Any]], bool]:
+    """Return (real cases, file-level failure seen).
+
+    File-level records are identified by reporter event metadata (no `entryFile`), not by name, so a real test
+    titled like the scheduled path is kept. A passing file-level record (a file that registered no tests) is
+    dropped; a failing one is a suite-level failure. Without events (mocked runners) the scheduled argument is
+    the only signal left."""
+    events: list[dict[str, Any]] | None = None
+    if marker is not None:
+        parsed: list[dict[str, Any]] = []
+        for line in stderr.splitlines():
+            if line.startswith(marker + " "):
+                try:
+                    parsed.append(json.loads(line[len(marker) + 1 :]))
+                except ValueError:
+                    continue
+        events = parsed or None
+    if events is None:
+        return [c for c in cases if not (c.get("passed") and c.get("name") == scheduled_arg)], False
+    file_level = [e for e in events if _is_file_level(e, scheduled_arg)]
+    if not file_level:
+        return cases, False
+    failed = any(not e.get("passed") for e in file_level)
+    drop = [dict(e) for e in file_level]
+    kept: list[dict[str, Any]] = []
+    for c in cases:
+        match = next((e for e in drop if e["name"] == c.get("name") and e["passed"] == bool(c.get("passed"))), None)
+        if match is not None:
+            drop.remove(match)
+        else:
+            kept.append(c)
+    return kept, failed
 
 
 def run_vitest_junit(
