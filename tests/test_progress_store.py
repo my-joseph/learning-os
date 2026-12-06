@@ -2,6 +2,13 @@
 
 import glob
 import json
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event, current_thread
 
 import pytest
 
@@ -20,6 +27,88 @@ def _doc():
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
     return tmp_path
+
+
+def _note(qid, note):
+    return {**_doc(), "problems": [{"id": qid, "state": {"mistakeNote": note}}]}
+
+
+def test_simultaneous_python_writers_keep_both_updates(monkeypatch):
+    drill_id = _doc()["drillId"]
+    a_at_replace, b_at_contention_or_commit = Event(), Event()
+    replace, rename = os.replace, os.rename
+
+    def pause_a(src, dst):
+        if current_thread().name.startswith("writer-a"):
+            a_at_replace.set()
+            assert b_at_contention_or_commit.wait(5)
+        replace(src, dst)
+
+    def observe_contention(src, dst):
+        try:
+            rename(src, dst)
+        except OSError:
+            if current_thread().name.startswith("writer-b") and str(dst).endswith(".json.lock"):
+                b_at_contention_or_commit.set()
+            raise
+
+    def write_b():
+        ps.save_progress(_note("Q02", "writer B"))
+        b_at_contention_or_commit.set()
+
+    monkeypatch.setattr(os, "replace", pause_a)
+    monkeypatch.setattr(os, "rename", observe_contention)
+    with ThreadPoolExecutor(1, "writer-a") as a, ThreadPoolExecutor(1, "writer-b") as b:
+        first = a.submit(ps.save_progress, _note("Q01", "writer A"))
+        assert a_at_replace.wait(5)
+        second = b.submit(write_b)
+        first.result(timeout=5)
+        second.result(timeout=5)
+
+    assert ps.load_progress(drill_id)["problems"] == {
+        "Q01": {"mistakeNote": "writer A"},
+        "Q02": {"mistakeNote": "writer B"},
+    }
+
+
+def _seed_progress_lock(pid):
+    lock = Path(ps.progress_path(_doc()["drillId"]) + ".lock")
+    owner = lock / f"{int(time.time() * 1000)}-{pid}-test-owner"
+    owner.mkdir(parents=True)
+    return lock
+
+
+def test_progress_recovers_a_lock_left_by_a_dead_process():
+    child = subprocess.run(
+        [sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True, check=True, timeout=5
+    )
+    lock = _seed_progress_lock(int(child.stdout))
+    ps.save_progress(_note("Q01", "saved after recovery"))
+    assert not lock.exists()
+
+
+def test_progress_times_out_on_a_live_lock():
+    lock = _seed_progress_lock(os.getpid())
+    with pytest.raises(TimeoutError, match=r"Timed out waiting for progress lock.*DRL-MTH-X-01"):
+        ps.save_progress(_note("Q01", "must wait"))
+    assert lock.is_dir()
+    assert ps.load_progress(_doc()["drillId"]) is None
+
+
+def test_expired_progress_owner_cannot_replace_a_newer_commit(monkeypatch):
+    replace = os.replace
+    wall_time = time.time()
+
+    def expire_at_replace(src, dst):
+        monkeypatch.setattr(os, "replace", replace)
+        monkeypatch.setattr(time, "time", lambda: wall_time + 120)
+        ps.save_progress(_note("Q02", "new owner"))
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", expire_at_replace)
+    with pytest.raises(OSError):
+        ps.save_progress(_note("Q01", "expired owner"))
+    assert ps.load_progress(_doc()["drillId"])["problems"] == {"Q02": {"mistakeNote": "new owner"}}
 
 
 def test_round_trip_overlays_state_and_summary():

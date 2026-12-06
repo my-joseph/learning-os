@@ -231,7 +231,7 @@ For **multi-milestone labs**, follow the `new-project` skill (`.claude/skills/ne
 
 1. **Clean Architectural Separation:**
    - **JSON Data Layer (`drills/data/<UNIT>/`):** Content-only problem specifications and acceptance criteria, without learner state or HTML. Never store attempts, scores, or session summaries in drill files.
-   - **Progress Layer (`progress/<DRILL_ID>.json`):** Learner attempts, scores, session summaries, and review state, managed by `progress_store.py` / Practice Studio (pilot data uses isolated `pilot/progress/`).
+   - **Progress Layer (`progress/<DRILL_ID>.json`):** Learner attempts, scores, session summaries, and review state. `progress_store.py` and Practice Studio share the [per-drill writer lock](01_arch.md). Pilot data uses isolated `pilot/progress/`.
    - **Workspace Layer (`drills/workspace/<DRILL_ID>/` or `labs/<LAB_ID>/`):** Real TypeScript/Node workspaces on disk ready for your local IDE (e.g. VS Code).
    - **Central Next.js Practice Studio (`practice-studio`):** Mission Control Dashboard, launcher links, and live telemetry viewer.
    - **Notion Database (`Learning Practice & Drills`):** Permanent retention record and spaced review ledger.

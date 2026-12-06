@@ -803,6 +803,51 @@ async function main() {
       );
       assert.equal(diskAfterRealSync.problems.Q01.mistakeNote, "End-to-end dry run note");
 
+      // sync-notion releases the drill lock before spawning a Python writer for the same drill.
+      const rename = fs.renameSync;
+      let savedSummaryUnderLock = false;
+      fs.renameSync = (source, destination) => {
+        if (path.basename(String(destination)) === `${syncDrillId}.json`) {
+          savedSummaryUnderLock = fs.existsSync(`${destination}.lock`);
+        }
+        rename(source, destination);
+      };
+      setNotionDrillSyncSpawnerForTests((spawnArgs) => spawnNotionDrillSync({
+        ...spawnArgs,
+        timeoutMs: 5_000,
+        args: ["-c", `
+import urllib.request
+from notion_sync import drill_sync
+
+def no_network(*args, **kwargs):
+    raise AssertionError('Network access is disabled in this test')
+
+urllib.request.urlopen = no_network
+sync = drill_sync.sync_drill_to_notion
+
+def sync_with_local_write(doc, **kwargs):
+    doc['problems'][0]['state']['revisitNote'] = 'Written inside the sync child'
+    drill_sync.save_drill_doc(doc)
+    return sync(doc, **kwargs)
+
+drill_sync.sync_drill_to_notion = sync_with_local_write
+${spawnArgs.args[1]}`],
+      }));
+      try {
+        const response = await syncNotionPOST(makePostReq("http://localhost/api/sync-notion", {
+          drillId: syncDrillId, dryRun: true,
+        }));
+        const body = await response.json();
+        assert.equal(response.status, 200, JSON.stringify(body));
+        assert.equal(body.dryRun, true);
+        assert.ok(savedSummaryUnderLock, "sync-notion must lock the summary write before spawning Python");
+        const saved = JSON.parse(fs.readFileSync(syncProgressPath, "utf-8"));
+        assert.equal(saved.problems.Q01.revisitNote, "Written inside the sync child");
+      } finally {
+        fs.renameSync = rename;
+        setNotionDrillSyncSpawnerForTests(null);
+      }
+
       process.env.LEARNINGOS_ROOT = tmpRoot;
       delete process.env.DRILLS_DATA_DIR;
       delete process.env.PROGRESS_DIR;
