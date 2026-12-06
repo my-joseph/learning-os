@@ -184,6 +184,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
     example,
     exampleViewedAt,
     loadingExample,
+    exampleExhausted,
     loadingHint: similarLoadingHint,
     hintError: similarHintError,
     loadingSetup: similarLoadingSetup,
@@ -311,7 +312,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   const rPlan = resultCardActions({
     tab: "q",
     hasVariants: hasVariantsAvailable,
-    hasWorkedExamples: Boolean(drillId && (problem.hasWorkedExamples ?? problem.hasVariants)),
+    hasWorkedExamples: Boolean(drillId && (problem.hasWorkedExamples ?? problem.hasVariants) && !exampleExhausted),
     canOpenNext,
     isReviewSession,
     rState: problem.state,
