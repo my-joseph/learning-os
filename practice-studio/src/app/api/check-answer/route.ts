@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
       }
 
       const generation = resolved.record.generation ?? 0;
-      if (body.generation !== undefined && body.generation !== generation) {
+      if (typeof body.generation !== "number" || body.generation !== generation) {
         return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
       }
       const loadedVariant = loadServedVariant(drillId, problemId, resolved.record.variantId);

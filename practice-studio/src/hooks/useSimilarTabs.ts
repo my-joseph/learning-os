@@ -45,6 +45,7 @@ interface ListApiResponse {
   unlocked: boolean;
   tabs: SimilarTabSummary[];
   exhausted?: boolean;
+  hasWorkedExamples?: boolean;
   exampleViewedAt?: string | null;
 }
 
@@ -687,6 +688,8 @@ export function useSimilarTabs({
       : null
   );
   const [loadingExample, setLoadingExample] = useState(false);
+  const [exampleExhausted, setExampleExhausted] = useState(false);
+  const [exampleError, setExampleError] = useState<string | null>(null);
 
   // Per-similar-tab timer
   const [similarBaseMs, setSimilarBaseMs] = useState(0);
@@ -1071,12 +1074,15 @@ export function useSimilarTabs({
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as
-        | (OpenApiResponse & { tabs: SimilarTabSummary[]; exhausted: boolean })
-        | { exhausted: true; tabs: SimilarTabSummary[]; variant?: undefined };
+        | (OpenApiResponse & { tabs: SimilarTabSummary[]; exhausted: boolean; hasWorkedExamples?: boolean })
+        | { exhausted: true; tabs: SimilarTabSummary[]; variant?: undefined; hasWorkedExamples?: boolean };
       if (!isCurrent()) return;
       if (!Array.isArray(data.tabs)) throw new Error("Missing Similar tab summaries");
 
       setExhausted(data.exhausted);
+      if (typeof data.hasWorkedExamples === "boolean") {
+        setExampleExhausted(!data.hasWorkedExamples);
+      }
       setTabs(data.tabs);
       tabsRef.current = data.tabs;
       const patch: SimilarProgressPatch = { similarSlots: data.tabs.map((t) => t.token) };
@@ -1130,6 +1136,8 @@ export function useSimilarTabs({
     variantGenerations.current = {};
     pendingVariantResets.current.clear();
     setExample(null);
+    setExampleExhausted(false);
+    setExampleError(null);
     setExampleViewedAt(
       problem.state.exampleViewedAt &&
         isInCycle(problem.state.exampleViewedAt, problem.state.cycleStartedAt)
@@ -1244,6 +1252,9 @@ export function useSimilarTabs({
 
         fetchedListKeyRef.current = listKey;
         setExhausted(Boolean(data.exhausted));
+        if (typeof data.hasWorkedExamples === "boolean") {
+          setExampleExhausted(!data.hasWorkedExamples);
+        }
         setListReady(true);
         setListError(null);
         autoRetryCountRef.current = 0;
@@ -1428,9 +1439,20 @@ export function useSimilarTabs({
         init: { cache: "no-store" },
         logContext: { action: "example", part: "example", drillId, qid: problem.id, isVariant: true },
       });
-      if (!res.ok || !res.data?.variant) return;
+      if (!res.ok || !res.data?.variant) {
+        if (res.status === 404) {
+          setExampleExhausted(true);
+          setExampleError(null);
+          setAnnouncement("No worked examples available for this problem");
+        } else {
+          setExampleError(res.error || "Couldn't load worked example. Try again.");
+        }
+        return;
+      }
       const data = res.data;
 
+      setExampleExhausted(false);
+      setExampleError(null);
       setExample(data.variant);
       const viewedTs = data.exampleViewedAt || new Date().toISOString();
       setExampleViewedAt(viewedTs);
@@ -2397,6 +2419,8 @@ export function useSimilarTabs({
     setExample(null);
     setExampleViewedAt(null);
     setLoadingExample(false);
+    setExampleExhausted(false);
+    setExampleError(null);
     setVariantRevealState({});
     variantRevealStateRef.current = {};
     variantResetEpochRef.current = {};
@@ -2430,6 +2454,8 @@ export function useSimilarTabs({
     example,
     exampleViewedAt,
     loadingExample,
+    exampleExhausted,
+    exampleError,
     loadingHint: activeSimilarToken
       ? Boolean(variantRevealState[`${activeSimilarToken}:hint`]?.loading)
       : false,

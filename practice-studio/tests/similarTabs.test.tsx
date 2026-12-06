@@ -1058,7 +1058,7 @@ async function testV1Migration() {
     assert.equal(openOld.status, 200);
     const openOldData = (await openOld.json()) as {
       slot: number;
-      session: { durationMs: number; attempts: unknown[] };
+      session: { durationMs: number; attempts: unknown[]; generation?: number };
     };
     assert.equal(openOldData.slot, 1);
     assert.equal(openOldData.session.durationMs, 5000);
@@ -1072,6 +1072,7 @@ async function testV1Migration() {
           drillId: "DRL-MTH-T01-C04-88",
           qid: "Q01",
           variantToken: "v1",
+          generation: openOldData.session.generation ?? 0,
           input: "7/15",
         }),
       })
@@ -1517,7 +1518,7 @@ async function testReviewCycleIsolation() {
       })
     );
     assert.equal(openNew2Res.status, 200);
-    const openNew2 = (await openNew2Res.json()) as { token: string; slot: number };
+    const openNew2 = (await openNew2Res.json()) as { token: string; slot: number; session: { generation: number } };
     assert.equal(openNew2.slot, 2);
     const newTok1 = openNew1.token;
     const newTok2 = openNew2.token;
@@ -1558,7 +1559,7 @@ async function testReviewCycleIsolation() {
       new NextRequest("http://127.0.0.1:3000/api/check-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drillId, qid: "Q01", variantToken: newTok1, input: "1/7" }),
+        body: JSON.stringify({ drillId, qid: "Q01", variantToken: newTok1, generation: openNew1.session.generation, input: "1/7" }),
       })
     );
     assert.equal(sim1WrongRes.status, 200);
@@ -1577,6 +1578,7 @@ async function testReviewCycleIsolation() {
           drillId,
           qid: "Q01",
           variantToken: newTok1,
+          generation: openNew1.session.generation,
           input: "8/15",
         }),
       })
@@ -1592,6 +1594,7 @@ async function testReviewCycleIsolation() {
           drillId,
           qid: "Q01",
           variantToken: newTok2,
+          generation: openNew2.session.generation,
           input: "7/15",
         }),
       })
@@ -2159,7 +2162,13 @@ async function testSkipParityAndResetCycleWrap() {
       new NextRequest("http://127.0.0.1:3000/api/check-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drillId, qid: "Q01", variantToken: c1Tok2, input: "7/15" }),
+        body: JSON.stringify({
+          drillId,
+          qid: "Q01",
+          variantToken: c1Tok2,
+          generation: c1Open2.session.generation,
+          input: "7/15",
+        }),
       })
     );
     const lowerRes = await postVariant({ action: "self-score", variantToken: c1Tok2, score: 0.5 });

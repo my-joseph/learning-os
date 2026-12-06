@@ -31,6 +31,7 @@ function fixture(bankSize: number) {
   const variants = Array.from({ length: bankSize }, (_, i) => ({
     variantId: i === 0 ? "Reserved" : `Spare${i}`, parentDrillId: drillId, parentProblemId: qid,
     archetypeKey: "fixture", level: 2, prompt: `Synthetic variation ${i}`,
+    answerSpec: { type: "number", value: String(i + 1) },
   }));
   fs.writeFileSync(path.join(root, "banks", `${unitCode}.json`), JSON.stringify({ unitCode, variants }));
   return drillId;
@@ -39,8 +40,10 @@ function fixture(bankSize: number) {
 async function modules() {
   const variant = await import("../src/app/api/variant/route");
   const reveal = await import("../src/app/api/reveal/route");
+  const checkAnswer = await import("../src/app/api/check-answer/route");
+  const drill = await import("../src/app/api/drill/route");
   const progress = await import("../src/lib/progress");
-  return { variant, reveal, progress };
+  return { variant, reveal, checkAnswer, drill, progress };
 }
 
 async function setup(bankSize: number, wrongs = 2) {
@@ -55,12 +58,16 @@ async function setup(bankSize: number, wrongs = 2) {
   const post = (body: object) => m.variant.POST(new NextRequest("http://localhost/api/variant", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ drillId, qid, ...body }),
   }));
+  const postCheck = (body: object) => m.checkAnswer.POST(new NextRequest("http://localhost/api/check-answer", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ drillId, qid, ...body }),
+  }));
+  const getDrill = () => m.drill.GET(new NextRequest(`http://localhost/api/drill?id=${drillId}`));
   const getVariant = (query: string) =>
     m.variant.GET(new NextRequest(`http://localhost/api/variant?drillId=${drillId}&qid=${qid}&${query}`));
   const getSteps = (token: string) => m.reveal.GET(new NextRequest(
     `http://localhost/api/reveal?drillId=${drillId}&qid=${qid}&variantToken=${token}&part=steps`));
   const record = (token: string) => m.progress.resolveVariantToken(drillId, qid, token)!.record;
-  return { ...m, drillId, post, getVariant, getSteps, record };
+  return { ...m, drillId, post, postCheck, getDrill, getVariant, getSteps, record };
 }
 
 describe("C09: Similar steps need current-generation evidence", () => {
@@ -206,6 +213,117 @@ describe("N2: Similar writes carry the generation; a replayed Reset returns the 
       generation = (await res.json()).generation;
     }
     assert.ok((t.record(token).resetReceipts?.length ?? 0) <= 16);
+  });
+
+  it("check-answer requires a matching generation (missing or stale gets 409 and leaves Steps locked)", async () => {
+    const t = await setup(2);
+    const { token, session } = await (await t.post({ action: "open-next" })).json();
+    assert.equal((await t.post({ action: "reset", variantToken: token, generation: session.generation, operationId: "r1" })).status, 200);
+
+    const missingGen = await t.postCheck({ variantToken: token, input: "1" });
+    assert.equal(missingGen.status, 409);
+    const staleGen = await t.postCheck({ variantToken: token, generation: session.generation, input: "1" });
+    assert.equal(staleGen.status, 409);
+    assert.equal(t.record(token).attempts.length, 0);
+    assert.equal((await t.getSteps(token)).status, 403);
+
+    const currentGen = await t.postCheck({ variantToken: token, generation: session.generation + 1, input: "1" });
+    assert.equal(currentGen.status, 200);
+    assert.equal(t.record(token).attempts.length, 1);
+    assert.equal((await t.getSteps(token)).status, 200);
+  });
+
+  it("Reset replay requires the receipt's source generation (missing or unrelated gets 409, even after a second Reset)", async () => {
+    const t = await setup(2);
+    const { token, session } = await (await t.post({ action: "open-next" })).json();
+    const g0 = session.generation as number;
+    assert.equal((await t.post({ action: "reset", variantToken: token, generation: g0, operationId: "r1" })).status, 200);
+
+    // Missing generation or wrong generation on replay -> 409
+    assert.equal((await t.post({ action: "reset", variantToken: token, operationId: "r1" })).status, 409);
+    assert.equal((await t.post({ action: "reset", variantToken: token, generation: g0 + 1, operationId: "r1" })).status, 409);
+
+    // Second Reset advances generation to g0 + 2
+    assert.equal((await t.post({ action: "reset", variantToken: token, generation: g0 + 1, operationId: "r2" })).status, 200);
+    assert.equal((await t.post({ action: "reset", variantToken: token, generation: g0 + 2, operationId: "r1" })).status, 409);
+
+    // Original request replay with source generation g0 still returns 200 with committed generation g0 + 1
+    const replay = await t.post({ action: "reset", variantToken: token, generation: g0, operationId: "r1" });
+    assert.equal(replay.status, 200);
+    const replayData = await replay.json();
+    assert.equal(replayData.generation, g0 + 1);
+    assert.equal(replayData.replayed, true);
+  });
+});
+
+describe("C3 round-1 fixes: two-cycle example filtering and exhausted example state", () => {
+  it("a saved example from cycle 1 is excluded in cycle 2 once Try reserves that item", async () => {
+    const t = await setup(2);
+    const ex1Res = await t.getVariant("mode=example");
+    assert.equal(ex1Res.status, 200);
+    const ex1 = await ex1Res.json();
+    const ex1VariantId = t.record(ex1.token).variantId;
+
+    // Cycle 2: Try reserves the item that was shown as an example in cycle 1
+    t.progress.mutateProblemState(t.drillId, unitCode, qid, (state) => {
+      state.cycleStartedAt = "2026-12-06T01:00:00.000Z";
+      state.exampleViewedAt = undefined;
+      state.attempts = [
+        { ts: "2026-12-06T01:01:00.000Z", input: "w1", verdict: "incorrect" },
+        { ts: "2026-12-06T01:02:00.000Z", input: "w2", verdict: "incorrect" },
+      ];
+      state.similarSlots = ["try2"];
+      state.variants = {
+        ...state.variants,
+        try2: { role: "try", variantId: ex1VariantId, attempts: [], servedAt: "2026-12-06T01:00:30.000Z" },
+      };
+    });
+
+    const ex2Res = await t.getVariant("mode=example");
+    assert.equal(ex2Res.status, 200);
+    const ex2 = await ex2Res.json();
+    assert.notEqual(t.record(ex2.token).variantId, ex1VariantId);
+  });
+
+  it("example exhaustion is reported by drill/list/open-next and suppresses See a worked example", async () => {
+    const t = await setup(1);
+    const openRes = await t.post({ action: "open-next" });
+    assert.equal(openRes.status, 200);
+    assert.equal((await openRes.json()).hasWorkedExamples, false);
+
+    const listRes = await (await t.getVariant("mode=list")).json();
+    assert.equal(listRes.hasWorkedExamples, false);
+
+    const drillJson = await (await t.getDrill()).json();
+    assert.equal(drillJson.problems[0].hasWorkedExamples, false);
+    assert.equal(drillJson.problems[0].hasVariants, true);
+
+    const { resultCardActions } = await import("../src/lib/similarTabs");
+    const plan = resultCardActions({
+      tab: "q",
+      hasVariants: true,
+      hasWorkedExamples: false,
+      canOpenNext: false,
+      rState: {
+        userInput: "",
+        score: 0,
+        hintsRevealed: 0,
+        setupRevealed: false,
+        stepsRevealed: false,
+        skipped: false,
+        mistakes: [],
+        durationMs: 0,
+        cycleStartedAt: "2026-12-06T00:00:00.000Z",
+        attempts: [
+          { ts: "2026-12-06T00:01:00.000Z", input: "a", verdict: "incorrect" },
+          { ts: "2026-12-06T00:02:00.000Z", input: "b", verdict: "incorrect" },
+        ],
+        lastCheck: { verdict: "incorrect", message: "Wrong", components: [], diagnostics: [] },
+      },
+      statuses: [{ token: "t1", slot: 1, status: "untried" }],
+      exampleViewed: false,
+    });
+    assert.equal(plan.showSeeExample, false);
   });
 });
 

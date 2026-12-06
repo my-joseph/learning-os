@@ -172,10 +172,12 @@ export async function GET(req: NextRequest) {
     }
     const variants = findVariantsForProblem(doc, problem);
     const tabs = deriveTabStatuses(state);
+    const tryReserved = collectTryReservedVariantIds(state);
     return NextResponse.json({
       unlocked: true,
       tabs,
       exhausted: !pickNextVariantForCycle(variants, state),
+      hasWorkedExamples: variants.some((v) => !tryReserved.has(String(v.variantId))),
       exampleViewedAt:
         state?.exampleViewedAt && isInCycle(state.exampleViewedAt, state.cycleStartedAt)
           ? state.exampleViewedAt
@@ -223,9 +225,12 @@ export async function GET(req: NextRequest) {
   }
 
   const variants = findVariantsForProblem(doc, problem);
-  const variantsById = new Map(variants.map((variant) => [variant.variantId, variant]));
+  // The example pool never includes an item reserved for Try (zero-leak): no distinct item -> exhausted.
+  const tryReserved = collectTryReservedVariantIds(state);
+  const examplePool = variants.filter((variant) => !tryReserved.has(String(variant.variantId)));
+  const examplePoolById = new Map(examplePool.map((variant) => [variant.variantId, variant]));
   const savedExamples = Object.entries(state?.variants ?? {}).flatMap(([token, record]) => {
-    const variant = record?.role === "example" ? variantsById.get(record.variantId) : undefined;
+    const variant = record?.role === "example" ? examplePoolById.get(record.variantId) : undefined;
     return variant ? [{ token, record, variant }] : [];
   });
   const savedExample = savedExamples.find(({ record }) => isInCycle(record.servedAt, state?.cycleStartedAt));
@@ -251,10 +256,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Reuse a previously served example only if it still belongs to this problem.
-  // The example pool never includes an item reserved for Try (zero-leak): no distinct item -> exhausted.
-  const tryReserved = collectTryReservedVariantIds(state);
-  const examplePool = variants.filter((variant) => !tryReserved.has(String(variant.variantId)));
+  // Reuse a previously served example only if it still belongs to this problem and is not reserved for Try.
   const picked = savedExamples[0]?.variant ?? pickExampleVariant(examplePool, collectSeenVariantIds(state));
   if (!picked) {
     return NextResponse.json(
@@ -344,6 +346,7 @@ export async function POST(req: NextRequest) {
       const unitCode = typeof doc.unitCode === "string" ? doc.unitCode : undefined;
       const served = registerServedVariant(drillId, unitCode, qid, String(picked.variantId), "try");
       const tabs = deriveTabStatuses(served.state);
+      const tryReserved = collectTryReservedVariantIds(served.state);
       return NextResponse.json({
         ...openedVariantPayload(
           drillId, qid, served.token, tabs.length, tabs.length,
@@ -351,6 +354,7 @@ export async function POST(req: NextRequest) {
         ),
         tabs,
         exhausted: !pickNextVariantForCycle(variants, served.state),
+        hasWorkedExamples: variants.some((v) => !tryReserved.has(String(v.variantId))),
       });
     }
 
@@ -391,20 +395,27 @@ export async function POST(req: NextRequest) {
     const hasSubstantiveInCycle = cycleRecAttempts.some((a) => isSubstantiveVerdict(a.verdict));
 
     const generation = resolved.record.generation ?? 0;
+    // Every Similar mutation names the generation it was made for; a missing one is rejected before receipt lookup.
+    if (typeof body.generation !== "number") {
+      return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+    }
     const operationId = isSafeId(body.operationId) && body.operationId.length <= 100
       ? body.operationId
       : undefined;
-    // A replayed Reset whose first request already committed returns the committed generation.
+    // A replayed Reset whose first request already committed returns the committed generation
+    // only when the caller's generation matches the receipt's source generation.
     const receipt = action === "reset" && operationId
       ? resolved.record.resetReceipts?.find(({ key }) => key === operationId)
       : undefined;
     if (receipt) {
+      if (body.generation !== receipt.generation - 1) {
+        return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+      }
       return NextResponse.json({
         ok: true, token: variantToken, action, generation: receipt.generation, replayed: true,
       });
     }
-    // Every Similar mutation names the generation it was made for; a stale or missing one is rejected,
-    // so a delayed write cannot restore state a Reset cleared.
+    // A stale generation on a new mutation is rejected so a delayed write cannot restore state a Reset cleared.
     if (body.generation !== generation) {
       return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
     }

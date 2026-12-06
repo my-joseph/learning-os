@@ -17,7 +17,7 @@ import { redactDrill, redactDrillForReview } from "@/lib/redact";
 import type { DrillDocument } from "@/types/drill";
 import { plainTitle } from "@/lib/titleText";
 import { openedSimilarTokens } from "@/lib/similarTabs";
-import { findVariantsForProblem } from "@/lib/variants";
+import { collectTryReservedVariantIds, findVariantsForProblem } from "@/lib/variants";
 
 /** Delete exactly one local drill content file; progress, workspaces, and Labs are retained. */
 export async function DELETE(req: NextRequest) {
@@ -90,8 +90,9 @@ export async function GET(req: NextRequest) {
           const problem = prob as unknown as Record<string, unknown>;
           const drill = doc as unknown as Record<string, unknown>;
           const variants = findVariantsForProblem(drill, problem, { bankCache: variantBankCache });
-          prob.hasWorkedExamples = variants.length > 0;
-          prob.hasVariants = prob.hasWorkedExamples || openedSimilarTokens(prob.state).length > 0;
+          const tryReserved = collectTryReservedVariantIds(prob.state);
+          prob.hasWorkedExamples = variants.some((v) => !tryReserved.has(String(v.variantId)));
+          prob.hasVariants = variants.length > 0 || openedSimilarTokens(prob.state).length > 0;
         }
         if (doc.drillId && wsDir && prob.workspaceFile) {
           const mappedRel = remapWorkspaceFileForMode(
