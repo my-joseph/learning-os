@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
 import unicodedata
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
 
 from code_engine.sandbox import assert_safe_contained_path
+from english_engine import progress_files
 from english_engine import word_stages as ws
 
 FILE_NAME = "sentences.json"
@@ -69,15 +68,4 @@ def remaining_due(day: dict) -> int:
 
 def save(state: dict[str, Any]) -> None:
     """Save a state assembled by the sentence bridge under the My words lock."""
-    path = store_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
-        tmp = Path(handle.name)
-        try:
-            json.dump(state, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-            os.replace(tmp, path)
-        finally:
-            tmp.unlink(missing_ok=True)
+    progress_files.atomic_write(store_path(), json.dumps(state, indent=2, sort_keys=True) + "\n")

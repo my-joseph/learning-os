@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import statistics
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+
+from english_engine import progress_files
 
 STORE_VERSION = 1
 
@@ -132,8 +133,8 @@ def store_path() -> Path:
 
 
 def _assert_in_english_dir(path: Path) -> Path:
-    base = english_dir().resolve()
-    resolved = path.resolve()
+    base = english_dir()
+    resolved = progress_files.contained_file(path)
     if not resolved.is_relative_to(base):
         raise ValueError(f"word stage records may only be saved under {base}")
     return resolved
@@ -157,13 +158,7 @@ def save_store(store: dict[str, Any], path: Path | None = None) -> Path:
     """Validate every record (no free text), then write atomically. Refuses paths outside `_english/`."""
     path = _assert_in_english_dir(path or store_path())
     validate_store(store)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps(store, indent=2, sort_keys=True) + "\n")
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    progress_files.atomic_write(path, json.dumps(store, indent=2, sort_keys=True) + "\n")
     return path
 
 
