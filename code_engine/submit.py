@@ -21,14 +21,15 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from code_engine.runners import (  # noqa: E402
+    incomplete_suite_case,
+    run_node_junit_cmd,
+    run_vitest_junit,
+)
+from code_engine.runners import (  # noqa: E402
     parse_completed_junit_run as _parse_completed_junit_run,  # noqa: F401 - re-exported for callers/tests
 )
 from code_engine.runners import (  # noqa: E402
     parse_junit_xml as _parse_junit_xml,  # noqa: F401 - re-exported for callers/tests
-)
-from code_engine.runners import (  # noqa: E402
-    run_node_junit_cmd,
-    run_vitest_junit,
 )
 from code_engine.sandbox import (  # noqa: E402
     JSON_SUFFIXES,
@@ -141,6 +142,7 @@ def _run_node_junit_cmd(
     file_hint: str = "",
     qid_hint: str = "Q01",
 ) -> list[dict]:
+    """Node suite for terminal submit: an empty or incomplete report is a failed case, never silence."""
     node_args = cmd[1:] if cmd and Path(cmd[0]).name == "node" else list(cmd)
     return run_node_junit_cmd(
         node_args,
@@ -150,8 +152,38 @@ def _run_node_junit_cmd(
         timeout_sec=timeout_sec,
         file_hint=file_hint,
         qid_hint=qid_hint,
+        require_complete=True,
         run_node_fn=run_node_isolated,
     )
+
+
+def _qid_of_file(name: str, default: str) -> str:
+    stem = name.split("_", 1)[0].upper()
+    return stem if re.match(r"^Q\d+$", stem) else default.upper()
+
+
+def _run_vitest_suite(files: list[Path], cwd: Path, *, hidden: bool, sandbox_root: Path, timeout_sec, default_qid: str):
+    """Vitest suite for terminal submit: no complete report means one failed case per question in the suite."""
+    cases = _run_vitest_junit(
+        files, cwd, timeout_sec=timeout_sec, force_hidden=hidden, require_complete=True, sandbox_root=sandbox_root
+    )
+    if cases:
+        return cases
+    qids = sorted({_qid_of_file(f.name, default_qid) for f in files}) or [default_qid.upper()]
+    return [incomplete_suite_case(q, force_hidden=hidden) for q in qids]
+
+
+def _fill_missing_counts(cases: list[dict], drill_doc: dict | None, problem_id: str | None) -> None:
+    """A question that reports fewer visible/hidden cases than the drill declares is incomplete."""
+    for prob in (drill_doc or {}).get("problems", []):
+        qid = str(prob.get("id", "")).upper()
+        if not qid or (problem_id is not None and qid != problem_id.upper()):
+            continue
+        for hidden, key in ((False, "visibleTests"), (True, "hiddenTests")):
+            expected = len(prob.get(key) or [])
+            mine = [c for c in cases if bool(c.get("is_hidden")) == hidden and extract_qid(c) == qid]
+            if expected and len(mine) < expected and all(c["passed"] for c in mine):
+                cases.append(incomplete_suite_case(qid, force_hidden=hidden))
 
 
 def run_tests_junit(
@@ -195,11 +227,13 @@ def run_tests_junit(
         if needs_react:
             if visible_files:
                 cases.extend(
-                    _run_vitest_junit(
+                    _run_vitest_suite(
                         visible_files,
                         work_dir,
-                        timeout_sec=timeout_sec,
+                        hidden=False,
                         sandbox_root=sbx_root,
+                        timeout_sec=timeout_sec,
+                        default_qid=problem_id or "Q01",
                     )
                 )
         else:
@@ -243,12 +277,13 @@ def run_tests_junit(
             qid_hint = str(hidden_probs[0].get("id") or problem_id or "Q01").upper()
             if react_dom:
                 cases.extend(
-                    _run_vitest_junit(
+                    _run_vitest_suite(
                         hidden_files,
                         hidden_dir,
-                        timeout_sec=timeout_sec,
-                        force_hidden=True,
+                        hidden=True,
                         sandbox_root=sbx_root,
+                        timeout_sec=timeout_sec,
+                        default_qid=qid_hint,
                     )
                 )
             else:
@@ -271,6 +306,7 @@ def run_tests_junit(
                         )
                     )
 
+    _fill_missing_counts(cases, drill_doc, problem_id)
     return cases
 
 

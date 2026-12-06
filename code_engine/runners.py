@@ -149,6 +149,23 @@ def parse_completed_junit_run(raw: str, returncode: int, *, force_hidden: bool) 
     return [] if (returncode != 0 and all(case["passed"] for case in cases)) else cases
 
 
+INCOMPLETE_SUITE_NAME = "Test suite did not produce a complete report"
+
+
+def incomplete_suite_case(qid: str, *, force_hidden: bool = False) -> dict[str, Any]:
+    """The failed case that stands in for a scheduled suite with no complete report (same wording as Lab review).
+
+    It carries no file name or message, so a hidden suite leaks nothing into learner-visible output."""
+    return {
+        "name": f"[{qid}] {INCOMPLETE_SUITE_NAME}",
+        "file": "",
+        "classname": "",
+        "passed": False,
+        "failure_msg": "",
+        "is_hidden": force_hidden,
+    }
+
+
 def _error_case(name: str, msg: str, *, force_hidden: bool = False, file_hint: str = "") -> dict[str, Any]:
     return {
         "name": name,
@@ -193,9 +210,13 @@ def run_node_junit_cmd(
     timeout_sec: float | None = None,
     file_hint: str = "",
     qid_hint: str = "Q01",
+    require_complete: bool = False,
     run_node_fn: Callable[..., SandboxResult] = run_node_isolated,
 ) -> list[dict[str, Any]]:
-    """Run one Node `--test --test-reporter=junit` command inside the sandbox and parse results."""
+    """Run one Node `--test --test-reporter=junit` command inside the sandbox and parse results.
+
+    With `require_complete=True` (terminal submit) a run that exits 0 but yields no complete report is
+    returned as one failed case instead of an empty list, so a scheduled suite can never vanish."""
     eff_timeout = timeout_sec if timeout_sec is not None else DEFAULT_TIMEOUT_SEC
     proc = run_node_fn(list(node_args), cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
     bounded = _check_proc_bounds(
@@ -208,10 +229,16 @@ def run_node_junit_cmd(
     )
     if bounded is not None:
         return bounded
-    parsed = parse_junit_xml(proc.stdout + "\n" + proc.stderr, force_hidden=force_hidden)
+    raw = proc.stdout + "\n" + proc.stderr
+    if require_complete:
+        parsed = parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden)
+    else:
+        parsed = parse_junit_xml(raw, force_hidden=force_hidden)
     if not parsed and proc.returncode != 0:
         err_msg = (proc.stderr or proc.stdout or f"Exited with code {proc.returncode}").strip()
         return [_error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)]
+    if not parsed and require_complete:
+        return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
     return parsed
 
 
@@ -260,7 +287,7 @@ def run_vitest_junit(
         allow_js = ", ".join(json.dumps(d) for d in allowed_dirs)
         config_path.write_text(
             "import { defineConfig } from 'vitest/config';\n"
-            f"export default defineConfig({{ root: {json.dumps(str(test_root))}, esbuild: {{ jsx: 'automatic' }}, test: {{ environment: 'jsdom' }}, server: {{ fs: {{ allow: [{allow_js}] }} }} }});\n",
+            f"export default defineConfig({{ root: {json.dumps(str(test_root))}, esbuild: {{ jsx: 'automatic' }}, test: {{ environment: 'jsdom', cache: false }}, server: {{ fs: {{ allow: [{allow_js}] }} }} }});\n",
             encoding="utf-8",
         )
         env_extra = {k: v for k, v in (env or {}).items() if k in ("LAB_SRC_DIR",)}

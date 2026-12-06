@@ -252,3 +252,186 @@ def test_junit_qid_grouping_handles_brackets_underscores_and_files():
     assert sorted(grouped.keys()) == ["Q01", "Q02", "Q03", "Q04"]
     assert len(grouped["Q02"]) == 2
     assert [c["name"] for c in grouped["Q03"]] == ["parse_json handles null"]
+
+
+# --- terminal submit must not grade an incomplete test run (health check N1) -------------------------------
+
+_NODE_PASS_XML = (
+    '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="s" tests="1" failures="0">'
+    '<testcase name="{name}" time="0.001" /></testsuite></testsuites>'
+)
+_EMPTY_XML = '<?xml version="1.0" encoding="utf-8"?><testsuites></testsuites>'
+_HIDDEN_FILE_MARKER = "Q01_secretHiddenName"
+
+
+def _submit_drill(tmp_path, monkeypatch, *, react: bool = False) -> tuple[dict, Path]:
+    from code_engine.workspace import materialize_drill_workspace
+
+    monkeypatch.chdir(tmp_path)
+    doc = {
+        "drillId": "DRL-PRG-SUBMIT-01",
+        "subject": "PRG",
+        "unitCode": "PRG-T00-C02-U01",
+        "chapterCode": "PRG-T00-C02",
+        "topicCode": "PRG-T00",
+        "unitTitle": "Submit completeness",
+        "environment": "react-dom" if react else "node-vanilla",
+        "problems": [
+            {
+                "id": "Q01",
+                "levelLabel": "L1",
+                "category": "Problem Solving",
+                "prompt": "Implement `addNums(a, b)`.",
+                "entryPoint": "addNums",
+                "codeType": "problem-solving",
+                "starterCode": "function addNums(a, b) {\n  return a + b;\n}\nmodule.exports = { addNums };\n",
+                "solutionCode": "function addNums(a, b) {\n  return a + b;\n}\nmodule.exports = { addNums };\n",
+                "visibleTests": [{"name": "adds", "testCode": "assert.strictEqual(addNums(1, 2), 3);"}],
+                "hiddenTests": [{"name": "negatives", "testCode": "assert.strictEqual(addNums(-4, 1), -3);"}],
+                "steps": [{"explain": "Return the sum."}],
+            }
+        ],
+    }
+    materialize_drill_workspace(doc, root_dir=str(tmp_path))
+    return doc, tmp_path / "drills" / "workspace" / doc["drillId"]
+
+
+def _fake_node(visible_xml: str, hidden_xml: str, rc: int = 0):
+    from code_engine.sandbox import SandboxResult
+
+    def run(args, *, cwd, sandbox_root, **_):
+        xml = hidden_xml if any(".hidden.test." in str(a) for a in args) else visible_xml
+        return SandboxResult(returncode=rc, stdout=xml, stderr="")
+
+    return run
+
+
+def _graded_with_passing_review(doc: dict, cases: list[dict]) -> tuple[dict, dict]:
+    doc["problems"][0]["state"] = {"reviews": [{"at": "2999-01-01T00:00:00.000Z", "verdict": "pass"}]}
+    res = drill_submit.evaluate_and_record_submission(doc, cases, now_iso="2999-01-02T00:00:00.000Z")
+    return res, doc["sessionSummary"]
+
+
+@pytest.mark.parametrize("which", ["hidden", "visible"])
+def test_empty_node_report_with_exit_zero_is_not_graded(tmp_path, monkeypatch, which):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+    hid = _NODE_PASS_XML.format(name="[Q01-HIDDEN-T01] negatives")
+    vis_xml, hid_xml = (ok, _EMPTY_XML) if which == "hidden" else (_EMPTY_XML, hid)
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(vis_xml, hid_xml)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    failed = [c for c in cases if not c["passed"]]
+    assert failed and all("did not produce a complete report" in c["name"] for c in failed)
+    assert all(c["is_hidden"] is (which == "hidden") for c in failed)
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False
+    assert res["evaluated_questions"][0]["passed"] is False
+    assert summary["practiceStatus"] == "Needs Retry"
+    assert summary["score"] != 1.0
+
+
+def test_missing_report_text_never_reaches_the_learner_summary(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(ok, _EMPTY_XML)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    _, summary = _graded_with_passing_review(doc, cases)
+    shown = json.dumps(summary) + json.dumps([c for c in cases if not c["is_hidden"]])
+    assert "hidden.test" not in shown and "negatives" not in shown and "HIDDEN" not in shown
+    assert "Hidden checks failed" in summary["divergedStepsSummary"]
+    assert not any(c["file"] or c["failure_msg"] for c in cases if c["is_hidden"] and not c["passed"])
+
+
+def test_complete_node_run_still_grades(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+    hid = _NODE_PASS_XML.format(name="[Q01-HIDDEN-T01] negatives")
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(ok, hid)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    assert [c["passed"] for c in cases] == [True, True]
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is True and summary["practiceStatus"] == "Graded"
+
+
+def test_fewer_cases_than_the_drill_declares_is_incomplete(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["visibleTests"].append({"name": "second", "testCode": "assert.ok(true);"})
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")  # the report has 1 visible case, the drill declares 2
+    hid = _NODE_PASS_XML.format(name="[Q01-HIDDEN-T01] negatives")
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(ok, hid)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(not c["passed"] and not c["is_hidden"] for c in cases)
+    res, _ = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False
+
+
+def test_empty_vitest_report_with_exit_zero_is_not_graded(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch, react=True)
+    seen = []
+
+    def fake_vitest(files, cwd, **kwargs):
+        seen.append(kwargs.get("require_complete"))
+        # what the real runner returns for an empty report under require_complete
+        return (
+            []
+            if kwargs.get("force_hidden")
+            else [
+                {
+                    "name": "[Q01-T01] adds",
+                    "file": "Q01.test.tsx",
+                    "classname": "",
+                    "passed": True,
+                    "failure_msg": "",
+                    "is_hidden": False,
+                }
+            ]
+        )
+
+    monkeypatch.setattr(drill_submit, "_run_vitest_junit", fake_vitest)
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert seen and all(seen)
+    hidden = [c for c in cases if c["is_hidden"]]
+    assert len(hidden) == 1 and not hidden[0]["passed"] and "complete report" in hidden[0]["name"]
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False and summary["practiceStatus"] == "Needs Retry"
+
+
+def test_vitest_exit_zero_with_empty_junit_file_yields_no_cases_under_require_complete(tmp_path):
+    from code_engine.runners import run_vitest_junit
+    from code_engine.sandbox import SandboxResult
+
+    tools = tmp_path / "tools"
+    (tools / "node_modules" / ".bin").mkdir(parents=True)
+    (tools / "node_modules" / ".bin" / "vitest").write_text("", encoding="utf-8")
+    test_file = tmp_path / "Q01_x.test.tsx"
+    test_file.write_text("", encoding="utf-8")
+
+    def fake_vitest(files, *, report_path, **_):
+        report_path.write_text(_EMPTY_XML, encoding="utf-8")
+        return SandboxResult(returncode=0, stdout="", stderr="")
+
+    out = run_vitest_junit(
+        [test_file], tmp_path, require_complete=True, tools_lint_dir=tools, run_vitest_fn=fake_vitest
+    )
+    assert out == []
+
+
+def test_vitest_config_disables_the_results_cache_the_sandbox_cannot_write(tmp_path):
+    """A passing run must not exit 1 because Vitest could not write its cache into the read-only shared modules."""
+    from code_engine.runners import run_vitest_junit
+    from code_engine.sandbox import SandboxResult
+
+    tools = tmp_path / "tools"
+    (tools / "node_modules" / ".bin").mkdir(parents=True)
+    (tools / "node_modules" / ".bin" / "vitest").write_text("", encoding="utf-8")
+    test_file = tmp_path / "Q01_x.test.tsx"
+    test_file.write_text("", encoding="utf-8")
+    configs = []
+
+    def fake_vitest(files, *, config_path, report_path, **_):
+        configs.append(Path(config_path).read_text(encoding="utf-8"))
+        report_path.write_text(_NODE_PASS_XML.format(name="[Q01-T01] a"), encoding="utf-8")
+        return SandboxResult(returncode=0, stdout="", stderr="")
+
+    run_vitest_junit([test_file], tmp_path, require_complete=True, tools_lint_dir=tools, run_vitest_fn=fake_vitest)
+    assert "cache: false" in configs[0]
