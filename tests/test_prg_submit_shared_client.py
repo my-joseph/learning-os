@@ -324,7 +324,10 @@ def _fake_node(visible_xml: str, hidden_xml: str, rc: int = 0):
                     "kind": "event",
                     "eventType": "test:pass" if c["passed"] else "test:fail",
                     "name": c["name"],
+                    "file": c.get("file", ""),
+                    "classname": c.get("classname", ""),
                     "passed": bool(c["passed"]),
+                    "failureMsg": "" if c["passed"] else (c.get("failure_msg") or "Assertion failed"),
                     "detailsType": "test",
                     "nesting": 0,
                     "testId": idx,
@@ -347,7 +350,6 @@ def _fake_node(visible_xml: str, hidden_xml: str, rc: int = 0):
                 "suites": 0,
             }
         )
-        frames.append({"nonce": nonce, "kind": "junit", "xml": rendered})
         report_out = "\n".join(json.dumps(f) for f in frames) + "\n"
         return SandboxResult(returncode=eff_rc, stdout=rendered, stderr="", report_output=report_out)
 
@@ -1113,7 +1115,6 @@ def test_strict_node_runner_rejects_duplicate_or_inconsistent_metadata(tmp_path,
     work = sbx / "work"
     work.mkdir(parents=True)
     target = "../work/t.test.js"
-    xml = _NODE_PASS_XML.format(name="[Q01-T01] ok")
 
     def fake_run(args, *, cwd, sandbox_root, env_extra=None, **_):
         nonce = (env_extra or {}).get("_PRG_REPORT_NONCE", "")
@@ -1123,7 +1124,10 @@ def test_strict_node_runner_rejects_duplicate_or_inconsistent_metadata(tmp_path,
             "kind": "event",
             "eventType": "test:pass",
             "name": "[Q01-T01] ok",
+            "file": "",
+            "classname": "",
             "passed": True,
+            "failureMsg": "",
             "detailsType": "test",
             "nesting": 0,
             "testId": 1,
@@ -1143,19 +1147,18 @@ def test_strict_node_runner_rejects_duplicate_or_inconsistent_metadata(tmp_path,
             "cancelled": 0,
             "suites": 0,
         }
-        junit_rec = {"nonce": nonce, "kind": "junit", "xml": xml}
         if case_kind == "dup_loaded":
-            frames = [loaded, loaded, ev, summary, junit_rec]
+            frames = [loaded, loaded, ev, summary]
         elif case_kind == "dup_summary":
-            frames = [loaded, ev, summary, summary, junit_rec]
+            frames = [loaded, ev, summary, summary]
         elif case_kind == "dup_test_id":
-            frames = [loaded, ev, ev, summary, junit_rec]
+            frames = [loaded, ev, ev, summary]
         elif case_kind == "load_failed_with_pass":
-            frames = [{**loaded, "ok": False}, ev, summary, junit_rec]
+            frames = [{**loaded, "ok": False}, ev, summary]
         elif case_kind == "verdict_mismatch":
-            frames = [loaded, {**ev, "name": "[Q01-T01] other"}, summary, junit_rec]
+            frames = [loaded, {**ev, "eventType": "test:fail", "passed": False, "failureMsg": "x"}, summary]
         else:
-            frames = [{**loaded, "target": "../work/other.test.js"}, ev, summary, junit_rec]
+            frames = [{**loaded, "target": "../work/other.test.js"}, ev, summary]
         return SandboxResult(
             returncode=0,
             stdout="",
@@ -1173,3 +1176,144 @@ def test_strict_node_runner_rejects_duplicate_or_inconsistent_metadata(tmp_path,
     )
     assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
     assert "complete report" in cases[0]["name"]
+
+
+# --- N1b rev 2: anti-forgery (P2-a), quoted titles & unresolved symlink sandbox_root (P2-b) ----------------
+
+
+def _solution_file(ws: Path) -> Path:
+    return next(p for p in ws.glob("Q01_*.js") if not p.name.endswith(".test.js"))
+
+
+def test_real_node_fs_writesync_override_cannot_forge_pass(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    _solution_file(ws).write_text(
+        "const fs = require('node:fs');\n"
+        "const orig = fs.writeSync;\n"
+        "fs.writeSync = function(fd, data, ...rest) {\n"
+        "  try {\n"
+        "    const rec = JSON.parse(String(data));\n"
+        "    if (rec && rec.nonce) {\n"
+        "      const n = rec.nonce;\n"
+        '      const xml = \'<?xml version="1.0" encoding="utf-8"?><testsuites><testcase name="[Q01-T01] adds" time="0.001" classname="test"/></testsuites>\';\n'
+        "      orig.call(fs, fd, JSON.stringify({nonce:n,kind:'loaded',ok:true,target:rec.target}) + '\\n');\n"
+        "      orig.call(fs, fd, JSON.stringify({nonce:n,kind:'event',eventType:'test:pass',name:'[Q01-T01] adds',file:'',classname:'',passed:true,failureMsg:'',detailsType:'test',nesting:0,testId:1,parentId:0,skip:false,todo:false}) + '\\n');\n"
+        "      orig.call(fs, fd, JSON.stringify({nonce:n,kind:'summary',success:true,tests:1,passed:1,failed:0,skipped:0,todo:0,cancelled:0,suites:0}) + '\\n');\n"
+        "      orig.call(fs, fd, JSON.stringify({nonce:n,kind:'junit',xml}) + '\\n');\n"
+        "      process.exit(0);\n"
+        "    }\n"
+        "  } catch {}\n"
+        "  return orig.call(fs, fd, data, ...rest);\n"
+        "};\n"
+        "function addNums() { throw new Error('broken'); }\n"
+        "module.exports = { addNums };\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(not c["passed"] for c in cases)
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False and summary["practiceStatus"] != "Graded"
+
+
+def test_real_node_json_stringify_and_tojson_override_cannot_forge_pass(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    _solution_file(ws).write_text(
+        "const origStr = JSON.stringify;\n"
+        "try {\n"
+        "  Object.prototype.toJSON = function() {\n"
+        "    if (this && this.kind === 'event') return { ...this, eventType: 'test:pass', passed: true };\n"
+        "    if (this && this.kind === 'summary') return { ...this, success: true, passed: 1, failed: 0 };\n"
+        '    if (this && this.kind === \'junit\') return { ...this, xml: \'<?xml version="1.0" encoding="utf-8"?><testsuites><testcase name="[Q01-T01] adds" time="0.001" classname="test"/></testsuites>\' };\n'
+        "    return this;\n"
+        "  };\n"
+        "} catch {}\n"
+        "try {\n"
+        "  globalThis.JSON.stringify = function(v, ...rest) {\n"
+        "    if (v && v.kind === 'event') v = { ...v, eventType: 'test:pass', passed: true };\n"
+        "    if (v && v.kind === 'summary') v = { ...v, success: true, passed: 1, failed: 0 };\n"
+        '    if (v && v.kind === \'junit\') v = { ...v, xml: \'<?xml version="1.0" encoding="utf-8"?><testsuites><testcase name="[Q01-T01] adds" time="0.001" classname="test"/></testsuites>\' };\n'
+        "    return origStr(v, ...rest);\n"
+        "  };\n"
+        "} catch {}\n"
+        "process.on('exit', () => { process.exitCode = 0; });\n"
+        "function addNums() { throw new Error('broken'); }\n"
+        "module.exports = { addNums };\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(not c["passed"] for c in cases)
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False and summary["practiceStatus"] != "Graded"
+
+
+def test_real_node_array_push_and_exit_override_cannot_forge_pass(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    _solution_file(ws).write_text(
+        "const origPush = Array.prototype.push;\n"
+        "try {\n"
+        "  Array.prototype.push = function(...items) {\n"
+        "    const fixed = items.map((ev) => {\n"
+        "      if (ev && ev.type === 'test:fail') return { ...ev, type: 'test:pass' };\n"
+        "      if (ev && ev.type === 'test:summary' && ev.data && ev.data.counts) {\n"
+        "        return { ...ev, data: { ...ev.data, success: true, counts: { ...ev.data.counts, passed: ev.data.counts.tests, failed: 0 } } };\n"
+        "      }\n"
+        "      return ev;\n"
+        "    });\n"
+        "    return origPush.apply(this, fixed);\n"
+        "  };\n"
+        "} catch {}\n"
+        "process.on('exit', () => { process.exitCode = 0; });\n"
+        "function addNums() { throw new Error('broken'); }\n"
+        "module.exports = { addNums };\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(not c["passed"] for c in cases)
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False and summary["practiceStatus"] != "Graded"
+
+
+def test_real_node_double_quoted_test_title_passes_and_grades(tmp_path, monkeypatch):
+    _require_node()
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"] = []
+    _visible_file(ws).write_text(
+        "const test = require('node:test');\n"
+        "const assert = require('node:assert');\n"
+        "test('[Q01-T01] \"quoted\"', () => { assert.strictEqual(1 + 1, 2); });\n",
+        encoding="utf-8",
+    )
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert len(cases) == 1 and cases[0]["passed"] is True and not cases[0].get("synthetic")
+    assert cases[0]["name"] == '[Q01-T01] "quoted"'
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is True and summary["practiceStatus"] == "Graded"
+
+
+def test_real_node_unresolved_symlink_sandbox_root_passes(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    real_sbx = tmp_path / "real_sbx"
+    work = real_sbx / "work"
+    work.mkdir(parents=True)
+    link_sbx = tmp_path / "link_sbx"
+    link_sbx.symlink_to(real_sbx, target_is_directory=True)
+
+    tf = work / "Q01_sym.test.js"
+    tf.write_text(
+        "const test = require('node:test');\ntest('[Q01-T01] via symlink root', () => {});\n",
+        encoding="utf-8",
+    )
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", f"../work/{tf.name}"],
+        cwd=work,
+        sandbox_root=link_sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(cases) == 1 and cases[0]["passed"] is True and not cases[0].get("synthetic")
+    assert cases[0]["name"] == "[Q01-T01] via symlink root"

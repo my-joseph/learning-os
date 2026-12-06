@@ -8,7 +8,6 @@ import os
 import re
 import secrets
 import xml.etree.ElementTree as ET
-from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -244,11 +243,12 @@ def run_node_junit_cmd(
         return parsed
 
     node_flags, scheduled_file = _extract_single_scheduled_file(args)
-    harness_args, nonce = _with_strict_node_harness(node_flags, scheduled_file, Path(sandbox_root))
+    sbx_real = Path(os.path.realpath(sandbox_root))
+    harness_args, nonce = _with_strict_node_harness(node_flags, scheduled_file, sbx_real)
     proc = run_node_fn(
         harness_args,
         cwd=cwd,
-        sandbox_root=sandbox_root,
+        sandbox_root=sbx_real,
         timeout_sec=eff_timeout,
         env_extra={_REPORT_NONCE_ENV: nonce},
         report_channel_env=_REPORT_FD_ENV,
@@ -288,77 +288,81 @@ _MAX_REPORT_RECORDS = 10_000
 _MAX_JSON_DEPTH = 16
 
 # Trusted reporter + one-shot target loader for strict Node runs.
-# Reads the inherited pipe FD and per-run nonce before any test/learner module loads, immediately deletes both
-# from `process.env`, and writes authenticated JSON frames (load status, test events, summary, JUnit XML) only
-# to the dedicated runner pipe — completely isolated from learner stdout/stderr.
+# Pre-binds module functions and intrinsics BEFORE any test/learner module loads, reads and immediately deletes
+# the inherited pipe FD and per-run nonce from `process.env`, and writes flat authenticated JSON frames from
+# primitive fields only directly to the runner pipe — completely isolated from learner stdout/stderr and without
+# post-import `junit(replay())` or mutable prototype/export lookups.
 _STRICT_NODE_REPORTER_JS = """import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { junit } from "node:test/reporters";
 
-const _fd = Number(process.env._PRG_REPORT_FD);
-const _nonce = String(process.env._PRG_REPORT_NONCE || "");
+const _writeSync = fs.writeSync.bind(fs);
+const _resolve = path.resolve.bind(path);
+const _toFileURL = pathToFileURL;
+const _str = JSON.stringify;
+const _String = String;
+const _Number = Number;
+const _Boolean = Boolean;
+const _isInt = Number.isInteger;
+const _slice = String.prototype.slice;
+
+const _fd = _Number(process.env._PRG_REPORT_FD);
+const _nonce = _String(process.env._PRG_REPORT_NONCE || "");
 delete process.env._PRG_REPORT_FD;
 delete process.env._PRG_REPORT_NONCE;
 
-const _write = (obj) => {
-  fs.writeSync(_fd, JSON.stringify({ nonce: _nonce, ...obj }) + "\\n");
+const _send = (line) => {
+  _writeSync(_fd, line + "\\n");
 };
+const _s = (v) => _str(_String(v ?? ""));
+const _b = (v) => (_Boolean(v) ? "true" : "false");
+const _n = (v) => (_isInt(v) ? _String(v) : "null");
 
 let _started = false;
 export async function runTarget(targetArg) {
   if (_started) throw new Error("runner target already started");
   _started = true;
-  const target = path.resolve(targetArg);
+  const target = _resolve(targetArg);
   try {
-    await import(pathToFileURL(target).href);
-    _write({ kind: "loaded", ok: true, target: targetArg });
+    await import(_toFileURL(target).href);
+    _send(`{"nonce":${_s(_nonce)},"kind":"loaded","ok":true,"target":${_s(targetArg)}}`);
   } catch {
-    _write({ kind: "loaded", ok: false, target: targetArg });
+    _send(`{"nonce":${_s(_nonce)},"kind":"loaded","ok":false,"target":${_s(targetArg)}}`);
     process.exitCode = 1;
   }
 }
 
 export default async function* reporter(source) {
-  const events = [];
   for await (const ev of source) {
-    events.push(ev);
     if (ev.type === "test:pass" || ev.type === "test:fail") {
       const d = ev.data || {};
       const det = d.details || {};
-      _write({
-        kind: "event",
-        eventType: ev.type,
-        name: d.name,
-        passed: ev.type === "test:pass",
-        detailsType: det.type ?? null,
-        nesting: d.nesting,
-        testId: d.testId ?? null,
-        parentId: d.parentId ?? null,
-        skip: Boolean(d.skip),
-        todo: Boolean(d.todo),
-      });
+      let failureMsg = "";
+      if (ev.type === "test:fail") {
+        try {
+          const err = det.error;
+          const rawMsg =
+            (err && err.cause && typeof err.cause.message === "string" && err.cause.message) ||
+            (err && typeof err.message === "string" && err.message) ||
+            "Assertion failed";
+          failureMsg = _slice.call(_String(rawMsg), 0, 4096);
+        } catch {
+          failureMsg = "Assertion failed";
+        }
+      }
+      const detailsType = typeof det.type === "string" ? _s(det.type) : "null";
+      const classname =
+        typeof d.classname === "string" ? d.classname : typeof det.classname === "string" ? det.classname : "";
+      _send(
+        `{"nonce":${_s(_nonce)},"kind":"event","eventType":${_s(ev.type)},"name":${_s(d.name ?? "")},"file":${_s(d.file ?? "")},"classname":${_s(classname)},"passed":${_b(ev.type === "test:pass")},"failureMsg":${_s(failureMsg)},"detailsType":${detailsType},"nesting":${_n(d.nesting)},"testId":${_n(d.testId)},"parentId":${_n(d.parentId)},"skip":${_b(d.skip)},"todo":${_b(d.todo)}}`
+      );
     } else if (ev.type === "test:summary") {
       const c = (ev.data && ev.data.counts) || {};
-      _write({
-        kind: "summary",
-        success: Boolean(ev.data && ev.data.success),
-        tests: c.tests ?? 0,
-        passed: c.passed ?? 0,
-        failed: c.failed ?? 0,
-        skipped: c.skipped ?? 0,
-        todo: c.todo ?? 0,
-        cancelled: c.cancelled ?? 0,
-        suites: c.suites ?? 0,
-      });
+      _send(
+        `{"nonce":${_s(_nonce)},"kind":"summary","success":${_b(ev.data && ev.data.success)},"tests":${_n(c.tests ?? 0)},"passed":${_n(c.passed ?? 0)},"failed":${_n(c.failed ?? 0)},"skipped":${_n(c.skipped ?? 0)},"todo":${_n(c.todo ?? 0)},"cancelled":${_n(c.cancelled ?? 0)},"suites":${_n(c.suites ?? 0)}}`
+      );
     }
   }
-  async function* replay() {
-    for (const ev of events) yield ev;
-  }
-  let xml = "";
-  for await (const chunk of junit(replay())) xml += chunk;
-  _write({ kind: "junit", xml });
 }
 """
 
@@ -392,19 +396,23 @@ def _extract_single_scheduled_file(args: Sequence[str]) -> tuple[list[str], str]
 def _with_strict_node_harness(
     node_flags: Sequence[str], scheduled_file: str, sandbox_root: Path
 ) -> tuple[list[str], str]:
-    """Write the per-run trusted reporter + harness entry script inside `sandbox_root`."""
-    sandbox_root.mkdir(parents=True, exist_ok=True)
+    """Write the per-run trusted reporter + harness entry script inside resolved `sandbox_root`."""
+    sbx_real = Path(os.path.realpath(sandbox_root))
+    sbx_real.mkdir(parents=True, exist_ok=True)
     run_id = secrets.token_hex(8)
     nonce = secrets.token_hex(16)
-    reporter_path = sandbox_root / f"strict_reporter_{run_id}.mjs"
-    harness_path = sandbox_root / f"strict_harness_{run_id}.mjs"
+    reporter_path = sbx_real / f"strict_reporter_{run_id}.mjs"
+    harness_path = sbx_real / f"strict_harness_{run_id}.mjs"
     reporter_path.write_text(_STRICT_NODE_REPORTER_JS, encoding="utf-8")
     harness_path.write_text(
         f"import {{ runTarget }} from {json.dumps(str(reporter_path))};\nawait runTarget(process.argv[2]);\n",
         encoding="utf-8",
     )
+    flags = list(node_flags)
+    if "--frozen-intrinsics" not in flags:
+        flags.insert(0, "--frozen-intrinsics")
     cmd_args = [
-        *node_flags,
+        *flags,
         f"--test-reporter={reporter_path}",
         "--test-reporter-destination=stderr",
         str(harness_path),
@@ -452,7 +460,7 @@ def _parse_authenticated_node_report(
     returncode: int,
     force_hidden: bool,
 ) -> list[dict[str, Any]] | None:
-    """Validate authenticated JSON-line frames from the runner pipe and reconcile leaf events with JUnit."""
+    """Validate authenticated JSON-line frames from the runner pipe and build testcase dicts directly from leaf events."""
     if not report_output or not expected_nonce:
         return None
     lines = [ln for ln in report_output.splitlines() if ln.strip()]
@@ -461,7 +469,6 @@ def _parse_authenticated_node_report(
 
     loaded: dict[str, Any] | None = None
     summary: dict[str, Any] | None = None
-    junit_xml: str | None = None
     events: list[dict[str, Any]] = []
     seen_test_ids: set[int] = set()
 
@@ -493,17 +500,13 @@ def _parse_authenticated_node_report(
             if not all(_is_strict_int(rec.get(k)) and rec[k] >= 0 for k in int_keys):
                 return None
             summary = rec
-        elif kind == "junit":
-            if junit_xml is not None:
-                return None
-            xml = rec.get("xml")
-            if not isinstance(xml, str) or not xml.strip():
-                return None
-            junit_xml = xml
         elif kind == "event":
             ev_type = rec.get("eventType")
             name = rec.get("name")
+            file_val = rec.get("file")
+            classname = rec.get("classname")
             passed = rec.get("passed")
+            failure_msg = rec.get("failureMsg")
             details_type = rec.get("detailsType")
             nesting = rec.get("nesting")
             test_id = rec.get("testId")
@@ -513,8 +516,11 @@ def _parse_authenticated_node_report(
             if (
                 ev_type not in ("test:pass", "test:fail")
                 or not isinstance(name, str)
+                or not isinstance(file_val, str)
+                or not isinstance(classname, str)
                 or not isinstance(passed, bool)
                 or passed != (ev_type == "test:pass")
+                or not isinstance(failure_msg, str)
                 or (details_type is not None and not isinstance(details_type, str))
                 or not (_is_strict_int(nesting) and nesting >= 0)
                 or not _is_strict_int(test_id)
@@ -533,7 +539,7 @@ def _parse_authenticated_node_report(
 
     if loaded is None or loaded["ok"] is not True:
         return None
-    if summary is None or junit_xml is None or not events:
+    if summary is None or not events:
         return None
     if summary["skipped"] != 0 or summary["todo"] != 0 or summary["cancelled"] != 0:
         return None
@@ -542,17 +548,25 @@ def _parse_authenticated_node_report(
     if (returncode != 0 and summary["failed"] == 0) or (returncode == 0 and summary["failed"] > 0):
         return None
 
-    cases = parse_completed_junit_run(junit_xml, returncode, force_hidden=force_hidden)
-    if not cases:
-        return None
-
     parent_ids = {e["parentId"] for e in events}
     leaf_events = [e for e in events if e["detailsType"] != "suite" and e["testId"] not in parent_ids]
-    if not leaf_events or len(leaf_events) != len(cases):
+    if not leaf_events or summary["tests"] < len(leaf_events):
         return None
-    if Counter((e["name"], e["passed"]) for e in leaf_events) != Counter((c["name"], bool(c["passed"])) for c in cases):
+    leaf_failed = sum(1 for e in leaf_events if not e["passed"])
+    if (summary["failed"] == 0 and leaf_failed != 0) or (summary["failed"] > 0 and leaf_failed == 0):
         return None
-    return cases
+
+    return [
+        {
+            "name": e["name"],
+            "file": e["file"],
+            "classname": e["classname"],
+            "passed": e["passed"],
+            "failure_msg": "" if e["passed"] else (e["failureMsg"] or "Assertion failed"),
+            "is_hidden": force_hidden or "HIDDEN" in e["name"].upper(),
+        }
+        for e in leaf_events
+    ]
 
 
 def run_vitest_junit(
