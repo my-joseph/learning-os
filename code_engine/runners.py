@@ -163,6 +163,7 @@ def incomplete_suite_case(qid: str, *, force_hidden: bool = False) -> dict[str, 
         "passed": False,
         "failure_msg": "",
         "is_hidden": force_hidden,
+        "synthetic": True,
     }
 
 
@@ -174,6 +175,7 @@ def _error_case(name: str, msg: str, *, force_hidden: bool = False, file_hint: s
         "passed": False,
         "failure_msg": msg,
         "is_hidden": force_hidden,
+        "synthetic": True,  # a runner-level failure (timeout, limit, no report), not a test assertion
     }
 
 
@@ -235,13 +237,13 @@ def run_node_junit_cmd(
         if not parsed and proc.returncode != 0:
             return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
         return parsed
-    parsed = _real_node_cases(parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden), file_hint)
+    parsed = _real_node_cases(
+        parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden), str(node_args[-1])
+    )
     if parsed:
         return parsed
-    # No complete report. A run with no report at all and a bad exit keeps the raw failure; a report the
-    # strict parser rejected (or one with no real test) gets the generic case, so nothing raw is shown.
-    if proc.returncode != 0 and "<testsuite" not in raw:
-        return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
+    # Strict mode: any run without a complete report (none, truncated, rejected, or no real test) gets the
+    # generic case; raw process output is never shown for it.
     return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
 
 
@@ -250,18 +252,12 @@ def _execution_failure(proc: SandboxResult, qid_hint: str, force_hidden: bool, f
     return _error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)
 
 
-def _real_node_cases(cases: list[dict[str, Any]], file_hint: str) -> list[dict[str, Any]]:
+def _real_node_cases(cases: list[dict[str, Any]], scheduled_path: str) -> list[dict[str, Any]]:
     """Drop the passing file-level entry Node 24 reports for a test file that registered no tests.
 
-    It is named after the scheduled file (classname `test`), so it is not a real case; file-level failures stay."""
-    names = {file_hint, os.path.basename(file_hint)} - {""}
-    return [
-        c
-        for c in cases
-        if not (
-            c.get("passed") and (c.get("name") in names or os.path.basename(str(c.get("file", ""))) == c.get("name"))
-        )
-    ]
+    Given the absolute scheduled path, that entry is named exactly that path, so a real test (even one titled
+    like the file's basename) is never mistaken for it; file-level failures stay."""
+    return [c for c in cases if not (c.get("passed") and c.get("name") == scheduled_path)]
 
 
 def run_vitest_junit(

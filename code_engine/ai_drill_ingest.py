@@ -306,7 +306,7 @@ def run_problem_in_workspace(
     with tempfile.TemporaryDirectory(prefix="prg_ws_gate_") as tmp_dir:
         manifest = materialize_drill_workspace(drill_doc, root_dir=tmp_dir)
         ws_dir = Path(manifest["workspaceDir"])
-        cases = run_tests_junit(ws_dir, drill_doc, problem_id=pid, timeout_sec=timeout_sec)
+        cases = run_tests_junit(ws_dir, drill_doc, problem_id=pid, timeout_sec=timeout_sec, run_visible=run_visible)
 
     vis_cases = [c for c in cases if not c.get("is_hidden")]
     hid_cases = [c for c in cases if c.get("is_hidden")]
@@ -335,6 +335,10 @@ def run_problem_in_workspace(
 
     return {
         "allPassed": all_passed,
+        # Completeness is separate from assertion outcomes: a runner-level failure (timeout, limit, no report)
+        # is not a failed assertion.
+        "incomplete": any(c.get("synthetic") for c in cases),
+        "realHiddenFailure": any(c.get("is_hidden") and not c.get("passed") and not c.get("synthetic") for c in cases),
         "visibleResults": visible_results,
         "hiddenPassed": sum(1 for c in hid_cases if c.get("passed")),
         "hiddenTotal": max(expected_hidden, len(hid_cases)),
@@ -647,6 +651,11 @@ def check_mutation_testing(
         if tm_report.get("allPassed"):
             raise AiContractError(
                 f"[{pid}] Trap mutant '{tm_name}' passed all hidden tests! Add hiddenTests that catch this trap."
+            )
+        if tm_report.get("incomplete") or not tm_report.get("realHiddenFailure"):
+            raise AiContractError(
+                f"[{pid}] Trap mutant '{tm_name}' did not produce a complete hidden test report, so it cannot "
+                "count as caught. Fix the mutant or hiddenTests so a hidden assertion fails on a complete run."
             )
 
     mutants = generate_mutants_for_problem(prob)

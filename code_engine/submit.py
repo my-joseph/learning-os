@@ -21,7 +21,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from code_engine.runners import (  # noqa: E402
-    INCOMPLETE_SUITE_NAME,
     incomplete_suite_case,
     run_node_junit_cmd,
     run_vitest_junit,
@@ -158,6 +157,15 @@ def _run_node_junit_cmd(
     )
 
 
+def _scheduled_arg(test_file: Path, cwd: Path) -> str:
+    """Node argument for a scheduled test file: `../<cwd name>/<file>`.
+
+    Node names the passing placeholder for a file that registered no tests exactly after this argument, and
+    `../x/f` is not normalised to `f`, so a real test titled like the file's basename can never be mistaken
+    for the placeholder (an absolute path is not readable under Node's permission model)."""
+    return f"../{cwd.name}/{test_file.name}"
+
+
 def _qid_of_file(name: str, default: str) -> str:
     stem = name.split("_", 1)[0].upper()
     return stem if re.match(r"^Q\d+$", stem) else default.upper()
@@ -174,21 +182,22 @@ def _run_vitest_suite(files: list[Path], cwd: Path, *, hidden: bool, sandbox_roo
     return [incomplete_suite_case(q, force_hidden=hidden) for q in qids]
 
 
-_SUITE_LEVEL_MARKERS = (INCOMPLETE_SUITE_NAME, "Timeout", "Output limit exceeded", "Execution failure")
-
-
 def _suite_level_failure(case: dict) -> bool:
     """A synthetic failure that already stands for the whole suite (timeout, limit, incomplete report)."""
-    return not case["passed"] and any(m in str(case.get("name", "")) for m in _SUITE_LEVEL_MARKERS)
+    return not case["passed"] and bool(case.get("synthetic"))
 
 
-def _fill_missing_counts(cases: list[dict], drill_doc: dict | None, problem_id: str | None) -> None:
+def _fill_missing_counts(
+    cases: list[dict], drill_doc: dict | None, problem_id: str | None, run_visible: bool = True
+) -> None:
     """A question that reports fewer visible/hidden cases than the drill declares is incomplete."""
     for prob in (drill_doc or {}).get("problems", []):
         qid = str(prob.get("id", "")).upper()
         if not qid or (problem_id is not None and qid != problem_id.upper()):
             continue
         for hidden, key in ((False, "visibleTests"), (True, "hiddenTests")):
+            if not hidden and not run_visible:
+                continue
             expected = len(prob.get(key) or [])
             mine = [c for c in cases if bool(c.get("is_hidden")) == hidden and extract_qid(c) == qid]
             if expected and len(mine) < expected and not any(_suite_level_failure(c) for c in mine):
@@ -201,6 +210,7 @@ def run_tests_junit(
     problem_id: str | None = None,
     *,
     timeout_sec: float | None = None,
+    run_visible: bool = True,
 ) -> list:
     """Executes visible and hidden tests against a per-run isolated temp copy of `ws_dir`.
 
@@ -229,11 +239,8 @@ def run_tests_junit(
             target = problem_id.upper()
             visible_files = [f for f in visible_files if f.name.split("_", 1)[0].upper() == target]
 
-        # A question that declares no visible tests schedules no visible suite (the ingest gate runs hidden-only).
-        has_visible = {
-            str(p.get("id", "")).upper(): bool(p.get("visibleTests")) for p in (drill_doc or {}).get("problems", [])
-        }
-        visible_files = [vf for vf in visible_files if has_visible.get(_qid_of_file(vf.name, ""), True)]
+        if not run_visible:  # explicit hidden-only run (ingest trap gate); never inferred from missing metadata
+            visible_files = []
 
         needs_react = react_dom or any(vf.suffix == ".tsx" for vf in visible_files)
         if needs_react and shared_modules.is_dir():
@@ -256,7 +263,7 @@ def run_tests_junit(
                 cmd = ["node"]
                 if is_ts:
                     cmd.append("--experimental-strip-types")
-                cmd.extend(["--test", "--test-reporter=junit", vf.name])
+                cmd.extend(["--test", "--test-reporter=junit", _scheduled_arg(vf, work_dir)])
                 stem_prefix = vf.name.split("_", 1)[0].upper()
                 qid_hint = stem_prefix if re.match(r"^Q\d+$", stem_prefix) else (problem_id or "Q01").upper()
                 parsed = _run_node_junit_cmd(
@@ -308,7 +315,7 @@ def run_tests_junit(
                     cmd = ["node"]
                     if is_ts:
                         cmd.append("--experimental-strip-types")
-                    cmd.extend(["--test", "--test-reporter=junit", hf.name])
+                    cmd.extend(["--test", "--test-reporter=junit", _scheduled_arg(hf, hidden_dir)])
                     cases.extend(
                         _run_node_junit_cmd(
                             cmd,
@@ -321,7 +328,7 @@ def run_tests_junit(
                         )
                     )
 
-    _fill_missing_counts(cases, drill_doc, problem_id)
+    _fill_missing_counts(cases, drill_doc, problem_id, run_visible)
     return cases
 
 

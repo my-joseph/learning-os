@@ -301,7 +301,7 @@ def _fake_node(visible_xml: str, hidden_xml: str, rc: int = 0):
 
     def run(args, *, cwd, sandbox_root, **_):
         xml = hidden_xml if any(".hidden.test." in str(a) for a in args) else visible_xml
-        return SandboxResult(returncode=rc, stdout=xml, stderr="")
+        return SandboxResult(returncode=rc, stdout=xml.replace("{SCHEDULED}", str(args[-1])), stderr="")
 
     return run
 
@@ -441,7 +441,7 @@ def test_vitest_config_disables_the_results_cache_the_sandbox_cannot_write(tmp_p
 
 _FILE_LEVEL_PASS_XML = (
     '<?xml version="1.0" encoding="utf-8"?><testsuites>'
-    '<testcase name="Q01_addNums.test.js" time="0.02" classname="test" file="/tmp/x/Q01_addNums.test.js"/>'
+    '<testcase name="{SCHEDULED}" time="0.02" classname="test" file="{SCHEDULED}"/>'
     "</testsuites>"
 )
 
@@ -583,11 +583,137 @@ def test_report_rejected_by_the_strict_parser_gets_the_generic_case_not_raw_outp
     assert "SECRET" not in json.dumps(cases)
 
 
-def test_hidden_only_run_does_not_schedule_an_empty_visible_suite(tmp_path, monkeypatch):
-    """The ingest gate runs a question with no visible tests; its empty visible file is not a scheduled suite."""
+def test_hidden_only_run_is_explicit_and_skips_the_visible_file(tmp_path, monkeypatch):
+    """The ingest trap gate asks for run_visible=False; the empty visible file is then not a scheduled suite."""
     doc, ws = _submit_drill(tmp_path, monkeypatch)
-    doc["problems"][0]["visibleTests"] = []
     hid = _NODE_PASS_XML.format(name="[Q01-HIDDEN-T01] negatives")
     with mock.patch("code_engine.submit.run_node_isolated", _fake_node(_FILE_LEVEL_PASS_XML, hid)):
-        cases = drill_submit.run_tests_junit(ws, doc, problem_id="Q01")
-    assert [c["passed"] for c in cases] == [True] and cases[0]["is_hidden"] is True
+        cases = drill_submit.run_tests_junit(ws, doc, problem_id="Q01", run_visible=False)
+    assert [(c["passed"], c["is_hidden"]) for c in cases] == [(True, True)]
+
+
+@pytest.mark.parametrize("declaration", ["omitted", "empty"])
+def test_missing_visible_declaration_does_not_skip_a_failing_visible_file(tmp_path, monkeypatch, declaration):
+    import shutil
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    vis = _visible_file(ws)
+    vis.write_text(
+        "const test = require('node:test');\nconst assert = require('node:assert');\n"
+        "test('[Q01-T01] fails', () => { assert.strictEqual(1, 2); });\n",
+        encoding="utf-8",
+    )
+    if declaration == "omitted":
+        del doc["problems"][0]["visibleTests"]
+    else:
+        doc["problems"][0]["visibleTests"] = []
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(not c["passed"] and not c["is_hidden"] for c in cases)
+    res, summary = _graded_with_passing_review(doc, cases)
+    assert res["all_green"] is False and summary["practiceStatus"] == "Needs Retry"
+
+
+def test_undeclared_visible_only_question_still_runs_its_file(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    del doc["problems"][0]["visibleTests"]
+    del doc["problems"][0]["hiddenTests"]
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(ok, ok)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    assert [c["passed"] for c in cases] == [True]
+
+
+def test_assertion_title_with_a_runner_phrase_does_not_hide_the_short_report(tmp_path, monkeypatch):
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"].append({"name": "second", "testCode": "assert.ok(true);"})
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+    failing = (
+        '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="s" tests="1" failures="1">'
+        '<testcase name="[Q01-HIDDEN-T01] Timeout fallback"><failure message="nope"/></testcase>'
+        "</testsuite></testsuites>"
+    )
+    with mock.patch("code_engine.submit.run_node_isolated", _fake_node(ok, failing, rc=1)):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    assert any(c["is_hidden"] and "complete report" in c["name"] for c in cases)
+
+
+@pytest.mark.parametrize(
+    "stdout", ['<?xml version="1.0" encoding="utf-8"?>', '<?xml version="1.0"?><testsuites><testc']
+)
+def test_report_truncated_after_the_xml_declaration_gets_the_generic_case(tmp_path, monkeypatch, stdout):
+    from code_engine.sandbox import SandboxResult
+
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    ok = _NODE_PASS_XML.format(name="[Q01-T01] adds")
+
+    def run(args, *, cwd, sandbox_root, **_):
+        if any(".hidden.test." in str(a) for a in args):
+            return SandboxResult(returncode=1, stdout=stdout, stderr="SECRET raw output")
+        return SandboxResult(returncode=0, stdout=ok, stderr="")
+
+    with mock.patch("code_engine.submit.run_node_isolated", run):
+        cases = drill_submit.run_tests_junit(ws, doc)
+    hidden = [c for c in cases if c["is_hidden"]]
+    assert [("complete report" in c["name"]) for c in hidden] == [True]
+    assert "SECRET" not in json.dumps(cases)
+
+
+def test_real_node_test_titled_like_its_file_is_a_real_case_and_an_empty_file_is_not(tmp_path, monkeypatch):
+    import shutil
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    doc, ws = _submit_drill(tmp_path, monkeypatch)
+    doc["problems"][0]["hiddenTests"] = []
+    vis = _visible_file(ws)
+    vis.write_text(f"const test = require('node:test');\ntest({json.dumps(vis.name)}, () => {{}});\n", encoding="utf-8")
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert [c["passed"] for c in cases] == [True] and "complete report" not in cases[0]["name"]
+    vis.write_text("// nothing registered\n", encoding="utf-8")
+    cases = drill_submit.run_tests_junit(ws, doc)
+    assert len(cases) == 1 and not cases[0]["passed"] and "complete report" in cases[0]["name"]
+
+
+def _trap_problem() -> dict:
+    return {
+        "id": "Q01",
+        "entryPoint": "addNums",
+        "codeType": "problem-solving",
+        "prompt": "Implement `addNums(a, b)`.",
+        "starterCode": "function addNums(a, b) {\n  return 0;\n}\nmodule.exports = { addNums };\n",
+        "solutionCode": "function addNums(a, b) {\n  return a + b;\n}\nmodule.exports = { addNums };\n",
+        "visibleTests": [{"name": "adds", "testCode": "assert.strictEqual(addNums(1, 2), 3);"}],
+        "hiddenTests": [{"name": "negatives", "testCode": "assert.strictEqual(addNums(-4, 1), -3);"}],
+        "commonTrapTag": "sign",
+        "trapMutant": "function addNums(a, b) {\n  return Math.abs(a) + Math.abs(b);\n}\nmodule.exports = { addNums };\n",
+    }
+
+
+def test_trap_gate_does_not_accept_an_incomplete_hidden_run_as_caught(monkeypatch):
+    from code_engine import ai_drill_ingest as ingest
+    from code_engine.runners import incomplete_suite_case
+
+    monkeypatch.setattr(ingest, "_check_code_compiles", lambda *a, **k: None)
+    monkeypatch.setattr(ingest, "run_tests_junit", lambda *a, **k: [incomplete_suite_case("Q01", force_hidden=True)])
+    with pytest.raises(ingest.AiContractError, match="complete hidden test report"):
+        ingest.check_mutation_testing("Q01", _trap_problem(), require_trap_mutant=True)
+
+
+def test_trap_gate_accepts_a_real_failed_hidden_assertion_from_a_complete_run(monkeypatch):
+    from code_engine import ai_drill_ingest as ingest
+
+    monkeypatch.setattr(ingest, "_check_code_compiles", lambda *a, **k: None)
+    seen = []
+
+    def fake(ws, doc, **kw):
+        seen.append(kw.get("run_visible"))
+        return [{"name": "[Q01-HIDDEN-T01] negatives", "passed": False, "failure_msg": "x", "is_hidden": True}]
+
+    monkeypatch.setattr(ingest, "run_tests_junit", fake)
+    prob = _trap_problem()
+    prob["verify"] = {"mutants": []}
+    monkeypatch.setattr(ingest, "generate_mutants_for_problem", lambda p: [])
+    ingest.check_mutation_testing("Q01", prob, require_trap_mutant=True)
+    assert seen == [False]  # the hidden-only run is requested explicitly
