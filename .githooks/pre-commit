@@ -4,7 +4,7 @@ branch=$(git symbolic-ref --short -q HEAD)
 if [ "$branch" = "main" ]; then
   echo "BLOCKED: you are committing on 'main'. Every change goes through a branch and a PR:" >&2
   echo "  git switch -c <type>/<short-name>   # then commit, push, gh pr create" >&2
-  echo "Drill-only PRs (drill file, its unit's vault, id_map.json) may be merged by the agent; anything else waits for the learner's \"merge\"." >&2
+  echo "Drill/lab-only PRs may be merged by the agent; other PRs follow rules/00_core.md §10." >&2
   exit 1
 fi
 
