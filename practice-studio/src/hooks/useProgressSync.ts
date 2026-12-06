@@ -141,6 +141,7 @@ export function formatSyncToast(
       type: "warn",
     };
   }
+  if (data.warning) return { text: data.warning, type: "warn" };
   return {
     text: `Synced ${cleanTitle} (${liveScore}/${maxScore} · ${accuracyPct}%) to Notion Database & ${unitCode} Mistake Log!`,
     type: "pass",
