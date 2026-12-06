@@ -31,6 +31,7 @@ export interface NotionSyncRetry {
   drillPageId: string;
   failedSteps: string[];
   cleanupBlockIds: string[];
+  formerDrillPageIds?: string[];
 }
 
 export type NotionDrillSyncSpawner = (

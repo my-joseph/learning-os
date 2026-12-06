@@ -28,7 +28,8 @@ class FakeNotion:
 
     mode "commit_504" / "commit_reset": the request is applied (all of its children, or the first
     `commit_first`), then Notion answers 504 / the connection resets. "drop_reset": nothing is applied.
-    "429" / "409": rejected before anything is applied. `skip` lets the first n matches through."""
+    "refused", "timeout", "429" and "409": fail without applying the request. `skip` lets the first
+    n matches through."""
 
     def __init__(self, faults=None):
         self.faults = [dict(f) for f in faults or []]
@@ -75,6 +76,10 @@ class FakeNotion:
             mode = fault["mode"]
             if mode in ("429", "409"):
                 raise urllib.error.HTTPError(req.full_url, int(mode), mode, {"Retry-After": "0"}, io.BytesIO(b"{}"))
+            if mode == "refused":
+                raise ConnectionRefusedError("connection refused before send")
+            if mode == "timeout":
+                raise TimeoutError("request timed out")
             if mode == "drop_reset":
                 raise ConnectionResetError("reset before the write reached Notion")
             if mode == "partial_reset":
@@ -113,6 +118,10 @@ class FakeNotion:
                 at = next(i for i, b in enumerate(lst) if b["id"] == after) + 1
             lst[at:at] = created
             return {"results": copy.deepcopy(created)}
+        if method == "PATCH" and parts[0] == "blocks" and len(parts) == 2:
+            block = next(b for blocks in self.blocks.values() for b in blocks if b["id"] == parts[1])
+            block[block["type"]].update(copy.deepcopy(payload[block["type"]]))
+            return copy.deepcopy(block)
         if method == "DELETE" and parts[0] == "blocks":
             for pid, lst in self.blocks.items():
                 self.blocks[pid] = [b for b in lst if b["id"] != parts[1]]
@@ -130,9 +139,17 @@ class FakeNotion:
             self.blocks[pid] = []
             return {"id": pid}
         if method == "POST" and endpoint.endswith("/query"):
-            return {
-                "results": [copy.deepcopy(p) for p in self.pages.values() if p.get("drill") and not p.get("archived")]
-            }
+            drill_id = payload["filter"]["rich_text"]["equals"]
+            rows = [
+                p
+                for p in self.pages.values()
+                if p.get("drill")
+                and p["properties"].get("Drill ID", {}).get("rich_text", [{}])[0].get("text", {}).get("content")
+                == drill_id
+            ]
+            start = int(payload.get("start_cursor", 0))
+            end = start + 2
+            return {"results": copy.deepcopy(rows[start:end]), "has_more": end < len(rows), "next_cursor": str(end)}
         return {}
 
     def install(self, monkeypatch, client_module):

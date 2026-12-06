@@ -209,4 +209,10 @@ assert.equal(liveToast.type, "pass");
 assert.match(liveToast.text, /^Synced Fractions/);
 assert.doesNotMatch(liveToast.text, /DRL-/);
 
+const duplicateWarning = "Found 2 active Notion rows for DRL-MTH-01. Selected page abc.";
+assert.deepEqual(
+  formatSyncToast({ ok: true, warning: duplicateWarning }, "Fractions", "MTH-T01-C04", 4, 5, 80),
+  { text: duplicateWarning, type: "warn" }
+);
+
 console.log("toast and dialog tests passed");
