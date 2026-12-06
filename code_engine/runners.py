@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import xml.etree.ElementTree as ET
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -218,14 +219,40 @@ def run_node_junit_cmd(
 ) -> list[dict[str, Any]]:
     """Run one Node `--test --test-reporter=junit` command inside the sandbox and parse results.
 
-    With `require_complete=True` (terminal submit) a run that exits 0 but yields no complete report is
-    returned as one failed case instead of an empty list, so a scheduled suite can never vanish."""
+    With `require_complete=True` (terminal submit), this enforces a one-file-per-invocation contract and runs
+    the file through an authenticated runner-controlled harness/reporter pipe separate from learner stdout and
+    stderr. A run that fails to load, registers no real tests, or emits missing/malformed/inconsistent report
+    metadata is returned as one synthetic failed case instead of an empty list or raw process output."""
     eff_timeout = timeout_sec if timeout_sec is not None else DEFAULT_TIMEOUT_SEC
     args = list(node_args)
-    marker: str | None = None
-    if require_complete:
-        args, marker = _with_entry_reporter(args, Path(sandbox_root))
-    proc = run_node_fn(args, cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
+    if not require_complete:
+        proc = run_node_fn(args, cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
+        bounded = _check_proc_bounds(
+            proc,
+            timeout_sec=eff_timeout,
+            timeout_name=f"[{qid_hint}] Timeout",
+            truncated_name=f"[{qid_hint}] Output limit exceeded",
+            force_hidden=force_hidden,
+            file_hint=file_hint,
+        )
+        if bounded is not None:
+            return bounded
+        raw = proc.stdout + "\n" + proc.stderr
+        parsed = parse_junit_xml(raw, force_hidden=force_hidden)
+        if not parsed and proc.returncode != 0:
+            return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
+        return parsed
+
+    node_flags, scheduled_file = _extract_single_scheduled_file(args)
+    harness_args, nonce = _with_strict_node_harness(node_flags, scheduled_file, Path(sandbox_root))
+    proc = run_node_fn(
+        harness_args,
+        cwd=cwd,
+        sandbox_root=sandbox_root,
+        timeout_sec=eff_timeout,
+        env_extra={_REPORT_NONCE_ENV: nonce},
+        report_channel_env=_REPORT_FD_ENV,
+    )
     bounded = _check_proc_bounds(
         proc,
         timeout_sec=eff_timeout,
@@ -236,21 +263,17 @@ def run_node_junit_cmd(
     )
     if bounded is not None:
         return bounded
-    raw = proc.stdout + "\n" + proc.stderr
-    if not require_complete:
-        parsed = parse_junit_xml(raw, force_hidden=force_hidden)
-        if not parsed and proc.returncode != 0:
-            return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
-        return parsed
-    cases = parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden)
-    parsed, file_level_failure = _split_file_level(cases, marker, proc.stderr, str(args[-1]))
-    if file_level_failure:
-        # A file that failed to load/run registered no real test: a runner-level failure, never assertion evidence.
-        return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
-    if parsed:
-        return parsed
-    # Strict mode: any run without a complete report (none, truncated, rejected, or no real test) gets the
-    # generic case; raw process output is never shown for it.
+    verified = _parse_authenticated_node_report(
+        proc.report_output,
+        expected_nonce=nonce,
+        expected_target=scheduled_file,
+        returncode=proc.returncode,
+        force_hidden=force_hidden,
+    )
+    if verified:
+        return verified
+    # Strict mode: any run without a verified complete report (load failure, zero tests, missing/invalid/forged
+    # metadata, or rejected JUnit) gets the generic synthetic case; raw process output is never shown for it.
     return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
 
 
@@ -259,87 +282,277 @@ def _execution_failure(proc: SandboxResult, qid_hint: str, force_hidden: bool, f
     return _error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)
 
 
-# Node attaches `entryFile` to the events of tests registered by the file, never to the file-level record it
-# emits for a file that registered nothing or failed to load. This reporter prints one marked JSON line per such
-# event on stderr (Node's permission model forbids a file destination: fsync is disabled).
-_ENTRY_REPORTER_JS = """export default async function* entryEvents(source) {
-  for await (const event of source) {
-    if (event.type === 'test:pass' || event.type === 'test:fail') {
-      yield '%MARK% ' + JSON.stringify({ name: event.data.name, passed: event.type === 'test:pass', entryFile: event.data.entryFile || null, line: event.data.line, column: event.data.column, nesting: event.data.nesting }) + '\\n';
+_REPORT_FD_ENV = "_PRG_REPORT_FD"
+_REPORT_NONCE_ENV = "_PRG_REPORT_NONCE"
+_MAX_REPORT_RECORDS = 10_000
+_MAX_JSON_DEPTH = 16
+
+# Trusted reporter + one-shot target loader for strict Node runs.
+# Reads the inherited pipe FD and per-run nonce before any test/learner module loads, immediately deletes both
+# from `process.env`, and writes authenticated JSON frames (load status, test events, summary, JUnit XML) only
+# to the dedicated runner pipe — completely isolated from learner stdout/stderr.
+_STRICT_NODE_REPORTER_JS = """import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { junit } from "node:test/reporters";
+
+const _fd = Number(process.env._PRG_REPORT_FD);
+const _nonce = String(process.env._PRG_REPORT_NONCE || "");
+delete process.env._PRG_REPORT_FD;
+delete process.env._PRG_REPORT_NONCE;
+
+const _write = (obj) => {
+  fs.writeSync(_fd, JSON.stringify({ nonce: _nonce, ...obj }) + "\\n");
+};
+
+let _started = false;
+export async function runTarget(targetArg) {
+  if (_started) throw new Error("runner target already started");
+  _started = true;
+  const target = path.resolve(targetArg);
+  try {
+    await import(pathToFileURL(target).href);
+    _write({ kind: "loaded", ok: true, target: targetArg });
+  } catch {
+    _write({ kind: "loaded", ok: false, target: targetArg });
+    process.exitCode = 1;
+  }
+}
+
+export default async function* reporter(source) {
+  const events = [];
+  for await (const ev of source) {
+    events.push(ev);
+    if (ev.type === "test:pass" || ev.type === "test:fail") {
+      const d = ev.data || {};
+      const det = d.details || {};
+      _write({
+        kind: "event",
+        eventType: ev.type,
+        name: d.name,
+        passed: ev.type === "test:pass",
+        detailsType: det.type ?? null,
+        nesting: d.nesting,
+        testId: d.testId ?? null,
+        parentId: d.parentId ?? null,
+        skip: Boolean(d.skip),
+        todo: Boolean(d.todo),
+      });
+    } else if (ev.type === "test:summary") {
+      const c = (ev.data && ev.data.counts) || {};
+      _write({
+        kind: "summary",
+        success: Boolean(ev.data && ev.data.success),
+        tests: c.tests ?? 0,
+        passed: c.passed ?? 0,
+        failed: c.failed ?? 0,
+        skipped: c.skipped ?? 0,
+        todo: c.todo ?? 0,
+        cancelled: c.cancelled ?? 0,
+        suites: c.suites ?? 0,
+      });
     }
   }
+  async function* replay() {
+    for (const ev of events) yield ev;
+  }
+  let xml = "";
+  for await (const chunk of junit(replay())) xml += chunk;
+  _write({ kind: "junit", xml });
 }
 """
 
 
-def _with_entry_reporter(args: list[str], sandbox_root: Path) -> tuple[list[str], str | None]:
-    """Add the entry-event reporter (stderr, per-run marker) right after the junit reporter."""
-    try:
-        idx = args.index("--test-reporter=junit")
-        sandbox_root.mkdir(parents=True, exist_ok=True)
-        marker = f"@@ENTRY-{secrets.token_hex(8)}@@"
-        reporter = sandbox_root / f"entry_events_reporter_{marker[8:-2]}.mjs"
-        reporter.write_text(_ENTRY_REPORTER_JS.replace("%MARK%", marker), encoding="utf-8")
-    except (ValueError, OSError):
-        return args, None
-    extra = [
-        "--test-reporter-destination=stdout",
-        f"--test-reporter={reporter}",
-        "--test-reporter-destination=stderr",
-    ]
-    return [*args[: idx + 1], *extra, *args[idx + 1 :]], marker
-
-
-def _is_file_level(event: dict[str, Any], scheduled_arg: str) -> bool:
-    """A record Node emits for the file itself, not for a test the file registered.
-
-    Registered tests carry `entryFile` under process isolation. The sandbox runs `--test-isolation=none`, where
-    no event has it, so the file-level record is the one at 1:1 named exactly after the scheduled argument: a
-    registered test sits after the file's `require` lines and cannot start at line 1, column 1."""
-    if event.get("entryFile"):
-        return False
-    return (
-        event.get("name") == scheduled_arg
-        and event.get("line") == 1
-        and event.get("column") == 1
-        and not event.get("nesting")
-    )
-
-
-def _split_file_level(
-    cases: list[dict[str, Any]], marker: str | None, stderr: str, scheduled_arg: str
-) -> tuple[list[dict[str, Any]], bool]:
-    """Return (real cases, file-level failure seen).
-
-    File-level records are identified by reporter event metadata (no `entryFile`), not by name, so a real test
-    titled like the scheduled path is kept. A passing file-level record (a file that registered no tests) is
-    dropped; a failing one is a suite-level failure. Without events (mocked runners) the scheduled argument is
-    the only signal left."""
-    events: list[dict[str, Any]] | None = None
-    if marker is not None:
-        parsed: list[dict[str, Any]] = []
-        for line in stderr.splitlines():
-            if line.startswith(marker + " "):
-                try:
-                    parsed.append(json.loads(line[len(marker) + 1 :]))
-                except ValueError:
-                    continue
-        events = parsed or None
-    if events is None:
-        return [c for c in cases if not (c.get("passed") and c.get("name") == scheduled_arg)], False
-    file_level = [e for e in events if _is_file_level(e, scheduled_arg)]
-    if not file_level:
-        return cases, False
-    failed = any(not e.get("passed") for e in file_level)
-    drop = [dict(e) for e in file_level]
-    kept: list[dict[str, Any]] = []
-    for c in cases:
-        match = next((e for e in drop if e["name"] == c.get("name") and e["passed"] == bool(c.get("passed"))), None)
-        if match is not None:
-            drop.remove(match)
+def _extract_single_scheduled_file(args: Sequence[str]) -> tuple[list[str], str]:
+    """Extract preserved node flags and enforce exactly one scheduled test file for strict runs."""
+    node_flags: list[str] = []
+    scheduled: list[str] = []
+    skip_next = False
+    for raw in args:
+        arg = str(raw)
+        if skip_next:
+            skip_next = False
+            continue
+        if arg in ("--test-reporter", "--test-reporter-destination", "--test-isolation"):
+            skip_next = True
+            continue
+        if arg == "--test" or arg.startswith(("--test-reporter=", "--test-reporter-destination=", "--test-isolation=")):
+            continue
+        if arg.startswith("-"):
+            node_flags.append(arg)
         else:
-            kept.append(c)
-    return kept, failed
+            scheduled.append(arg)
+    if len(scheduled) != 1:
+        raise ValueError(
+            f"Strict Node JUnit runner requires exactly one scheduled test file per invocation, got {len(scheduled)}"
+        )
+    return node_flags, scheduled[0]
+
+
+def _with_strict_node_harness(
+    node_flags: Sequence[str], scheduled_file: str, sandbox_root: Path
+) -> tuple[list[str], str]:
+    """Write the per-run trusted reporter + harness entry script inside `sandbox_root`."""
+    sandbox_root.mkdir(parents=True, exist_ok=True)
+    run_id = secrets.token_hex(8)
+    nonce = secrets.token_hex(16)
+    reporter_path = sandbox_root / f"strict_reporter_{run_id}.mjs"
+    harness_path = sandbox_root / f"strict_harness_{run_id}.mjs"
+    reporter_path.write_text(_STRICT_NODE_REPORTER_JS, encoding="utf-8")
+    harness_path.write_text(
+        f"import {{ runTarget }} from {json.dumps(str(reporter_path))};\nawait runTarget(process.argv[2]);\n",
+        encoding="utf-8",
+    )
+    cmd_args = [
+        *node_flags,
+        f"--test-reporter={reporter_path}",
+        "--test-reporter-destination=stderr",
+        str(harness_path),
+        scheduled_file,
+    ]
+    return cmd_args, nonce
+
+
+def _is_strict_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
+def _json_depth_within(text: str, max_depth: int = _MAX_JSON_DEPTH) -> bool:
+    """Iterative nesting-depth guard run before `json.loads` to prevent `RecursionError`."""
+    depth = 0
+    in_str = False
+    escaped = False
+    for ch in text:
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                return False
+        elif ch in "}]":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0 and not in_str
+
+
+def _parse_authenticated_node_report(
+    report_output: str,
+    *,
+    expected_nonce: str,
+    expected_target: str,
+    returncode: int,
+    force_hidden: bool,
+) -> list[dict[str, Any]] | None:
+    """Validate authenticated JSON-line frames from the runner pipe and reconcile leaf events with JUnit."""
+    if not report_output or not expected_nonce:
+        return None
+    lines = [ln for ln in report_output.splitlines() if ln.strip()]
+    if not lines or len(lines) > _MAX_REPORT_RECORDS:
+        return None
+
+    loaded: dict[str, Any] | None = None
+    summary: dict[str, Any] | None = None
+    junit_xml: str | None = None
+    events: list[dict[str, Any]] = []
+    seen_test_ids: set[int] = set()
+
+    for line in lines:
+        if not _json_depth_within(line, _MAX_JSON_DEPTH):
+            return None
+        try:
+            rec = json.loads(line)
+        except (ValueError, RecursionError, TypeError):
+            return None
+        if not isinstance(rec, dict):
+            return None
+        nonce = rec.get("nonce")
+        if not isinstance(nonce, str) or not secrets.compare_digest(nonce, expected_nonce):
+            return None
+        kind = rec.get("kind")
+        if kind == "loaded":
+            if loaded is not None:
+                return None
+            if not isinstance(rec.get("ok"), bool) or rec.get("target") != expected_target:
+                return None
+            loaded = rec
+        elif kind == "summary":
+            if summary is not None:
+                return None
+            if not isinstance(rec.get("success"), bool):
+                return None
+            int_keys = ("tests", "passed", "failed", "skipped", "todo", "cancelled", "suites")
+            if not all(_is_strict_int(rec.get(k)) and rec[k] >= 0 for k in int_keys):
+                return None
+            summary = rec
+        elif kind == "junit":
+            if junit_xml is not None:
+                return None
+            xml = rec.get("xml")
+            if not isinstance(xml, str) or not xml.strip():
+                return None
+            junit_xml = xml
+        elif kind == "event":
+            ev_type = rec.get("eventType")
+            name = rec.get("name")
+            passed = rec.get("passed")
+            details_type = rec.get("detailsType")
+            nesting = rec.get("nesting")
+            test_id = rec.get("testId")
+            parent_id = rec.get("parentId")
+            skip = rec.get("skip")
+            todo = rec.get("todo")
+            if (
+                ev_type not in ("test:pass", "test:fail")
+                or not isinstance(name, str)
+                or not isinstance(passed, bool)
+                or passed != (ev_type == "test:pass")
+                or (details_type is not None and not isinstance(details_type, str))
+                or not (_is_strict_int(nesting) and nesting >= 0)
+                or not _is_strict_int(test_id)
+                or not _is_strict_int(parent_id)
+                or not isinstance(skip, bool)
+                or not isinstance(todo, bool)
+                or skip
+                or todo
+                or test_id in seen_test_ids
+            ):
+                return None
+            seen_test_ids.add(test_id)
+            events.append(rec)
+        else:
+            return None
+
+    if loaded is None or loaded["ok"] is not True:
+        return None
+    if summary is None or junit_xml is None or not events:
+        return None
+    if summary["skipped"] != 0 or summary["todo"] != 0 or summary["cancelled"] != 0:
+        return None
+    if summary["tests"] <= 0 or summary["passed"] + summary["failed"] != summary["tests"]:
+        return None
+    if (returncode != 0 and summary["failed"] == 0) or (returncode == 0 and summary["failed"] > 0):
+        return None
+
+    cases = parse_completed_junit_run(junit_xml, returncode, force_hidden=force_hidden)
+    if not cases:
+        return None
+
+    parent_ids = {e["parentId"] for e in events}
+    leaf_events = [e for e in events if e["detailsType"] != "suite" and e["testId"] not in parent_ids]
+    if not leaf_events or len(leaf_events) != len(cases):
+        return None
+    if Counter((e["name"], e["passed"]) for e in leaf_events) != Counter((c["name"], bool(c["passed"])) for c in cases):
+        return None
+    return cases
 
 
 def run_vitest_junit(

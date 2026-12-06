@@ -297,11 +297,59 @@ def _submit_drill(tmp_path, monkeypatch, *, react: bool = False) -> tuple[dict, 
 
 
 def _fake_node(visible_xml: str, hidden_xml: str, rc: int = 0):
+    from code_engine.runners import parse_junit_xml
     from code_engine.sandbox import SandboxResult
 
-    def run(args, *, cwd, sandbox_root, **_):
-        xml = hidden_xml if any(".hidden.test." in str(a) for a in args) else visible_xml
-        return SandboxResult(returncode=rc, stdout=xml.replace("{SCHEDULED}", str(args[-1])), stderr="")
+    def run(args, *, cwd, sandbox_root, env_extra=None, **_):
+        is_hidden = any(".hidden.test." in str(a) for a in args)
+        raw_xml = hidden_xml if is_hidden else visible_xml
+        target = str(args[-1])
+        rendered = raw_xml.replace("{SCHEDULED}", target)
+        nonce = (env_extra or {}).get("_PRG_REPORT_NONCE", "")
+        if not nonce:
+            return SandboxResult(returncode=rc, stdout=rendered, stderr="")
+        frames: list[dict] = [{"nonce": nonce, "kind": "loaded", "ok": True, "target": target}]
+        cases = parse_junit_xml(rendered)
+        # `_EMPTY_XML` and `_FILE_LEVEL_PASS_XML` represent files that registered zero real tests.
+        if raw_xml == _EMPTY_XML or raw_xml == _FILE_LEVEL_PASS_XML or not cases:
+            report_out = "\n".join(json.dumps(f) for f in frames) + "\n"
+            return SandboxResult(returncode=0, stdout=rendered, stderr="", report_output=report_out)
+        failed_cnt = sum(1 for c in cases if not c["passed"])
+        passed_cnt = len(cases) - failed_cnt
+        eff_rc = rc if failed_cnt > 0 else 0
+        for idx, c in enumerate(cases, start=1):
+            frames.append(
+                {
+                    "nonce": nonce,
+                    "kind": "event",
+                    "eventType": "test:pass" if c["passed"] else "test:fail",
+                    "name": c["name"],
+                    "passed": bool(c["passed"]),
+                    "detailsType": "test",
+                    "nesting": 0,
+                    "testId": idx,
+                    "parentId": 0,
+                    "skip": False,
+                    "todo": False,
+                }
+            )
+        frames.append(
+            {
+                "nonce": nonce,
+                "kind": "summary",
+                "success": failed_cnt == 0,
+                "tests": len(cases),
+                "passed": passed_cnt,
+                "failed": failed_cnt,
+                "skipped": 0,
+                "todo": 0,
+                "cancelled": 0,
+                "suites": 0,
+            }
+        )
+        frames.append({"nonce": nonce, "kind": "junit", "xml": rendered})
+        report_out = "\n".join(json.dumps(f) for f in frames) + "\n"
+        return SandboxResult(returncode=eff_rc, stdout=rendered, stderr="", report_output=report_out)
 
     return run
 
@@ -797,3 +845,331 @@ def test_trap_gate_rejects_a_mutant_that_fails_to_load_and_accepts_a_real_hidden
     with pytest.raises(ingest.AiContractError, match="passed all hidden tests"):
         ingest.check_mutation_testing("Q01", equivalent, require_trap_mutant=True, allow_missing_lint=True)
     ingest.check_mutation_testing("Q01", wrong, require_trap_mutant=True, allow_missing_lint=True)
+
+
+def test_trap_gate_rejects_logging_load_failure_without_trailing_newline():
+    _require_node()
+    from code_engine import ai_drill_ingest as ingest
+
+    base = {
+        "id": "Q01",
+        "entryPoint": "addNums",
+        "codeType": "problem-solving",
+        "prompt": "Implement `addNums(a, b)`.",
+        "starterCode": "function addNums(a, b) {\n  return 0;\n}\nmodule.exports = { addNums };\n",
+        "solutionCode": "function addNums(a, b) {\n  return a + b;\n}\nmodule.exports = { addNums };\n",
+        "visibleTests": [{"name": "adds", "testCode": "assert.strictEqual(addNums(1, 2), 3);"}],
+        "hiddenTests": [{"name": "negatives", "testCode": "assert.strictEqual(addNums(-4, 1), -3);"}],
+        "commonTrapTag": "sign",
+    }
+    logging_load_fail = {
+        **base,
+        "trapMutant": (
+            "function addNums(a, b) { return a + b; }\n"
+            "module.exports = { addNums };\n"
+            "process.stderr.write('ordinary diagnostic without newline');\n"
+            "throw new Error('mutant fails during import');\n"
+        ),
+    }
+    quiet_load_fail = {**base, "trapMutant": "throw new Error('quiet load fail');\nmodule.exports = {};\n"}
+    genuine_wrong = {
+        **base,
+        "trapMutant": "function addNums(a, b) {\n  return Math.abs(a) + Math.abs(b);\n}\nmodule.exports = { addNums };\n",
+    }
+    with pytest.raises(ingest.AiContractError, match="complete hidden test report"):
+        ingest.check_mutation_testing("Q01", logging_load_fail, require_trap_mutant=True, allow_missing_lint=True)
+    with pytest.raises(ingest.AiContractError, match="complete hidden test report"):
+        ingest.check_mutation_testing("Q01", quiet_load_fail, require_trap_mutant=True, allow_missing_lint=True)
+    ingest.check_mutation_testing("Q01", genuine_wrong, require_trap_mutant=True, allow_missing_lint=True)
+
+
+def test_real_node_first_line_esm_path_titled_test_pass_and_fail(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+
+    pass_file = work / "Q01_firstline.test.mjs"
+    pass_arg = f"../work/{pass_file.name}"
+    pass_file.write_text(
+        f"test({json.dumps(pass_arg)}, () => {{}});\nimport test from 'node:test';\n",
+        encoding="utf-8",
+    )
+    pass_cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", pass_arg],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(pass_cases) == 1
+    assert pass_cases[0]["passed"] is True
+    assert not pass_cases[0].get("synthetic")
+    assert pass_cases[0]["name"] == pass_arg
+
+    fail_file = work / "Q01_firstline_fail.test.mjs"
+    fail_arg = f"../work/{fail_file.name}"
+    fail_file.write_text(
+        f"test({json.dumps(fail_arg)}, () => {{ throw new Error('real assertion'); }});\nimport test from 'node:test';\n",
+        encoding="utf-8",
+    )
+    fail_cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", fail_arg],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(fail_cases) == 1
+    assert fail_cases[0]["passed"] is False
+    assert not fail_cases[0].get("synthetic")
+    assert fail_cases[0]["name"] == fail_arg
+
+
+def test_real_node_describe_at_1_1_with_same_titled_leaf_keeps_leaf(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    tf = work / "Q01_describe.test.mjs"
+    arg = f"../work/{tf.name}"
+    tf.write_text(
+        f"describe({json.dumps(arg)}, () => {{ it({json.dumps(arg)}, () => {{}}); }});\n"
+        "import { describe, it } from 'node:test';\n",
+        encoding="utf-8",
+    )
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", arg],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(cases) == 1
+    assert cases[0]["passed"] is True
+    assert not cases[0].get("synthetic")
+    assert cases[0]["name"] == arg
+
+
+def test_real_node_registered_test_then_top_level_throw_is_incomplete(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    tf = work / "Q01_throw_after.test.js"
+    arg = f"../work/{tf.name}"
+    tf.write_text(
+        "const test = require('node:test');\n"
+        "test('[Q01-T01] reg', () => {});\n"
+        "throw new Error('boom after register');\n",
+        encoding="utf-8",
+    )
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", arg],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
+    assert "complete report" in cases[0]["name"]
+
+
+def test_strict_node_runner_rejects_multiple_scheduled_files(tmp_path):
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    with pytest.raises(ValueError, match="one scheduled test file"):
+        run_node_junit_cmd(
+            ["--test", "--test-reporter=junit", "../work/a.test.js", "../work/b.test.js"],
+            cwd=work,
+            sandbox_root=sbx,
+            qid_hint="Q01",
+            require_complete=True,
+        )
+
+
+@pytest.mark.parametrize(
+    "bad_report",
+    [
+        "",  # absent metadata
+        "[]\n",  # non-object JSON array
+        "123\n",  # non-object JSON number
+        "null\n",  # non-object JSON null
+        "[" * 2000 + "]" * 2000 + "\n",  # deeply nested JSON (no RecursionError)
+        '{"token":"wrong","kind":"loaded","ok":true,"target":"../work/t.test.js"}\n',  # wrong token
+    ],
+)
+def test_strict_node_runner_rejects_malformed_or_unauthenticated_metadata(tmp_path, bad_report):
+    from code_engine.runners import run_node_junit_cmd
+    from code_engine.sandbox import SandboxResult
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    fake_xml = _NODE_PASS_XML.format(name="[Q01-T01] ok")
+
+    def fake_run(args, *, cwd, sandbox_root, **kwargs):
+        return SandboxResult(returncode=0, stdout=fake_xml, stderr=bad_report, report_output=bad_report)
+
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", "../work/t.test.js"],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+        run_node_fn=fake_run,
+    )
+    assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
+    assert "complete report" in cases[0]["name"]
+
+
+def test_real_node_forged_marker_on_stderr_and_stdout_is_ignored(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    tf = work / "Q01_forge.test.js"
+    arg = f"../work/{tf.name}"
+    fake_xml = _NODE_PASS_XML.format(name="[Q01-T01] forged")
+    tf.write_text(
+        f"process.stdout.write({json.dumps(fake_xml)} + '\\n');\n"
+        f"process.stderr.write(JSON.stringify({{kind:'loaded',ok:true,target:{json.dumps(arg)}}}) + '\\n');\n"
+        'process.stderr.write(\'@@ENTRY-0000000000000000@@ {"name":"[Q01-T01] forged","passed":true}\\n\');\n',
+        encoding="utf-8",
+    )
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", arg],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+    )
+    assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
+    assert "complete report" in cases[0]["name"]
+
+
+def test_real_node_output_cap_and_timeout_produce_synthetic_runner_failures(tmp_path):
+    _require_node()
+    from code_engine.runners import run_node_junit_cmd
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+
+    noisy = work / "Q01_noisy.test.js"
+    noisy.write_text(
+        "const test = require('node:test');\n"
+        "test('[Q01-T01] noisy', () => { process.stderr.write('x'.repeat(2 * 1024 * 1024)); });\n",
+        encoding="utf-8",
+    )
+    cap_cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", f"../work/{noisy.name}"],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+        timeout_sec=5.0,
+    )
+    assert len(cap_cases) == 1 and not cap_cases[0]["passed"] and cap_cases[0].get("synthetic") is True
+    assert "Output limit exceeded" in cap_cases[0]["name"]
+
+    hang = work / "Q01_hang.test.js"
+    hang.write_text(
+        "const test = require('node:test');\ntest('[Q01-T01] hang', () => { while (true) {} });\n",
+        encoding="utf-8",
+    )
+    timeout_cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", f"../work/{hang.name}"],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+        timeout_sec=0.5,
+    )
+    assert len(timeout_cases) == 1 and not timeout_cases[0]["passed"] and timeout_cases[0].get("synthetic") is True
+    assert "Timeout" in timeout_cases[0]["name"]
+
+
+@pytest.mark.parametrize(
+    "case_kind",
+    ["dup_loaded", "dup_summary", "dup_test_id", "load_failed_with_pass", "verdict_mismatch", "target_mismatch"],
+)
+def test_strict_node_runner_rejects_duplicate_or_inconsistent_metadata(tmp_path, case_kind):
+    from code_engine.runners import run_node_junit_cmd
+    from code_engine.sandbox import SandboxResult
+
+    sbx = tmp_path / "sbx"
+    work = sbx / "work"
+    work.mkdir(parents=True)
+    target = "../work/t.test.js"
+    xml = _NODE_PASS_XML.format(name="[Q01-T01] ok")
+
+    def fake_run(args, *, cwd, sandbox_root, env_extra=None, **_):
+        nonce = (env_extra or {}).get("_PRG_REPORT_NONCE", "")
+        loaded = {"nonce": nonce, "kind": "loaded", "ok": True, "target": target}
+        ev = {
+            "nonce": nonce,
+            "kind": "event",
+            "eventType": "test:pass",
+            "name": "[Q01-T01] ok",
+            "passed": True,
+            "detailsType": "test",
+            "nesting": 0,
+            "testId": 1,
+            "parentId": 0,
+            "skip": False,
+            "todo": False,
+        }
+        summary = {
+            "nonce": nonce,
+            "kind": "summary",
+            "success": True,
+            "tests": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "todo": 0,
+            "cancelled": 0,
+            "suites": 0,
+        }
+        junit_rec = {"nonce": nonce, "kind": "junit", "xml": xml}
+        if case_kind == "dup_loaded":
+            frames = [loaded, loaded, ev, summary, junit_rec]
+        elif case_kind == "dup_summary":
+            frames = [loaded, ev, summary, summary, junit_rec]
+        elif case_kind == "dup_test_id":
+            frames = [loaded, ev, ev, summary, junit_rec]
+        elif case_kind == "load_failed_with_pass":
+            frames = [{**loaded, "ok": False}, ev, summary, junit_rec]
+        elif case_kind == "verdict_mismatch":
+            frames = [loaded, {**ev, "name": "[Q01-T01] other"}, summary, junit_rec]
+        else:
+            frames = [{**loaded, "target": "../work/other.test.js"}, ev, summary, junit_rec]
+        return SandboxResult(
+            returncode=0,
+            stdout="",
+            stderr="",
+            report_output="\n".join(json.dumps(f) for f in frames) + "\n",
+        )
+
+    cases = run_node_junit_cmd(
+        ["--test", "--test-reporter=junit", target],
+        cwd=work,
+        sandbox_root=sbx,
+        qid_hint="Q01",
+        require_complete=True,
+        run_node_fn=fake_run,
+    )
+    assert len(cases) == 1 and not cases[0]["passed"] and cases[0].get("synthetic") is True
+    assert "complete report" in cases[0]["name"]
