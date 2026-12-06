@@ -462,7 +462,7 @@ export function similarKeepaliveFits(body: string): boolean {
 /** POST one Similar note; `keepalive` only on page hide and only when the body fits the browser cap. */
 export function postSimilarNote(
   fetchFn: typeof fetch,
-  payload: { drillId: string; qid: string; mistakeNote?: string; revisitNote?: string },
+  payload: { drillId: string; qid: string; generation?: number; mistakeNote?: string; revisitNote?: string },
   token: string,
   onHide: boolean
 ): Promise<Response> {
@@ -471,6 +471,7 @@ export function postSimilarNote(
     qid: payload.qid,
     variantToken: token,
     action: "note",
+    generation: payload.generation ?? 0,
     ...(payload.mistakeNote !== undefined ? { mistakeNote: payload.mistakeNote } : {}),
     ...(payload.revisitNote !== undefined ? { revisitNote: payload.revisitNote } : {}),
   });
@@ -705,10 +706,11 @@ export function useSimilarTabs({
   tabProblemsRef.current = tabProblems;
   const tabServedAtRef = useRef<Record<string, string>>({});
   const variantGenerations = useRef<Record<string, number>>({});
+  const resetOperationIds = useRef<Record<string, string>>({});
   const pendingVariantResets = useRef(new Map<string, symbol>());
   const noteTimersRef = useRef<Record<string, number>>({});
   const pendingNotePayloadRef = useRef<
-    Record<string, { drillId: string; qid: string; mistakeNote?: string; revisitNote?: string }>
+    Record<string, { drillId: string; qid: string; generation?: number; mistakeNote?: string; revisitNote?: string }>
   >({});
   const listRetryTimerRef = useRef<number | null>(null);
   const autoRetryCountRef = useRef(0);
@@ -879,6 +881,7 @@ export function useSimilarTabs({
           qid: problem.id,
           variantToken: tok,
           action: "duration",
+          generation: variantGenerations.current[tok] ?? 0,
           durationMs: unsent,
         }),
       }).catch(() => {
@@ -2146,6 +2149,7 @@ export function useSimilarTabs({
           qid: problem.id,
           variantToken: tok,
           action: "diverged-step",
+          generation: variantGenerations.current[tok] ?? 0,
           stepIdx,
         }),
       }).catch(() => {
@@ -2183,6 +2187,7 @@ export function useSimilarTabs({
           qid: problem.id,
           variantToken: tok,
           action: "self-score",
+          generation: variantGenerations.current[tok] ?? 0,
           score,
         }),
       }).catch(() => {
@@ -2213,6 +2218,7 @@ export function useSimilarTabs({
           qid: problem.id,
           variantToken: tok,
           action: "toggle-mistake",
+          generation: variantGenerations.current[tok] ?? 0,
           tag: tagId,
         }),
       }).catch(() => {
@@ -2225,7 +2231,12 @@ export function useSimilarTabs({
   const scheduleSimilarNoteSave = useCallback(
     (tok: string, field: "mistakeNote" | "revisitNote", value: string) => {
       if (!drillId) return;
-      const prev = pendingNotePayloadRef.current[tok] || { drillId, qid: problem.id };
+      const generation = variantGenerations.current[tok] ?? 0;
+      const existing = pendingNotePayloadRef.current[tok];
+      // A note queued before a Reset belongs to the older generation; never merge it into a new one.
+      const prev = existing && existing.generation === generation
+        ? existing
+        : { drillId, qid: problem.id, generation };
       pendingNotePayloadRef.current[tok] = { ...prev, [field]: value };
       const existingTimer = noteTimersRef.current[tok];
       if (existingTimer !== undefined && typeof window !== "undefined") {
@@ -2286,6 +2297,9 @@ export function useSimilarTabs({
     pendingVariantResets.current.set(tok, request);
     const question = questionKeyRef.current;
     const generation = variantGenerations.current[tok] ?? 0;
+    // A retry of the same Reset (lost reply) reuses its ID, so the server replays the committed generation.
+    const resetKey = `${tok}:${generation}`;
+    const resetOperationId = (resetOperationIds.current[resetKey] ??= `reset-${crypto.randomUUID()}`);
     variantResetEpochRef.current[tok] = (variantResetEpochRef.current[tok] || 0) + 1;
     for (const part of ["hint", "display", "steps"] as const) {
       setVariantPartState(tok, part, { loading: false, error: null });
@@ -2294,7 +2308,9 @@ export function useSimilarTabs({
       init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drillId, qid: problem.id, variantToken: tok, action: "reset", generation }),
+        body: JSON.stringify({
+          drillId, qid: problem.id, variantToken: tok, action: "reset", generation, operationId: resetOperationId,
+        }),
       },
     });
     if (questionKeyRef.current !== question || pendingVariantResets.current.get(tok) !== request) return;
@@ -2304,6 +2320,7 @@ export function useSimilarTabs({
       if (tab) void openTokenFromServer(tab);
       return;
     }
+    delete resetOperationIds.current[resetKey];
     variantGenerations.current[tok] = result.data?.generation ?? generation + 1;
     if (noteTimersRef.current[tok] !== undefined && typeof window !== "undefined") {
       window.clearTimeout(noteTimersRef.current[tok]);

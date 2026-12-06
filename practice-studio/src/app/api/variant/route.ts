@@ -28,6 +28,7 @@ import {
 import { hasCheckpointHint } from "@/lib/studioRules";
 import {
   collectSeenVariantIds,
+  collectTryReservedVariantIds,
   findServedVariant,
   findVariantsForProblem,
   loadServedVariant,
@@ -251,7 +252,10 @@ export async function GET(req: NextRequest) {
   }
 
   // Reuse a previously served example only if it still belongs to this problem.
-  const picked = savedExamples[0]?.variant ?? pickExampleVariant(variants, collectSeenVariantIds(state));
+  // The example pool never includes an item reserved for Try (zero-leak): no distinct item -> exhausted.
+  const tryReserved = collectTryReservedVariantIds(state);
+  const examplePool = variants.filter((variant) => !tryReserved.has(String(variant.variantId)));
+  const picked = savedExamples[0]?.variant ?? pickExampleVariant(examplePool, collectSeenVariantIds(state));
   if (!picked) {
     return NextResponse.json(
       { error: "No worked examples available for this problem.", exhausted: true },
@@ -387,22 +391,32 @@ export async function POST(req: NextRequest) {
     const hasSubstantiveInCycle = cycleRecAttempts.some((a) => isSubstantiveVerdict(a.verdict));
 
     const generation = resolved.record.generation ?? 0;
-    if (body.generation !== undefined && body.generation !== generation) {
+    const operationId = isSafeId(body.operationId) && body.operationId.length <= 100
+      ? body.operationId
+      : undefined;
+    // A replayed Reset whose first request already committed returns the committed generation.
+    const receipt = action === "reset" && operationId
+      ? resolved.record.resetReceipts?.find(({ key }) => key === operationId)
+      : undefined;
+    if (receipt) {
+      return NextResponse.json({
+        ok: true, token: variantToken, action, generation: receipt.generation, replayed: true,
+      });
+    }
+    // Every Similar mutation names the generation it was made for; a stale or missing one is rejected,
+    // so a delayed write cannot restore state a Reset cleared.
+    if (body.generation !== generation) {
       return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
     }
     if (action === "reveal-steps" || action === "reset") {
-      if (body.generation === undefined) {
-        return NextResponse.json({ error: "The similar question was reset" }, { status: 409 });
+      // Steps unlock only with current-generation evidence (a substantive check or Skip), never by a flag alone.
+      if (action === "reveal-steps" && !canRevealVariantSteps(resolved.record, resolved.state.cycleStartedAt)) {
+        return NextResponse.json({ error: "Requested part is locked until earned" }, { status: 403 });
       }
       const record = action === "reset" || (!hasCorrectInCycle && !resolved.record.stepsRevealed)
         ? updateVariantSession(drillId, unitCode, qid, variantToken, {
             expectedGeneration: generation,
-            ...(action === "reset" ? { reset: true } : {
-              stepsRevealed: true,
-              operationId: isSafeId(body.operationId) && body.operationId.length <= 100
-                ? body.operationId
-                : undefined,
-            }),
+            ...(action === "reset" ? { reset: true, operationId } : { stepsRevealed: true, operationId }),
           }).record
         : resolved.record;
       if (!record) {
@@ -436,7 +450,7 @@ export async function POST(req: NextRequest) {
           kind: "variant",
         },
         durationMs,
-        countHint ? { hintIncrement: 1 } : undefined
+        { ...(countHint ? { hintIncrement: 1 } : {}), expectedGeneration: generation }
       );
       return NextResponse.json({
         ok: true,
@@ -451,7 +465,7 @@ export async function POST(req: NextRequest) {
           ? body.durationMs
           : 0;
       if (durationMs > 0) {
-        addVariantDuration(drillId, unitCode, qid, variantToken, durationMs);
+        addVariantDuration(drillId, unitCode, qid, variantToken, durationMs, generation);
       }
     } else if (action === "self-score") {
       if (!hasSubstantiveInCycle) {
@@ -474,7 +488,7 @@ export async function POST(req: NextRequest) {
       const maxAllowed = auto.score ?? 1;
       const capped =
         requested === null ? null : ((requested > maxAllowed ? maxAllowed : requested) as 1 | 0.5 | 0);
-      updateVariantSession(drillId, unitCode, qid, variantToken, { selfScore: capped });
+      updateVariantSession(drillId, unitCode, qid, variantToken, { selfScore: capped, expectedGeneration: generation });
       return NextResponse.json({ ok: true, token: variantToken, action, selfScore: capped });
     } else if (action === "toggle-mistake") {
       const tag = typeof body.tag === "string" ? body.tag.trim() : "";
@@ -484,7 +498,7 @@ export async function POST(req: NextRequest) {
       if (!tag || tag === "concept-gap" || !drillTags.some((t) => t?.id === tag)) {
         return NextResponse.json({ ok: false, error: "Invalid mistake tag" }, { status: 400 });
       }
-      updateVariantSession(drillId, unitCode, qid, variantToken, { toggleMistake: tag });
+      updateVariantSession(drillId, unitCode, qid, variantToken, { toggleMistake: tag, expectedGeneration: generation });
     } else if (action === "diverged-step") {
       const stepIdx = body.stepIdx;
       if (
@@ -493,7 +507,7 @@ export async function POST(req: NextRequest) {
       ) {
         return NextResponse.json({ ok: false, error: "Invalid stepIdx" }, { status: 400 });
       }
-      updateVariantSession(drillId, unitCode, qid, variantToken, { divergedStep: stepIdx });
+      updateVariantSession(drillId, unitCode, qid, variantToken, { divergedStep: stepIdx, expectedGeneration: generation });
     } else if (action === "note") {
       const patch: { mistakeNote?: string; revisitNote?: string } = {};
       if (typeof body.mistakeNote === "string") {
@@ -502,7 +516,7 @@ export async function POST(req: NextRequest) {
       if (typeof body.revisitNote === "string") {
         patch.revisitNote = body.revisitNote.slice(0, MAX_NOTE_CHARS);
       }
-      updateVariantSession(drillId, unitCode, qid, variantToken, patch);
+      updateVariantSession(drillId, unitCode, qid, variantToken, { ...patch, expectedGeneration: generation });
     }
 
     return NextResponse.json({ ok: true, token: variantToken, action });

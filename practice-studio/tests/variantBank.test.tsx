@@ -244,6 +244,11 @@ function makeTempEnv() {
   sampleBank.variants.push({
     ...sampleBank.variants[0], variantId: q03VariantId, id: q03VariantId, parentProblemId: "Q03",
   });
+  // A distinct second item: a worked example must never reuse the item reserved for Try.
+  const q03SpareId = "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-07";
+  sampleBank.variants.push({
+    ...sampleBank.variants[0], variantId: q03SpareId, id: q03SpareId, parentProblemId: "Q03",
+  });
 
   fs.writeFileSync(
     path.join(variantsDir, "MTH-T01-C04.json"),
@@ -718,6 +723,7 @@ async function runTests() {
             qid: "Q01",
             variantToken: tok1,
             action: "duration",
+            generation,
             durationMs: 3100,
           }),
         })

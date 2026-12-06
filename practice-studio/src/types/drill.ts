@@ -268,6 +268,8 @@ export interface VariantSessionRecord {
   generation?: number;
   /** Server-side processed operation IDs for idempotent retries (stripped before sending to browser). */
   recordedOpIds?: string[];
+  /** Server-only receipts for committed token Resets (operation ID → committed generation); survives Reset. */
+  resetReceipts?: Array<{ key: string; generation: number }>;
   durationMs?: number;
   servedAt: string;
   /** Optional learner annotations on this similar session (isolated from the main problem). */
