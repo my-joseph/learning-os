@@ -95,6 +95,7 @@ The scoring rule is specified authoritatively in [`docs/studio_design.md`](../do
 - Reset retains learner-selected mistake tags and clears checker-added tags from earlier cycles.
 - Deleting a local drill from the Practice Studio removes its canonical content JSON only. It retains the learner's progress file and drill workspace; future autosaves for that deleted drill are rejected, so no orphan progress is recreated.
 - Drill and lab content, review schedules, and learner progress are opened as regular files within their configured storage boundaries. Readers skip unsafe file entries. Writes to an unsafe progress path fail before replacing a record.
+- Python and Practice Studio share a per-drill writer lock at `progress/<DRILL_ID>.json.lock` in the selected progress directory. Each writer reads, merges, and atomically replaces the JSON under that lock. Readers use the committed JSON and skip lock entries. A writer waits up to 2 seconds for a busy lock. A dead owner or a lock at least 30 seconds old can be reclaimed, and the previous owner loses the ability to publish its temporary file. Release the lock before any await, network call, or subprocess.
 - Self-score may only lower an automatic score; it cannot raise a wrong/skipped result.
 - Marking a diverged step adds a note only and does not change the score.
 

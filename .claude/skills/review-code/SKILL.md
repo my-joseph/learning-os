@@ -63,6 +63,7 @@ Write the findings to a temp file and record:
 
 `findings.json` is a list of `{"check", "line", "note", "hint"}` (an empty list is valid). The script re-runs tests and
 lint itself and computes the verdict; report the verdict it prints, never your own.
+The local drill record is merged and atomically replaced under the [per-drill writer lock](../../../rules/01_arch.md) shared with Practice Studio.
 
 ## 3. Reply (Thai)
 

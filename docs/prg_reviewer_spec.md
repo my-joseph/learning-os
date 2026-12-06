@@ -110,7 +110,7 @@ Review applies to learner-authored changes. A static prediction array in a `pred
 
 ## Record (learner progress, not the drill file)
 
-Each attempt is appended to `progress/<DRILL_ID>.json` under the problem's `state.reviews[]`:
+Each attempt is appended to the problem's `state.reviews[]` in `progress/<DRILL_ID>.json` under the [shared per-drill writer lock](../rules/01_arch.md). The stored shape is shown below.
 
 ```json
 {"at": "2026-11-16T10:00:00Z", "attempt": 2, "codeHash": "sha256:…",
