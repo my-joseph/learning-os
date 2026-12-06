@@ -15,7 +15,6 @@ CLI (run from the repo root):
 from __future__ import annotations
 
 import argparse
-import fcntl
 import hashlib
 import json
 import os
@@ -23,12 +22,12 @@ import random
 import re
 import sys
 from collections import Counter
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from english_engine import word_items, word_stages
+from english_engine import progress_files, word_items, word_stages
 from notion_sync.client import MissingNotionToken, load_env, notion_request, require_token
 from progress_store import pilot_mode
 
@@ -281,7 +280,7 @@ def known_words_path() -> Path:
 
 def load_known_words(path: Path | None = None) -> set[str]:
     try:
-        text = (path or known_words_path()).read_text(encoding="utf-8")
+        text = progress_files.contained_file(path or known_words_path()).read_text(encoding="utf-8")
     except OSError:
         return set()
     return {w.strip().lower() for w in text.splitlines() if w.strip() and not w.startswith("#")}
@@ -340,30 +339,18 @@ def build_bank(pages: list[dict], dictionary: set[str] | None = None, known: set
 
 
 def save_bank(bank: dict, path: Path | None = None) -> Path:
-    path = path or bank_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(bank, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    path = progress_files.contained_file(path or bank_path())
+    progress_files.atomic_write(path, json.dumps(bank, ensure_ascii=False, indent=2) + "\n")
     return path
 
 
 def load_bank(path: Path | None = None) -> dict[str, Any]:
     """Load the snapshot. Snapshots written before the scene fields existed get them as empty strings."""
-    bank = json.loads((path or bank_path()).read_text(encoding="utf-8"))
+    bank = json.loads(progress_files.contained_file(path or bank_path()).read_text(encoding="utf-8"))
     for entry in bank.get("entries", []):
         for key, _name in _SCENE_FIELDS:
             entry.setdefault(key, "")
     return bank
-
-
-@contextmanager
-def _bank_lock(path: Path):
-    # Share the lock with My words and serialize snapshot writers.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with (path.parent / ".word_stages.lock").open("a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        yield
 
 
 def _create_notion_word(token: str | None, db_id: str, props: dict) -> dict:
@@ -400,10 +387,10 @@ def add_word(
     """Add a validated word and return only sync status, flags and an opaque ID."""
     validated = validate_new_word(payload)
     props = build_notion_properties(validated)
-    target_path = path or bank_path()
+    target_path = progress_files.contained_file(path or bank_path())
     dry_run = dry_run or os.environ.get("NOTION_DRY_RUN") == "1"
     pilot = pilot_mode()
-    with _bank_lock(target_path):
+    with progress_files.locked():
         try:
             bank = load_bank(target_path)
         except FileNotFoundError:
@@ -430,7 +417,7 @@ def add_word(
 
         try:
             known = load_known_words(target_path.parent / "known_words.txt")
-        except UnicodeError:
+        except ValueError:
             raise VocabAddError("local_unavailable") from None
         if dry_run or pilot:
             key = f"{validated['word']}|{sorted(validated['pos'])}|{now_iso}"
@@ -457,7 +444,7 @@ def add_word(
         bank.update(entries=entries, syncedAt=now_iso, count=len(entries))
         try:
             save_bank(bank, target_path)
-        except OSError:
+        except (OSError, ValueError):
             return {"ok": False, "error": "local_save_failed", "notionSynced": not pilot, "localSynced": False}
         return {
             "ok": True,
@@ -556,14 +543,14 @@ def main(argv: list[str] | None = None) -> int:
                 result = add_word(payload, dry_run=args.dry_run)
             except VocabAddError as exc:
                 result = {"ok": False, "error": exc.code}
-            except OSError:
+            except (OSError, ValueError):
                 result = {"ok": False, "error": "local_unavailable"}
         print(json.dumps(result))
         return 0 if result["ok"] else 1
     if args.cmd == "sync":
         token = os.environ.get("NOTION_TOKEN") or load_env().get("NOTION_TOKEN", "")
-        path = bank_path()
-        with nullcontext() if args.dry_run else _bank_lock(path):
+        path = progress_files.contained_file(bank_path())
+        with nullcontext() if args.dry_run else progress_files.locked():
             try:
                 pages = fetch_pages(token)
             except RuntimeError as exc:

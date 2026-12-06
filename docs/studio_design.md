@@ -18,6 +18,7 @@ The learner's brief: clean, few tags, easy to work a problem, no confusing butto
 - **Back** returns to the last viewed question or problem. Per-item review, worked feedback, self-score where supported, mistake tags, and notes are available in the drill. Review & Sync shows aggregate results only. Project labs use their milestone review and terminal **Submit lab** workflow.
 - **Sync** saves local progress before exporting results. Notion includes question and solution blocks for items with a saved check, test run, or review in the current attempt cycle. Skipped items appear as concept gaps. The card disables Sync until there is an attempt or a Skip, shows **Syncing…** with the current step ("step k of n" and a stage label, streamed from the server) during the request, and uses the green **Synced** state while the latest results match the successful sync. Pilot and dry runs acknowledge locally.
 - An incomplete Notion write shows an amber **Synced with problems** message and the affected steps. **Retry** resumes those steps for the same saved attempt after a reload. A failed or offline request also offers Retry. A timed-out sync shows a visible "Notion sync timed out" error with Retry, never a silent wait. Changes to the drill or its saved attempt start a fresh sync.
+- When a retry replaces a trashed drill page, it updates the matching Mistake Log link in place. A failed link update remains pending for Retry. If a drill lookup finds multiple active Notion rows for the same Drill ID, Studio warns which row received the sync.
 
 ## Playground
 - The flask icon beside the theme toggle opens `/playground` and stays highlighted on Playground pages. Cards show lazy previews and open the experiment's full controls and readout at `/playground/[id]`. The Programming workspace's Labs still live at `/code/lab/[labId]`.
@@ -160,6 +161,8 @@ The English A1 profile practice page lives at `/english/[unit]`, with the Stage 
 ### My words (word fluency session)
 
 `/english/words` is the learner's personal word session (page `practice-studio/src/app/english/words/page.tsx`, client `WordSessionClient.tsx`, models in `practice-studio/src/lib/english/words/`). `GET /api/english/words?view=plan|summary` and `POST /api/english/words` (`start`, `item`, `hint`, `meet`, `answer`, `calibrate`, `words`) call the Python engine through `english_engine.word_session`, send `Cache-Control: no-store`, forward only validated fields and never send an answer key, an accepted set or a learner word beyond the item being asked. Tests use synthetic words and a temporary `PROGRESS_DIR`. Rules, flow, caps and the privacy limits are in [English word fluency](english_word_fluency.md#studio-session-my-words-englishwords-step-4). `/english` is a small home that links to it, Sentence Builder and the profile unit.
+
+My words rejects answers that normalize to empty before giving feedback or saving an attempt. Its optional speed round uses the shared 10-minute clock and consumes zero due slots.
 
 ### Sentence Builder
 

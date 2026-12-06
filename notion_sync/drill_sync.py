@@ -37,6 +37,7 @@ from notion_sync.client import (
     get_all_blocks,
     load_env,
     notion_request,
+    reconciling,
     remaining_sync_seconds,
     retry_page_cleanup,
     sync_deadline,
@@ -175,30 +176,56 @@ def unit_relation_ids(drill_doc: dict, unit_code: str, id_map: dict) -> list[str
     return [id_map[u]["id"] for u in covered_units(drill_doc, unit_code, id_map)]
 
 
+def _block_rich_text(block: dict) -> list[dict]:
+    body = block.get(block.get("type", ""), {})
+    return body.get("rich_text", []) if isinstance(body, dict) else []
+
+
 def _block_text(block: dict) -> str:
     """Return plain text from a Notion block's rich text, for sync-log deduplication."""
-    body = block.get(block.get("type", ""), {})
-    rich_text = body.get("rich_text", []) if isinstance(body, dict) else []
+    rich_text = _block_rich_text(block)
     return "".join(item.get("plain_text") or item.get("text", {}).get("content", "") for item in rich_text)
+
+
+def _page_mention_id(item: dict) -> str:
+    if item.get("type") == "mention" and item.get("mention", {}).get("type") == "page":
+        page_id = item["mention"].get("page", {}).get("id") or ""
+        return page_id.replace("-", "").lower()
+    return ""
 
 
 def _has_mistake_log_entry(blocks: list[dict], attempt_date: str, drill_id: str, id_map: dict) -> bool:
     """Match a date plus either the drill mention or its literal ID in a unit log line."""
     drill_entry = id_map.get(drill_id)
     drill_page_id = drill_entry.get("id") if isinstance(drill_entry, dict) else drill_entry
+    mention_id = drill_page_id.replace("-", "").lower() if drill_page_id else None
     for block in blocks:
-        body = block.get(block.get("type", ""), {})
-        rich_text = body.get("rich_text", []) if isinstance(body, dict) else []
+        text = _block_text(block)
+        if f"[{attempt_date}]" not in text:
+            continue
+        if drill_id in text or any(_page_mention_id(item) == mention_id for item in _block_rich_text(block)):
+            return True
+    return False
+
+
+def _repoint_mistake_log_entry(
+    blocks: list[dict], attempt_date: str, former_page_ids: list[str], page_id: str, token: str
+) -> bool:
+    former_mentions = {pid.replace("-", "").lower() for pid in former_page_ids}
+    for block in blocks:
         if f"[{attempt_date}]" not in _block_text(block):
             continue
-        page_mention = any(
-            item.get("type") == "mention"
-            and item.get("mention", {}).get("type") == "page"
-            and item.get("mention", {}).get("page", {}).get("id") == drill_page_id
-            for item in rich_text
-        )
-        if page_mention or drill_id in _block_text(block):
-            return True
+        rich_text = _block_rich_text(block)
+        if not any(_page_mention_id(item) in former_mentions for item in rich_text):
+            continue
+        updated = []
+        for item in rich_text:
+            writable = {key: value for key, value in item.items() if key not in ("plain_text", "href")}
+            if _page_mention_id(item) in former_mentions:
+                writable["mention"] = {"type": "page", "page": {"id": page_id}}
+            updated.append(writable)
+        notion_request("PATCH", f"blocks/{block['id']}", token, {block["type"]: {"rich_text": updated}})
+        return True
     return False
 
 
@@ -307,7 +334,7 @@ def _notion_attempt_evidence(state: dict | None, *, is_prg: bool) -> tuple[bool,
 def _is_timeout_failure(err: BaseException | str | None = None) -> bool:
     if isinstance(err, TimeoutError):
         return True
-    if isinstance(err, str) and "deadline exceeded" in err.lower():
+    if err is not None and "deadline exceeded" in str(err).lower():
         return True
     rem = remaining_sync_seconds()
     return rem is not None and rem <= 0
@@ -322,6 +349,37 @@ def _page_is_gone(page_id: str, token: str) -> bool:
             return True
         raise
     return bool(page.get("archived") or page.get("in_trash"))
+
+
+def _active_drill_page_ids(db_id: str, drill_id: str, token: str) -> set[str]:
+    payload = {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}}
+    page_ids = set()
+    while True:
+        query = notion_request("POST", f"databases/{db_id}/query", token, payload)
+        if not isinstance(query, dict) or not isinstance(query.get("results"), list):
+            raise RuntimeError("Notion Drill ID query returned no results list")
+        for page in query["results"]:
+            if not isinstance(page, dict):
+                raise RuntimeError("Notion Drill ID query returned an invalid row")
+            if page.get("archived") or page.get("in_trash"):
+                continue
+            if not isinstance(page.get("id"), str) or not page["id"]:
+                raise RuntimeError("Notion Drill ID query returned a row without a page ID")
+            page_ids.add(page["id"])
+        if not query.get("has_more"):
+            return page_ids
+        cursor = query.get("next_cursor")
+        if not isinstance(cursor, str) or not cursor or cursor == payload.get("start_cursor"):
+            raise RuntimeError("Notion Drill ID query returned an invalid page cursor")
+        payload["start_cursor"] = cursor
+
+
+def _degraded_sync(err: BaseException, path: str, content_only: bool) -> dict:
+    prefix = "Notion was not updated (content-only)" if content_only else "Saved locally; Notion was not updated"
+    out = {"ok": True, "localFilePath": path, "drillPageId": None, "degraded": True, "warning": f"{prefix}: {err}"}
+    if _is_timeout_failure(err):
+        out["timedOut"] = True
+    return out
 
 
 def _sync_drill_to_notion_with_deadline(
@@ -542,32 +600,44 @@ def _sync_drill_to_notion_with_deadline(
     with sync_progress(emit_retry_note if progress_cb is not None else None):
         emit_progress(1, "drillPage", "Updating drill record…")
         retry_pending = set(retry["failedSteps"]) if retry else None
+        former_page_ids = list(retry.get("formerDrillPageIds", [])) if retry else []
         if retry and _page_is_gone(retry["drillPageId"], token):
-            # The saved drill page was trashed since the partial sync: never stamp it. Find or create the
-            # replacement (fresh-sync path) and write its content; later steps stay as the retry planned.
+            # Recover page content and any completed log link for the replaced page.
+            former_page_ids.append(retry["drillPageId"])
             retry_pending = (retry_pending - {"blockCleanup"}) | {"pageContent"}
+            if has_mistake_log and "mistakeLog" not in retry_pending:
+                retry_pending.add("mistakeLogLink")
             retry = None
+        warning = None
         if retry:
             page_id = retry["drillPageId"]
             id_map[drill_id] = {"id": page_id, "title": title}
         else:
-            q = notion_request(
-                "POST",
-                f"databases/{drills_db_id}/query",
-                token,
-                {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}},
-            )
-            results = [r for r in q.get("results", []) if not r.get("archived") and not r.get("in_trash")]
+            results = _active_drill_page_ids(drills_db_id, drill_id, token)
             if results:
-                page_id = results[0]["id"]
+                page_id = min(results)
+                if len(results) > 1:
+                    warning = f"Found {len(results)} active Notion rows for {drill_id}. Selected page {page_id}."
                 notion_request("PATCH", f"pages/{page_id}", token, {"icon": icon_payload, "properties": props})
             else:
-                created = notion_request(
-                    "POST",
-                    "pages",
-                    token,
-                    {"parent": {"database_id": drills_db_id}, "icon": icon_payload, "properties": props},
-                )
+
+                def reconcile_create() -> tuple[dict | None, dict | None]:
+                    matches = _active_drill_page_ids(drills_db_id, drill_id, token)
+                    if len(matches) == 1:
+                        return {"id": matches.pop()}, None
+                    # A query with no unique match cannot prove that the POST did not commit.
+                    raise RuntimeError(f"Could not verify the Notion page for {drill_id} after an ambiguous create.")
+
+                try:
+                    with reconciling(reconcile_create):
+                        created = notion_request(
+                            "POST",
+                            "pages",
+                            token,
+                            {"parent": {"database_id": drills_db_id}, "icon": icon_payload, "properties": props},
+                        )
+                except (OSError, RuntimeError, json.JSONDecodeError) as err:
+                    return {**_degraded_sync(err, path, content_only), "failedSteps": ["drillPage"]}
                 page_id = created["id"]
             id_map[drill_id] = {"id": page_id, "title": title}
             save_id_map(id_map)
@@ -621,49 +691,61 @@ def _sync_drill_to_notion_with_deadline(
                     failed_steps.append(step)
                     if _is_timeout_failure(err):
                         timed_out = True
-        if has_mistake_log and (pending is None or "mistakeLog" in pending):
+        write_mistake_log = pending is None or "mistakeLog" in pending
+        log_step = "mistakeLog" if write_mistake_log else "mistakeLogLink"
+        if has_mistake_log and (write_mistake_log or log_step in pending):
             emit_progress(next_step, "mistakeLog", "Updating Mistake Log…")
             if pilot_mode():
                 print(f"[PILOT] skipped Notion write: unit Mistake Log append ({unit_code})", file=sys.stderr)
             elif timed_out or _is_timeout_failure():
                 timed_out = True
-                failed_steps.append("mistakeLog")
+                failed_steps.append(log_step)
             else:
-                pct = summary.get("accuracyPct", 0)
-                mistakes_str = ", ".join(mistake_cats) if mistake_cats else "None"
-                log_line = (
-                    f"**[{attempt_date}] [[{drill_id}]] ({diff_mode}, {q_count} Qs):** "
-                    f"Score **{score}/{max_score} ({pct}%)** — Status: **{status}** | "
-                    f"Mistake Tags: `{mistakes_str}` | Paper Divergence: {diverged_summary}"
-                )
                 try:
-                    # Results go at the end of the learner's "My Implementation & Mistake Log" section (rules/02 §7a),
-                    # or at the end of the page if it has no such section.
                     from notion_sync.unit_page import insert_after, section_end
 
                     unit_blocks = get_all_blocks(parent_page_id, token)
-                    anchor = section_end(unit_blocks, "Mistake Log")
-                    if not _has_mistake_log_entry(unit_blocks, attempt_date, drill_id, id_map):
+                    repointed = former_page_ids and _repoint_mistake_log_entry(
+                        unit_blocks, attempt_date, former_page_ids, page_id, token
+                    )
+                    if (
+                        write_mistake_log
+                        and not repointed
+                        and not _has_mistake_log_entry(unit_blocks, attempt_date, drill_id, id_map)
+                    ):
+                        pct = summary.get("accuracyPct", 0)
+                        mistakes_str = ", ".join(mistake_cats) if mistake_cats else "None"
+                        log_line = (
+                            f"**[{attempt_date}] [[{drill_id}]] ({diff_mode}, {q_count} Qs):** "
+                            f"Score **{score}/{max_score} ({pct}%)** — Status: **{status}** | "
+                            f"Mistake Tags: `{mistakes_str}` | Paper Divergence: {diverged_summary}"
+                        )
+                        # Append new results at the end of the learner's log section (rules/02 §7a).
                         insert_after(
                             parent_page_id,
-                            anchor,
+                            section_end(unit_blocks, "Mistake Log"),
                             [bullet(log_line, id_map)],
                             token,
                             known_ids=[b["id"] for b in unit_blocks],
                         )
                 except (OSError, RuntimeError) as err:
-                    failed_steps.append("mistakeLog")
+                    failed_steps.append(log_step)
                     if _is_timeout_failure(err):
                         timed_out = True
 
     result = {"ok": not failed_steps, "drillPageId": page_id, "parentPageId": parent_page_id, "unitReviews": reviews}
+    if warning:
+        result["warning"] = warning
     if timed_out:
         result["timedOut"] = True
     if failed_steps:
+        next_retry = {"drillPageId": page_id, "failedSteps": failed_steps, "cleanupBlockIds": cleanup_ids}
+        if former_page_ids and log_step in failed_steps:
+            next_retry["formerDrillPageIds"] = former_page_ids
         result.update(
             partial=True,
             failedSteps=failed_steps,
-            retry={"drillPageId": page_id, "failedSteps": failed_steps, "cleanupBlockIds": cleanup_ids},
+            retry=next_retry,
         )
     return result
 
@@ -764,17 +846,7 @@ def sync_drill_to_notion(
         return _sync_drill_to_notion_inner(drill_doc, path, **inner_kwargs)
     except (OSError, RuntimeError) as err:
         # notion_request raises RuntimeError for HTTP errors / MissingNotionToken, OSError for network.
-        prefix = "Notion was not updated (content-only)" if content_only else "Saved locally; Notion was not updated"
-        out: dict = {
-            "ok": True,
-            "localFilePath": path,
-            "drillPageId": None,
-            "degraded": True,
-            "warning": f"{prefix}: {err}",
-        }
-        if isinstance(err, TimeoutError) or "deadline exceeded" in str(err).lower():
-            out["timedOut"] = True
-        return out
+        return _degraded_sync(err, path, content_only)
     except Exception as err:  # noqa: BLE001 - surfaced to the Studio as a failure, not swallowed
         return {"ok": False, "localFilePath": path, "error": f"Notion sync failed: {type(err).__name__}: {err}"}
 

@@ -43,6 +43,7 @@ export function syncFailureLabel(step: string): string {
     case "pageContent": return "Drill page content";
     case "blockCleanup": return "Removal of outdated drill page blocks";
     case "mistakeLog": return "Mistake Log";
+    case "mistakeLogLink": return "Mistake Log link";
     default: return "Notion update";
   }
 }

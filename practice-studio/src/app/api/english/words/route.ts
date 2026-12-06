@@ -9,6 +9,9 @@ const DEVICE_ID = /^d_[0-9a-f]{16}$/;
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 const LISTS = new Set(["slipping", "exhausted", "missing"]);
 const MODES = new Set(["due", "speed", "retry"]);
+// Match word_items.normalize for emptiness: NFKC, strip outer punctuation, then split on Python whitespace.
+const OUTER_ANSWER_PUNCTUATION = /^[ \t\r\n.,;:!?"'()[\]{}‘’“”]+|[ \t\r\n.,;:!?"'()[\]{}‘’“”]+$/g;
+const PYTHON_WHITESPACE = new RegExp(String.raw`^[\p{White_Space}\u001c-\u001f]*$`, "u");
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const bad = () => json({ error: "bad_request" }, 400);
@@ -67,11 +70,13 @@ export async function POST(request: Request) {
   const wordOk = typeof wordId === "string" && WORD_ID.test(wordId);
 
   if (action === "item") {
+    const { mode, stage } = body;
     if (!wordOk) return bad();
     if (itemId !== undefined && !(typeof itemId === "string" && ITEM_ID.test(itemId))) return bad();
-    if (body.stage !== undefined && body.stage !== 1) return bad();
-    if (itemId === undefined && body.stage === undefined) return bad();
-    return call({ cmd: "item", wordId, ...(itemId ? { itemId } : { stage: 1 }) });
+    if (stage !== undefined && stage !== 1) return bad();
+    if (mode !== undefined && mode !== "due" && mode !== "speed") return bad();
+    if (itemId === undefined && (stage === undefined || mode === "speed")) return bad();
+    return call({ cmd: "item", wordId, ...(itemId ? { itemId } : { stage: 1 }), ...(mode ? { mode } : {}) });
   }
   if (action === "hint") {
     if (!wordOk || typeof itemId !== "string" || !ITEM_ID.test(itemId)) return bad();
@@ -87,6 +92,9 @@ export async function POST(request: Request) {
     const { answer, session, attemptKey, mode, latencyMs, device } = body;
     if (!wordOk || typeof itemId !== "string" || !ITEM_ID.test(itemId)) return bad();
     if (typeof answer !== "string" || answer.length > 200) return bad();
+    if (PYTHON_WHITESPACE.test(answer.normalize("NFKC").replace(OUTER_ANSWER_PUNCTUATION, ""))) {
+      return json({ error: "empty_answer" }, 400);
+    }
     if (typeof session !== "string" || !TOKEN.test(session) || typeof attemptKey !== "string" || !TOKEN.test(attemptKey)) return bad();
     if (typeof mode !== "string" || !MODES.has(mode)) return bad();
     if (latencyMs !== undefined && latencyMs !== null && !(isInt(latencyMs) && latencyMs >= 0 && latencyMs <= 600_000)) return bad();

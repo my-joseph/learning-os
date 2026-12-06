@@ -79,6 +79,7 @@ function runBridge(module: "english_engine.word_session" | "english_engine.sente
 
 export const BRIDGE_STATUS: Record<string, number> = {
   bad_request: 400,
+  empty_answer: 400,
   unknown_word: 404,
   no_hint: 404,
   stale_item: 409,

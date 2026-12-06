@@ -146,3 +146,137 @@ def test_retry_with_live_drill_page_still_reuses_it(tmp_path):
     fake_out = sim.scenario_trashed_retry(client, drill_sync, unit_page, tmp_path, "live")
     assert fake_out["page_id"] == "old-page"
     assert fake_out["pages_created"] == 0 and fake_out["blocks_on_page"] > 0
+
+
+DRILL_ID = "DRL-MTH-AUDIT-01"
+ATTEMPT_DATE = "2030-01-01"
+DRILL_QUERY = ("POST", "databases/db/query")
+CREATE_PAGE = ("POST", "pages")
+
+
+@pytest.fixture
+def sync_mock_drill(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("NOTION_DRY_RUN", raising=False)
+    monkeypatch.setenv("DRILLS_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
+    (tmp_path / "id_map.json").write_text('{"DRILLS_DB": {"id": "db"}, "MTH-AUDIT": {"id": "unit"}}')
+    monkeypatch.setattr(drill_sync, "load_env", lambda: {"NOTION_TOKEN": "synthetic"})
+    monkeypatch.setattr(drill_sync, "missing_sync_fields", lambda _: [])
+    monkeypatch.setattr(drill_sync, "validate_and_sanitize_drill_doc", lambda _: None)
+
+    def sync(fake, *, retry=None, content_only=True):
+        fake.install(monkeypatch, client)
+        doc = {
+            "drillId": DRILL_ID,
+            "unitCode": "MTH-AUDIT",
+            "topicCode": "MTH",
+            "chapterCode": "MTH-AUDIT",
+            "sessionSummary": {"attemptDate": ATTEMPT_DATE, "maxScore": 1},
+            "problems": [],
+        }
+        return drill_sync.sync_drill_to_notion(doc, content_only=content_only, save_local=False, retry=retry)
+
+    return sync
+
+
+def _page_ops(fake):
+    return [row[:2] for row in fake.log if row[:2] in (DRILL_QUERY, CREATE_PAGE)]
+
+
+@pytest.mark.parametrize("mode", ["commit_reset", "commit_504"])
+def test_committed_drill_create_reconciles_to_one_page(sync_mock_drill, mode):
+    fake = sim.FakeNotion([{"on": CREATE_PAGE, "mode": mode, "times": 1}])
+    result = sync_mock_drill(fake)
+    assert _page_ops(fake) == [DRILL_QUERY, CREATE_PAGE, DRILL_QUERY]
+    assert result["ok"] and not result.get("degraded")
+    assert list(fake.pages) == [result["drillPageId"]]
+    assert fake.blocks[result["drillPageId"]]
+
+
+@pytest.mark.parametrize("mode", ["refused", "429"])
+def test_definitely_uncommitted_drill_create_retries_once(sync_mock_drill, mode):
+    fake = sim.FakeNotion([{"on": CREATE_PAGE, "mode": mode, "times": 1}])
+    result = sync_mock_drill(fake)
+    assert _page_ops(fake) == [DRILL_QUERY, CREATE_PAGE, CREATE_PAGE]
+    assert result["ok"] and list(fake.pages) == [result["drillPageId"]]
+
+
+@pytest.mark.parametrize("query_fails", [False, True])
+def test_unverified_drill_create_stops_and_can_be_retried(sync_mock_drill, query_fails):
+    fake = sim.FakeNotion([{"on": CREATE_PAGE, "mode": "commit_reset" if query_fails else "drop_reset", "times": 1}])
+    if query_fails:
+        fake.faults.append({"on": DRILL_QUERY, "mode": "timeout", "times": 4, "skip": 1})
+    result = sync_mock_drill(fake)
+    assert _page_ops(fake).count(CREATE_PAGE) == 1
+    assert _page_ops(fake)[:3] == [DRILL_QUERY, CREATE_PAGE, DRILL_QUERY]
+    assert result["degraded"] and result["failedSteps"] == ["drillPage"]
+    assert result["drillPageId"] is None
+    assert bool(result.get("timedOut")) == query_fails
+    recovered = sync_mock_drill(fake)
+    assert recovered["ok"] and not recovered.get("degraded")
+    assert list(fake.pages) == [recovered["drillPageId"]]
+    assert _page_ops(fake).count(CREATE_PAGE) == (1 if query_fails else 2)
+
+
+def _seed_drill_page(fake, page_id, **flags):
+    fake.pages[page_id] = {
+        "id": page_id,
+        "drill": True,
+        "properties": {"Drill ID": {"rich_text": [{"text": {"content": DRILL_ID}}]}},
+        **flags,
+    }
+
+
+def test_duplicate_active_drill_rows_pick_same_page_and_warn_across_query_pages(sync_mock_drill):
+    fake = sim.FakeNotion()
+    _seed_drill_page(fake, "z-active")
+    _seed_drill_page(fake, "0-trashed", in_trash=True)
+    _seed_drill_page(fake, "a-active")
+    _seed_drill_page(fake, "0-archived", archived=True)
+    result = sync_mock_drill(fake)
+    assert result["ok"] and result["drillPageId"] == "a-active"
+    assert "2 active" in result["warning"]
+    assert _page_ops(fake) == [DRILL_QUERY, DRILL_QUERY]
+    assert [endpoint for _, endpoint, _ in fake.writes("pages/")] == ["pages/a-active"]
+
+
+@pytest.mark.parametrize("repair_fault", [None, "drop_reset", "commit_reset"])
+def test_replacement_repoints_completed_mistake_log_in_place(sync_mock_drill, repair_fault):
+    faults = [{"on": ("PATCH", "blocks/existing"), "mode": repair_fault, "times": 4}] if repair_fault else []
+    fake = sim.FakeNotion(faults)
+    _seed_drill_page(fake, "old-page", archived=True)
+    original_text = {
+        "type": "text",
+        "text": {"content": f"[{ATTEMPT_DATE}] "},
+        "annotations": {"bold": True},
+    }
+    original_mention = {"type": "mention", "mention": {"type": "page", "page": {"id": "old-page"}}}
+    learner_note = {"type": "text", "text": {"content": " Personal note", "link": {"url": "https://example.com"}}}
+    fake.blocks["unit"] = [
+        {
+            "id": "existing",
+            "type": "paragraph",
+            "paragraph": {"rich_text": [original_text, original_mention, learner_note]},
+        },
+        {"id": "other-date", **sim.para("[2029-12-31] ")},
+    ]
+    fake.blocks["unit"][1]["paragraph"]["rich_text"].append(original_mention)
+    retry = {"drillPageId": "old-page", "failedSteps": ["blockCleanup"], "cleanupBlockIds": ["obsolete"]}
+    result = sync_mock_drill(fake, retry=retry, content_only=False)
+    new_page_id = result["drillPageId"]
+    assert new_page_id != "old-page"
+    if repair_fault:
+        assert result["partial"] and result["failedSteps"] == ["mistakeLogLink"]
+        result = sync_mock_drill(fake, retry=result["retry"], content_only=False)
+    assert result["ok"] and result["drillPageId"] == new_page_id
+    assert [block["id"] for block in fake.blocks["unit"]] == ["existing", "other-date"]
+    rich = fake.blocks["unit"][0]["paragraph"]["rich_text"]
+    assert rich == [
+        original_text,
+        {"type": "mention", "mention": {"type": "page", "page": {"id": new_page_id}}},
+        learner_note,
+    ]
+    assert fake.blocks["unit"][1]["paragraph"]["rich_text"][1] == original_mention
+    assert not fake.child_patches("unit")
+    assert _page_ops(fake).count(CREATE_PAGE) == 1
