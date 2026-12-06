@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from code_engine.sandbox import JSON_SUFFIXES, assert_safe_contained_path
+from progress_lock import progress_write_lock
 
 PROGRESS_FIELDS_DOC = ("sessionSummary",)
 PROGRESS_FIELDS_PROBLEM = ("state",)
@@ -706,29 +707,27 @@ def save_progress(
     if not drill_id:
         raise ValueError("Missing drillId")
     path = progress_path(drill_id, repo_root)
-    existing: dict[str, Any] | None = None
-    if not allow_reset and os.path.exists(path):
-        existing = load_progress(drill_id, repo_root)
-        if existing and has_practice(existing) and not has_practice(drill_doc):
-            raise ValueError(
-                f"Refusing to overwrite practised progress for '{drill_id}' with empty state "
-                "(pass allow_reset=True to reset)"
-            )
-    extracted = extract_progress(drill_doc)
-    payload = extracted if allow_reset else _merge_progress_payload(existing, extracted)
-    parent = os.path.dirname(path) or "."
-    os.makedirs(parent, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=f".{drill_id}_", suffix=".tmp", dir=parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, path)
-    except BaseException:
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
-        raise
+    with progress_write_lock(path) as temp_dir:
+        path = progress_path(drill_id, repo_root)
+        existing: dict[str, Any] | None = None
+        if not allow_reset and os.path.exists(path):
+            existing = load_progress(drill_id, repo_root)
+            if existing and has_practice(existing) and not has_practice(drill_doc):
+                raise ValueError(
+                    f"Refusing to overwrite practised progress for '{drill_id}' with empty state "
+                    "(pass allow_reset=True to reset)"
+                )
+        extracted = extract_progress(drill_doc)
+        payload = extracted if allow_reset else _merge_progress_payload(existing, extracted)
+        fd, tmp_path = tempfile.mkstemp(prefix=f".{drill_id}_", suffix=".tmp", dir=temp_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, path)
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
     return path
 
 

@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { mistakesInCycle } from "@/lib/applyCheckResult";
 import { getProgressDir, isSafeId, JSON_EXTENSIONS, resolveContainedPath } from "@/lib/paths";
+import { withProgressWriteLock } from "@/lib/progressLock";
 import {
   compareIsoTimestamps,
   isSubstantiveVerdict,
@@ -62,17 +63,18 @@ export function readPendingNotionSync(drillId: string): PendingNotionSync | null
 }
 
 export function writePendingNotionSync(drillId: string, pending: PendingNotionSync | null): void {
+  // A checkpoint is a complete replacement or deletion after sync returns.
   const file = resolveProgressFile(drillId, "_notion_sync/", true);
   if (!file) throw new Error("Invalid sync checkpoint file");
   if (pending) writeJsonAtomic(file, pending);
   else fs.rmSync(file, { force: true });
 }
 
-/** Write JSON atomically using a unique sibling temp file + rename so concurrent readers never see a half-written file. */
-export function writeJsonAtomic(filePath: string, data: unknown, ending = ""): void {
+/** Write JSON atomically using a unique temp file on the same filesystem and rename. */
+export function writeJsonAtomic(filePath: string, data: unknown, ending = "", tempDir = path.dirname(filePath)): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const suffix = `${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
-  const tmpPath = `${filePath}.${suffix}.tmp`;
+  const tmpPath = path.join(tempDir, `${path.basename(filePath)}.${suffix}.tmp`);
   const fd = fs.openSync(tmpPath, "wx");
   try {
     try {
@@ -91,6 +93,18 @@ export function writeJsonAtomic(filePath: string, data: unknown, ending = ""): v
     }
     throw err;
   }
+}
+
+type WriteProgressFile = (data: ProgressFile) => void;
+
+function withProgressWrite<T>(
+  drillId: string,
+  update: (existing: ProgressFile | null, write: WriteProgressFile) => T
+): T {
+  return withProgressWriteLock(progressFile(drillId), (tempDir) => {
+    const file = progressFile(drillId);
+    return update(readProgress(drillId), (data) => writeJsonAtomic(file, data, "", tempDir));
+  });
 }
 
 const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
@@ -443,7 +457,17 @@ export function mergeSessionSummary(
 /** Save only the learner-owned part of a document; never touches drill content. */
 export function writeProgress(doc: DocLike, options: WriteProgressOptions = {}): string {
   if (!doc.drillId || !isSafeId(doc.drillId)) throw new Error("Invalid drillId");
-  const existing = readProgress(doc.drillId);
+  const drillId = doc.drillId;
+  withProgressWrite(drillId, (existing, write) => write(mergedProgress(drillId, doc, options, existing)));
+  return path.join(getProgressDir(), `${drillId}.json`);
+}
+
+function mergedProgress(
+  drillId: string,
+  doc: DocLike,
+  options: WriteProgressOptions,
+  existing: ProgressFile | null
+): ProgressFile {
   const existingProblems = (existing?.problems || {}) as Record<string, Record<string, unknown>>;
   const problems: Record<string, unknown> = { ...existingProblems };
   const nowIso = new Date().toISOString();
@@ -730,8 +754,8 @@ export function writeProgress(doc: DocLike, options: WriteProgressOptions = {}):
       problems[p.id] = st;
     }
   }
-  const data: ProgressFile = {
-    drillId: doc.drillId,
+  return {
+    drillId,
     unitCode: doc.unitCode || existing?.unitCode,
     updatedAt: nowIso,
     sessionSummary: mergeSessionSummary(existing?.sessionSummary, doc.sessionSummary, {
@@ -739,16 +763,22 @@ export function writeProgress(doc: DocLike, options: WriteProgressOptions = {}):
     }),
     problems,
   };
-  const file = progressFile(doc.drillId);
-  writeJsonAtomic(file, data);
-  return path.join(getProgressDir(), `${doc.drillId}.json`);
 }
 
 /** Persist only learner-owned fields from a client snapshot of a canonical drill. */
 export function writeLearnerProgress(canonical: DocLike, incoming: DocLike): string {
   const drillId = canonical.drillId;
   if (!isSafeId(drillId)) throw new Error("Invalid drillId");
-  const existing = readProgress(drillId);
+  withProgressWrite(drillId, (existing, write) => write(mergedLearnerProgress(drillId, canonical, incoming, existing)));
+  return path.join(getProgressDir(), `${drillId}.json`);
+}
+
+function mergedLearnerProgress(
+  drillId: string,
+  canonical: DocLike,
+  incoming: DocLike,
+  existing: ProgressFile | null
+): ProgressFile {
   const problems = { ...existing?.problems };
   const allowed = new Set(canonical.problems?.map((p) => p.id));
   for (const problem of Array.isArray(incoming.problems) ? incoming.problems : []) {
@@ -788,15 +818,27 @@ export function writeLearnerProgress(canonical: DocLike, incoming: DocLike): str
   if (override === "Graded" || override === "Needs Retry" || override === null) {
     sessions.statusOverride = override;
   }
-  const file = progressFile(drillId);
-  writeJsonAtomic(file, {
+  return {
     drillId,
     unitCode: canonical.unitCode,
     updatedAt: new Date().toISOString(),
     sessionSummary: sessions,
     problems,
-  } satisfies ProgressFile);
-  return path.join(getProgressDir(), `${drillId}.json`);
+  };
+}
+
+interface SyncStamp {
+  syncedToNotionAt?: string;
+  notionPageId?: string | null;
+  syncedFingerprint: string;
+  unitCode?: string;
+}
+
+interface StampedProgress {
+  progress: ProgressFile;
+  syncedToNotionAt: string;
+  notionPageId: string | null;
+  syncedFingerprint: string;
 }
 
 /**
@@ -805,22 +847,16 @@ export function writeLearnerProgress(canonical: DocLike, incoming: DocLike): str
  * made while Python ran are never overwritten, advances `syncedToNotionAt` monotonically,
  * and persists `syncedToNotionAt`, `notionPageId`, and `syncedFingerprint` atomically.
  */
-export function stampSyncMetadata(
-  drillId: string,
-  stamp: {
-    syncedToNotionAt?: string;
-    notionPageId?: string | null;
-    syncedFingerprint: string;
-    unitCode?: string;
-  }
-): {
-  progress: ProgressFile;
-  syncedToNotionAt: string;
-  notionPageId: string | null;
-  syncedFingerprint: string;
-} {
+export function stampSyncMetadata(drillId: string, stamp: SyncStamp): StampedProgress {
   if (!drillId || !isSafeId(drillId)) throw new Error("Invalid drillId");
-  const existing = readProgress(drillId);
+  return withProgressWrite(drillId, (existing, write) => {
+    const result = mergedSyncStamp(drillId, stamp, existing);
+    write(result.progress);
+    return result;
+  });
+}
+
+function mergedSyncStamp(drillId: string, stamp: SyncStamp, existing: ProgressFile | null): StampedProgress {
   const prevSyncedAt = nonEmptyString(existing?.sessionSummary?.syncedToNotionAt);
   let effectiveSyncedAt = nonEmptyString(stamp.syncedToNotionAt) || new Date().toISOString();
   if (prevSyncedAt && compareTimestampFallback(effectiveSyncedAt, prevSyncedAt) <= 0) {
@@ -852,8 +888,6 @@ export function stampSyncMetadata(
     sessionSummary: nextSummary,
     problems: existing?.problems || {},
   };
-  const file = progressFile(drillId);
-  writeJsonAtomic(file, data);
   return {
     progress: data,
     syncedToNotionAt: effectiveSyncedAt,
@@ -882,7 +916,20 @@ export function mutateProblemStates(
   if (!isSafeId(drillId) || !qids.every(isSafeId)) {
     throw new Error("Invalid drillId or qid");
   }
-  const existing = readProgress(drillId);
+  return withProgressWrite(drillId, (existing, write) =>
+    commitProblemStates(existing, write, drillId, unitCode, qids, mutator, summary)
+  );
+}
+
+function commitProblemStates(
+  existing: ProgressFile | null,
+  write: WriteProgressFile,
+  drillId: string,
+  unitCode: string | undefined,
+  qids: string[],
+  mutator: (state: ProblemState, qid: string) => void | ProblemState,
+  summary: unknown
+): Record<string, ProblemState> {
   const problems = {
     ...((existing?.problems || {}) as Record<string, Partial<ProblemState>>),
   };
@@ -921,13 +968,13 @@ export function mutateProblemStates(
     changed[qid] = nextState;
   }
 
-  writeJsonAtomic(progressFile(drillId), {
+  write({
     drillId,
     unitCode: unitCode || existing?.unitCode,
     updatedAt: new Date().toISOString(),
     sessionSummary: mergeSessionSummary(existing?.sessionSummary, summary),
     problems,
-  } satisfies ProgressFile);
+  });
   return changed;
 }
 
