@@ -1058,7 +1058,7 @@ async function testV1Migration() {
     assert.equal(openOld.status, 200);
     const openOldData = (await openOld.json()) as {
       slot: number;
-      session: { durationMs: number; attempts: unknown[] };
+      session: { durationMs: number; attempts: unknown[]; generation?: number };
     };
     assert.equal(openOldData.slot, 1);
     assert.equal(openOldData.session.durationMs, 5000);
@@ -1072,6 +1072,7 @@ async function testV1Migration() {
           drillId: "DRL-MTH-T01-C04-88",
           qid: "Q01",
           variantToken: "v1",
+          generation: openOldData.session.generation ?? 0,
           input: "7/15",
         }),
       })
@@ -1517,7 +1518,7 @@ async function testReviewCycleIsolation() {
       })
     );
     assert.equal(openNew2Res.status, 200);
-    const openNew2 = (await openNew2Res.json()) as { token: string; slot: number };
+    const openNew2 = (await openNew2Res.json()) as { token: string; slot: number; session: { generation: number } };
     assert.equal(openNew2.slot, 2);
     const newTok1 = openNew1.token;
     const newTok2 = openNew2.token;
@@ -1537,43 +1538,35 @@ async function testReviewCycleIsolation() {
       "similar tab steps must stay locked in the new cycle until requested via reveal-steps or attempted"
     );
 
-    // Clicking "Show steps" before answering (action: reveal-steps) unlocks steps and marks the similar tab as usedHelp!
-    const preAnswerRevealStepsRes = await variantPOST(
-      new NextRequest("http://127.0.0.1:3000/api/variant", {
+    // Clicking "Show steps" before any check or Skip is refused: a flag alone never unlocks steps (zero-leak).
+    const revealStepsBody = (token: string, generation: number) => new NextRequest("http://127.0.0.1:3000/api/variant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ drillId, qid: "Q01", variantToken: token, action: "reveal-steps", generation }),
+    });
+    const earlyReveal = await variantPOST(revealStepsBody(newTok1, openNew1.session.generation));
+    assert.equal(earlyReveal.status, 403, "reveal-steps must be refused before a check or Skip");
+    assert.equal(
+      (readProgress(drillId)?.problems?.Q01 as ProblemState).variants?.[newTok1]?.stepsRevealed,
+      false,
+      "a refused reveal-steps must not write the flag"
+    );
+    const stepsUrl = `http://127.0.0.1:3000/api/reveal?drill=${drillId}&q=Q01&variantToken=${newTok1}&part=steps`;
+    assert.equal((await revealGET(new NextRequest(stepsUrl))).status, 403);
+
+    // A wrong check unlocks steps; revealing them then marks the later correct check as assisted.
+    const sim1WrongRes = await checkAnswerPOST(
+      new NextRequest("http://127.0.0.1:3000/api/check-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          drillId,
-          qid: "Q01",
-          variantToken: newTok1,
-          action: "reveal-steps",
-          generation: openNew1.session.generation,
-        }),
+        body: JSON.stringify({ drillId, qid: "Q01", variantToken: newTok1, generation: openNew1.session.generation, input: "1/7" }),
       })
     );
-    assert.equal(preAnswerRevealStepsRes.status, 200);
-    const preAnswerStepsPayloadRes = await revealGET(
-      new NextRequest(
-        `http://127.0.0.1:3000/api/reveal?drill=${drillId}&q=Q01&variantToken=${newTok1}&part=steps`
-      )
-    );
-    assert.equal(
-      preAnswerStepsPayloadRes.status,
-      200,
-      "steps must be available on a similar question before answering once reveal-steps is recorded"
-    );
-    const listAfterUsedHelp = (await (
-      await variantGET(
-        new NextRequest(
-          `http://127.0.0.1:3000/api/variant?drillId=${drillId}&qid=Q01&mode=list`
-        )
-      )
-    ).json()) as { tabs: SimilarTabSummary[] };
-    assert.deepEqual(
-      listAfterUsedHelp.tabs.map((t) => t.status),
-      ["usedHelp", "untried"],
-      "revealing steps before answering must mark Similar 1 as usedHelp"
-    );
+    assert.equal(sim1WrongRes.status, 200);
+    assert.notEqual((await sim1WrongRes.json()).verdict, "correct");
+    const reveal1 = await variantPOST(revealStepsBody(newTok1, openNew1.session.generation));
+    assert.equal(reveal1.status, 200);
+    assert.equal((await revealGET(new NextRequest(stepsUrl))).status, 200);
 
     // Answering Similar 1 correctly after revealing steps marks it assisted;
     // answering Similar 2 correctly without help marks it correct.
@@ -1585,6 +1578,7 @@ async function testReviewCycleIsolation() {
           drillId,
           qid: "Q01",
           variantToken: newTok1,
+          generation: openNew1.session.generation,
           input: "8/15",
         }),
       })
@@ -1600,6 +1594,7 @@ async function testReviewCycleIsolation() {
           drillId,
           qid: "Q01",
           variantToken: newTok2,
+          generation: openNew2.session.generation,
           input: "7/15",
         }),
       })
@@ -2005,7 +2000,14 @@ async function testSkipParityAndResetCycleWrap() {
       new NextRequest("http://127.0.0.1:3000/api/variant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drillId, qid: "Q01", ...payload }),
+        body: JSON.stringify({
+          drillId, qid: "Q01",
+          ...(typeof payload.variantToken === "string" && payload.action !== "open-next"
+            ? { generation: (readProgress(drillId)?.problems?.Q01 as ProblemState | undefined)
+                ?.variants?.[payload.variantToken]?.generation ?? 0 }
+            : {}),
+          ...payload,
+        }),
       })
     );
   const getVariant = (query: string) =>
@@ -2160,7 +2162,13 @@ async function testSkipParityAndResetCycleWrap() {
       new NextRequest("http://127.0.0.1:3000/api/check-answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ drillId, qid: "Q01", variantToken: c1Tok2, input: "7/15" }),
+        body: JSON.stringify({
+          drillId,
+          qid: "Q01",
+          variantToken: c1Tok2,
+          generation: c1Open2.session.generation,
+          input: "7/15",
+        }),
       })
     );
     const lowerRes = await postVariant({ action: "self-score", variantToken: c1Tok2, score: 0.5 });

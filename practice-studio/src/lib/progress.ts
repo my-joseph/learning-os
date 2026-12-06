@@ -1056,7 +1056,8 @@ export function addVariantDuration(
   unitCode: string | undefined,
   qid: string,
   token: string,
-  durationMs: number
+  durationMs: number,
+  expectedGeneration?: number
 ): { record: VariantSessionRecord | null; state: ProblemState } {
   const safeDuration =
     typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs > 0
@@ -1066,6 +1067,7 @@ export function addVariantDuration(
   const state = mutateProblemState(drillId, unitCode, qid, (st) => {
     if (!st.variants || !st.variants[token]) return;
     const prev = st.variants[token];
+    if (expectedGeneration !== undefined && expectedGeneration !== (prev.generation ?? 0)) return;
     const nextRec: VariantSessionRecord = {
       ...prev,
       durationMs: (prev.durationMs || 0) + safeDuration,
@@ -1228,6 +1230,11 @@ export function updateVariantSession(
     const opId = patch.operationId;
     let nextRec: VariantSessionRecord = { ...prev };
     if (patch.reset) {
+      // A replayed Reset (same operation ID) returns the committed generation instead of advancing again.
+      if (opId && prev.resetReceipts?.some((receipt) => receipt.key === opId)) {
+        updatedRecord = prev;
+        return;
+      }
       nextRec = {
         ...prev,
         attempts: [],
@@ -1237,6 +1244,12 @@ export function updateVariantSession(
         generation: (prev.generation ?? 0) + 1,
         durationMs: 0,
       };
+      if (opId) {
+        nextRec.resetReceipts = [
+          ...(prev.resetReceipts ?? []),
+          { key: opId, generation: nextRec.generation as number },
+        ].slice(-16);
+      }
       delete nextRec.recordedOpIds;
       delete nextRec.divergedStep;
       delete nextRec.selfScore;

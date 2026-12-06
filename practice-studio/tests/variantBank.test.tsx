@@ -244,6 +244,11 @@ function makeTempEnv() {
   sampleBank.variants.push({
     ...sampleBank.variants[0], variantId: q03VariantId, id: q03VariantId, parentProblemId: "Q03",
   });
+  // A distinct second item: a worked example must never reuse the item reserved for Try.
+  const q03SpareId = "VAR-MTH-T01-C04-c04-fraction-simplification-gcf-07";
+  sampleBank.variants.push({
+    ...sampleBank.variants[0], variantId: q03SpareId, id: q03SpareId, parentProblemId: "Q03",
+  });
 
   fs.writeFileSync(
     path.join(variantsDir, "MTH-T01-C04.json"),
@@ -345,7 +350,11 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   const endpoint = "http://127.0.0.1:3000/api/variant";
   const variantGet = (qid: string, query: string) =>
     variantGET(new NextRequest(`${endpoint}?drillId=${drillId}&qid=${qid}&${query}`));
-  const check = (qid: string, input: string, identity: { variantToken?: string; variantId?: string }) =>
+  const check = (
+    qid: string,
+    input: string,
+    identity: { variantToken?: string; variantId?: string; generation?: number }
+  ) =>
     checkAnswerPOST(new NextRequest("http://127.0.0.1:3000/api/check-answer", {
       method: "POST",
       body: JSON.stringify({ drillId, qid, input, ...identity }),
@@ -385,7 +394,10 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   assert.equal((await revealSteps("Q02", "vold123")).status, 404);
   assert.deepEqual(readProgress(drillId)?.problems?.Q02?.variants, undefined);
 
-  const legacyCheck = await check("Q01", "17", { variantToken: "vold123" });
+  const legacyCheck = await check("Q01", "17", {
+    variantToken: "vold123",
+    generation: legacyTab.session.generation ?? 0,
+  });
   assert.equal(legacyCheck.status, 200);
   assert.equal((await legacyCheck.json()).verdict, "correct");
   const saved = readProgress(drillId)?.problems?.Q01?.variants?.vold123;
@@ -419,7 +431,11 @@ async function testSimilarLevelAndParentMatching(drillsDir: string, variantsDir:
   assert.equal(readProgress(drillId)?.problems?.Q02?.variants?.[example.token]?.variantId, eligible[1][0]);
   assert.equal((await (await variantGet("Q02", "mode=example")).json()).token, example.token);
   assert.deepEqual(await next("Q02"), { exhausted: true, tabs: [] });
-  const quarantinedCheck = await check("Q03", "18", { variantToken: "vquarantine" });
+  const openedQuarantine = await (await variantGet("Q03", "mode=open&token=vquarantine")).json();
+  const quarantinedCheck = await check("Q03", "18", {
+    variantToken: "vquarantine",
+    generation: openedQuarantine.session.generation ?? 0,
+  });
   assert.equal(quarantinedCheck.status, 200);
   assert.equal((await quarantinedCheck.json()).verdict, "correct");
   const quarantinedList = await (await variantGet("Q03", "mode=list")).json();
@@ -568,7 +584,7 @@ async function runTests() {
       );
       assert.equal(listRes.status, 200);
       assert.deepEqual(await listRes.json(), {
-        unlocked: true, tabs: [], exhausted: false, exampleViewedAt: null,
+        unlocked: true, tabs: [], exhausted: false, hasWorkedExamples: true, exampleViewedAt: null,
       });
       assert.deepEqual(readProgress("DRL-MTH-T01-C04-99"), beforeList);
       assert.equal((await variantGET(new NextRequest(
@@ -718,6 +734,7 @@ async function runTests() {
             qid: "Q01",
             variantToken: tok1,
             action: "duration",
+            generation,
             durationMs: 3100,
           }),
         })
@@ -725,6 +742,10 @@ async function runTests() {
       assert.equal(durRes.status, 200);
 
       // Check-answer with wrong answer on Similar 2 and correct on Similar 1
+      const openedTok2 = await variantGET(new NextRequest(
+        `http://127.0.0.1:3000/api/variant?drillId=DRL-MTH-T01-C04-99&qid=Q01&mode=open&token=${tok2}`
+      ));
+      const { session: { generation: generation2 } } = await openedTok2.json();
       const wrongChk = await checkAnswerPOST(
         new NextRequest("http://127.0.0.1:3000/api/check-answer", {
           method: "POST",
@@ -733,6 +754,7 @@ async function runTests() {
             variantToken: tok2,
             drillId: "DRL-MTH-T01-C04-99",
             qid: "Q01",
+            generation: generation2,
             input: "8/15",
             durationMs: 2500,
           }),
@@ -749,6 +771,7 @@ async function runTests() {
             variantToken: tok1,
             drillId: "DRL-MTH-T01-C04-99",
             qid: "Q01",
+            generation,
             input: "8/15",
             durationMs: 4200,
           }),
@@ -785,6 +808,7 @@ async function runTests() {
         )
       );
       assert.equal(openS3.status, 200);
+      const openS3Data = (await openS3.json()) as { session: { generation: number } };
       const rightS3 = await checkAnswerPOST(
         new NextRequest("http://127.0.0.1:3000/api/check-answer", {
           method: "POST",
@@ -793,6 +817,7 @@ async function runTests() {
             variantToken: tok3,
             drillId: "DRL-MTH-T01-C04-99",
             qid: "Q01",
+            generation: openS3Data.session.generation,
             input: "3/5",
           }),
         })
@@ -893,6 +918,7 @@ async function runTests() {
             variantToken: q03Tokens[0],
             drillId: "DRL-MTH-T01-C04-99",
             qid: "Q03",
+            generation: 0,
             input: "7/15",
           }),
         })

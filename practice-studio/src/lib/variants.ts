@@ -29,6 +29,28 @@ export function collectSeenVariantIds(state?: ProblemState | null): string[] {
   return Array.from(seen);
 }
 
+/**
+ * Bank `variantId`s reserved for Try in the current cycle: opened or served Try tabs, plus legacy
+ * Try tokens that sit in `similarSlots` but were never served. A worked example must never use one.
+ */
+export function collectTryReservedVariantIds(state?: ProblemState | null): Set<string> {
+  const reserved = new Set<string>();
+  if (!state?.variants || typeof state.variants !== "object") return reserved;
+  for (const token of openedSimilarTokens(state)) {
+    const vid = state.variants[token]?.variantId;
+    if (typeof vid === "string" && vid) reserved.add(vid);
+  }
+  const slots = Array.isArray(state.similarSlots) ? state.similarSlots : [];
+  for (const token of slots) {
+    const rec = state.variants[token];
+    if (rec?.role === "try" && !rec.servedAt && !(rec.attempts?.length) &&
+        typeof rec.variantId === "string" && rec.variantId) {
+      reserved.add(rec.variantId);
+    }
+  }
+  return reserved;
+}
+
 /** Generate a random-suffixed opaque per-problem token (`v` + 6 base36 chars, unique per problem). */
 export function generateVariantToken(
   variants?: Record<string, VariantSessionRecord> | null

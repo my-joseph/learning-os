@@ -29,7 +29,6 @@ import {
   canRevealVerifiedAnswer,
   canShowReferenceSolution,
   isSubstantiveVerdict,
-  isTimestampInCycle,
   sanitizeCheckMessage,
 } from "./reviewGuard";
 import { cycleAttempts, cycleOriginalAttempts, isInCycle } from "./similarTabs";
@@ -201,20 +200,19 @@ export function isPartUnlocked(part: RevealPart, state?: ProblemState | null): b
   return false;
 }
 
-/** Unlock rule for variant step-by-step derivation: after a substantive attempt in the current cycle or explicit reveal/give-up. */
+/**
+ * Unlock rule for variant step-by-step derivation: a substantive attempt or a recorded Skip in the
+ * current cycle and generation (Reset clears the attempts). The `stepsRevealed` flag alone never
+ * authorizes disclosure, so a stale or early-written flag cannot leak steps.
+ */
 export function canRevealVariantSteps(
   record?: VariantSessionRecord | null,
   cycleStartedAt?: string | null
 ): boolean {
   if (!record) return false;
-  const attemptsInCycle = cycleAttempts(record.attempts, cycleStartedAt);
-  if (attemptsInCycle.some((a) => isSubstantiveVerdict(a?.verdict))) {
-    return true;
-  }
-  if (record.stepsRevealed) {
-    if (isTimestampInCycle(record.servedAt, cycleStartedAt)) return true;
-  }
-  return false;
+  return cycleAttempts(record.attempts, cycleStartedAt).some(
+    (a) => a?.verdict === "skipped" || isSubstantiveVerdict(a?.verdict)
+  );
 }
 
 const MAX_PUBLIC_ERROR_LEN = 2000;
