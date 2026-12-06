@@ -199,6 +199,39 @@ describe("My words API", () => {
     assert.equal(right.json.result, "correct");
   });
 
+  it("rejects empty normalized answers without revealing, recording or reserving", async () => {
+    writeBank();
+    const wordId = seedStageTwo(0);
+    const plan = await get();
+    const { itemId } = plan.json.due[0];
+    const before = readStore();
+    for (const empty of ["", "\u001c\u0085\t", "［？！］", "‘ … ’"]) {
+      assert.deepEqual(await answer(wordId, itemId, empty), { status: 400, json: { error: "empty_answer" } });
+    }
+    assert.deepEqual(readStore(), before);
+    assert.throws(() => readFileSync(path.join(progressDir, "_english", "sentences.json")), { code: "ENOENT" });
+  });
+
+  it("passes speed loads to the engine with a full shared due allowance", async () => {
+    writeBank();
+    const wordId = seedStageTwo(0);
+    const plan = await get();
+    const { itemId } = plan.json.due[0];
+    const request = { action: "item", wordId, itemId };
+    assert.equal((await post({ action: "start" })).status, 200);
+    const sentencesPath = path.join(progressDir, "_english", "sentences.json");
+    const state = JSON.parse(readFileSync(sentencesPath, "utf8"));
+    state.daily.wordDue = Array.from({ length: 10 }, (_, i) => `i_${String(i).padStart(16, "0")}`);
+    state.daily.round = { order: ["first"], write: ["second"] };
+    const fullState = JSON.stringify(state);
+    writeFileSync(sentencesPath, fullState);
+    assert.deepEqual(await post(request), { status: 409, json: { error: "cap" } });
+    // This word is at stage 2, so only the speed branch rejects it for ineligibility.
+    assert.deepEqual(await post({ ...request, mode: "speed" }), { status: 409, json: { error: "not_target" } });
+    assert.deepEqual(await post({ ...request, mode: "retry" }), { status: 400, json: { error: "bad_request" } });
+    assert.equal(readFileSync(sentencesPath, "utf8"), fullState);
+  });
+
   it("records a correct typed answer and its latency without any text", async () => {
     writeBank();
     const wordId = seedStageTwo(1);

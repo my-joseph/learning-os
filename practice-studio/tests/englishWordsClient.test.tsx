@@ -278,6 +278,9 @@ describe("My words page", () => {
       assert.equal(trials.length, 3);
       assert.ok(trials.every((b) => Number.isInteger(b.latencyMs) && b.latencyMs > 0 && /^d_[0-9a-f]{16}$/.test(b.device)));
       assert.match(t.el.textContent ?? "", /Speed round · step 1 of 1/);
+      assert.deepEqual(t.calls.filter((c) => c.body?.action === "item").at(-1)?.body, {
+        action: "item", wordId: w("2"), itemId: i("2"), mode: "speed",
+      });
       await t.type("nope");
       await t.click("Check");
       const status = t.el.querySelector('[role="status"]')!.textContent ?? "";
