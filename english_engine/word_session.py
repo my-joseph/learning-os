@@ -14,10 +14,7 @@ Design and rules: docs/english_word_fluency.md.
 
 from __future__ import annotations
 
-import contextlib
-import fcntl
 import json
-import os
 import re
 import sys
 import time
@@ -25,9 +22,10 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from english_engine import sentence_progress, vocab_bank
+from english_engine import progress_files, sentence_progress, vocab_bank
 from english_engine import word_items as wi
 from english_engine import word_stages as ws
+from english_engine.progress_files import locked as _locked
 
 SPEED_ROUND_MAX = 6  # words in one optional speed round (provisional)
 MAX_ANSWER_CHARS = 200
@@ -87,8 +85,8 @@ def _load_usage(by_id: dict[str, dict[str, Any]]) -> tuple[dict[str, list[dict[s
     """The learner's own closed usage checks from `progress/_english/usage_checks.json` (stage 4 has no other source yet).
 
     Format: {"version": 1, "checks": {"<word or w_<16 hex> id>": [{"prompt": str, "options": [3-6 str], "answer": int}]}}.
-    A missing file means stage 4 has no items. A file outside `_english/` (a symlink), too large or of the wrong shape is
-    refused as a whole ("invalid"); a single check that fails an item rule (a leak, Thai text) is skipped later."""
+    A missing file means stage 4 has no items. Unsafe paths, oversized files and invalid shapes are refused as a whole
+    ("invalid"); a single check that fails an item rule (a leak, Thai text) is skipped later."""
     try:
         path = ws._assert_in_english_dir(ws.english_dir() / USAGE_FILE)
     except ValueError:
@@ -147,19 +145,6 @@ def _load(today: str) -> Context:
         seen,
         skipped,
     )
-
-
-@contextlib.contextmanager
-def _locked():
-    """Serialise read-modify-write of the store across concurrent requests (a lock file inside `_english/`)."""
-    folder = ws.english_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    with open(folder / ".word_stages.lock", "w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def _practice_day(today: str) -> tuple[dict, dict, int]:
@@ -346,14 +331,14 @@ def item(
         found = _find_item(ctx, word_id, item_id, stage)
         state, day, _ = _practice_day(today)
         out: dict[str, Any] = {"item": wi.public_item(found)}
-        if found["type"] == wi.T_MEET:
+        if mode == "speed":
+            _check_target(ctx, found, mode)
+        elif found["type"] == wi.T_MEET:
             entry = ctx.by_id[word_id]
             raw_sentence = entry.get("sentence") or ""
             if raw_sentence.strip() and sentence_progress.sentence_id(raw_sentence) in ctx.skipped_sentences:
                 entry = {**entry, "sentence": ""}
             out["card"] = wi.meet_card(entry)
-        elif mode == "speed":
-            _check_target(ctx, found, mode)
         else:
             _reserve_due(state, day, found["itemId"])
     return out
@@ -365,8 +350,9 @@ def _hint_path():
 
 def _load_hints() -> list[list[str]]:
     """Pairs [session id, item id] that had a hint: opaque ids only, newest last."""
+    path = _hint_path()
     try:
-        raw = json.loads(_hint_path().read_text(encoding="utf-8"))["hints"]
+        raw = json.loads(path.read_text(encoding="utf-8"))["hints"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
     ok = ws.ID_PATTERNS
@@ -375,10 +361,7 @@ def _load_hints() -> list[list[str]]:
 
 
 def _save_hints(pairs: list[list[str]]) -> None:
-    path = _hint_path()
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps({"version": 1, "hints": pairs[-MAX_HINTS:]}) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
+    progress_files.atomic_write(_hint_path(), json.dumps({"version": 1, "hints": pairs[-MAX_HINTS:]}) + "\n")
 
 
 def _check_target(ctx: Context, found: dict[str, Any], mode: str) -> dict[str, Any]:
@@ -409,9 +392,9 @@ def hint(today: str, word_id: str, item_id: str, session: str) -> dict[str, Any]
         _check_target(ctx, found, "due")
         if not found.get("hasHint"):
             raise BridgeError("no_hint")
+        pairs = _load_hints()
         state, day, _ = _practice_day(today)
         _reserve_due(state, day, item_id)
-        pairs = _load_hints()
         if [session_id, item_id] not in pairs:
             pairs.append([session_id, item_id])
             _save_hints(pairs)
@@ -544,6 +527,8 @@ def answer(
     Only the word's target-stage item is accepted, and "help" comes from the server's own hint record."""
     if mode not in MODES or not isinstance(text, str) or len(text) > MAX_ANSWER_CHARS:
         raise BridgeError("bad_request")
+    if not wi.normalize(text):
+        raise BridgeError("empty_answer")
     session, attempt_key = _token(session), _token(attempt_key)
     if device is not None and not ws.ID_PATTERNS["device"].match(device):
         raise BridgeError("bad_request")
@@ -566,12 +551,12 @@ def answer(
             ]
             if not mine or mine[-1]["result"] != ws.RESULT_SLIP:
                 raise BridgeError("retry_not_allowed")
+        helped = [session_id, item_id] in _load_hints()
         state, day, _ = _practice_day(today)
         if mode == "due":
             _reserve_due(state, day, item_id)
         detail = wi.check_detail(found, text)
         result = detail["result"]
-        helped = [session_id, item_id] in _load_hints()
         recorded = "not_recorded"
         if mode != "retry":
             rec = wi.attempt_for(
@@ -668,6 +653,7 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
 _EXIT = {
     "bad_request": 2, "unknown_word": 3, "stale_item": 4, "cap": 5, "no_hint": 6, "clock_backwards": 7,
     "retry_not_allowed": 8, "not_target": 9, "time_box": 10,
+    "empty_answer": 2,
 }  # fmt: skip
 
 

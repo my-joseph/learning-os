@@ -98,7 +98,7 @@ This is the default for new and upgraded math and physics pages (§1 still allow
   Worked examples are explanations, not an exercise list; the Anti-Dump Rule (§8) still applies.
 - **4. Unit Practice Guide:** the 4 categories of §8.
 - **5. Active Recall Questions:** 3–4 toggles with vertical reference solutions (§6).
-- **6. My Implementation & Mistake Log:** the learner's workspace (§7). Drill results synced from the Studio are inserted at the end of this section. **Agents never edit, move or delete anything in this section.**
+- **6. My Implementation & Mistake Log:** the learner's workspace (§7). Drill results synced from the Studio are inserted at the end of this section. **Agents never edit, move or delete anything in this section.** One exception (learner decision 2026-12-06): when a sync replaces a trashed drill page, it may repoint the drill-page mention inside a dated entry that the sync itself inserted, so the entry links to the replacement page. It changes only that link and never touches other text or anything the learner wrote.
 - **7. Completion Checklist & Mastery Review.**
 
 **Chapter page**
@@ -129,7 +129,7 @@ This is the default for new and upgraded programming pages (§1 still allows ada
 - **4. Practice Guide:** the 4 categories of §8, specifying what the drills train and which rubric checks matter in this unit (cite `QC-` / `U-` ids).
 - **Rubric check meanings:** Every cited `QC-` or `U-` id must include a one-line learner-facing meaning beside the citation or in a short glossary in the Practice Guide. Never leave internal IDs unexplained.
 - **5. Active Recall:** 3–4 toggles with reference solutions (§6).
-- **6. My Implementation & Mistake Log:** the learner's workspace (§7). Drill results synced from the Studio are inserted at the end of this section. **Agents never edit, move or delete anything in this section.**
+- **6. My Implementation & Mistake Log:** the learner's workspace (§7). Drill results synced from the Studio are inserted at the end of this section. **Agents never edit, move or delete anything in this section.** One exception (learner decision 2026-12-06): when a sync replaces a trashed drill page, it may repoint the drill-page mention inside a dated entry that the sync itself inserted, so the entry links to the replacement page. It changes only that link and never touches other text or anything the learner wrote.
 - **7. Completion Checklist.**
 
 **Code & math formatting:** code goes in Notion `code` blocks with a language (`javascript`, `typescript`, `json`, `bash`, `shell`, `sql`, `html`, `css`, `plain text`); inline code goes in backticks (`` `...` ``). No math LaTeX (`$...$`) unless the unit is about complexity (Big-O may use `$O(n)$`).

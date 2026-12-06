@@ -93,7 +93,7 @@ export function WordSessionClient() {
   const [index, setIndex] = useState(0);
   const [current, setCurrent] = useState<{ item: PublicWordItem; card?: MeetCard } | null>(null);
   const [itemError, setItemError] = useState(false);
-  const [submitError, setSubmitError] = useState(false);
+  const [submitError, setSubmitError] = useState<boolean | "empty_answer">(false);
   const [retryTick, setRetryTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
@@ -136,7 +136,9 @@ export function WordSessionClient() {
     let active = true;
     setCurrent(null); setItemError(false); setSubmitError(false); setText(""); setSelected(null); setHint(null); setPhase("asking"); setFeedback(null);
     attemptKey.current = makeToken();
-    send<WordItemResponse>(entry.mode === "new" ? { action: "item", wordId: entry.wordId, stage: 1 } : { action: "item", wordId: entry.wordId, itemId: entry.itemId })
+    send<WordItemResponse>(entry.mode === "new"
+      ? { action: "item", wordId: entry.wordId, stage: 1 }
+      : { action: "item", wordId: entry.wordId, itemId: entry.itemId, mode: entry.mode })
       .then((data) => { if (active) { setCurrent(data); timer.current = new ItemTimer(); } })
       .catch((error) => {
         if (!active) return;
@@ -263,6 +265,7 @@ export function WordSessionClient() {
       }));
     } catch (error) {
       if (error instanceof BridgeRequestError && error.code === "time_box") void openSummary(true);
+      else if (error instanceof BridgeRequestError && error.code === "empty_answer") setSubmitError("empty_answer");
       else setSubmitError(true);
     } finally { setBusy(false); }
   }
@@ -390,7 +393,7 @@ export function WordSessionClient() {
             </label>}
           </fieldset>
           {feedback && <FeedbackLine feedback={feedback} />}
-          {submitError && <p role="alert" className={`text-sm ${statusTone.wrong.text}`}>Could not save that. Nothing was lost: press the button again.</p>}
+          {submitError && <p role="alert" className={`text-sm ${statusTone.wrong.text}`}>{submitError === "empty_answer" ? "Enter an answer before checking." : "Could not save that. Nothing was lost: press the button again."}</p>}
           {hint !== null && <p className="text-sm"><span className="text-foreground-secondary">Thai hint (counts as help): </span>{hint || "No hint available."}</p>}
           <div className="flex flex-wrap gap-2">
             {phase !== "answered" && <Button type="submit" variant="primary" disabled={busy || (current.item.options ? selected === null : !text.trim())}>{phase === "slip" ? "Check again" : "Check"}</Button>}

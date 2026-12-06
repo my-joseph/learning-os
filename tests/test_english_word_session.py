@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from english_engine import sentence_progress as sp
 from english_engine import vocab_bank
 from english_engine import word_items as wi
 from english_engine import word_session as sess
@@ -166,6 +167,27 @@ def test_started_words_are_due_for_a_same_day_retest(bank):
 
 
 # --- Answers --------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("given", ["", "\u001c\u0085\t", "［？！］", "‘ … ’"])
+def test_empty_normalized_answer_does_not_reveal_or_reserve(bank, given):
+    word_id = seed_stage(bank, 0, 2)
+    item_id = stage3_item(bank[0])["itemId"]
+    before = ws.load_store()
+    request = {
+        "cmd": "answer",
+        "today": DAY2,
+        "wordId": word_id,
+        "itemId": item_id,
+        "answer": given,
+        "session": SESSION,
+        "attemptKey": "empty-answer-key",
+    }
+    assert sess.dispatch(request) == {"error": "empty_answer"}
+    assert ws.load_store() == before
+    assert "daily" not in sp.load()
+    accepted = do_answer(DAY2, word_id, item_id, correct_text(word_id, item_id, DAY2), 81)
+    assert accepted["result"] == "correct"
+
+
 def test_correct_answer_is_recorded_without_text(bank):
     meet_two(bank)
     d = first_due(sess.plan(DAY2))
@@ -489,6 +511,17 @@ def test_speed_round_offers_only_stage_four_words_with_fresh_typed_items(bank, m
     item_id = out["speed"]["ready"][0]["itemId"]
     blob = json.dumps(out)
     assert entry["word"] not in blob
+    request = {"cmd": "item", "today": DAY2, "wordId": ids[0], "itemId": item_id}
+    assert sess.dispatch({**request, "mode": "speed"})["item"]["itemId"] == item_id
+    state = sp.load()
+    assert not state["daily"]["wordDue"]
+    state["daily"]["wordDue"] = [ws.opaque_id("itemId", str(i)) for i in range(ws.MAX_DUE_ITEMS_PER_SESSION - 2)]
+    state["daily"]["round"] = {"order": ["first"], "write": ["second"]}
+    with sess._locked():
+        sp.save(state)
+    assert sess.dispatch(request) == {"error": "cap"}
+    assert sess.dispatch({**request, "mode": "speed"})["item"]["itemId"] == item_id
+    assert sp.load() == state
     res = do_answer(
         DAY2, ids[0], item_id, entry["word"], 30, mode="speed", latency_ms=700, device=DEVICE, tab_switch=True
     )
@@ -497,6 +530,64 @@ def test_speed_round_offers_only_stage_four_words_with_fresh_typed_items(bank, m
     assert rec["kind"] == "speed" and rec["device"] == DEVICE and rec["tabSwitch"] is True
     miss = do_answer(DAY2, ids[0], stage3_item(entry)["itemId"], "nope", 31, mode="speed", device=DEVICE)
     assert miss["result"] == "wrong" and miss["recorded"] == "recorded"
+    assert sp.load() == state
+    state["daily"]["expires"] = 0
+    with sess._locked():
+        sp.save(state)
+    assert sess.dispatch({**request, "mode": "speed"}) == {"error": "time_box"}
+
+
+@pytest.mark.parametrize("name", ["vocab.json", "word_stages.json", "hints.json", ".word_stages.lock"])
+def test_english_files_refuse_symlinks_even_within_progress(name):
+    target = ws.english_dir() / "synthetic.json"
+    ws.english_dir().mkdir(parents=True)
+    marker = json.dumps({"entries": [], "words": {}, "hints": []})
+    target.write_text(marker, encoding="utf-8")
+    (ws.english_dir() / name).symlink_to(target)
+    with pytest.raises(ValueError):
+        if name == "vocab.json":
+            vocab_bank.load_bank()
+        elif name == "word_stages.json":
+            ws.load_store()
+        elif name == "hints.json":
+            sess._load_hints()
+        else:
+            with sess._locked():
+                pytest.fail("unsafe lock opened")
+    assert target.read_text(encoding="utf-8") == marker
+
+
+def test_english_directory_cannot_redirect_reads_or_new_word_writes(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / sess.USAGE_FILE).write_text('{"version": 1, "checks": {}}', encoding="utf-8")
+    ws.english_dir().parent.mkdir()
+    ws.english_dir().symlink_to(outside, target_is_directory=True)
+    assert sess._load_usage({}) == ({}, "invalid")
+    with pytest.raises(ValueError):
+        vocab_bank.add_word({"word": "zorbant"}, dry_run=True)
+    assert sorted(p.name for p in outside.iterdir()) == [sess.USAGE_FILE]
+
+
+@pytest.mark.parametrize("name", ["vocab.tmp", "word_stages.json.tmp", "hints.json.tmp"])
+def test_english_writes_ignore_old_fixed_temp_names(tmp_path, name):
+    target = tmp_path / "outside.txt"
+    target.write_text("sentinel", encoding="utf-8")
+    ws.english_dir().mkdir(parents=True)
+    old_temp = ws.english_dir() / name
+    old_temp.symlink_to(target)
+    with sess._locked():
+        if name == "vocab.tmp":
+            write_bank([])
+            assert vocab_bank.load_bank()["entries"] == []
+        elif name == "word_stages.json.tmp":
+            ws.save_store(ws.new_store())
+            assert ws.load_store() == ws.new_store()
+        else:
+            sess._save_hints([])
+            assert sess._load_hints() == []
+    assert old_temp.is_symlink()
+    assert target.read_text(encoding="utf-8") == "sentinel"
 
 
 # --- CLI ------------------------------------------------------------------------------------------------------------

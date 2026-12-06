@@ -22,7 +22,7 @@ The near-copy check measures the number of shared adjacent word pairs, including
 
 ## Session limits and records
 
-Sentence Builder and My words share one 10-minute time box and 12 due-item allowance per local calendar day in `progress/_english/sentences.json`. Chunk ordering (5 per local day) and writing (2 per local day) caps are also per local day, not per page open: reopening Sentence Builder on the same day continues the same remaining budget and round state. Session deadlines use the server clock. Review dates use the local calendar day.
+Sentence Builder and My words share one 10-minute time box and 12 due-item allowance per local calendar day in `progress/_english/sentences.json`. The My words speed round uses the shared clock and zero due slots. Chunk ordering (5 per local day) and writing (2 per local day) caps are also per local day. Reopening Sentence Builder on the same day continues the same remaining budget and round state. Session deadlines use the server clock. Review dates use the local calendar day.
 
 `GET /api/english/sentences` returns caps (`maxOrder`, `maxWriting`, `maxConfirm`, `maxDue`, `minutes`, `minWords`, `maxWords`, `maxWritingChars`). Same-origin JSON actions on `POST /api/english/sentences` call `english_engine.sentence_session` over stdin in an allowlisted environment. Responses use `Cache-Control: no-store`. Before an order check the exercise response contains only an opaque ID and the shuffled chunks. The accepted order set stays on the server. API errors and logs contain no learner text.
 

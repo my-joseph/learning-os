@@ -159,8 +159,9 @@ def test_normalize_reads_scene_fields_and_defaults_to_empty():
     assert (empty["metIn"], empty["originalLine"], empty["useFor"]) == ("", "", "")
 
 
-def test_old_snapshot_without_scene_fields_still_loads(tmp_path):
-    path = tmp_path / "vocab.json"
+def test_old_snapshot_without_scene_fields_still_loads():
+    path = vb.bank_path()
+    path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"entries": [{"id": "1", "word": "alpha", "pos": [], "flags": [], "sentence": ""}]}))
     bank = vb.load_bank(path)
     entry = bank["entries"][0]
