@@ -37,7 +37,7 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 - Ask only about learner-owned decisions; proceed on routine implementation choices.
 - The learner's Claude quota is low. The lead plans, writes bounded specs, reviews, and delivers; delegate implementation to workers when appropriate.
 - Name work by what it does in plain words (Thai in reports), never by codes such as "PR C", "Phase 2.1" or "D2".
-- UI PRs that change visuals wait for the learner's explicit "merge"; give them a preview URL and screenshots. Non-visual PRs the learner already approved (refactors, gates, docs) may be merged by the lead after green CI.
+- The lead merges a PR without asking (learner 2026-12-06) once a reviewer on a different model from the builder approves the head, Pipeline Keeper gives `SYNCED` or `NO RULE CHANGE` for that exact head SHA, and CI is green, then reports the merge to the learner. For UI PRs that change visuals, include the screenshots in that report.
 - Docs grow with code: when behavior, commands, paths, schemas, routes, or workflows change, update affected skills, rules, docs, and `CLAUDE.md` in the same PR. Include `Docs updated:` in the PR body. Treat `self_review` output as signals, not proposals: act on one only when the pre-merge retro below finds evidence for it in this PR and the lead agrees; explain disagreements.
 
 ### Rule changes and pipeline
