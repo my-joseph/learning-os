@@ -122,7 +122,7 @@ A review session should follow this sequence:
 
 The Review Queue view should surface Units whose `Next Review` date is due.
 
-Studio reports a failed unit review as part of a partial Notion sync and retries each affected unit individually. The sync stamp advances after all required writes succeed.
+Studio reports a failed unit review as part of a partial Notion sync and retries each affected unit individually. The sync stamp advances after all required writes succeed. A drill-page create whose response is lost is reconciled by querying the Drill ID before any new create, and a sync stops with a recoverable failure when it cannot confirm the page. When several active drill pages share one Drill ID, the sync uses the lowest page id and Studio shows a warning. When a retry replaces a trashed drill page, the sync repoints the drill-page mention in its own dated Mistake Log entry and changes nothing else in that section.
 
 After a successful sync, the Studio Review & Sync card shows the recorded unit mastery and next review date when available. A drill that covers several units shows the earliest next review with that unit's mastery.
 
