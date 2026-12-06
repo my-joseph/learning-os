@@ -21,8 +21,10 @@ A problem is **passed** only when all three layers agree:
 | 3. Design review | What a tool cannot judge, against the archetype's rubric | Claude (`review-code` skill) | rubric-bound |
 
 For a lab milestone, the visible and hidden suites each need a complete passing report. A missing suite or a runner
-failure blocks the verdict, and hidden failures appear only in aggregate. When any layer fails, the verdict is
-**revise**. Each submission is one attempt.
+failure blocks the verdict, and hidden failures appear only in aggregate. Terminal drill submit (`npm run submit`) uses the
+same complete-report rule: a scheduled suite with no complete report, or with no real test case (Node's file-level
+entry for a file that registered none does not count), is one failed case and the question is Needs Retry. When any
+layer fails, the verdict is **revise**. Each submission is one attempt.
 
 ## Runner isolation (`code_engine/sandbox.py`)
 

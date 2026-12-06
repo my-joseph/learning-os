@@ -230,16 +230,38 @@ def run_node_junit_cmd(
     if bounded is not None:
         return bounded
     raw = proc.stdout + "\n" + proc.stderr
-    if require_complete:
-        parsed = parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden)
-    else:
+    if not require_complete:
         parsed = parse_junit_xml(raw, force_hidden=force_hidden)
-    if not parsed and proc.returncode != 0:
-        err_msg = (proc.stderr or proc.stdout or f"Exited with code {proc.returncode}").strip()
-        return [_error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)]
-    if not parsed and require_complete:
-        return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
-    return parsed
+        if not parsed and proc.returncode != 0:
+            return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
+        return parsed
+    parsed = _real_node_cases(parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden), file_hint)
+    if parsed:
+        return parsed
+    # No complete report. A run with no report at all and a bad exit keeps the raw failure; a report the
+    # strict parser rejected (or one with no real test) gets the generic case, so nothing raw is shown.
+    if proc.returncode != 0 and "<testsuite" not in raw:
+        return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
+    return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
+
+
+def _execution_failure(proc: SandboxResult, qid_hint: str, force_hidden: bool, file_hint: str) -> dict[str, Any]:
+    err_msg = (proc.stderr or proc.stdout or f"Exited with code {proc.returncode}").strip()
+    return _error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)
+
+
+def _real_node_cases(cases: list[dict[str, Any]], file_hint: str) -> list[dict[str, Any]]:
+    """Drop the passing file-level entry Node 24 reports for a test file that registered no tests.
+
+    It is named after the scheduled file (classname `test`), so it is not a real case; file-level failures stay."""
+    names = {file_hint, os.path.basename(file_hint)} - {""}
+    return [
+        c
+        for c in cases
+        if not (
+            c.get("passed") and (c.get("name") in names or os.path.basename(str(c.get("file", ""))) == c.get("name"))
+        )
+    ]
 
 
 def run_vitest_junit(
@@ -311,7 +333,10 @@ def run_vitest_junit(
         )
         if bounded is not None:
             return bounded
-        raw = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+        try:
+            raw = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+        except (OSError, UnicodeError):
+            raw = ""  # an unreadable report is an incomplete one, like malformed XML
         if require_complete:
             return parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden)
         cases = parse_junit_xml(raw, force_hidden=force_hidden)

@@ -21,6 +21,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from code_engine.runners import (  # noqa: E402
+    INCOMPLETE_SUITE_NAME,
     incomplete_suite_case,
     run_node_junit_cmd,
     run_vitest_junit,
@@ -173,6 +174,14 @@ def _run_vitest_suite(files: list[Path], cwd: Path, *, hidden: bool, sandbox_roo
     return [incomplete_suite_case(q, force_hidden=hidden) for q in qids]
 
 
+_SUITE_LEVEL_MARKERS = (INCOMPLETE_SUITE_NAME, "Timeout", "Output limit exceeded", "Execution failure")
+
+
+def _suite_level_failure(case: dict) -> bool:
+    """A synthetic failure that already stands for the whole suite (timeout, limit, incomplete report)."""
+    return not case["passed"] and any(m in str(case.get("name", "")) for m in _SUITE_LEVEL_MARKERS)
+
+
 def _fill_missing_counts(cases: list[dict], drill_doc: dict | None, problem_id: str | None) -> None:
     """A question that reports fewer visible/hidden cases than the drill declares is incomplete."""
     for prob in (drill_doc or {}).get("problems", []):
@@ -182,7 +191,7 @@ def _fill_missing_counts(cases: list[dict], drill_doc: dict | None, problem_id: 
         for hidden, key in ((False, "visibleTests"), (True, "hiddenTests")):
             expected = len(prob.get(key) or [])
             mine = [c for c in cases if bool(c.get("is_hidden")) == hidden and extract_qid(c) == qid]
-            if expected and len(mine) < expected and all(c["passed"] for c in mine):
+            if expected and len(mine) < expected and not any(_suite_level_failure(c) for c in mine):
                 cases.append(incomplete_suite_case(qid, force_hidden=hidden))
 
 
@@ -219,6 +228,12 @@ def run_tests_junit(
         if problem_id is not None:
             target = problem_id.upper()
             visible_files = [f for f in visible_files if f.name.split("_", 1)[0].upper() == target]
+
+        # A question that declares no visible tests schedules no visible suite (the ingest gate runs hidden-only).
+        has_visible = {
+            str(p.get("id", "")).upper(): bool(p.get("visibleTests")) for p in (drill_doc or {}).get("problems", [])
+        }
+        visible_files = [vf for vf in visible_files if has_visible.get(_qid_of_file(vf.name, ""), True)]
 
         needs_react = react_dom or any(vf.suffix == ".tsx" for vf in visible_files)
         if needs_react and shared_modules.is_dir():
