@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -217,10 +218,41 @@ def run_node_junit_cmd(
 ) -> list[dict[str, Any]]:
     """Run one Node `--test --test-reporter=junit` command inside the sandbox and parse results.
 
-    With `require_complete=True` (terminal submit) a run that exits 0 but yields no complete report is
-    returned as one failed case instead of an empty list, so a scheduled suite can never vanish."""
+    With `require_complete=True` (terminal submit), this enforces a one-file-per-invocation contract and runs
+    the file through an authenticated runner-controlled harness/reporter pipe separate from learner stdout and
+    stderr. A run that fails to load, registers no real tests, or emits missing/malformed/inconsistent report
+    metadata is returned as one synthetic failed case instead of an empty list or raw process output."""
     eff_timeout = timeout_sec if timeout_sec is not None else DEFAULT_TIMEOUT_SEC
-    proc = run_node_fn(list(node_args), cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
+    args = list(node_args)
+    if not require_complete:
+        proc = run_node_fn(args, cwd=cwd, sandbox_root=sandbox_root, timeout_sec=eff_timeout)
+        bounded = _check_proc_bounds(
+            proc,
+            timeout_sec=eff_timeout,
+            timeout_name=f"[{qid_hint}] Timeout",
+            truncated_name=f"[{qid_hint}] Output limit exceeded",
+            force_hidden=force_hidden,
+            file_hint=file_hint,
+        )
+        if bounded is not None:
+            return bounded
+        raw = proc.stdout + "\n" + proc.stderr
+        parsed = parse_junit_xml(raw, force_hidden=force_hidden)
+        if not parsed and proc.returncode != 0:
+            return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
+        return parsed
+
+    node_flags, scheduled_file = _extract_single_scheduled_file(args)
+    sbx_real = Path(os.path.realpath(sandbox_root))
+    harness_args, nonce = _with_strict_node_harness(node_flags, scheduled_file, sbx_real)
+    proc = run_node_fn(
+        harness_args,
+        cwd=cwd,
+        sandbox_root=sbx_real,
+        timeout_sec=eff_timeout,
+        env_extra={_REPORT_NONCE_ENV: nonce},
+        report_channel_env=_REPORT_FD_ENV,
+    )
     bounded = _check_proc_bounds(
         proc,
         timeout_sec=eff_timeout,
@@ -231,19 +263,17 @@ def run_node_junit_cmd(
     )
     if bounded is not None:
         return bounded
-    raw = proc.stdout + "\n" + proc.stderr
-    if not require_complete:
-        parsed = parse_junit_xml(raw, force_hidden=force_hidden)
-        if not parsed and proc.returncode != 0:
-            return [_execution_failure(proc, qid_hint, force_hidden, file_hint)]
-        return parsed
-    parsed = _real_node_cases(
-        parse_completed_junit_run(raw, proc.returncode, force_hidden=force_hidden), str(node_args[-1])
+    verified = _parse_authenticated_node_report(
+        proc.report_output,
+        expected_nonce=nonce,
+        expected_target=scheduled_file,
+        returncode=proc.returncode,
+        force_hidden=force_hidden,
     )
-    if parsed:
-        return parsed
-    # Strict mode: any run without a complete report (none, truncated, rejected, or no real test) gets the
-    # generic case; raw process output is never shown for it.
+    if verified:
+        return verified
+    # Strict mode: any run without a verified complete report (load failure, zero tests, missing/invalid/forged
+    # metadata, or rejected JUnit) gets the generic synthetic case; raw process output is never shown for it.
     return [incomplete_suite_case(qid_hint, force_hidden=force_hidden)]
 
 
@@ -252,12 +282,291 @@ def _execution_failure(proc: SandboxResult, qid_hint: str, force_hidden: bool, f
     return _error_case(f"[{qid_hint}] Execution failure", err_msg, force_hidden=force_hidden, file_hint=file_hint)
 
 
-def _real_node_cases(cases: list[dict[str, Any]], scheduled_path: str) -> list[dict[str, Any]]:
-    """Drop the passing file-level entry Node 24 reports for a test file that registered no tests.
+_REPORT_FD_ENV = "_PRG_REPORT_FD"
+_REPORT_NONCE_ENV = "_PRG_REPORT_NONCE"
+_MAX_REPORT_RECORDS = 10_000
+_MAX_JSON_DEPTH = 16
 
-    Given the absolute scheduled path, that entry is named exactly that path, so a real test (even one titled
-    like the file's basename) is never mistaken for it; file-level failures stay."""
-    return [c for c in cases if not (c.get("passed") and c.get("name") == scheduled_path)]
+# Trusted reporter + one-shot target loader for strict Node runs.
+# Pre-binds module functions and intrinsics BEFORE any test/learner module loads, reads and immediately deletes
+# the inherited pipe FD and per-run nonce from `process.env`, and writes flat authenticated JSON frames from
+# primitive fields only directly to the runner pipe — completely isolated from learner stdout/stderr and without
+# post-import `junit(replay())` or mutable prototype/export lookups.
+_STRICT_NODE_REPORTER_JS = """import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const _writeSync = fs.writeSync.bind(fs);
+const _resolve = path.resolve.bind(path);
+const _toFileURL = pathToFileURL;
+const _str = JSON.stringify;
+const _String = String;
+const _Number = Number;
+const _Boolean = Boolean;
+const _isInt = Number.isInteger;
+const _slice = String.prototype.slice;
+
+const _fd = _Number(process.env._PRG_REPORT_FD);
+const _nonce = _String(process.env._PRG_REPORT_NONCE || "");
+delete process.env._PRG_REPORT_FD;
+delete process.env._PRG_REPORT_NONCE;
+
+const _send = (line) => {
+  _writeSync(_fd, line + "\\n");
+};
+const _s = (v) => _str(_String(v ?? ""));
+const _b = (v) => (_Boolean(v) ? "true" : "false");
+const _n = (v) => (_isInt(v) ? _String(v) : "null");
+
+let _started = false;
+export async function runTarget(targetArg) {
+  if (_started) throw new Error("runner target already started");
+  _started = true;
+  const target = _resolve(targetArg);
+  try {
+    await import(_toFileURL(target).href);
+    _send(`{"nonce":${_s(_nonce)},"kind":"loaded","ok":true,"target":${_s(targetArg)}}`);
+  } catch {
+    _send(`{"nonce":${_s(_nonce)},"kind":"loaded","ok":false,"target":${_s(targetArg)}}`);
+    process.exitCode = 1;
+  }
+}
+
+export default async function* reporter(source) {
+  for await (const ev of source) {
+    if (ev.type === "test:pass" || ev.type === "test:fail") {
+      const d = ev.data || {};
+      const det = d.details || {};
+      let failureMsg = "";
+      if (ev.type === "test:fail") {
+        try {
+          const err = det.error;
+          const rawMsg =
+            (err && err.cause && typeof err.cause.message === "string" && err.cause.message) ||
+            (err && typeof err.message === "string" && err.message) ||
+            "Assertion failed";
+          failureMsg = _slice.call(_String(rawMsg), 0, 4096);
+        } catch {
+          failureMsg = "Assertion failed";
+        }
+      }
+      const detailsType = typeof det.type === "string" ? _s(det.type) : "null";
+      const classname =
+        typeof d.classname === "string" ? d.classname : typeof det.classname === "string" ? det.classname : "";
+      _send(
+        `{"nonce":${_s(_nonce)},"kind":"event","eventType":${_s(ev.type)},"name":${_s(d.name ?? "")},"file":${_s(d.file ?? "")},"classname":${_s(classname)},"passed":${_b(ev.type === "test:pass")},"failureMsg":${_s(failureMsg)},"detailsType":${detailsType},"nesting":${_n(d.nesting)},"testId":${_n(d.testId)},"parentId":${_n(d.parentId)},"skip":${_b(d.skip)},"todo":${_b(d.todo)}}`
+      );
+    } else if (ev.type === "test:summary") {
+      const c = (ev.data && ev.data.counts) || {};
+      _send(
+        `{"nonce":${_s(_nonce)},"kind":"summary","success":${_b(ev.data && ev.data.success)},"tests":${_n(c.tests ?? 0)},"passed":${_n(c.passed ?? 0)},"failed":${_n(c.failed ?? 0)},"skipped":${_n(c.skipped ?? 0)},"todo":${_n(c.todo ?? 0)},"cancelled":${_n(c.cancelled ?? 0)},"suites":${_n(c.suites ?? 0)}}`
+      );
+    }
+  }
+}
+"""
+
+
+def _extract_single_scheduled_file(args: Sequence[str]) -> tuple[list[str], str]:
+    """Extract preserved node flags and enforce exactly one scheduled test file for strict runs."""
+    node_flags: list[str] = []
+    scheduled: list[str] = []
+    skip_next = False
+    for raw in args:
+        arg = str(raw)
+        if skip_next:
+            skip_next = False
+            continue
+        if arg in ("--test-reporter", "--test-reporter-destination", "--test-isolation"):
+            skip_next = True
+            continue
+        if arg == "--test" or arg.startswith(("--test-reporter=", "--test-reporter-destination=", "--test-isolation=")):
+            continue
+        if arg.startswith("-"):
+            node_flags.append(arg)
+        else:
+            scheduled.append(arg)
+    if len(scheduled) != 1:
+        raise ValueError(
+            f"Strict Node JUnit runner requires exactly one scheduled test file per invocation, got {len(scheduled)}"
+        )
+    return node_flags, scheduled[0]
+
+
+def _with_strict_node_harness(
+    node_flags: Sequence[str], scheduled_file: str, sandbox_root: Path
+) -> tuple[list[str], str]:
+    """Write the per-run trusted reporter + harness entry script inside resolved `sandbox_root`."""
+    sbx_real = Path(os.path.realpath(sandbox_root))
+    sbx_real.mkdir(parents=True, exist_ok=True)
+    run_id = secrets.token_hex(8)
+    nonce = secrets.token_hex(16)
+    reporter_path = sbx_real / f"strict_reporter_{run_id}.mjs"
+    harness_path = sbx_real / f"strict_harness_{run_id}.mjs"
+    reporter_path.write_text(_STRICT_NODE_REPORTER_JS, encoding="utf-8")
+    harness_path.write_text(
+        f"import {{ runTarget }} from {json.dumps(str(reporter_path))};\nawait runTarget(process.argv[2]);\n",
+        encoding="utf-8",
+    )
+    flags = list(node_flags)
+    if "--frozen-intrinsics" not in flags:
+        flags.insert(0, "--frozen-intrinsics")
+    cmd_args = [
+        *flags,
+        f"--test-reporter={reporter_path}",
+        "--test-reporter-destination=stderr",
+        str(harness_path),
+        scheduled_file,
+    ]
+    return cmd_args, nonce
+
+
+def _is_strict_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
+def _json_depth_within(text: str, max_depth: int = _MAX_JSON_DEPTH) -> bool:
+    """Iterative nesting-depth guard run before `json.loads` to prevent `RecursionError`."""
+    depth = 0
+    in_str = False
+    escaped = False
+    for ch in text:
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                return False
+        elif ch in "}]":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0 and not in_str
+
+
+def _parse_authenticated_node_report(
+    report_output: str,
+    *,
+    expected_nonce: str,
+    expected_target: str,
+    returncode: int,
+    force_hidden: bool,
+) -> list[dict[str, Any]] | None:
+    """Validate authenticated JSON-line frames from the runner pipe and build testcase dicts directly from leaf events."""
+    if not report_output or not expected_nonce:
+        return None
+    lines = [ln for ln in report_output.splitlines() if ln.strip()]
+    if not lines or len(lines) > _MAX_REPORT_RECORDS:
+        return None
+
+    loaded: dict[str, Any] | None = None
+    summary: dict[str, Any] | None = None
+    events: list[dict[str, Any]] = []
+    seen_test_ids: set[int] = set()
+
+    for line in lines:
+        if not _json_depth_within(line, _MAX_JSON_DEPTH):
+            return None
+        try:
+            rec = json.loads(line)
+        except (ValueError, RecursionError, TypeError):
+            return None
+        if not isinstance(rec, dict):
+            return None
+        nonce = rec.get("nonce")
+        if not isinstance(nonce, str) or not secrets.compare_digest(nonce, expected_nonce):
+            return None
+        kind = rec.get("kind")
+        if kind == "loaded":
+            if loaded is not None:
+                return None
+            if not isinstance(rec.get("ok"), bool) or rec.get("target") != expected_target:
+                return None
+            loaded = rec
+        elif kind == "summary":
+            if summary is not None:
+                return None
+            if not isinstance(rec.get("success"), bool):
+                return None
+            int_keys = ("tests", "passed", "failed", "skipped", "todo", "cancelled", "suites")
+            if not all(_is_strict_int(rec.get(k)) and rec[k] >= 0 for k in int_keys):
+                return None
+            summary = rec
+        elif kind == "event":
+            ev_type = rec.get("eventType")
+            name = rec.get("name")
+            file_val = rec.get("file")
+            classname = rec.get("classname")
+            passed = rec.get("passed")
+            failure_msg = rec.get("failureMsg")
+            details_type = rec.get("detailsType")
+            nesting = rec.get("nesting")
+            test_id = rec.get("testId")
+            parent_id = rec.get("parentId")
+            skip = rec.get("skip")
+            todo = rec.get("todo")
+            if (
+                ev_type not in ("test:pass", "test:fail")
+                or not isinstance(name, str)
+                or not isinstance(file_val, str)
+                or not isinstance(classname, str)
+                or not isinstance(passed, bool)
+                or passed != (ev_type == "test:pass")
+                or not isinstance(failure_msg, str)
+                or (details_type is not None and not isinstance(details_type, str))
+                or not (_is_strict_int(nesting) and nesting >= 0)
+                or not _is_strict_int(test_id)
+                or not _is_strict_int(parent_id)
+                or not isinstance(skip, bool)
+                or not isinstance(todo, bool)
+                or skip
+                or todo
+                or test_id in seen_test_ids
+            ):
+                return None
+            seen_test_ids.add(test_id)
+            events.append(rec)
+        else:
+            return None
+
+    if loaded is None or loaded["ok"] is not True:
+        return None
+    if summary is None or not events:
+        return None
+    if summary["skipped"] != 0 or summary["todo"] != 0 or summary["cancelled"] != 0:
+        return None
+    if summary["tests"] <= 0 or summary["passed"] + summary["failed"] != summary["tests"]:
+        return None
+    if (returncode != 0 and summary["failed"] == 0) or (returncode == 0 and summary["failed"] > 0):
+        return None
+
+    parent_ids = {e["parentId"] for e in events}
+    leaf_events = [e for e in events if e["detailsType"] != "suite" and e["testId"] not in parent_ids]
+    if not leaf_events or summary["tests"] < len(leaf_events):
+        return None
+    leaf_failed = sum(1 for e in leaf_events if not e["passed"])
+    if (summary["failed"] == 0 and leaf_failed != 0) or (summary["failed"] > 0 and leaf_failed == 0):
+        return None
+
+    return [
+        {
+            "name": e["name"],
+            "file": e["file"],
+            "classname": e["classname"],
+            "passed": e["passed"],
+            "failure_msg": "" if e["passed"] else (e["failureMsg"] or "Assertion failed"),
+            "is_hidden": force_hidden or "HIDDEN" in e["name"].upper(),
+        }
+        for e in leaf_events
+    ]
 
 
 def run_vitest_junit(

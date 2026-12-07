@@ -151,6 +151,7 @@ class SandboxResult:
     output_truncated: bool = False
     sandbox_mode: str = "rlimit-only"
     degraded_reasons: tuple[str, ...] = ()
+    report_output: str = ""
 
 
 def _warn_degraded(reason: str, message: str) -> None:
@@ -953,6 +954,7 @@ def run_isolated(
     deny_read_paths: Sequence[Path] | None = None,
     allow_network: bool = False,
     kill_on_output_limit: bool = True,
+    report_channel_env: str | None = None,
 ) -> SandboxResult:
     """Execute a command inside the shared least-privilege PRG sandbox."""
     sbx_root = Path(os.path.realpath(sandbox_root))
@@ -1033,6 +1035,7 @@ def run_isolated(
 
     stdout_buf = bytearray()
     stderr_buf = bytearray()
+    report_buf = bytearray()
     output_exceeded = threading.Event()
     cap = max(int(max_output_bytes), 1024)
 
@@ -1066,9 +1069,19 @@ def run_isolated(
     registered = False
     t_out: threading.Thread | None = None
     t_err: threading.Thread | None = None
+    t_rep: threading.Thread | None = None
+    rep_read_fd: int | None = None
+    rep_write_fd: int | None = None
+    rep_stream = None
     timed_out = False
 
     try:
+        pass_fds: tuple[int, ...] = ()
+        if report_channel_env:
+            rep_read_fd, rep_write_fd = os.pipe()
+            env[report_channel_env] = str(rep_write_fd)
+            pass_fds = (rep_write_fd,)
+
         # Block SIGTERM/SIGINT and install termination handlers BEFORE spawning the child so
         # a signal arriving at the spawn/registration boundary cannot hit SIG_DFL or observe
         # an unregistered child process group. The child's preexec_fn restores `prev_sigmask`
@@ -1092,9 +1105,16 @@ def run_isolated(
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            pass_fds=pass_fds,
             start_new_session=is_posix,
             preexec_fn=preexec,
         )
+        if rep_write_fd is not None:
+            try:
+                os.close(rep_write_fd)
+            except OSError:
+                pass
+            rep_write_fd = None
         pgid = proc.pid
         _register_active_child(pgid, proc)
         registered = True
@@ -1108,6 +1128,11 @@ def run_isolated(
         t_err = threading.Thread(target=_drain, args=(proc.stderr, stderr_buf), daemon=True)
         t_out.start()
         t_err.start()
+        if rep_read_fd is not None:
+            rep_stream = os.fdopen(rep_read_fd, "rb")
+            rep_read_fd = None
+            t_rep = threading.Thread(target=_drain, args=(rep_stream, report_buf), daemon=True)
+            t_rep.start()
 
         deadline = time.monotonic() + max(float(timeout_sec), 0.1)
         while True:
@@ -1158,10 +1183,27 @@ def run_isolated(
                         proc.stderr.close()
                     except OSError:
                         pass
+            if rep_write_fd is not None:
+                try:
+                    os.close(rep_write_fd)
+                except OSError:
+                    pass
+            if rep_read_fd is not None:
+                try:
+                    os.close(rep_read_fd)
+                except OSError:
+                    pass
+            if t_rep is None and rep_stream is not None:
+                try:
+                    rep_stream.close()
+                except OSError:
+                    pass
             if t_out is not None:
                 t_out.join(timeout=1.0)
             if t_err is not None:
                 t_err.join(timeout=1.0)
+            if t_rep is not None:
+                t_rep.join(timeout=1.0)
         finally:
             if prev_sigmask is not None:
                 try:
@@ -1178,6 +1220,7 @@ def run_isolated(
         output_truncated=output_exceeded.is_set(),
         sandbox_mode="+".join(modes) if modes else "env-only",
         degraded_reasons=tuple(degraded),
+        report_output=report_buf.decode("utf-8", errors="replace"),
     )
 
 
@@ -1193,6 +1236,7 @@ def run_node_isolated(
     max_old_space_mb: int | None = DEFAULT_MAX_OLD_SPACE_MB,
     max_fsize_bytes: int = DEFAULT_MAX_FSIZE_BYTES,
     cpu_limit_sec: int | None = None,
+    report_channel_env: str | None = None,
 ) -> SandboxResult:
     """Run `node <args...>` inside the shared least-privilege PRG sandbox with Node `--permission`."""
     node_bin = _resolve_node_bin()
@@ -1209,6 +1253,7 @@ def run_node_isolated(
         max_old_space_mb=max_old_space_mb,
         max_fsize_bytes=max_fsize_bytes,
         cpu_limit_sec=eff_cpu,
+        report_channel_env=report_channel_env,
     )
 
 
