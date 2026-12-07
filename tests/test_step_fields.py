@@ -799,3 +799,20 @@ def test_state_keeps_z_and_conjugate_equations_alive_for_the_next_group() -> Non
     assert state_errors(good) == []
     missing = _conj_system(s4=["x = 3", "y = 2", "z = x + yi"])
     assert any("step 6" in e for e in state_errors(missing))
+
+
+def test_state_partial_display_still_sees_prompt_givens() -> None:
+    prob = {
+        "id": "Q12",
+        "prompt": "Solve the system $x + y = 9$ and $3x - y = 19$ for $x$ and $y$.",
+        "display": "3x - y = 19",
+        "answerSpec": {"type": "number", "value": 2},
+        "steps": [
+            {"latex": "4x = 28", "explain": "Add the two equations.", "group": "Solve for x"},
+            {"latex": "x = 7", "explain": "Divide by 4.", "group": "Solve for x", "state": ["x = 7", "x + y = 9"]},
+            {"latex": "7 + y = 9", "explain": "Substitute x into the first equation.", "group": "Solve for y"},
+            {"latex": "y = 2", "explain": "Subtract 7.", "group": "Solve for y", "state": ["x = 7", "y = 2"]},
+        ],
+    }
+    assert state_errors(prob) == []
+    assert step_field_errors(prob) == []
