@@ -2,7 +2,11 @@
 
 Run A (inside the outer OS sandbox) writes `--junitxml`; tests that start their own `sandbox-exec` fail there with
 the `SandboxUnavailableError` sentence from `code_engine/sandbox.py`. A node ID is selected only when its failure
-contains that exact sentence AND its file or its exact node ID is on the reviewed allowlists below. Everything else stays a real failure.
+raised that exception: the JUnit `message` attribute, or a pytest exception line of the failure text (a line starting
+with `E`, chained exceptions included), reads `SandboxUnavailableError: <sentence>`. The sentence in a `--tb=long`
+source listing (the `raise` statement of `code_engine/sandbox.py`) does not count, so an unrelated failure that
+prints that code cannot be selected. The file or exact node ID must also be on the reviewed allowlists below.
+Everything else stays a real failure. With 0 selected nothing is printed.
 
     python -m scripts.nested_sandbox_ids logs/pytest-a.xml
 """
@@ -14,6 +18,15 @@ import sys
 import xml.etree.ElementTree as ET
 
 SENTENCE = "macOS Seatbelt (/usr/bin/sandbox-exec) is unavailable; refusing unconfined PRG execution."
+RAISED = f"SandboxUnavailableError: {SENTENCE}"
+
+
+def raised_nested_error(message: str, text: str) -> bool:
+    """True when the exception itself is SandboxUnavailableError(<sentence>): in `message` or on an `E ` line."""
+    if RAISED in message:
+        return True
+    return any(line.startswith("E") and RAISED in line for line in text.splitlines())
+
 
 # Reviewed single tests in otherwise unreviewed files: the file also holds many unrelated tests, so only these IDs.
 ALLOWLIST_NODES = (
@@ -54,8 +67,8 @@ def select(
         if not bad:
             continue
         path, nid = node_id(case.get("classname", ""), case.get("name", ""))
-        text = "\n".join((c.get("message") or "") + "\n" + (c.text or "") for c in bad)
-        if (path in allowlist or nid in nodes) and SENTENCE in text:
+        nested = any(raised_nested_error(c.get("message") or "", c.text or "") for c in bad)
+        if (path in allowlist or nid in nodes) and nested:
             selected.append(nid)
         else:
             other.append(nid or f"{case.get('classname')}::{case.get('name')}")
@@ -67,7 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("junit_xml", help="Run A --junitxml file")
     args = ap.parse_args(argv)
     selected, other = select(args.junit_xml)
-    print("\n".join(selected))
+    if selected:  # print nothing for 0 selected: a lone newline would reach xargs as an empty argument
+        print("\n".join(selected))
     print(f"selected {len(selected)} node id(s) for Run B; {len(other)} other failure(s) stay real", file=sys.stderr)
     return 0
 
