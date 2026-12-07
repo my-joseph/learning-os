@@ -755,58 +755,38 @@
       "unitCode": "MTH-T02-C04-U06",
       "level": 1,
       "category": "Core Skill",
-      "form": "choose",
+      "form": "direct",
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "For $h(x) = \\frac{-5}{x - 3}$, which arrow-notation statement describes the behavior as $x \\to 3^+$?",
-      "display": "x \\to 3^+;\\ \\text{determine the behavior of } \\frac{-5}{x - 3}",
+      "prompt": "For $h(x) = \\frac{-5}{x - 3}$, what does $h(x)$ approach as $x \\to 3^+$?",
+      "display": "x \\to 3^+;\\ \\text{determine the limit of } \\frac{-5}{x - 3}",
       "givens": {
         "numerator": -5,
         "asymptote_input": 3
       },
       "constants": {
-        "sample_x": 4
+        "positive_sign_code": 1,
+        "negative_sign_code": -1,
+        "right_sample": 4
       },
       "trapGivens": [
-        5,
-        4,
-        3
+        3,
+        4
       ],
       "answerSpec": {
-        "type": "choice",
-        "options": [
-          {
-            "id": "A",
-            "label": "As $x \\to 3^+$, $h(x) \\to \\infty$",
-            "trapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
-            "provenance": "Reverses the sign of the right-hand branch by ignoring the negative numerator."
-          },
-          {
-            "id": "B",
-            "label": "As $x \\to 3^+$, $h(x) \\to -\\infty$"
-          },
-          {
-            "id": "C",
-            "label": "As $x \\to 3^+$, $h(x) \\to 0$",
-            "provenance": "Confuses vertical asymptote behavior with horizontal asymptote behavior."
-          },
-          {
-            "id": "D",
-            "label": "As $x \\to 3^+$, $h(x) \\to -5$",
-            "provenance": "Treats the numerator constant as the limiting value near the vertical asymptote."
-          }
-        ],
-        "correct": "B"
+        "type": "number",
+        "value": "-oo",
+        "tolerance": 0
       },
-      "answerPlain": "B",
-      "answerDisplay": "B",
-      "inputHint": "Choose the arrow-notation statement matching the right-hand behavior.",
+      "answerPlain": "-oo",
+      "answerDisplay": "-\\infty",
+      "inputHint": "Enter the signed limiting direction using standard infinity notation.",
       "commonTrapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
       "trapDerivation": "5/(4 - 3)",
       "trapValue": "5",
       "verify": {
-        "source": "-5/(4 - 3)",
+        "source": "-oo",
         "trapValue": "5"
       },
       "checkpointHint": "Combine the sign of the numerator with the sign of the denominator for inputs slightly greater than the asymptote.",
@@ -816,26 +796,24 @@
       "steps": [
         {
           "latex": "x - 3 \\to 0^+",
-          "explain": "For x approaching 3 from the right, x - 3 is small and positive."
+          "explain": "Inputs just greater than $3$ make $x - 3$ positive and close to zero."
         },
         {
-          "latex": "\\frac{-5}{4 - 3} = -5",
-          "explain": "A negative numerator over a positive denominator produces a negative quotient.",
-          "eq": [
-            "-5/(4 - 3)",
-            "-5"
-          ]
+          "latex": "\\frac{-5}{x - 3} \\to -\\infty",
+          "explain": "A negative numerator divided by a tiny positive denominator is large and negative."
         },
         {
-          "latex": "h(x) \\to -\\infty \\text{ as } x \\to 3^+",
-          "explain": "Dividing -5 by a tiny positive number drives h(x) to negative infinity, matching option B."
+          "latex": "h(x) \\to -\\infty",
+          "explain": "A negative numerator divided by a tiny positive denominator drives h(x) to negative infinity.",
+          "val": "-oo"
         }
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $h(x) = \\frac{-#}{x - #}$, which arrow-notation statement describes the behavior as $x \\to #^+$?",
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the right-hand branch of -#/(x - #)",
       "parentDrillId": "DRL-MTH-T02-C04-U06-01",
-      "parentProblemId": "Q04"
+      "parentProblemId": "Q04",
+      "plainText": "One-sided limit of -5/(x - 3) as x -> 3+"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03",
@@ -844,18 +822,20 @@
       "unitCode": "MTH-T02-C04-U06",
       "level": 1,
       "category": "Core Skill",
-      "form": "choose",
+      "form": "direct",
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "For $p(x) = \\frac{-4}{x + 2}$, which arrow-notation statement describes the behavior as $x \\to -2^-$?",
-      "display": "x \\to -2^-;\\ \\text{determine the behavior of } \\frac{-4}{x + 2}",
+      "prompt": "For $p(x) = \\frac{-4}{x + 2}$, what does $p(x)$ approach as $x \\to -2^-$?",
+      "display": "x \\to -2^-;\\ \\text{determine the limit of } \\frac{-4}{x + 2}",
       "givens": {
         "numerator": -4,
         "asymptote_input": -2
       },
       "constants": {
-        "sample_x": -3
+        "positive_sign_code": 1,
+        "negative_sign_code": -1,
+        "left_sample": -3
       },
       "trapGivens": [
         4,
@@ -863,39 +843,18 @@
         2
       ],
       "answerSpec": {
-        "type": "choice",
-        "options": [
-          {
-            "id": "A",
-            "label": "As $x \\to -2^-$, $p(x) \\to -\\infty$",
-            "trapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
-            "provenance": "Reverses the sign of the left-hand branch by neglecting that dividing two negatives gives a positive."
-          },
-          {
-            "id": "B",
-            "label": "As $x \\to -2^-$, $p(x) \\to 0$",
-            "provenance": "Confuses vertical asymptote behavior with horizontal asymptote behavior."
-          },
-          {
-            "id": "C",
-            "label": "As $x \\to -2^-$, $p(x) \\to \\infty$"
-          },
-          {
-            "id": "D",
-            "label": "As $x \\to -2^-$, $p(x) \\to 2$",
-            "provenance": "Divides the numerator by the asymptote value instead of evaluating the one-sided limit."
-          }
-        ],
-        "correct": "C"
+        "type": "number",
+        "value": "oo",
+        "tolerance": 0
       },
-      "answerPlain": "C",
-      "answerDisplay": "C",
-      "inputHint": "Choose the arrow-notation statement matching the left-hand behavior.",
+      "answerPlain": "oo",
+      "answerDisplay": "\\infty",
+      "inputHint": "Enter the signed limiting direction using standard infinity notation.",
       "commonTrapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
       "trapDerivation": "4/(-3 + 2)",
       "trapValue": "-4",
       "verify": {
-        "source": "-4/(-3 + 2)",
+        "source": "oo",
         "trapValue": "-4"
       },
       "checkpointHint": "Check the sign of both the numerator and denominator for inputs slightly to the left of the asymptote.",
@@ -905,26 +864,24 @@
       "steps": [
         {
           "latex": "x + 2 \\to 0^-",
-          "explain": "For x approaching -2 from the left, x + 2 is small and negative."
+          "explain": "Inputs just less than $-2$ make $x + 2$ negative and close to zero."
         },
         {
-          "latex": "\\frac{-4}{-3 + 2} = 4",
-          "explain": "A negative numerator divided by a negative denominator yields a positive quotient.",
-          "eq": [
-            "-4/(-3 + 2)",
-            "4"
-          ]
+          "latex": "\\frac{-4}{x + 2} \\to \\infty",
+          "explain": "A negative numerator divided by a tiny negative denominator is large and positive."
         },
         {
-          "latex": "p(x) \\to \\infty \\text{ as } x \\to -2^-",
-          "explain": "Dividing -4 by a tiny negative number sends p(x) to positive infinity, matching option C."
+          "latex": "p(x) \\to \\infty",
+          "explain": "A negative numerator divided by a tiny negative denominator drives p(x) to positive infinity.",
+          "val": "oo"
         }
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|choose|For $p(x) = \\frac{-#}{x + #}$, which arrow-notation statement describes the behavior as $x \\to -#^-$?",
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the left-hand branch of -#/(x + #)",
       "parentDrillId": "DRL-MTH-T02-C04-U06-01",
-      "parentProblemId": "Q04"
+      "parentProblemId": "Q04",
+      "plainText": "One-sided limit of -4/(x + 2) as x -> -2-"
     }
   ]
 }

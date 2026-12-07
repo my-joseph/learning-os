@@ -252,61 +252,41 @@
       "unitCode": "MTH-T02-C04-U02",
       "level": 2,
       "category": "Core Skill",
-      "form": "choose",
+      "form": "direct",
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Which statement describes the end behavior of $g(x) = -3x^6$?",
+      "prompt": "Assign $1$ if both ends approach $\\infty$, $-1$ if both ends approach $-\\infty$, and $0$ if the ends go in opposite directions. What end-behavior code describes $g(x) = -3x^6$?",
       "display": "g(x) = kx^p;\\quad x \\to \\pm\\infty",
       "givens": {
         "k": -3,
         "p": 6
       },
       "constants": {
-        "test_x": 2
+        "both_positive_code": 1,
+        "both_negative_code": -1,
+        "opposite_code": 0
       },
       "trapGivens": [
         3,
-        6,
-        2
+        6
       ],
       "answerSpec": {
-        "type": "choice",
-        "options": [
-          {
-            "id": "A",
-            "label": "As $x \\to -\\infty$, $g(x) \\to \\infty$; as $x \\to \\infty$, $g(x) \\to \\infty$",
-            "trapTag": "t02-c04-u02-ignore-leading-sign-trap",
-            "provenance": "Ignores the negative coefficient and uses the end behavior of +3x^6."
-          },
-          {
-            "id": "B",
-            "label": "As $x \\to -\\infty$, $g(x) \\to -\\infty$; as $x \\to \\infty$, $g(x) \\to -\\infty$"
-          },
-          {
-            "id": "C",
-            "label": "As $x \\to -\\infty$, $g(x) \\to -\\infty$; as $x \\to \\infty$, $g(x) \\to \\infty$",
-            "provenance": "Applies positive odd-degree end behavior instead of even-degree reflected behavior."
-          },
-          {
-            "id": "D",
-            "label": "As $x \\to -\\infty$, $g(x) \\to \\infty$; as $x \\to \\infty$, $g(x) \\to -\\infty$",
-            "provenance": "Treats an even exponent as having opposite left and right end directions."
-          }
-        ],
-        "correct": "B"
+        "type": "number",
+        "value": "-1",
+        "tolerance": 0
       },
-      "answerPlain": "B",
-      "answerDisplay": "B",
-      "inputHint": "Choose the option matching both left and right end directions.",
+      "answerPlain": "-1",
+      "answerDisplay": "-1",
+      "inputHint": "Enter the integer code matching the end behavior.",
       "commonTrapTag": "t02-c04-u02-ignore-leading-sign-trap",
-      "trapDerivation": "3*2^6",
-      "trapValue": "192",
+      "trapDerivation": "3*(-2)^6 / (3*(-2)^6)",
+      "trapValue": "1",
       "verify": {
-        "source": "-3*2^6",
-        "trapValue": "192"
+        "source": "-1",
+        "trapValue": "1"
       },
-      "checkpointHint": "Check exponent parity to see whether both ends match, then apply the leading coefficient sign.",
+      "checkpointHint": "Determine the sign of the even power for large negative inputs first, then multiply by the leading sign.",
       "references": [
         "MTH-T02-C04-U02"
       ],
@@ -314,26 +294,24 @@
       "steps": [
         {
           "latex": "6 \\text{ is even}",
-          "explain": "An even exponent makes x^6 positive for both large positive and large negative inputs."
+          "explain": "An even power produces positive values for both large negative and large positive inputs."
         },
         {
-          "latex": "-3(2)^6 = -192",
-          "explain": "The negative leading coefficient makes the output negative on both ends.",
-          "eq": [
-            "-3*2^6",
-            "-192"
-          ]
+          "latex": "-3(-2)^6 = -192",
+          "explain": "Multiplying by the negative leading coefficient makes both ends negative."
         },
         {
-          "latex": "g(x) \\to -\\infty \\text{ as } x \\to \\pm\\infty",
-          "explain": "Both ends fall toward negative infinity, matching option B."
+          "latex": "g(x) \\to -\\infty",
+          "explain": "Encode both ends approaching negative infinity with the requested code.",
+          "val": "-1"
         }
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $g(x) = -#x^#$?",
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|End-behavior code for g(x) = -#*x^#",
       "parentDrillId": "DRL-MTH-T02-C04-U02-01",
-      "parentProblemId": "Q03"
+      "parentProblemId": "Q03",
+      "plainText": "End-behavior code for g(x) = -3*x^6"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
@@ -342,61 +320,41 @@
       "unitCode": "MTH-T02-C04-U02",
       "level": 2,
       "category": "Core Skill",
-      "form": "choose",
+      "form": "direct",
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Which statement describes the end behavior of $h(x) = -4x^5$?",
+      "prompt": "Assign $1$ if the graph rises on the left and falls on the right, $-1$ if it falls on the left and rises on the right, and $0$ if both ends go in the same direction. What end-behavior code describes $h(x) = -4x^5$?",
       "display": "h(x) = kx^p;\\quad x \\to \\pm\\infty",
       "givens": {
         "k": -4,
         "p": 5
       },
       "constants": {
-        "test_x": 2
+        "rise_left_fall_right_code": 1,
+        "fall_left_rise_right_code": -1,
+        "same_direction_code": 0
       },
       "trapGivens": [
         4,
-        5,
-        2
+        5
       ],
       "answerSpec": {
-        "type": "choice",
-        "options": [
-          {
-            "id": "A",
-            "label": "As $x \\to -\\infty$, $h(x) \\to -\\infty$; as $x \\to \\infty$, $h(x) \\to \\infty$",
-            "trapTag": "t02-c04-u02-ignore-leading-sign-trap",
-            "provenance": "Ignores the negative leading sign and uses the end behavior of +4x^5."
-          },
-          {
-            "id": "B",
-            "label": "As $x \\to -\\infty$, $h(x) \\to -\\infty$; as $x \\to \\infty$, $h(x) \\to -\\infty$",
-            "provenance": "Applies even-degree matching end behavior to an odd-degree power function."
-          },
-          {
-            "id": "C",
-            "label": "As $x \\to -\\infty$, $h(x) \\to \\infty$; as $x \\to \\infty$, $h(x) \\to -\\infty$"
-          },
-          {
-            "id": "D",
-            "label": "As $x \\to -\\infty$, $h(x) \\to \\infty$; as $x \\to \\infty$, $h(x) \\to \\infty$",
-            "provenance": "Treats a negative odd-degree power function as rising on both ends."
-          }
-        ],
-        "correct": "C"
+        "type": "number",
+        "value": "1",
+        "tolerance": 0
       },
-      "answerPlain": "C",
-      "answerDisplay": "C",
-      "inputHint": "Choose the option matching both left and right end directions.",
+      "answerPlain": "1",
+      "answerDisplay": "1",
+      "inputHint": "Enter the integer code matching the end behavior.",
       "commonTrapTag": "t02-c04-u02-ignore-leading-sign-trap",
-      "trapDerivation": "4*2^5",
-      "trapValue": "128",
+      "trapDerivation": "4*(-2)^5 / (4*(2)^5)",
+      "trapValue": "-1",
       "verify": {
-        "source": "-4*2^5",
-        "trapValue": "128"
+        "source": "1",
+        "trapValue": "-1"
       },
-      "checkpointHint": "Use odd parity to determine that the two tails oppose each other, then reflect using the negative coefficient.",
+      "checkpointHint": "Determine the sign of the odd power for large positive inputs first, then multiply by the leading sign.",
       "references": [
         "MTH-T02-C04-U02"
       ],
@@ -404,26 +362,24 @@
       "steps": [
         {
           "latex": "5 \\text{ is odd}",
-          "explain": "An odd power sends large negative inputs negative and large positive inputs positive."
+          "explain": "An odd power gives opposite signs for large negative and large positive inputs."
         },
         {
           "latex": "-4(2)^5 = -128",
-          "explain": "Multiplying by the negative coefficient reverses both tail signs.",
-          "eq": [
-            "-4*2^5",
-            "-128"
-          ]
+          "explain": "A negative leading coefficient makes the left end positive and the right end negative."
         },
         {
-          "latex": "x \\to -\\infty \\Rightarrow h(x) \\to \\infty;\\quad x \\to \\infty \\Rightarrow h(x) \\to -\\infty",
-          "explain": "The left tail rises and the right tail falls, matching option C."
+          "latex": "h(x) \\to -\\infty \\text{ as } x \\to \\infty",
+          "explain": "Encode rising left and falling right with the requested code.",
+          "val": "1"
         }
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|choose|Which statement describes the end behavior of $h(x) = -#x^#$?",
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|End-behavior code for h(x) = -#*x^#",
       "parentDrillId": "DRL-MTH-T02-C04-U02-01",
-      "parentProblemId": "Q03"
+      "parentProblemId": "Q03",
+      "plainText": "End-behavior code for h(x) = -4*x^5"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-01",
