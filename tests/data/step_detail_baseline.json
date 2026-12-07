@@ -123,10 +123,7 @@
       "Q03": "1214a17bdfe8cd758ab2497e6148e1de227ea2a89c8e58c76b3f1baa577d6a60"
     },
     "DRL-MTH-T02-C04-U08-01": {
-      "Q01": "7a376de2ff34e85c2885db2e1de23d6053cff2ff7923d98eaa3cff8d021c5f11",
-      "Q02": "e01a5324e23e2e23fa5299b6911920ec811549cc3106da4c67f13b22f76d3a57",
-      "Q03": "db8546b36034678a4802b615875de1b7dbc8f4c54e98a8d8194b4cefe4a9cba7",
-      "Q04": "a3f644d4172f68b6c152de0c473e0645af46b43525a5c10389c1bbd217d44c63"
+      "Q03": "db8546b36034678a4802b615875de1b7dbc8f4c54e98a8d8194b4cefe4a9cba7"
     },
     "DRL-MTH-T02-C05-U01-01": {
       "Q03": "ddd092a7efd27c6310c5fe4601d41c46180782ffaaf07c7627a4fca37cdc3b39",
@@ -352,11 +349,6 @@
       "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-01": "c1175df0e82721b8d9d6ba87dce2a27da38047c10585962dab1b367986c1e727",
       "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-02": "5a4e61b6fe543d99966c7b5ce490e120723a282cc178a5e46cfca1d0794667f3",
       "VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-03": "5d832ef1102301a80d911c3384c46fca59fd0b1324ec7e9d506beecc9cef9cbb",
-      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-01": "07a865c4f252ef84ea031f40387ecdbcd383cba41dd664a8aee258af370d6021",
-      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-02": "3eab49beba31f355e428afa571bf6d8768d66995a27ae8fb4c7c9f235a411f95",
-      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-03": "6a354871d3607d9f3733b8abe181904bb752213076c89f6d2ec1c4e65d922190",
-      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-02": "e87ee2d67c1811e3703d5d58de984e89c53f460c5e3d7dacb72940faea2925df",
-      "VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-03": "ac33a64d7ed2b7ca0d733da2f44f87c6497b1c65e703167f2b28ed34c0eb97fd",
       "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-01": "886fbd34114c11d630e448812862bb6de601fde716e24b63f4769413a9d3477c",
       "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-02": "d2b286fe0bd300a50d03f5f186dde4cb6c1f9fe3f1ca76356f7422ce1ef4bc7e",
       "VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-03": "2bb978d22fe00a2e87676c1ef3c5d91d15b77bb271750bcefc2983af9e689ba1"

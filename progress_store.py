@@ -1253,6 +1253,7 @@ def cycle_evidence(state: dict[str, Any] | None) -> dict[str, Any]:
             "hintUses": 0,
             "stepsRevealed": False,
             "solutionRevealed": False,
+            "anyRevealed": False,
             "usedHelp": False,
         }
     data = _extract_cycle_data(state)
@@ -1285,5 +1286,6 @@ def cycle_evidence(state: dict[str, Any] | None) -> dict[str, Any]:
         "hintUses": hint_uses,
         "stepsRevealed": steps_revealed,
         "solutionRevealed": solution_revealed,
+        "anyRevealed": steps_revealed or solution_revealed,
         "usedHelp": bool(data["usedHelp"]),
     }

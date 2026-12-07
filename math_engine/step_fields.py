@@ -525,13 +525,16 @@ def _known_equations(prob: Dict[str, Any], index: int, imaginary: bool) -> List[
             if isinstance(line, str) and (eq := _read_line(line, imaginary)) is not None and len(eq.evaluated) == 2
         ]
 
-    given = equations(_split_equations_from_display(str(prob.get("display") or "")))
-    if not given:
-        given = equations(
-            piece
-            for inline in _INLINE_MATH_RE.findall(str(prob.get("prompt") or ""))
-            for piece in _split_equations_from_display(inline)
-        )
+    display_given = equations(_split_equations_from_display(str(prob.get("display") or "")))
+    prompt_given = equations(
+        piece
+        for inline in _INLINE_MATH_RE.findall(str(prob.get("prompt") or ""))
+        for piece in _split_equations_from_display(inline)
+    )
+    given: List[Equation] = list(display_given)
+    for eq in prompt_given:
+        if not any(_same_equation(eq.evaluated, existing.evaluated) for existing in given):
+            given.append(eq)
     prior = equations(s.get("latex") for s in prob["steps"][:index] if isinstance(s, dict))
     return given + prior
 
@@ -875,16 +878,16 @@ def _pm_lines(raw: Any) -> Optional[List[str]]:
 
 
 def _given_pieces(prob: Dict[str, Any]) -> List[str]:
-    """Raw equation pieces of the givens (``display``, else the prompt's inline math), split like ``_known_equations``."""
-    pieces = [x for x in _split_equations_from_display(str(prob.get("display") or "")) if "=" in x]
-    if pieces:
-        return pieces
-    return [
+    """Raw equation pieces of the givens (``display`` and the prompt's inline math), split like ``_known_equations``."""
+    display_pieces = [x for x in _split_equations_from_display(str(prob.get("display") or "")) if "=" in x]
+    prompt_pieces = [
         piece
         for inline in _INLINE_MATH_RE.findall(str(prob.get("prompt") or ""))
         for piece in _split_equations_from_display(inline)
         if "=" in piece
     ]
+    seen = set(display_pieces)
+    return display_pieces + [piece for piece in prompt_pieces if piece not in seen]
 
 
 def _value_line(eq: Equation) -> Optional[Tuple[sp.Symbol, sp.Expr]]:

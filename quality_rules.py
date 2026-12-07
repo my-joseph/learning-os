@@ -1183,7 +1183,7 @@ _SENTENCE_MATH_SPAN_RE = re.compile(
     r")"
 )
 # Contiguous emphasis markers can close on either side of the period.
-_SENTENCE_END_PERIOD_RE = re.compile(r'[*_]*[ \t]*\.(?!\.|\d)["\'\u2019\u201d)\]*_]*(?:[ \t]*(?:\r?\n|$)|[ \t]+)')
+_SENTENCE_END_PERIOD_RE = re.compile(r'[*_]*[ \t]*\.(?!\.|\d)["\'\u2019\u201d)\]}*_]*(?:[ \t]*(?:\r?\n|$)|[ \t]+)')
 _TOP_LEVEL_TEXT_FIELDS = ("prompt", "context", "checkpointHint", "inputHint", "placeholder", "category")
 
 
