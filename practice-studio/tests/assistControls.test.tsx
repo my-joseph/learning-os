@@ -7,6 +7,7 @@ import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import type { Root } from "react-dom/client";
 import { NextRequest } from "next/server";
+import { delayRoute } from "./helpers/lateCommit";
 import type { DrillDocument, Problem, ProblemState } from "../src/types/drill";
 
 function installDom() {
@@ -153,22 +154,6 @@ async function flushTicks(ms = 40) {
   await act(async () => {
     await new Promise((r) => setTimeout(r, ms));
   });
-}
-
-function delayRoute(route: typeof fetch) {
-  let request: Parameters<typeof fetch> | undefined;
-  return {
-    fetch: ((...args: Parameters<typeof fetch>) => {
-      request = args;
-      // The client deadline expires while the transport still holds the request.
-      return new Promise<Response>(() => {});
-    }) as typeof fetch,
-    body: () => String(request?.[1]?.body),
-    deliver: () => {
-      assert.ok(request, "The timed-out action must have issued its request");
-      return route(...request);
-    },
-  };
 }
 
 async function assistRoutes(drillId: string) {

@@ -2,6 +2,9 @@
 
 Used by tests/test_notion_write_idempotency.py and by the differential run against PR #458's head
 (the scenarios only call APIs that exist in both trees). No network, no real Notion.
+
+Scenarios to model: write commits then the response is lost (retry must not duplicate); a late response arrives
+after the state moved on. The Studio counterpart is practice-studio/tests/helpers/lateCommit.ts.
 """
 
 import copy
