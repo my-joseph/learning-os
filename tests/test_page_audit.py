@@ -304,7 +304,7 @@ def test_health_check_skill_names_exact_page_audit_and_units_db():
     assert "page_audit --exact" in skill
     assert "`UNITS_DB` read-only from `id_map.json`" not in skill
     assert "sandbox_apply: Operation not permitted" in skill
-    assert "scripts.nested_sandbox_ids" in skill and "tools/lint/node_modules" in skill
+    assert "scripts.nested_sandbox_ids" in skill and "shared lint toolkit" in skill
     assert "0 active units" in skill and "2>&1" in skill and "`Full ID`" in skill
 
 
