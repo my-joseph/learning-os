@@ -1,4 +1,4 @@
-"""Every `docs/agent_handoff.md#<id>` pointer must resolve to an `id="<id>"` anchor in the handoff.
+"""Every `docs/agent_handoff.md#<id>` pointer must resolve to an `id="<id>"` anchor or a heading slug in the handoff.
 
 `scripts.doc_refs` strips anchors, so a renamed anchor would otherwise leave pointers silently stale.
 """
@@ -21,7 +21,10 @@ def _tracked_files() -> list[Path]:
 
 
 def test_handoff_anchor_links_resolve() -> None:
-    ids = set(re.findall(r'id="([^"]+)"', HANDOFF.read_text(encoding="utf-8")))
+    text = HANDOFF.read_text(encoding="utf-8")
+    ids = set(re.findall(r'id="([^"]+)"', text))
+    for heading in re.findall(r"^#+\s+(.+?)\s*$", text, flags=re.M):  # GitHub heading slugs
+        ids.add(re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-"))
     missing = []
     for path in _tracked_files():
         if path == Path(__file__).resolve() or not path.is_file():
