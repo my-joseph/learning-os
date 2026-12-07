@@ -1,6 +1,6 @@
 # Tests run by `npm run test:telemetry` (scripts/run-telemetry-tests.mjs), in order, one command per line.
 # Add a test by appending a line here -- do not edit package.json.
-# Format: [ENV=VALUE ...] <args passed to tsx>, e.g. `tests/foo.test.ts` or `--test tests/foo.test.tsx`.
+# Format: [ENV=VALUE ...] <args passed to tsx>, e.g. a test path, or --test followed by a path. Env values take no quotes.
 # Blank lines and lines starting with # are ignored. The run stops at the first failing line.
 tests/scoringParity.test.ts
 tests/sessionSummaryParity.test.ts
@@ -64,3 +64,4 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 --test tests/stepGhost.test.ts tests/stepList.test.tsx tests/mathCopy.test.ts
 --test tests/publicErrors.test.ts
 --test tests/lateCommit.test.ts
+--test tests/telemetryRunner.test.ts
