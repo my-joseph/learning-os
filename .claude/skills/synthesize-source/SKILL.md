@@ -38,7 +38,7 @@ English format work follows the [English format extraction foundation](../../../
 
 ## 3. Extract source-free core cards in bounded worker batches (`extract_cards_job` + `run-worker.sh`)
 
-Run extraction in batches (default 10 pages/chunks per batch) on a **worker model** (Luna/Sol/Hydrogen via `tools/agents/run-worker.sh` with `DONE_FILE`) rather than a Claude subagent reading raw PDFs or code repos — **Claude only reviews `source_gap` output** in steps 4–5. Temporary override: while the Claude-only routing decision in `docs/agent_handoff.md` (learner 2026-12-07) is in force, use its routes; `run-worker.sh` agy/codex routes are unavailable until the pools return.
+Run extraction in batches (default 10 pages/chunks per batch) on a **worker model** (Luna/Sol/Hydrogen via `tools/agents/run-worker.sh` with `DONE_FILE`) rather than a Claude subagent reading raw PDFs or code repos — **Claude only reviews `source_gap` output** in steps 4–5. Current model routes: `docs/agent_handoff.md#current-model-routing`.
 
 For each batch `k = 1, 2, ...` in `sources/_index/plan_<UNIT>.json`:
 

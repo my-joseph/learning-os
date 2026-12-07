@@ -10,7 +10,8 @@ can show "what this change does" instead of "items to add to a baseline".
     python -m math_engine.gate_sweep --json
 
 `--base` runs that ref's repository code in a subprocess: use trusted refs (e.g. origin/main), never an untrusted PR
-head. Exit codes: 0 ok, 2 usage or unusable base ref, 3 the delta is unavailable for at least one gate.
+head. Exit codes: 0 ok, 2 usage or unusable base ref, 3 a gate result or its delta is unavailable (a gate's code
+missing or raised on HEAD, or on the base ref with `--base`).
 
 Read-only and zero-leak: it prints gate names, counts and item IDs only (never prompt, answer or step text), has no
 write mode (nothing under the repository, a baseline or a drill is ever opened for writing; the base export lives in
@@ -35,8 +36,9 @@ _WRITE_FLAGS = frozenset(
     | {"--output", "--out", "-o", "--baseline-out", "--accept"}
 )
 Hit = tuple[str, str, str]
-# Exit codes: 0 ok; 2 usage / unknown or unusable base ref / write-like flag; 3 `--base` delta unavailable for at
-# least one gate (the base or HEAD gate code is missing or raised). Silent partial deltas were the bug this prevents.
+# Exit codes: 0 ok; 2 usage / unknown or unusable base ref / write-like flag; 3 a gate result or its delta is
+# unavailable for at least one gate (the HEAD or base gate code is missing or raised). Silent partial results were
+# the bug this prevents.
 EXIT_DELTA_UNAVAILABLE = 3
 
 
@@ -211,12 +213,15 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         diff = delta(head, base_report)
         unavailable = [g for g in GATES if diff[g].get("error")]
+    unavailable = [g for g in GATES if g in unavailable or head[g]["error"]]
     if args.json:
         print(json.dumps({"head": head, "base": args.base, "baseSha": base_sha, "delta": diff}))
     else:
         print(format_report(head, base_sha, args.base, diff))
     if unavailable:
-        print(f"error: delta unavailable for {', '.join(unavailable)} (see the report above).", file=sys.stderr)
+        print(
+            f"error: result or delta unavailable for {', '.join(unavailable)} (see the report above).", file=sys.stderr
+        )
         return EXIT_DELTA_UNAVAILABLE
     return 0
 

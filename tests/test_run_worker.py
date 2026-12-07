@@ -73,6 +73,7 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
         "  slow_auth) sleep 3; printf 'Authentication required. Please visit the URL\\n' >&2; exit 1;;\n"
         "  rc77) printf 'odd failure\\n' >&2; exit 77;;\n"
         "  symlink_fail) ln -s /tmp .venv; ln -s /tmp node_modules; printf 'ordinary failure\\n' >&2; exit 1;;\n"
+        "  literal_star) touch '*'; ln -s /tmp .venv; printf 'ordinary failure\\n' >&2; exit 1;;\n"
         "  hang_dirty) printf 'left uncommitted\\n' > uncommitted.txt; exec sleep 60;;\n"
         '  create_pr) touch "$PR_OPEN"; exit 0;;\n'
         "  readonly) exit 0;;\n"
@@ -358,3 +359,28 @@ def test_second_signal_does_not_lose_the_wip_snapshot(
 ) -> None:
     code, refs = _kill_twice(worker_env, first, second)
     assert code == 143 and len(refs) == 1
+
+
+def test_untracked_file_named_star_is_literal_and_does_not_pull_in_skipped_symlinks(
+    worker_env: dict[str, Path | str],
+) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "literal_star", models="model1")
+    repo = Path(worker_env["repo"])
+    assert result.returncode == 1
+    refs = run(["git", "for-each-ref", "--format=%(refname)", "refs/wip"], cwd=repo).stdout.split()
+    assert len(refs) == 1
+    files = run(["git", "ls-tree", "-r", "--name-only", refs[0]], cwd=repo).stdout.split("\n")
+    assert "*" in files and ".venv" not in files
+
+
+def test_poll_not_below_auth_fast_window_logs_a_warning(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    invoke(worker_env, "nonquota", models="model1", extra_env={"AUTH_FAST_SECS": "1"})  # POLL is 1 in the harness
+    assert "WARNING: POLL=1 >= AUTH_FAST_SECS=1" in _log(worker_env)
+
+
+def test_default_poll_logs_no_auth_window_warning(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    invoke(worker_env, "nonquota", models="model1")
+    assert "WARNING: POLL" not in _log(worker_env)
