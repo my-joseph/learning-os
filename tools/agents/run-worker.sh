@@ -73,6 +73,16 @@ CODEX_EFFORT=${CODEX_EFFORT:-high}
 MAX_SECS=${MAX_SECS:-7200}
 IDLE_AFTER_PR=${IDLE_AFTER_PR:-300}
 POLL=${POLL:-20}
+AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
+for _name in POLL AUTH_FAST_SECS; do
+  eval "_val=\$$_name"
+  case $_val in
+    '' | *[!0-9]* | 0 | 0[0-9]*)
+      echo "run-worker: $_name must be a positive integer (got '$_val')" >&2
+      exit 2
+      ;;
+  esac
+done
 DONE_FILE=${DONE_FILE:-}
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
@@ -196,7 +206,6 @@ if [ -z "$DONE_FILE" ]; then
   fi
 fi
 
-AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
 if [ "$POLL" -ge "$AUTH_FAST_SECS" ] 2>/dev/null; then
   log "WARNING: POLL=$POLL >= AUTH_FAST_SECS=$AUTH_FAST_SECS; the poll sleep alone exceeds the fast window, so the auth fallback is disabled (lower POLL or raise AUTH_FAST_SECS)"
 fi

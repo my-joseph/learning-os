@@ -21,7 +21,20 @@ def _tracked_files() -> list[Path]:
     return [ROOT / n for n in out.splitlines() if Path(n).suffix in SUFFIXES]
 
 
+def _outside_fences(text: str) -> str:
+    """Drop fenced ``` blocks: sample headings, ids and links inside them are not real anchors or pointers."""
+    kept: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced:
+            kept.append(line)
+    return "\n".join(kept)
+
+
 def _anchor_ids(text: str) -> set[str]:
+    text = _outside_fences(text)
     ids = set(re.findall(r'id="([^"]+)"', text))
     for heading in re.findall(r"^#+\s+(.+?)\s*$", text, flags=re.M):  # GitHub heading slugs
         ids.add(re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-"))
@@ -31,7 +44,7 @@ def _anchor_ids(text: str) -> set[str]:
 def test_handoff_in_file_links_resolve() -> None:
     text = HANDOFF.read_text(encoding="utf-8")
     ids = _anchor_ids(text)
-    assert not [a for a in IN_FILE_LINK.findall(text) if a not in ids]
+    assert not [a for a in IN_FILE_LINK.findall(_outside_fences(text)) if a not in ids]
 
 
 def test_handoff_anchor_links_resolve() -> None:
@@ -48,3 +61,11 @@ def test_handoff_anchor_links_resolve() -> None:
 
 def test_current_routing_anchor_exists() -> None:
     assert 'id="current-model-routing"' in HANDOFF.read_text(encoding="utf-8")
+
+
+def test_fenced_blocks_are_not_anchors_or_links() -> None:
+    text = '# Real heading\n<a id="real-id"></a>\n[ok](#real-heading)\n```md\n# Fake heading\n<a id="fake-id"></a>\n[bad](#nowhere)\n```\n'
+    ids = _anchor_ids(text)
+    assert {"real-heading", "real-id"} <= ids
+    assert "fake-heading" not in ids and "fake-id" not in ids
+    assert IN_FILE_LINK.findall(_outside_fences(text)) == ["real-heading"]

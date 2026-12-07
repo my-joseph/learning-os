@@ -14,18 +14,25 @@ Everything else stays a real failure. With 0 selected nothing is printed.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import xml.etree.ElementTree as ET
 
 SENTENCE = "macOS Seatbelt (/usr/bin/sandbox-exec) is unavailable; refusing unconfined PRG execution."
-RAISED = f"SandboxUnavailableError: {SENTENCE}"
+# The exception itself: optional dotted module path, the exact class name, then the sentence, from the start of the text.
+RAISED_RE = re.compile(rf"(?:[A-Za-z_][\w]*\.)*SandboxUnavailableError: {re.escape(SENTENCE)}")
+E_LINE_RE = re.compile(r"E {3}")  # pytest's traceback marker: `E` plus three spaces
 
 
 def raised_nested_error(message: str, text: str) -> bool:
-    """True when the exception itself is SandboxUnavailableError(<sentence>): in `message` or on an `E ` line."""
-    if RAISED in message:
+    """True when the exception itself is SandboxUnavailableError(<sentence>): the JUnit `message` or an `E   ` line."""
+    if RAISED_RE.match(message.strip()):
         return True
-    return any(line.startswith("E") and RAISED in line for line in text.splitlines())
+    for line in text.splitlines():
+        marker = E_LINE_RE.match(line)
+        if marker and RAISED_RE.match(line[marker.end() :]):
+            return True
+    return False
 
 
 # Reviewed single tests in otherwise unreviewed files: the file also holds many unrelated tests, so only these IDs.

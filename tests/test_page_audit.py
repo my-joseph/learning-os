@@ -409,3 +409,18 @@ def test_nested_sandbox_ids_prints_nothing_when_nothing_is_selected(tmp_path, ca
     xml = _junit(tmp_path, [("tests.test_prg_workspace_safety", "test_a", raised, "")])
     assert nsi.main([xml]) == 0
     assert capsys.readouterr().out == "tests/test_prg_workspace_safety.py::test_a\n"
+
+
+def test_raised_nested_error_anchors_class_name_and_e_prefix():
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    assert nsi.raised_nested_error(f"code_engine.sandbox.SandboxUnavailableError: {s}", "")
+    assert nsi.raised_nested_error("x", f"E   code_engine.sandbox.SandboxUnavailableError: {s}")
+    assert nsi.raised_nested_error("x", f"E   SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error(f"MySandboxUnavailableError: {s}", "")
+    assert not nsi.raised_nested_error("x", f"E   MySandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f'E   AssertionError: assert "SandboxUnavailableError: {s}" == ""')
+    assert not nsi.raised_nested_error("x", f"Error: SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f"Error: {s}")
+    assert not nsi.raised_nested_error("x", f"  E   SandboxUnavailableError: {s}")
