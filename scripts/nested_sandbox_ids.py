@@ -7,8 +7,6 @@ with `E`, chained exceptions included), reads `SandboxUnavailableError: <sentenc
 source listing (the `raise` statement of `code_engine/sandbox.py`) does not count, so an unrelated failure that
 prints that code cannot be selected. The file or exact node ID must also be on the reviewed allowlists below.
 Everything else stays a real failure. With 0 selected nothing is printed.
-With `--tb=long` the sentence can also match the printed source listing of `code_engine/sandbox.py:993-995`, so
-selection can only widen; this is fail-safe, because any Run B failure still counts as real.
 
     python -m scripts.nested_sandbox_ids logs/pytest-a.xml
 """
