@@ -762,6 +762,18 @@ runReviewRunRouteChecks().then(async () => {
   assert.doesNotMatch(sanitizedPath, /\/Users\//);
   assert.match(sanitizedPath, /drills\/workspace\/DRL-PRG-01/);
 
+  const tracebackErr = [
+    "Traceback (most recent call last):",
+    '  File "/opt/homebrew/lib/python3.12/site-packages/runner.py", line 42, in run',
+    "    raise RuntimeError('/etc/secret/path failed')",
+    "RuntimeError: /etc/secret/path failed",
+  ].join("\n");
+  const sanitizedTrace = sanitizeCodeCheckError(tracebackErr);
+  assert.doesNotMatch(sanitizedTrace, /Traceback \(most recent call last\)/);
+  assert.doesNotMatch(sanitizedTrace, /site-packages/);
+  assert.doesNotMatch(sanitizedTrace, /\/etc\/secret\//);
+  assert.doesNotMatch(sanitizedTrace, /\/opt\/homebrew\//);
+
   // 12. B04: killProcessTree sweeps surviving grandchildren in -pid even when the group leader exits immediately on SIGTERM
   if (process.platform !== "win32") {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "studio-killpg-b04-"));

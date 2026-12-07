@@ -69,8 +69,8 @@ export async function GET(req: NextRequest) {
       items: result.items.map(projectReviewItem),
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[review-items] GET failed", err);
+    return NextResponse.json({ error: "Could not load review items" }, { status: 500 });
   }
 }
 
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, item: projectReviewItem(item) });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ ok: false, error: errMsg }, { status: 500 });
+    console.error("[review-items] POST failed", err);
+    return NextResponse.json({ ok: false, error: "Could not complete review item" }, { status: 500 });
   }
 }

@@ -288,17 +288,36 @@ export async function POST(req: NextRequest) {
         stderr += data.toString();
       });
 
+      proc.on("error", (err) => {
+        clearTimeout(timer);
+        if (isSettled) return;
+        isSettled = true;
+        console.error("[check-answer] spawn error", err);
+        resolve(
+          NextResponse.json(
+            {
+              verdict: "invalid input",
+              message: "Could not evaluate the answer. Please try again.",
+              components: [],
+              diagnostics: [],
+            },
+            { status: variantMeta ? 500 : 200 }
+          )
+        );
+      });
+
       proc.on("close", (code) => {
         clearTimeout(timer);
         if (isSettled) return;
         isSettled = true;
 
         if (code !== 0) {
+          console.error("[check-answer] engine failed", { code, stderr });
           resolve(
             NextResponse.json(
               {
                 verdict: "invalid input",
-                message: `Calculation error: ${stderr || "Process exited with code " + code}`,
+                message: "Could not evaluate the answer. Please try again.",
                 components: [],
                 diagnostics: [],
               },
@@ -371,12 +390,12 @@ export async function POST(req: NextRequest) {
           }
           resolve(NextResponse.json(result));
         } catch (e: unknown) {
-          const errMsg = e instanceof Error ? e.message : String(e);
+          console.error("[check-answer] parse failed", e);
           resolve(
             NextResponse.json(
               {
                 verdict: "invalid input",
-                message: `Failed to parse result: ${errMsg}`,
+                message: "Could not evaluate the answer. Please try again.",
                 components: [],
                 diagnostics: [],
               },
@@ -390,11 +409,11 @@ export async function POST(req: NextRequest) {
       proc.stdin.end();
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[check-answer] unexpected error", err);
     return NextResponse.json(
       {
         verdict: "invalid input",
-        message: `Internal server error: ${errMsg}`,
+        message: "Internal server error",
         components: [],
         diagnostics: [],
       },

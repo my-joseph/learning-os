@@ -400,7 +400,7 @@ async function main() {
       assert.equal(pipedDoc.problems[0].state?.userInput, "5", "Sync uses previously saved state");
       assert.equal(pipedDoc.problems[0].state?.score, 1);
 
-      // Non-zero exit code returns 500
+      // Non-zero exit code returns 500 with fixed public error (never raw stderr)
       setNotionDrillSyncSpawnerForTests(async () => ({
         code: 1,
         stdout: "",
@@ -412,7 +412,8 @@ async function main() {
       assert.equal(failSyncRes.status, 500);
       const failBody = (await failSyncRes.json()) as { ok: boolean; error: string };
       assert.equal(failBody.ok, false);
-      assert.match(failBody.error, /Simulated drill_sync failure/);
+      assert.equal(failBody.error, "Notion sync failed. Please try again.");
+      assert.equal(failBody.error.includes("Simulated drill_sync failure"), false);
     }
 
     // -------------------------------------------------------------------------

@@ -7,7 +7,7 @@ export async function GET() {
   try {
     return NextResponse.json(getDueTodayUnits());
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[due-today] failed", err);
+    return NextResponse.json({ error: "Could not load due units" }, { status: 500 });
   }
 }

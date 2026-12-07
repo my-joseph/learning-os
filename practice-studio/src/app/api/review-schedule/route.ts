@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     const units = getReviewScheduleForUnits(codes);
     return NextResponse.json({ units });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[review-schedule] failed", err);
+    return NextResponse.json({ error: "Could not load review schedule" }, { status: 500 });
   }
 }

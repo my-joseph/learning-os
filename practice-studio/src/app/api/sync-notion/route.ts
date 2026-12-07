@@ -32,6 +32,37 @@ const activeDrillSyncs = new Set<string>();
 
 const STREAM_HEARTBEAT_MS = 15_000;
 
+const DUPLICATE_PAGE_WARNING_RE =
+  /^Found \d+ active Notion rows for [A-Za-z0-9_-]+\. Selected page [A-Za-z0-9_-]+\.$/;
+const MISSING_DRILL_FIELDS_ERROR_RE =
+  /^Drill is missing fields needed for the Notion page: [A-Za-z0-9_, .-]+$/;
+const SAFE_SYNC_ERRORS = new Set([
+  "Save an attempt or skip before syncing to Notion.",
+]);
+
+function sanitizeSyncHelperResult(
+  raw: Record<string, unknown>,
+  drillId: string
+): Record<string, unknown> {
+  const { retry: _retry, localFilePath: _localFilePath, ...res } = raw;
+  void _retry;
+  void _localFilePath;
+
+  if (typeof res.warning === "string" && !DUPLICATE_PAGE_WARNING_RE.test(res.warning)) {
+    console.error("[sync-notion] sanitized helper warning", { drillId, warning: res.warning });
+    res.warning = res.degraded ? "Notion unavailable" : "Notion sync completed with a warning.";
+  }
+  if (
+    typeof res.error === "string" &&
+    !SAFE_SYNC_ERRORS.has(res.error) &&
+    !MISSING_DRILL_FIELDS_ERROR_RE.test(res.error)
+  ) {
+    console.error("[sync-notion] sanitized helper error", { drillId, error: res.error });
+    res.error = "Notion sync failed. Please try again.";
+  }
+  return res;
+}
+
 function finalizeSyncProcessResult(params: {
   procResult: NotionDrillSyncProcessResult;
   drillId: string;
@@ -54,20 +85,22 @@ function finalizeSyncProcessResult(params: {
   } = params;
 
   if (timedOut) {
+    if (stderr) console.error("[sync-notion] timed out", { drillId, stderr });
     return {
       status: 504,
       body: {
         ok: false,
         timedOut: true,
-        error: stderr || "Notion sync timed out.",
+        error: "Notion sync timed out.",
       },
     };
   }
 
   if (code !== 0) {
+    console.error("[sync-notion] helper exited non-zero", { drillId, code, stderr });
     return {
       status: 500,
-      body: { ok: false, error: stderr || `Sync helper exited with code ${code}` },
+      body: { ok: false, error: "Notion sync failed. Please try again." },
     };
   }
 
@@ -78,7 +111,9 @@ function finalizeSyncProcessResult(params: {
       .filter(Boolean);
     const lastOutputLine = outputLines[outputLines.length - 1];
     if (!lastOutputLine) throw new Error("Sync helper produced no JSON output");
-    const { retry, ...res } = JSON.parse(lastOutputLine) as Record<string, unknown>;
+    const parsed = JSON.parse(lastOutputLine) as Record<string, unknown>;
+    const retry = parsed.retry;
+    const res = sanitizeSyncHelperResult(parsed, drillId);
 
     const isRealSync = !isDryRun && !res.dryRun && !res.pilotSkipped && !res.degraded;
     if (isRealSync && res.partial === true) {
@@ -277,8 +312,12 @@ export async function POST(req: NextRequest) {
             const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
             sendEvent({ type: "result", status: outcome.status, body: outcome.body });
           } catch (err: unknown) {
-            const errMsg = err instanceof Error ? err.message : String(err);
-            sendEvent({ type: "result", status: 500, body: { ok: false, error: errMsg } });
+            console.error("[sync-notion] stream error", err);
+            sendEvent({
+              type: "result",
+              status: 500,
+              body: { ok: false, error: "Notion sync failed. Please try again." },
+            });
           } finally {
             const shouldClose = !streamClosed;
             stopStream();
@@ -310,8 +349,11 @@ export async function POST(req: NextRequest) {
     const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
     return NextResponse.json(outcome.body, { status: outcome.status });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ ok: false, error: errMsg }, { status: 500 });
+    console.error("[sync-notion] unexpected error", err);
+    return NextResponse.json(
+      { ok: false, error: "Notion sync failed. Please try again." },
+      { status: 500 }
+    );
   } finally {
     if (activeDrillId && !streamOwnsLock) activeDrillSyncs.delete(activeDrillId);
   }

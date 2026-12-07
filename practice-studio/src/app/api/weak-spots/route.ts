@@ -66,9 +66,10 @@ export async function GET(req: NextRequest) {
         if (timedOut) return;
 
         if (code !== 0) {
+          console.error("[weak-spots] script failed", { code, stderr });
           resolve(
             NextResponse.json(
-              { error: stderr.trim() || stdout.trim() || `weak_spots exited with code ${code}` },
+              { error: "Could not load weak spots" },
               { status: 500 }
             )
           );
@@ -79,10 +80,10 @@ export async function GET(req: NextRequest) {
           const parsed = JSON.parse(stdout.trim());
           resolve(NextResponse.json(parsed));
         } catch (err: unknown) {
-          const errMsg = err instanceof Error ? err.message : String(err);
+          console.error("[weak-spots] parse failed", err);
           resolve(
             NextResponse.json(
-              { error: `Could not parse weak_spots output: ${errMsg}` },
+              { error: "Could not load weak spots" },
               { status: 500 }
             )
           );
@@ -90,7 +91,7 @@ export async function GET(req: NextRequest) {
       });
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[weak-spots] unexpected error", err);
+    return NextResponse.json({ error: "Could not load weak spots" }, { status: 500 });
   }
 }

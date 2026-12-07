@@ -95,6 +95,16 @@ const USER_HOME_PATH_RE =
 const TMP_ABS_PATH_RE =
   /(?:file:\/\/)?\/(?:private\/var|var\/folders|tmp)\/(?:[^\s:"'()<>`]*\/)?([^\s/:"'()<>`]+)/g;
 
+const SYSTEM_ABS_PATH_RE =
+  /(?:file:\/\/)?\/(?:opt|usr|etc|var|Library|System|Applications|Volumes)\/(?:[^\s:"'()<>`]*\/)?([^\s/:"'()<>`]+)/g;
+
+const WIN_ABS_PATH_RE =
+  /[A-Za-z]:\\(?:[^\s:"'()<>`]*\\)?([^\s\\:"'()<>`]+)/g;
+
+const PYTHON_TRACEBACK_HEADER_RE = /^Traceback \(most recent call last\):$/gim;
+const PYTHON_TRACEBACK_FRAME_RE = /^\s*File "[^"]+", line \d+.*$/gim;
+const NODE_STACK_FRAME_RE = /^\s+at\s+.*$/gim;
+
 const HIDDEN_TEST_NAME_RE =
   /\[(?:[A-Z]\d+-)?HIDDEN(?:-[A-Z]?\d+)?\]|\bHIDDEN[-_](?:T?\d+|TRAP)\b/i;
 
@@ -139,12 +149,20 @@ export function sanitizeCodeCheckError(raw?: string | null): string {
   if (MISSING_LINT_TOOLS_RE.test(msg)) {
     return "Code check tools aren't set up yet. Run `npm ci` in `tools/lint/`.";
   }
-  return msg
+  const cleaned = msg
     .replace(HIDDEN_TAG_LINE_RE, "hidden check failed")
+    .replace(PYTHON_TRACEBACK_HEADER_RE, "")
+    .replace(PYTHON_TRACEBACK_FRAME_RE, "")
+    .replace(NODE_STACK_FRAME_RE, "")
     .replace(REPO_REL_PATH_RE, "$1")
     .replace(WORKTREE_ROOT_RE, "")
     .replace(USER_HOME_PATH_RE, "$1")
-    .replace(TMP_ABS_PATH_RE, "$1");
+    .replace(TMP_ABS_PATH_RE, "$1")
+    .replace(SYSTEM_ABS_PATH_RE, "$1")
+    .replace(WIN_ABS_PATH_RE, "$1")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+  return cleaned || "Code check failed.";
 }
 
 export function layerSymbol(status: LayerCheckStatus | ReviewStatus): StatusSymbol {

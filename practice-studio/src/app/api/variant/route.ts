@@ -532,7 +532,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, token: variantToken, action });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ ok: false, error: errMsg }, { status: 500 });
+    console.error("[variant] POST failed", err);
+    return NextResponse.json({ ok: false, error: "Could not update similar question" }, { status: 500 });
   }
 }
