@@ -309,6 +309,24 @@
       "segments": [
         "`not closed"
       ]
+    },
+    {
+      "name": "bom-before-quoted-term",
+      "text": "The ﻿'long answer' is valid.",
+      "segments": [
+        "The ﻿",
+        "'long answer'",
+        " is valid."
+      ],
+      "note": "JS \\s matches U+FEFF so Studio quotes the term; Python re \\s does not (known divergence, tokenizers unchanged).",
+      "knownDivergence": {
+        "python": {
+          "segments": [
+            "The ﻿'long answer' is valid."
+          ],
+          "issue": "0712f1"
+        }
+      }
     }
   ]
 }

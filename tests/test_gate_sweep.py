@@ -158,8 +158,9 @@ def test_delta_between_base_gate_code_and_head_gate_code(corpus, monkeypatch, ca
     assert diff["step-detail"] == {
         "new": [["drills", "DRL-MTH-T09-C01-U01-01", "Q02"]],
         "cleared": [["drills", "DRL-MTH-T09-C01-U01-01", "Q01"]],
+        "error": None,
     }
-    assert diff["math-period"] == {"new": [], "cleared": []}
+    assert diff["math-period"] == {"new": [], "cleared": [], "error": None}
     assert gs.main(["--root", str(corpus), "--base", "HEAD"]) == 0
     out = capsys.readouterr().out
     assert "step-detail: +1 new hit(s), -1 cleared hit(s)" in out and "NEW drills DRL-MTH-T09-C01-U01-01 Q02" in out
@@ -187,3 +188,53 @@ def test_real_gate_names_exist():
         "_step_detail_items",
     ):
         assert hasattr(ai, name), name
+
+
+def _report(**errors):
+    rep = {g: {"items": 1, "hits": [["drills", "D", "Q01"]], "exempt": 1, "error": None} for g in gs.GATES}
+    for gate, err in errors.items():
+        rep[gate.replace("_", "-")] = {"items": None, "hits": [], "exempt": None, "error": err}
+    return rep
+
+
+def test_base_error_makes_the_delta_unavailable_not_all_new():
+    diff = gs.delta(_report(), _report(l2_step_floor="AttributeError"))
+    assert diff["l2-step-floor"] == {"new": None, "cleared": None, "error": "base: AttributeError"}
+    assert diff["step-detail"] == {"new": [], "cleared": [], "error": None}
+    text = gs.format_report(_report(), "abc1234", "origin/main", diff)
+    assert "l2-step-floor: delta unavailable (base: AttributeError)" in text and "+1 new" not in text.split("Delta")[1]
+
+
+def test_head_error_makes_the_delta_unavailable_and_keeps_json_error():
+    diff = gs.delta(_report(math_period="KeyError"), _report())
+    assert diff["math-period"]["error"] == "head: KeyError" and diff["math-period"]["new"] is None
+    both = gs.delta(_report(math_period="KeyError"), _report(math_period="ValueError"))
+    assert both["math-period"]["error"] == "base: ValueError, head: KeyError"
+    assert json.dumps(diff)  # serialisable, error class only
+
+
+def test_main_exits_3_when_a_delta_is_unavailable_and_prints_the_gate(corpus, monkeypatch, capsys):
+    monkeypatch.setattr(gs, "collect", lambda root: _report())
+    monkeypatch.setattr(gs, "collect_at_ref", lambda root, ref: ("abc1234", _report(step_detail="RuntimeError")))
+    assert gs.main(["--root", str(corpus), "--base", "origin/main"]) == gs.EXIT_DELTA_UNAVAILABLE == 3
+    captured = capsys.readouterr()
+    assert "step-detail: delta unavailable (base: RuntimeError)" in captured.out
+    assert "delta unavailable for step-detail" in captured.err
+    assert gs.main(["--root", str(corpus), "--base", "origin/main", "--json"]) == 3
+    assert json.loads(capsys.readouterr().out)["delta"]["step-detail"]["error"] == "base: RuntimeError"
+
+
+def test_failed_base_driver_still_removes_its_temp_dir(corpus, monkeypatch):
+    base_pkg = corpus / "math_engine"
+    base_pkg.mkdir()
+    (base_pkg / "__init__.py").write_text("", encoding="utf-8")
+    (base_pkg / "ai_drill_ingest.py").write_text("raise SystemExit(5)\n", encoding="utf-8")
+    git = ["git", "-C", str(corpus), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "math_engine"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "base"], check=True)
+    real_mkdtemp, made = gs.tempfile.mkdtemp, []
+    monkeypatch.setattr(gs.tempfile, "mkdtemp", lambda **k: made.append(real_mkdtemp(**k)) or made[-1])
+    with pytest.raises(ValueError, match="could not be run"):
+        gs.collect_at_ref(corpus, "HEAD")
+    assert made and not Path(made[0]).exists()

@@ -9,6 +9,9 @@ can show "what this change does" instead of "items to add to a baseline".
     python -m math_engine.gate_sweep --base origin/main   # plus new / cleared hits against the base gate code
     python -m math_engine.gate_sweep --json
 
+`--base` runs that ref's repository code in a subprocess: use trusted refs (e.g. origin/main), never an untrusted PR
+head. Exit codes: 0 ok, 2 usage or unusable base ref, 3 the delta is unavailable for at least one gate.
+
 Read-only and zero-leak: it prints gate names, counts and item IDs only (never prompt, answer or step text), has no
 write mode (nothing under the repository, a baseline or a drill is ever opened for writing; the base export lives in
 a temp directory that is removed), and it is not a CI step. Do not use it to refresh a baseline.
@@ -32,6 +35,9 @@ _WRITE_FLAGS = frozenset(
     | {"--output", "--out", "-o", "--baseline-out", "--accept"}
 )
 Hit = tuple[str, str, str]
+# Exit codes: 0 ok; 2 usage / unknown or unusable base ref / write-like flag; 3 `--base` delta unavailable for at
+# least one gate (the base or HEAD gate code is missing or raised). Silent partial deltas were the bug this prevents.
+EXIT_DELTA_UNAVAILABLE = 3
 
 
 def _repo_root() -> Path:
@@ -129,12 +135,24 @@ def collect_at_ref(root: Path, ref: str) -> tuple[str, dict[str, dict[str, Any]]
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def delta(head: dict[str, dict[str, Any]], base: dict[str, dict[str, Any]]) -> dict[str, dict[str, list[list[str]]]]:
-    out: dict[str, dict[str, list[list[str]]]] = {}
+def delta(head: dict[str, dict[str, Any]], base: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per gate {"new", "cleared"} hit lists, or {"new": None, "cleared": None, "error": "base: X"} when either
+    side's gate code could not run (an empty hit list from a broken gate must never read as "all hits are new")."""
+    out: dict[str, dict[str, Any]] = {}
     for gate in GATES:
+        errors = [
+            f"{side}: {rep[gate]['error']}" for side, rep in (("base", base), ("head", head)) if rep[gate]["error"]
+        ]
+        if errors:
+            out[gate] = {"new": None, "cleared": None, "error": ", ".join(errors)}
+            continue
         h = {tuple(x) for x in head[gate]["hits"]}
         b = {tuple(x) for x in base[gate]["hits"]}
-        out[gate] = {"new": [list(x) for x in sorted(h - b)], "cleared": [list(x) for x in sorted(b - h)]}
+        out[gate] = {
+            "new": [list(x) for x in sorted(h - b)],
+            "cleared": [list(x) for x in sorted(b - h)],
+            "error": None,
+        }
     return out
 
 
@@ -151,6 +169,9 @@ def format_report(head: dict[str, Any], base_sha: str | None, base_ref: str | No
     if diff is not None:
         lines.append(f"Delta: {base_ref} ({base_sha}) gate code -> HEAD gate code, same corpus")
         for gate in GATES:
+            if diff[gate].get("error"):
+                lines.append(f"{gate}: delta unavailable ({diff[gate]['error']})")
+                continue
             new, cleared = diff[gate]["new"], diff[gate]["cleared"]
             lines.append(f"{gate}: +{len(new)} new hit(s), -{len(cleared)} cleared hit(s)")
             lines += [f"  NEW {s} {c} {i}" for s, c, i in new]
@@ -181,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     head = collect(root)
     base_sha = diff = None
+    unavailable: list[str] = []
     if args.base:
         try:
             base_sha, base_report = collect_at_ref(_repo_root() if args.root is None else root, args.base)
@@ -188,10 +210,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
         diff = delta(head, base_report)
+        unavailable = [g for g in GATES if diff[g].get("error")]
     if args.json:
         print(json.dumps({"head": head, "base": args.base, "baseSha": base_sha, "delta": diff}))
     else:
         print(format_report(head, base_sha, args.base, diff))
+    if unavailable:
+        print(f"error: delta unavailable for {', '.join(unavailable)} (see the report above).", file=sys.stderr)
+        return EXIT_DELTA_UNAVAILABLE
     return 0
 
 
