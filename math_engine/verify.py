@@ -80,7 +80,8 @@ def _answer_targets(p: dict) -> list[tuple[str, str]]:
 
 def hint_leaks(p: dict) -> list[tuple[str, dict]]:
     """[(field, {"kind", "hint"})] for each hint field (`HINT_FIELDS`) that contains an answer as a whole token.
-    There is no allowlist: 1, i, -1, -i and oo leak like any other answer."""
+    There is no allowlist: 1, i, -1, -i and oo leak like any other answer. Token boundaries match
+    `quality_rules.check_gate_anti_leak`: an answer inside `x^2`, `0.5`, `a_2` or `{2}` is not a whole token."""
     targets = _answer_targets(p)
     spec = p.get("answerSpec") or {}
     found: list[tuple[str, dict]] = []
@@ -89,7 +90,7 @@ def hint_leaks(p: dict) -> list[tuple[str, dict]]:
         if not isinstance(hint, str) or not hint.strip():
             continue
         for kind, text in dict.fromkeys(targets):
-            if re.search(r"(?<![0-9a-zA-Z])" + re.escape(text) + r"(?![0-9a-zA-Z])", hint):
+            if re.search(r"(?<![0-9a-zA-Z_.^{])" + re.escape(text) + r"(?![0-9a-zA-Z_}])", hint):
                 found.append((field, {"kind": kind, "hint": hint}))
                 break
     return found

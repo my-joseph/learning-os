@@ -89,3 +89,16 @@ def test_verify_problem_rejects_a_leaking_checkpoint_hint():
         verify_problem(problem)
     except Exception as exc:  # later checks may fail on this minimal fixture; only the leak check is under test
         assert "leaks the answer" not in str(exc)
+
+
+@pytest.mark.parametrize(
+    ("answer", "hint"),
+    [("2", "Compare with $x^2$ first"), ("5", "The tolerance is 0.5"), ("2", "Use a_2 and {2}")],
+)
+def test_answer_inside_exponent_decimal_or_subscript_is_not_a_whole_token(answer, hint):
+    assert hint_leaks(_num(answer, inputHint=hint)) == []
+
+
+@pytest.mark.parametrize("hint", ["The value is $2$", "Type 2 here", "(2)"])
+def test_standalone_answer_still_leaks_with_quality_rules_boundaries(hint):
+    assert [f for f, _ in hint_leaks(_num("2", inputHint=hint))] == ["inputHint"]
