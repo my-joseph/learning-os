@@ -69,6 +69,10 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
         "  nonquota) printf 'ordinary failure\\n' >&2; exit 1;;\n"
         "  auth_fail) printf 'Error: Authentication required\\n' >&2; exit 1;;\n"
         "  dirty_fail) printf 'left uncommitted\\n' > uncommitted.txt; printf 'ordinary failure\\n' >&2; exit 1;;\n"
+        '  tool_auth) printf \'%s\\n\' \'{"type":"tool_result","content":"Authentication required"}\'; exit 1;;\n'
+        "  slow_auth) sleep 3; printf 'Authentication required. Please visit the URL\\n' >&2; exit 1;;\n"
+        "  rc77) printf 'odd failure\\n' >&2; exit 77;;\n"
+        "  symlink_fail) ln -s /tmp .venv; ln -s /tmp node_modules; printf 'ordinary failure\\n' >&2; exit 1;;\n"
         "  hang_dirty) printf 'left uncommitted\\n' > uncommitted.txt; exec sleep 60;;\n"
         '  create_pr) touch "$PR_OPEN"; exit 0;;\n'
         "  readonly) exit 0;;\n"
@@ -96,6 +100,7 @@ def invoke(
     done_file: Path | None = None,
     action2: str = "",
     popen: bool = False,
+    extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     tmp_path = Path(env_info["tmp"])
     env = os.environ.copy()
@@ -114,6 +119,7 @@ def invoke(
             "USAGE_LOG": str(tmp_path / "usage.jsonl"),
         }
     )
+    env.update(extra_env or {})
     env.pop("LEARNINGOS_PILOT", None)
     env.pop("NOTION_DRY_RUN", None)
     env.pop("LEARNINGOS_ROLE", None)
@@ -297,3 +303,58 @@ def test_kill_stops_the_worker_and_snapshots_wip(worker_env: dict[str, Path | st
     assert run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip() == head_before
     assert _bare_head(worker_env) == remote_before
     assert "stopping the worker" in _log(worker_env)
+
+
+def test_tool_output_quoting_the_auth_phrase_does_not_fall_back(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "tool_auth")
+    log = _log(worker_env)
+    assert result.returncode == 1
+    assert "BLOCKED_AUTH" not in log and "start model=model2" not in log
+
+
+def test_slow_failure_with_the_auth_phrase_is_not_a_missing_sign_in(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "slow_auth", extra_env={"AUTH_FAST_SECS": "1"})
+    assert result.returncode == 1
+    assert "BLOCKED_AUTH" not in _log(worker_env)
+
+
+def test_cli_own_rc_77_is_reported_as_1(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    assert invoke(worker_env, "rc77").returncode == 1
+
+
+def test_untracked_symlinks_alone_leave_no_wip_ref(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "symlink_fail", models="model1")
+    repo = Path(worker_env["repo"])
+    assert result.returncode == 1 and (repo / ".venv").is_symlink()
+    assert run(["git", "for-each-ref", "refs/wip"], cwd=repo).stdout.strip() == ""
+
+
+def _kill_twice(worker_env: dict[str, Path | str], first: int, second: int) -> tuple[int, list[str]]:
+    Path(worker_env["pr_open"]).touch()
+    repo = Path(worker_env["repo"])
+    proc = invoke(worker_env, "hang_dirty", models="model1", popen=True)
+    try:
+        deadline = time.time() + 15
+        while not (repo / "uncommitted.txt").exists() and time.time() < deadline:
+            time.sleep(0.2)
+        proc.send_signal(first)
+        time.sleep(1.5)  # the runner is now inside stop_tree's grace period
+        proc.send_signal(second)
+        proc.communicate(timeout=30)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    refs = run(["git", "for-each-ref", "--format=%(refname)", "refs/wip"], cwd=repo).stdout.split()
+    return proc.returncode, refs
+
+
+@pytest.mark.parametrize(("first", "second"), [(signal.SIGTERM, signal.SIGTERM), (signal.SIGTERM, signal.SIGINT)])
+def test_second_signal_does_not_lose_the_wip_snapshot(
+    worker_env: dict[str, Path | str], first: int, second: int
+) -> None:
+    code, refs = _kill_twice(worker_env, first, second)
+    assert code == 143 and len(refs) == 1

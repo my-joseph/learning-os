@@ -11,7 +11,8 @@
 #     killed. Here the fallback model runs ONLY when the first run failed for quota /
 #     rate-limit reasons or because the CLI was not signed in (`Authentication required`
 #     in THIS run's log segment), never after a kill, a timeout, or once a PR exists.
-#  3. On 2026-12-05, 46 launches ended in 0 s with `Authentication required` and were
+#  3. (auth detail: the line must start with `Authentication required` and the run must end within AUTH_FAST_SECS=60.)
+#     On 2026-12-05, 46 launches ended in 0 s with `Authentication required` and were
 #     relaunched by hand. An auth failure now logs `BLOCKED_AUTH <model>` and tries the
 #     next model. When every model failed on auth the runner exits 77 (EX_AUTH): do not
 #     relaunch, ask the learner to sign in.
@@ -20,11 +21,12 @@
 #             2 usage; 64 nested worker refused; 77 every model failed on auth (BLOCKED_AUTH);
 #             otherwise the worker CLI's own rc for a non-quota, non-auth failure.
 #
-# WIP safety: whenever the runner exits or is killed (EXIT, INT, TERM, HUP) it stops the
+# WIP safety: whenever the runner exits or receives INT, TERM or HUP (SIGKILL cannot be caught) it stops the
 # worker's process group and, if the worktree has uncommitted work, snapshots it to the
 # local-only ref refs/wip/<branch>/<timestamp> (a throwaway commit built from a temporary
 # index). It never commits to the branch, never touches the index or working tree, and
-# never pushes; recover with `git branch <name> refs/wip/<branch>/<timestamp>`.
+# never pushes; untracked symlinks (.venv, node_modules links) are skipped; a second signal is ignored while it runs.
+# Prune old refs after the branch merges: `git for-each-ref refs/wip` then `git update-ref -d <ref>`. Recover with `git branch <name> refs/wip/<branch>/<timestamp>`.
 #
 # Env (optional): MODELS="gemini-4-neon-high gpt-6.2-sol gpt-6-luna",
 #                 MAX_SECS=7200, IDLE_AFTER_PR=300, POLL=20,
@@ -129,6 +131,15 @@ cd "$WT" || { echo "no worktree $WT" >&2; exit 2; }
 
 # Snapshot uncommitted work (tracked changes and untracked, non-ignored files) to a local-only ref.
 WIP_DONE=0
+# Untracked, non-ignored files except symlinks: the read-only links a dispatch sets up (.venv, node_modules) are not
+# work, and `.gitignore` entries like `.venv/` do not match a symlink, so they would make every run leave a ref.
+wip_add_untracked() { # <index-file>
+  local f
+  git ls-files -o --exclude-standard -z 2>/dev/null | while IFS= read -r -d '' f; do
+    [ -L "$f" ] || printf '%s\0' "$f"
+  done | GIT_INDEX_FILE="$1" git add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null
+  return 0
+}
 wip_snapshot() {
   [ "$WIP_DONE" -eq 0 ] || return 0
   WIP_DONE=1
@@ -136,7 +147,8 @@ wip_snapshot() {
   tmp_index=$(mktemp "${TMPDIR:-/tmp}/lo-wip-index.XXXXXX") || return 0
   head_tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null) || { rm -f "$tmp_index"; return 0; }
   if GIT_INDEX_FILE="$tmp_index" git read-tree HEAD 2>/dev/null &&
-    GIT_INDEX_FILE="$tmp_index" git add -A 2>/dev/null &&
+    GIT_INDEX_FILE="$tmp_index" git add -u 2>/dev/null &&
+    wip_add_untracked "$tmp_index" &&
     tree=$(GIT_INDEX_FILE="$tmp_index" git write-tree 2>/dev/null) && [ "$tree" != "$head_tree" ]; then
     commit=$(GIT_AUTHOR_NAME=run-worker GIT_AUTHOR_EMAIL=run-worker@localhost GIT_COMMITTER_NAME=run-worker \
       GIT_COMMITTER_EMAIL=run-worker@localhost git commit-tree "$tree" -p HEAD -m "WIP snapshot of $BRANCH (run-worker)" 2>/dev/null)
@@ -148,6 +160,7 @@ wip_snapshot() {
   rm -f "$tmp_index"
 }
 on_signal() { # <exit-code>
+  trap '' INT TERM HUP # a second signal must not interrupt the stop and the WIP snapshot
   log "runner received a signal; stopping the worker"
   if [ -n "${PID:-}" ] && kill -0 "$PID" 2>/dev/null; then stop_tree "$PID"; fi
   stop_worktree_servers
@@ -181,6 +194,7 @@ if [ -z "$DONE_FILE" ]; then
   fi
 fi
 
+AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
 AUTH_BLOCKED=0   # models that failed on auth in this runner invocation
 LIMIT_BLOCKED=0  # models that failed on quota / rate limit
 set -m # background jobs get their own process group, so stop_tree reaches children
@@ -256,12 +270,18 @@ for MODEL in $MODELS; do
   fi
   # A CLI that is not signed in fails fast with `Authentication required`; treat it like a limit, but remember
   # it so that "every model needs a sign-in" gets its own exit code. Only this run's log segment counts.
-  if tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiF 'authentication required'; then
+  # Only a CLI-level error counts: the message starts its line (agy prints `Authentication required. Please visit ...`;
+  # a tool result quoting the phrase sits inside a JSON line) AND the run failed fast, so a worker that merely printed
+  # the phrase and later crashed for another reason is not mistaken for a missing sign-in.
+  if [ $(($(date +%s) - STARTED)) -lt "$AUTH_FAST_SECS" ] &&
+    tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiE '^(error: )?authentication required'; then
     log "BLOCKED_AUTH $MODEL (rc=$RC); trying the next model"
     AUTH_BLOCKED=$((AUTH_BLOCKED + 1))
     continue
   fi
   log "failed rc=$RC (not a quota error); not starting a fallback model"
+  # 77 is reserved for "every model failed on auth", so a CLI's own rc 77 is reported as 1.
+  [ "$RC" -eq 77 ] && exit 1
   exit "$RC"
 done
 if [ "$AUTH_BLOCKED" -gt 0 ] && [ "$LIMIT_BLOCKED" -eq 0 ]; then
