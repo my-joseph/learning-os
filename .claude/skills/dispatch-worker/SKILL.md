@@ -29,6 +29,8 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
 
 - Pick the lightest capable model by sub-slice difficulty (learner policy, 2026-11-21):
 
+  Suspended while the temporary Claude-only routing (docs/agent_handoff.md, learner 2026-12-07) is in force; restore when the pools return.
+
   | Model | `MODELS` value | Use for |
   | :-- | :-- | :-- |
   | GPT Luna (cheapest, own Codex quota) | `gpt-6-luna` | High-volume or simple work: card extraction, source download/registry, docs, specs naming exact files, small single-file fixes, simple tests, read-only audits. |
