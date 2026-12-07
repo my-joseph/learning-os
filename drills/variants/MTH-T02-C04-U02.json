@@ -256,20 +256,21 @@
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Assign $1$ if both ends approach $\\infty$, $-1$ if both ends approach $-\\infty$, and $0$ if the ends go in opposite directions. What end-behavior code describes $g(x) = -3x^6$?",
-      "display": "g(x) = kx^p;\\quad x \\to \\pm\\infty",
+      "prompt": "Assign $1$ if the function rises without bound and $-1$ if it falls without bound as $x$ approaches negative infinity. What code describes $g(x) = -3x^6$?",
+      "display": "g(x) = -3x^6;\\quad x \\to -\\infty",
       "givens": {
         "k": -3,
         "p": 6
       },
       "constants": {
-        "both_positive_code": 1,
-        "both_negative_code": -1,
-        "opposite_code": 0
+        "rise_code": 1,
+        "fall_code": -1,
+        "left_sample": -2
       },
       "trapGivens": [
         3,
-        6
+        6,
+        2
       ],
       "answerSpec": {
         "type": "number",
@@ -278,15 +279,15 @@
       },
       "answerPlain": "-1",
       "answerDisplay": "-1",
-      "inputHint": "Enter the integer code matching the end behavior.",
+      "inputHint": "Enter the integer code that the prompt assigns to the end behavior.",
       "commonTrapTag": "t02-c04-u02-ignore-leading-sign-trap",
-      "trapDerivation": "3*(-2)^6 / (3*(-2)^6)",
+      "trapDerivation": "3*(-2)^6/abs(3*(-2)^6)",
       "trapValue": "1",
       "verify": {
         "source": "-1",
         "trapValue": "1"
       },
-      "checkpointHint": "Determine the sign of the even power for large negative inputs first, then multiply by the leading sign.",
+      "checkpointHint": "Decide the sign of the even power at a large negative input first, then apply the sign of the coefficient.",
       "references": [
         "MTH-T02-C04-U02"
       ],
@@ -294,24 +295,24 @@
       "steps": [
         {
           "latex": "6 \\text{ is even}",
-          "explain": "An even power produces positive values for both large negative and large positive inputs."
+          "explain": "An even power gives positive values for large negative inputs."
         },
         {
           "latex": "-3(-2)^6 = -192",
-          "explain": "Multiplying by the negative leading coefficient makes both ends negative."
+          "explain": "Multiplying by the negative coefficient makes the values negative."
         },
         {
-          "latex": "g(x) \\to -\\infty",
-          "explain": "Encode both ends approaching negative infinity with the requested code.",
+          "latex": "g(x) \\to -\\infty \\text{ as } x \\to -\\infty",
+          "explain": "The left end falls without bound, so the code is the falling one.",
           "val": "-1"
         }
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-02",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|End-behavior code for g(x) = -#*x^#",
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|Rise/fall code for g(x)=-#*x^# as x->-oo",
       "parentDrillId": "DRL-MTH-T02-C04-U02-01",
       "parentProblemId": "Q03",
-      "plainText": "End-behavior code for g(x) = -3*x^6"
+      "plainText": "Rise/fall code for g(x)=-3*x^6 as x->-oo"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
@@ -324,20 +325,21 @@
       "archetype": "problem-solving",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Assign $1$ if the graph rises on the left and falls on the right, $-1$ if it falls on the left and rises on the right, and $0$ if both ends go in the same direction. What end-behavior code describes $h(x) = -4x^5$?",
-      "display": "h(x) = kx^p;\\quad x \\to \\pm\\infty",
+      "prompt": "Assign $1$ if the function rises without bound and $-1$ if it falls without bound as $x$ approaches negative infinity. What code describes $h(x) = -4x^5$?",
+      "display": "h(x) = -4x^5;\\quad x \\to -\\infty",
       "givens": {
         "k": -4,
         "p": 5
       },
       "constants": {
-        "rise_left_fall_right_code": 1,
-        "fall_left_rise_right_code": -1,
-        "same_direction_code": 0
+        "rise_code": 1,
+        "fall_code": -1,
+        "left_sample": -2
       },
       "trapGivens": [
         4,
-        5
+        5,
+        2
       ],
       "answerSpec": {
         "type": "number",
@@ -346,15 +348,15 @@
       },
       "answerPlain": "1",
       "answerDisplay": "1",
-      "inputHint": "Enter the integer code matching the end behavior.",
+      "inputHint": "Enter the integer code that the prompt assigns to the end behavior.",
       "commonTrapTag": "t02-c04-u02-ignore-leading-sign-trap",
-      "trapDerivation": "4*(-2)^5 / (4*(2)^5)",
+      "trapDerivation": "4*(-2)^5/abs(4*(-2)^5)",
       "trapValue": "-1",
       "verify": {
         "source": "1",
         "trapValue": "-1"
       },
-      "checkpointHint": "Determine the sign of the odd power for large positive inputs first, then multiply by the leading sign.",
+      "checkpointHint": "Decide the sign of the odd power at a large negative input first, then apply the sign of the coefficient.",
       "references": [
         "MTH-T02-C04-U02"
       ],
@@ -362,24 +364,24 @@
       "steps": [
         {
           "latex": "5 \\text{ is odd}",
-          "explain": "An odd power gives opposite signs for large negative and large positive inputs."
+          "explain": "An odd power keeps the sign of the input, so large negative inputs give negative values."
         },
         {
-          "latex": "-4(2)^5 = -128",
-          "explain": "A negative leading coefficient makes the left end positive and the right end negative."
+          "latex": "-4(-2)^5 = 128",
+          "explain": "Multiplying by the negative coefficient makes the values positive."
         },
         {
-          "latex": "h(x) \\to -\\infty \\text{ as } x \\to \\infty",
-          "explain": "Encode rising left and falling right with the requested code.",
+          "latex": "h(x) \\to \\infty \\text{ as } x \\to -\\infty",
+          "explain": "The left end rises without bound, so the code is the rising one.",
           "val": "1"
         }
       ],
       "id": "VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03",
       "levelLabel": "Level 2 - Standard Exam",
-      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|End-behavior code for h(x) = -#*x^#",
+      "fingerprint": "t02-c04-u02-ignore-leading-sign-trap|direct|Rise/fall code for h(x)=-#*x^# as x->-oo",
       "parentDrillId": "DRL-MTH-T02-C04-U02-01",
       "parentProblemId": "Q03",
-      "plainText": "End-behavior code for h(x) = -4*x^5"
+      "plainText": "Rise/fall code for h(x)=-4*x^5 as x->-oo"
     },
     {
       "variantId": "VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-01",

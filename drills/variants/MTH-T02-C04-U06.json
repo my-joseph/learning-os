@@ -766,13 +766,12 @@
         "asymptote_input": 3
       },
       "constants": {
-        "positive_sign_code": 1,
-        "negative_sign_code": -1,
         "right_sample": 4
       },
       "trapGivens": [
-        3,
-        4
+        5,
+        4,
+        3
       ],
       "answerSpec": {
         "type": "number",
@@ -781,13 +780,13 @@
       },
       "answerPlain": "-oo",
       "answerDisplay": "-\\infty",
-      "inputHint": "Enter the signed limiting direction using standard infinity notation.",
+      "inputHint": "Enter the limit using the symbol ∞, with a minus sign in front for negative infinity.",
       "commonTrapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
-      "trapDerivation": "5/(4 - 3)",
-      "trapValue": "5",
+      "trapDerivation": "-(-5)*oo/(4 - 3)",
+      "trapValue": "oo",
       "verify": {
         "source": "-oo",
-        "trapValue": "5"
+        "trapValue": "oo"
       },
       "checkpointHint": "Combine the sign of the numerator with the sign of the denominator for inputs slightly greater than the asymptote.",
       "references": [
@@ -810,7 +809,7 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-02",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the right-hand branch of -#/(x - #)",
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|One-sided limit of -#/(x - #) as x -> #+",
       "parentDrillId": "DRL-MTH-T02-C04-U06-01",
       "parentProblemId": "Q04",
       "plainText": "One-sided limit of -5/(x - 3) as x -> 3+"
@@ -833,8 +832,6 @@
         "asymptote_input": -2
       },
       "constants": {
-        "positive_sign_code": 1,
-        "negative_sign_code": -1,
         "left_sample": -3
       },
       "trapGivens": [
@@ -849,13 +846,13 @@
       },
       "answerPlain": "oo",
       "answerDisplay": "\\infty",
-      "inputHint": "Enter the signed limiting direction using standard infinity notation.",
+      "inputHint": "Enter the limit using the symbol ∞, with a minus sign in front for negative infinity.",
       "commonTrapTag": "t02-c04-u06-one-sided-behavior-reversal-trap",
-      "trapDerivation": "4/(-3 + 2)",
-      "trapValue": "-4",
+      "trapDerivation": "-(-4)*oo/(-3 + 2)",
+      "trapValue": "-oo",
       "verify": {
         "source": "oo",
-        "trapValue": "-4"
+        "trapValue": "-oo"
       },
       "checkpointHint": "Check the sign of both the numerator and denominator for inputs slightly to the left of the asymptote.",
       "references": [
@@ -878,7 +875,7 @@
       ],
       "id": "VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03",
       "levelLabel": "Level 1 - Foundation",
-      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|Sign code for the left-hand branch of -#/(x + #)",
+      "fingerprint": "t02-c04-u06-one-sided-behavior-reversal-trap|direct|One-sided limit of -#/(x + #) as x -> -#-",
       "parentDrillId": "DRL-MTH-T02-C04-U06-01",
       "parentProblemId": "Q04",
       "plainText": "One-sided limit of -4/(x + 2) as x -> -2-"
