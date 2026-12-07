@@ -57,10 +57,13 @@ print(json.dumps(materialize_drill_workspace(drill_doc, root_dir=sys.argv[1])))
         JSON.parse(stdout.trim());
         resolve({ ok: true });
       } catch (err) {
-        console.error("[workspace] materialize parse failed", err);
+        console.error("[workspace] materialize parse failed", {
+          name: err instanceof Error ? err.name : "Error",
+        });
         resolve({ ok: false, error: "Workspace materialization failed" });
       }
     });
+    proc.stdin.on("error", () => {});
     proc.stdin.end(JSON.stringify(drillDoc));
   });
 }
@@ -113,7 +116,10 @@ export async function GET(req: NextRequest) {
     const content = fs.readFileSync(fullPath, "utf-8");
     return NextResponse.json({ content });
   } catch (err: unknown) {
-    console.error("[workspace] GET failed", err);
+    console.error("[workspace] GET failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ error: "Could not read workspace file" }, { status: 500 });
   }
 }
@@ -185,7 +191,10 @@ export async function PUT(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
-    console.error("[workspace] PUT failed", err);
+    console.error("[workspace] PUT failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ error: "Could not save workspace file" }, { status: 500 });
   }
 }
@@ -216,7 +225,10 @@ export async function POST(req: NextRequest) {
     const result = await materializeWorkspace(drillId, rootDir);
     return NextResponse.json(result, { status: result.ok ? 200 : 404 });
   } catch (err: unknown) {
-    console.error("[workspace] POST failed", err);
+    console.error("[workspace] POST failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ error: "Could not materialize workspace" }, { status: 500 });
   }
 }

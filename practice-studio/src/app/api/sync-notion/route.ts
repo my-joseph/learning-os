@@ -35,10 +35,21 @@ const STREAM_HEARTBEAT_MS = 15_000;
 const DUPLICATE_PAGE_WARNING_RE =
   /^Found \d+ active Notion rows for [A-Za-z0-9_-]+\. Selected page [A-Za-z0-9_-]+\.$/;
 const MISSING_DRILL_FIELDS_ERROR_RE =
-  /^Drill is missing fields needed for the Notion page: [A-Za-z0-9_, .-]+$/;
+  /^Drill is missing fields needed for the Notion page: [A-Za-z0-9_, .#()[\]+-]+$/;
 const SAFE_SYNC_ERRORS = new Set([
   "Save an attempt or skip before syncing to Notion.",
 ]);
+
+function safeSyncErrorMeta(err: unknown): { name: string; code?: string } {
+  if (err && typeof err === "object") {
+    const e = err as { name?: unknown; code?: unknown };
+    return {
+      name: typeof e.name === "string" ? e.name : "Error",
+      ...(typeof e.code === "string" ? { code: e.code } : {}),
+    };
+  }
+  return { name: "Error" };
+}
 
 function sanitizeSyncHelperResult(
   raw: Record<string, unknown>,
@@ -49,7 +60,12 @@ function sanitizeSyncHelperResult(
   void _localFilePath;
 
   if (typeof res.warning === "string" && !DUPLICATE_PAGE_WARNING_RE.test(res.warning)) {
-    console.error("[sync-notion] sanitized helper warning", { drillId, warning: res.warning });
+    console.error("[sync-notion] sanitized helper warning", {
+      drillId,
+      degraded: Boolean(res.degraded),
+      partial: Boolean(res.partial),
+      failedSteps: res.failedSteps,
+    });
     res.warning = res.degraded ? "Notion unavailable" : "Notion sync completed with a warning.";
   }
   if (
@@ -57,7 +73,12 @@ function sanitizeSyncHelperResult(
     !SAFE_SYNC_ERRORS.has(res.error) &&
     !MISSING_DRILL_FIELDS_ERROR_RE.test(res.error)
   ) {
-    console.error("[sync-notion] sanitized helper error", { drillId, error: res.error });
+    console.error("[sync-notion] sanitized helper error", {
+      drillId,
+      degraded: Boolean(res.degraded),
+      partial: Boolean(res.partial),
+      failedSteps: res.failedSteps,
+    });
     res.error = "Notion sync failed. Please try again.";
   }
   return res;
@@ -74,7 +95,7 @@ function finalizeSyncProcessResult(params: {
   hasPending: boolean;
 }): { status: number; body: Record<string, unknown> } {
   const {
-    procResult: { code, stdout, stderr, timedOut },
+    procResult: { code, stdout, timedOut },
     drillId,
     unitCode,
     isDryRun,
@@ -85,7 +106,7 @@ function finalizeSyncProcessResult(params: {
   } = params;
 
   if (timedOut) {
-    if (stderr) console.error("[sync-notion] timed out", { drillId, stderr });
+    console.error("[sync-notion] timed out", { drillId });
     return {
       status: 504,
       body: {
@@ -97,7 +118,7 @@ function finalizeSyncProcessResult(params: {
   }
 
   if (code !== 0) {
-    console.error("[sync-notion] helper exited non-zero", { drillId, code, stderr });
+    console.error("[sync-notion] helper exited non-zero", { drillId, code });
     return {
       status: 500,
       body: { ok: false, error: "Notion sync failed. Please try again." },
@@ -312,7 +333,10 @@ export async function POST(req: NextRequest) {
             const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
             sendEvent({ type: "result", status: outcome.status, body: outcome.body });
           } catch (err: unknown) {
-            console.error("[sync-notion] stream error", err);
+            console.error("[sync-notion] stream error", {
+              drillId: lockedDrillId,
+              ...safeSyncErrorMeta(err),
+            });
             sendEvent({
               type: "result",
               status: 500,
@@ -349,7 +373,10 @@ export async function POST(req: NextRequest) {
     const outcome = finalizeSyncProcessResult({ procResult, ...finalizeParams });
     return NextResponse.json(outcome.body, { status: outcome.status });
   } catch (err: unknown) {
-    console.error("[sync-notion] unexpected error", err);
+    console.error("[sync-notion] unexpected error", {
+      drillId: activeDrillId,
+      ...safeSyncErrorMeta(err),
+    });
     return NextResponse.json(
       { ok: false, error: "Notion sync failed. Please try again." },
       { status: 500 }

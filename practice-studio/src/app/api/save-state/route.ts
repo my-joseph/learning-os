@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
     const progressFilePath = writeLearnerProgress(canonicalDrill, drillDoc);
     return NextResponse.json({ ok: true, progressFilePath });
   } catch (err: unknown) {
-    console.error("[save-state] failed", err);
+    console.error("[save-state] failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ ok: false, error: "Could not save practice state" }, { status: 500 });
   }
 }

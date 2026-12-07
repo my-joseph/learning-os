@@ -123,33 +123,45 @@ describe("C13: Studio API routes never forward internal diagnostics", () => {
       assert.equal(resultEvent?.body?.timedOut, true);
       assert.equal(resultEvent?.body?.error, "Notion sync timed out.");
 
-      // 3. Degraded helper warning containing raw upstream Notion body -> sanitized to Notion unavailable
-      setNotionDrillSyncSpawnerForTests(async () => ({
-        code: 0,
-        stderr: "",
-        stdout: JSON.stringify({
-          ok: true,
-          localFilePath: "/Users/joseph/secret/progress.json",
-          drillPageId: null,
-          degraded: true,
-          warning: `Saved locally; Notion was not updated: NotionAPIError(400, ${UPSTREAM_NOTION_BODY})`,
-        }),
-      }));
-      const degradedRes = await POST(
-        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ drillId, unitCode }),
-        })
-      );
-      assert.equal(degradedRes.status, 200);
-      const degradedText = await degradedRes.text();
-      assert.equal(degradedText.includes("NotionAPIError"), false);
-      assert.equal(degradedText.includes("secret_abc"), false);
-      assert.equal(degradedText.includes("/Users/joseph"), false);
-      const degradedJson = JSON.parse(degradedText) as { degraded: boolean; warning: string };
-      assert.equal(degradedJson.degraded, true);
-      assert.equal(degradedJson.warning, "Notion unavailable");
+      // 3. Degraded helper warning containing raw upstream Notion body -> sanitized to Notion unavailable, never logged
+      const origConsoleError = console.error;
+      const loggedErrors: string[] = [];
+      console.error = (...args: unknown[]) => {
+        loggedErrors.push(args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "));
+      };
+      try {
+        setNotionDrillSyncSpawnerForTests(async () => ({
+          code: 0,
+          stderr: "",
+          stdout: JSON.stringify({
+            ok: true,
+            localFilePath: "/Users/joseph/secret/progress.json",
+            drillPageId: null,
+            degraded: true,
+            warning: `Saved locally; Notion was not updated: NotionAPIError(400, ${UPSTREAM_NOTION_BODY})`,
+          }),
+        }));
+        const degradedRes = await POST(
+          new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ drillId, unitCode }),
+          })
+        );
+        assert.equal(degradedRes.status, 200);
+        const degradedText = await degradedRes.text();
+        assert.equal(degradedText.includes("NotionAPIError"), false);
+        assert.equal(degradedText.includes("secret_abc"), false);
+        assert.equal(degradedText.includes("/Users/joseph"), false);
+        const degradedJson = JSON.parse(degradedText) as { degraded: boolean; warning: string };
+        assert.equal(degradedJson.degraded, true);
+        assert.equal(degradedJson.warning, "Notion unavailable");
+        const allLogs = loggedErrors.join("\n");
+        assert.equal(allLogs.includes("NotionAPIError"), false);
+        assert.equal(allLogs.includes("secret_abc"), false);
+      } finally {
+        console.error = origConsoleError;
+      }
 
       // 4. Duplicate-page warning is preserved intact
       const dupWarning = `Found 2 active Notion rows for ${drillId}. Selected page page-123.`;
@@ -172,6 +184,29 @@ describe("C13: Studio API routes never forward internal diagnostics", () => {
       assert.equal(dupRes.status, 200);
       const dupJson = (await dupRes.json()) as { warning: string };
       assert.equal(dupJson.warning, dupWarning);
+
+      // 5. missing_sync_fields validation error with brackets, #, parens, and + passes through intact
+      const missingFieldsErr =
+        "Drill is missing fields needed for the Notion page: Q01.steps[1].latex, #1.id (must be unique) (+2 more)";
+      setNotionDrillSyncSpawnerForTests(async () => ({
+        code: 0,
+        stderr: "",
+        stdout: JSON.stringify({
+          ok: false,
+          error: missingFieldsErr,
+        }),
+      }));
+      const missingRes = await POST(
+        new NextRequest("http://127.0.0.1:3000/api/sync-notion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ drillId, unitCode }),
+        })
+      );
+      assert.equal(missingRes.status, 200);
+      const missingJson = (await missingRes.json()) as { ok: boolean; error: string };
+      assert.equal(missingJson.ok, false);
+      assert.equal(missingJson.error, missingFieldsErr);
     } finally {
       setNotionDrillSyncSpawnerForTests(null);
     }
@@ -242,47 +277,57 @@ describe("C13: Studio API routes never forward internal diagnostics", () => {
       assert.equal(JSON.parse(schedText).error, "Could not load review schedule");
     }
 
-    // save-state with invalid JSON body hits catch -> fixed message, no SyntaxError details
-    const { POST: saveStatePOST } = await import("../src/app/api/save-state/route");
-    const saveRes = await saveStatePOST(
-      new NextRequest("http://127.0.0.1:3000/api/save-state", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{not-json",
-      })
-    );
-    assert.equal(saveRes.status, 500);
-    const saveBody = (await saveRes.json()) as { ok: boolean; error: string };
-    assert.equal(saveBody.ok, false);
-    assert.equal(saveBody.error, "Could not save practice state");
+    // Malformed JSON bodies containing raw learner text must NOT leak into console.error or HTTP responses
+    const origConsoleError = console.error;
+    const logged: string[] = [];
+    console.error = (...args: unknown[]) => {
+      logged.push(args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "));
+    };
+    try {
+      const secretBody = "secret_answer_42_not_json";
+      const { POST: saveStatePOST } = await import("../src/app/api/save-state/route");
+      const saveRes = await saveStatePOST(
+        new NextRequest("http://127.0.0.1:3000/api/save-state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: secretBody,
+        })
+      );
+      assert.equal(saveRes.status, 500);
+      const saveBody = (await saveRes.json()) as { ok: boolean; error: string };
+      assert.equal(saveBody.ok, false);
+      assert.equal(saveBody.error, "Could not save practice state");
 
-    // review-items POST with invalid JSON body hits catch -> fixed message
-    const { POST: reviewItemsPOST } = await import("../src/app/api/review-items/route");
-    const riRes = await reviewItemsPOST(
-      new NextRequest("http://127.0.0.1:3000/api/review-items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{not-json",
-      })
-    );
-    assert.equal(riRes.status, 500);
-    const riBody = (await riRes.json()) as { ok: boolean; error: string };
-    assert.equal(riBody.ok, false);
-    assert.equal(riBody.error, "Could not complete review item");
+      const { POST: reviewItemsPOST } = await import("../src/app/api/review-items/route");
+      const riRes = await reviewItemsPOST(
+        new NextRequest("http://127.0.0.1:3000/api/review-items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: secretBody,
+        })
+      );
+      assert.equal(riRes.status, 500);
+      const riBody = (await riRes.json()) as { ok: boolean; error: string };
+      assert.equal(riBody.ok, false);
+      assert.equal(riBody.error, "Could not complete review item");
 
-    // variant POST with invalid JSON body hits catch -> fixed message
-    const { POST: variantPOST } = await import("../src/app/api/variant/route");
-    const varRes = await variantPOST(
-      new NextRequest("http://127.0.0.1:3000/api/variant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{not-json",
-      })
-    );
-    assert.equal(varRes.status, 500);
-    const varBody = (await varRes.json()) as { ok: boolean; error: string };
-    assert.equal(varBody.ok, false);
-    assert.equal(varBody.error, "Could not update similar question");
+      const { POST: variantPOST } = await import("../src/app/api/variant/route");
+      const varRes = await variantPOST(
+        new NextRequest("http://127.0.0.1:3000/api/variant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: secretBody,
+        })
+      );
+      assert.equal(varRes.status, 500);
+      const varBody = (await varRes.json()) as { ok: boolean; error: string };
+      assert.equal(varBody.ok, false);
+      assert.equal(varBody.error, "Could not update similar question");
+
+      assert.equal(logged.join("\n").includes("secret_answer_42"), false);
+    } finally {
+      console.error = origConsoleError;
+    }
 
     // workspace GET/PUT/POST invalid path/body never leaks internal errors
     const { GET: wsGET } = await import("../src/app/api/workspace/route");

@@ -766,13 +766,31 @@ runReviewRunRouteChecks().then(async () => {
     "Traceback (most recent call last):",
     '  File "/opt/homebrew/lib/python3.12/site-packages/runner.py", line 42, in run',
     "    raise RuntimeError('/etc/secret/path failed')",
+    "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
     "RuntimeError: /etc/secret/path failed",
   ].join("\n");
   const sanitizedTrace = sanitizeCodeCheckError(tracebackErr);
   assert.doesNotMatch(sanitizedTrace, /Traceback \(most recent call last\)/);
   assert.doesNotMatch(sanitizedTrace, /site-packages/);
+  assert.doesNotMatch(sanitizedTrace, /raise RuntimeError/);
+  assert.doesNotMatch(sanitizedTrace, /\^\^\^/);
   assert.doesNotMatch(sanitizedTrace, /\/etc\/secret\//);
   assert.doesNotMatch(sanitizedTrace, /\/opt\/homebrew\//);
+
+  const posixAndWinErr = [
+    "Failed reading /private/tmp/run-123/out.txt and /private/etc/hosts",
+    "Shell /bin/sh failed under /root/.cache/pip",
+    "Windows file:///C:/Users/joseph/secret/app.ts and C:/Users/joseph/tmp/foo.py",
+    "Workspace C:\\Users\\joseph\\repo\\drills\\workspace\\DRL-PRG-01\\Q01.ts",
+  ].join("\n");
+  const sanitizedMixed = sanitizeCodeCheckError(posixAndWinErr);
+  assert.doesNotMatch(sanitizedMixed, /\/private\/tmp/);
+  assert.doesNotMatch(sanitizedMixed, /\/private\/etc/);
+  assert.doesNotMatch(sanitizedMixed, /\/bin\/sh/);
+  assert.doesNotMatch(sanitizedMixed, /\/root\//);
+  assert.doesNotMatch(sanitizedMixed, /file:\/\/\/C:/);
+  assert.doesNotMatch(sanitizedMixed, /C:[/\\]Users/);
+  assert.match(sanitizedMixed, /drills\/workspace\/DRL-PRG-01\/Q01\.ts/);
 
   // 12. B04: killProcessTree sweeps surviving grandchildren in -pid even when the group leader exits immediately on SIGTERM
   if (process.platform !== "win32") {

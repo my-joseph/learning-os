@@ -44,7 +44,6 @@ export async function GET(req: NextRequest) {
       });
 
       let stdout = "";
-      let stderr = "";
       let timedOut = false;
 
       const timer = setTimeout(() => {
@@ -57,16 +56,14 @@ export async function GET(req: NextRequest) {
         stdout += chunk.toString();
       });
 
-      proc.stderr.on("data", (chunk) => {
-        stderr += chunk.toString();
-      });
+      proc.stderr.resume();
 
       proc.on("close", (code) => {
         clearTimeout(timer);
         if (timedOut) return;
 
         if (code !== 0) {
-          console.error("[weak-spots] script failed", { code, stderr });
+          console.error("[weak-spots] script failed", { code });
           resolve(
             NextResponse.json(
               { error: "Could not load weak spots" },
@@ -80,7 +77,9 @@ export async function GET(req: NextRequest) {
           const parsed = JSON.parse(stdout.trim());
           resolve(NextResponse.json(parsed));
         } catch (err: unknown) {
-          console.error("[weak-spots] parse failed", err);
+          console.error("[weak-spots] parse failed", {
+            name: err instanceof Error ? err.name : "Error",
+          });
           resolve(
             NextResponse.json(
               { error: "Could not load weak spots" },
@@ -91,7 +90,10 @@ export async function GET(req: NextRequest) {
       });
     });
   } catch (err: unknown) {
-    console.error("[weak-spots] unexpected error", err);
+    console.error("[weak-spots] unexpected error", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ error: "Could not load weak spots" }, { status: 500 });
   }
 }

@@ -278,21 +278,21 @@ export async function POST(req: NextRequest) {
       }, TIMEOUT_MS);
 
       let stdout = "";
-      let stderr = "";
 
       proc.stdout.on("data", (data) => {
         stdout += data.toString();
       });
 
-      proc.stderr.on("data", (data) => {
-        stderr += data.toString();
-      });
+      proc.stderr.resume();
 
       proc.on("error", (err) => {
         clearTimeout(timer);
         if (isSettled) return;
         isSettled = true;
-        console.error("[check-answer] spawn error", err);
+        console.error("[check-answer] spawn error", {
+          name: err instanceof Error ? err.name : "Error",
+          code: (err as NodeJS.ErrnoException)?.code,
+        });
         resolve(
           NextResponse.json(
             {
@@ -312,7 +312,7 @@ export async function POST(req: NextRequest) {
         isSettled = true;
 
         if (code !== 0) {
-          console.error("[check-answer] engine failed", { code, stderr });
+          console.error("[check-answer] engine failed", { code });
           resolve(
             NextResponse.json(
               {
@@ -390,7 +390,9 @@ export async function POST(req: NextRequest) {
           }
           resolve(NextResponse.json(result));
         } catch (e: unknown) {
-          console.error("[check-answer] parse failed", e);
+          console.error("[check-answer] parse failed", {
+            name: e instanceof Error ? e.name : "Error",
+          });
           resolve(
             NextResponse.json(
               {
@@ -405,11 +407,18 @@ export async function POST(req: NextRequest) {
         }
       });
 
+      proc.stdin.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "EPIPE" || err.code === "ERR_STREAM_DESTROYED") return;
+        console.error("[check-answer] stdin error", { name: err.name, code: err.code });
+      });
       proc.stdin.write(JSON.stringify(enginePayload));
       proc.stdin.end();
     });
   } catch (err: unknown) {
-    console.error("[check-answer] unexpected error", err);
+    console.error("[check-answer] unexpected error", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json(
       {
         verdict: "invalid input",

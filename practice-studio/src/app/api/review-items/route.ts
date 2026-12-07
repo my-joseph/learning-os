@@ -69,7 +69,10 @@ export async function GET(req: NextRequest) {
       items: result.items.map(projectReviewItem),
     });
   } catch (err: unknown) {
-    console.error("[review-items] GET failed", err);
+    console.error("[review-items] GET failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ error: "Could not load review items" }, { status: 500 });
   }
 }
@@ -89,7 +92,10 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true, item: projectReviewItem(item) });
   } catch (err: unknown) {
-    console.error("[review-items] POST failed", err);
+    console.error("[review-items] POST failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json({ ok: false, error: "Could not complete review item" }, { status: 500 });
   }
 }
