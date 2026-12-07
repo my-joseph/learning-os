@@ -148,6 +148,8 @@ def test_delta_between_base_gate_code_and_head_gate_code(corpus, monkeypatch, ca
     # head gate code flags Q02 instead of Q01: Q02 is new, Q01 is cleared
     monkeypatch.setattr(ai, "step_detail_errors", _flag("Q02"))
     head = gs.collect(corpus)
+    real_mkdtemp, made = gs.tempfile.mkdtemp, []
+    monkeypatch.setattr(gs.tempfile, "mkdtemp", lambda **k: made.append(real_mkdtemp(**k)) or made[-1])
     sha, base = gs.collect_at_ref(corpus, "HEAD")
     assert len(sha) == 7 and [tuple(h) for h in base["step-detail"]["hits"]] == [
         ("drills", "DRL-MTH-T09-C01-U01-01", "Q01")
@@ -162,7 +164,7 @@ def test_delta_between_base_gate_code_and_head_gate_code(corpus, monkeypatch, ca
     out = capsys.readouterr().out
     assert "step-detail: +1 new hit(s), -1 cleared hit(s)" in out and "NEW drills DRL-MTH-T09-C01-U01-01 Q02" in out
     assert SECRET not in out
-    assert not list(Path(os.environ.get("TMPDIR", "/tmp")).glob("gate-sweep-base-*"))  # temp export removed
+    assert made and not Path(made[0]).exists()  # this run's temp export was removed
 
 
 def test_gate_missing_at_base_is_reported_not_crashed(corpus):
