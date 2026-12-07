@@ -19,7 +19,8 @@
 #
 # Exit codes: 0 done / finished; 1 stopped, exhausted or finished without an artifact;
 #             2 usage; 64 nested worker refused; 77 every model failed on auth (BLOCKED_AUTH);
-#             otherwise the worker CLI's own rc for a non-quota, non-auth failure.
+#             otherwise the worker CLI's own rc for a non-quota, non-auth failure (a CLI's own rc 77 is
+#             reported as 1, so 77 always means auth).
 #
 # WIP safety: whenever the runner exits or receives INT, TERM or HUP (SIGKILL cannot be caught) it stops the
 # worker's process group and, if the worktree has uncommitted work, snapshots it to the
@@ -137,7 +138,7 @@ wip_add_untracked() { # <index-file>
   local f
   git ls-files -o --exclude-standard -z 2>/dev/null | while IFS= read -r -d '' f; do
     [ -L "$f" ] || printf '%s\0' "$f"
-  done | GIT_INDEX_FILE="$1" git add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null
+  done | GIT_LITERAL_PATHSPECS=1 GIT_INDEX_FILE="$1" git add --pathspec-from-file=- --pathspec-file-nul 2>/dev/null
   return 0
 }
 wip_snapshot() {
@@ -195,6 +196,9 @@ if [ -z "$DONE_FILE" ]; then
 fi
 
 AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
+if [ "$POLL" -ge "$AUTH_FAST_SECS" ] 2>/dev/null; then
+  log "WARNING: POLL=$POLL >= AUTH_FAST_SECS=$AUTH_FAST_SECS; the poll sleep alone exceeds the fast window, so the auth fallback is disabled (lower POLL or raise AUTH_FAST_SECS)"
+fi
 AUTH_BLOCKED=0   # models that failed on auth in this runner invocation
 LIMIT_BLOCKED=0  # models that failed on quota / rate limit
 set -m # background jobs get their own process group, so stop_tree reaches children
