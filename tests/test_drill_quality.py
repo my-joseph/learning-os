@@ -421,3 +421,53 @@ def test_level_ladder_gap_starts_at_archetype_base_level(tmp_path, monkeypatch):
     ladder_flags = [flag for flag in report["flags"] if flag["type"] == "level_ladder_gap"]
 
     assert ladder_flags == [{"type": "level_ladder_gap", "archetype": "powers", "missing": ["L4"]}]
+
+
+def test_legacy_overlapping_reveal_flags_count_once_in_archetype_reveals(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
+    drill_id = "DRL-MTH-T02-C01-U01-09"
+    _write(
+        tmp_path / f"drills/data/MTH-T02-C01-U01/{drill_id}.json",
+        {
+            "drillId": drill_id,
+            "unitCode": "MTH-T02-C01-U01",
+            "problems": [
+                {"id": "Q01", "level": 1, "archetypeKey": "powers"},
+                {"id": "Q02", "level": 1, "archetypeKey": "roots"},
+            ],
+        },
+    )
+    _write(
+        tmp_path / f"progress/{drill_id}.json",
+        {
+            "drillId": drill_id,
+            "problems": {
+                # Legacy record without cycleStartedAt carrying both overlapping reveal flags.
+                "Q01": {
+                    "stepsRevealed": True,
+                    "solutionRevealedBeforeAnswer": True,
+                    "attempts": [{"ts": "2026-11-18T12:00:00Z", "verdict": "correct"}],
+                },
+                # Current-cycle record with both current-cycle flags on one item.
+                "Q02": {
+                    "cycleStartedAt": "2026-11-20T12:00:00Z",
+                    "reviewStepsRevealedAt": "2026-11-20T12:01:00Z",
+                    "attempts": [{"ts": "2026-11-20T12:02:00Z", "verdict": "correct", "solutionRevealed": True}],
+                },
+            },
+        },
+    )
+
+    report = build_report("MTH-T02-C01-U01", repo_root=str(tmp_path))
+    powers = report["archetypes"]["powers"]
+    roots = report["archetypes"]["roots"]
+
+    assert powers["stepsRevealed"] == 1
+    assert powers["solutionRevealed"] == 1
+    assert powers["reveals"] == 1
+    assert roots["stepsRevealed"] == 0
+    assert roots["solutionRevealed"] == 1
+    assert roots["reveals"] == 1
+    output = format_report(report)
+    assert "powers | L1 | 1 | 0% | 1" in output
+    assert "roots | L1 | 1 | 0% | 1" in output

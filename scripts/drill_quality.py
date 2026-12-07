@@ -72,6 +72,7 @@ def _empty_stats() -> dict[str, Any]:
         "hintUses": 0,
         "stepsRevealed": 0,
         "solutionRevealed": 0,
+        "reveals": 0,
         "skips": 0,
         "durationMs": [],
         "scores": Counter(),
@@ -129,6 +130,9 @@ def _add_state(stats: dict[str, Any], problem: dict[str, Any], state: dict[str, 
     stats["hintUses"] += evidence["hintUses"]
     stats["stepsRevealed"] += int(evidence["stepsRevealed"])
     stats["solutionRevealed"] += int(evidence["solutionRevealed"])
+    stats["reveals"] += int(
+        bool(evidence.get("anyRevealed", evidence["stepsRevealed"] or evidence["solutionRevealed"]))
+    )
     stats["skips"] += int(scored["outcome"] == "skipped")
     duration = state.get("durationMs")
     if isinstance(duration, (int, float)) and duration >= 0:
@@ -255,6 +259,7 @@ def build_report(scope: str, *, repo_root: str | None = None) -> dict[str, Any]:
             "hintUses": stats["hintUses"],
             "stepsRevealed": stats["stepsRevealed"],
             "solutionRevealed": stats["solutionRevealed"],
+            "reveals": stats["reveals"],
             "skips": stats["skips"],
             "timeMsMean": sum(stats["durationMs"]) / len(stats["durationMs"]) if stats["durationMs"] else None,
             "scores": dict(stats["scores"]),
@@ -350,6 +355,7 @@ def build_report(scope: str, *, repo_root: str | None = None) -> dict[str, Any]:
                 "hintUses": stats["hintUses"],
                 "stepsRevealed": stats["stepsRevealed"],
                 "solutionRevealed": stats["solutionRevealed"],
+                "reveals": stats["reveals"],
                 "skips": stats["skips"],
                 "scores": dict(stats["scores"]),
             }
@@ -427,7 +433,7 @@ def format_report(report: dict[str, Any], *, show_all: bool = False) -> str:
     for key, row in sorted(report["archetypes"].items()):
         levels = ",".join(f"L{lv}" for lv in row["declaredLevels"]) or "—"
         rate = "n/a" if row["firstTryCleanRate"] is None else f"{row['firstTryCleanRate']:.0%}"
-        reveals = row["stepsRevealed"] + row["solutionRevealed"]
+        reveals = row["reveals"]
         lines.append(f"  {key} | {levels} | {row['attempts']} | {rate} | {reveals}")
     text_flags = [flag for flag in report["flags"] if flag["type"] not in {"level_too_easy", "level_too_hard"}]
     lines.append(
