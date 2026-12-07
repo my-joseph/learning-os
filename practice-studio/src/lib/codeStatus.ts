@@ -84,7 +84,7 @@ const MISSING_LINT_TOOLS_RE =
   /LintToolsMissingError|Lint toolkit not installed|TypeScript compiler not installed|Vitest is missing|tools[/\\]lint[/\\]node_modules|run [`'"]?npm ci[`'"]? in tools[/\\]lint/i;
 
 const REPO_REL_PATH_RE =
-  /(?:file:\/\/)?(?:\/[^\s:"'()<>`]+)*?\/((?:tools|drills|pilot|labs|src|tests|code_engine|math_engine)\/[^\s:"'()<>`]+)/g;
+  /(?:file:\/\/\/?)?(?:(?:[A-Za-z]:)?(?:[/\\][^\s:"'()<>`]+)*?[/\\])?((?:tools|drills|pilot|labs|src|tests|code_engine|math_engine)[/\\][^\s:"'()<>`]+)/g;
 
 const WORKTREE_ROOT_RE =
   /(?:file:\/\/)?\/(?:Users|home)\/[^\s:"'()<>`]+\/\.claude\/worktrees\/[^/\s:"'()<>`]+\/?/g;
@@ -93,7 +93,17 @@ const USER_HOME_PATH_RE =
   /(?:file:\/\/)?\/(?:Users|home)\/[^/\s:"'()<>`]+(?:\/[^\s:"'()<>`]*)*\/([^\s/:"'()<>`]+)/g;
 
 const TMP_ABS_PATH_RE =
-  /(?:file:\/\/)?\/(?:private\/var|var\/folders|tmp)\/(?:[^\s:"'()<>`]*\/)?([^\s/:"'()<>`]+)/g;
+  /(?:file:\/\/)?\/(?:private\/(?:tmp|var|etc)|var\/folders|tmp)\/(?:[^\s:"'()<>`]*\/)?([^\s/:"'()<>`]+)/g;
+
+const SYSTEM_ABS_PATH_RE =
+  /(?:file:\/\/)?\/(?:opt|usr|etc|var|root|nix|mnt|srv|run|bin|sbin|Library|System|Applications|Volumes)\/(?:[^\s:"'()<>`]*\/)?([^\s/:"'()<>`]+)/g;
+
+const WIN_ABS_PATH_RE =
+  /(?:file:\/\/\/?)?[A-Za-z]:[/\\](?:[^\s:"'()<>`]*[/\\])?([^\s/\\:"'()<>`]+)/g;
+
+const PYTHON_TRACEBACK_HEADER_RE = /^Traceback \(most recent call last\):$/gim;
+const PYTHON_TRACEBACK_FRAME_RE = /^\s*File "[^"]+", line \d+[^\r\n]*(?:\r?\n {2,}[^\r\n]+)*/gm;
+const NODE_STACK_FRAME_RE = /^\s+at\s+.*$/gim;
 
 const HIDDEN_TEST_NAME_RE =
   /\[(?:[A-Z]\d+-)?HIDDEN(?:-[A-Z]?\d+)?\]|\bHIDDEN[-_](?:T?\d+|TRAP)\b/i;
@@ -139,12 +149,20 @@ export function sanitizeCodeCheckError(raw?: string | null): string {
   if (MISSING_LINT_TOOLS_RE.test(msg)) {
     return "Code check tools aren't set up yet. Run `npm ci` in `tools/lint/`.";
   }
-  return msg
+  const cleaned = msg
     .replace(HIDDEN_TAG_LINE_RE, "hidden check failed")
-    .replace(REPO_REL_PATH_RE, "$1")
+    .replace(PYTHON_TRACEBACK_HEADER_RE, "")
+    .replace(PYTHON_TRACEBACK_FRAME_RE, "")
+    .replace(NODE_STACK_FRAME_RE, "")
+    .replace(REPO_REL_PATH_RE, (_m, rel: string) => rel.replace(/\\/g, "/"))
     .replace(WORKTREE_ROOT_RE, "")
     .replace(USER_HOME_PATH_RE, "$1")
-    .replace(TMP_ABS_PATH_RE, "$1");
+    .replace(TMP_ABS_PATH_RE, "$1")
+    .replace(SYSTEM_ABS_PATH_RE, "$1")
+    .replace(WIN_ABS_PATH_RE, "$1")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+  return cleaned || "Code check failed.";
 }
 
 export function layerSymbol(status: LayerCheckStatus | ReviewStatus): StatusSymbol {

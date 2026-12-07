@@ -278,14 +278,32 @@ export async function POST(req: NextRequest) {
       }, TIMEOUT_MS);
 
       let stdout = "";
-      let stderr = "";
 
       proc.stdout.on("data", (data) => {
         stdout += data.toString();
       });
 
-      proc.stderr.on("data", (data) => {
-        stderr += data.toString();
+      proc.stderr.resume();
+
+      proc.on("error", (err) => {
+        clearTimeout(timer);
+        if (isSettled) return;
+        isSettled = true;
+        console.error("[check-answer] spawn error", {
+          name: err instanceof Error ? err.name : "Error",
+          code: (err as NodeJS.ErrnoException)?.code,
+        });
+        resolve(
+          NextResponse.json(
+            {
+              verdict: "invalid input",
+              message: "Could not evaluate the answer. Please try again.",
+              components: [],
+              diagnostics: [],
+            },
+            { status: variantMeta ? 500 : 200 }
+          )
+        );
       });
 
       proc.on("close", (code) => {
@@ -294,11 +312,12 @@ export async function POST(req: NextRequest) {
         isSettled = true;
 
         if (code !== 0) {
+          console.error("[check-answer] engine failed", { code });
           resolve(
             NextResponse.json(
               {
                 verdict: "invalid input",
-                message: `Calculation error: ${stderr || "Process exited with code " + code}`,
+                message: "Could not evaluate the answer. Please try again.",
                 components: [],
                 diagnostics: [],
               },
@@ -371,12 +390,14 @@ export async function POST(req: NextRequest) {
           }
           resolve(NextResponse.json(result));
         } catch (e: unknown) {
-          const errMsg = e instanceof Error ? e.message : String(e);
+          console.error("[check-answer] parse failed", {
+            name: e instanceof Error ? e.name : "Error",
+          });
           resolve(
             NextResponse.json(
               {
                 verdict: "invalid input",
-                message: `Failed to parse result: ${errMsg}`,
+                message: "Could not evaluate the answer. Please try again.",
                 components: [],
                 diagnostics: [],
               },
@@ -386,15 +407,22 @@ export async function POST(req: NextRequest) {
         }
       });
 
+      proc.stdin.on("error", (err: NodeJS.ErrnoException) => {
+        if (err.code === "EPIPE" || err.code === "ERR_STREAM_DESTROYED") return;
+        console.error("[check-answer] stdin error", { name: err.name, code: err.code });
+      });
       proc.stdin.write(JSON.stringify(enginePayload));
       proc.stdin.end();
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error("[check-answer] unexpected error", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
     return NextResponse.json(
       {
         verdict: "invalid input",
-        message: `Internal server error: ${errMsg}`,
+        message: "Internal server error",
         components: [],
         diagnostics: [],
       },

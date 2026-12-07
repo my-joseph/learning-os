@@ -23,7 +23,7 @@ async function materializeWorkspace(
 ): Promise<{ ok: boolean; error?: string }> {
   if (!isSafeId(drillId)) return { ok: false, error: "Invalid drillId" };
   const drillDoc = loadDrillFromDisk(drillId);
-  if (!drillDoc) return { ok: false, error: `Drill not found: ${drillId}` };
+  if (!drillDoc) return { ok: false, error: "Drill not found" };
   const pythonBin = getPythonBin(rootDir);
   const repoParent = path.resolve(process.cwd(), "..");
   const pythonPath = [
@@ -57,9 +57,13 @@ print(json.dumps(materialize_drill_workspace(drill_doc, root_dir=sys.argv[1])))
         JSON.parse(stdout.trim());
         resolve({ ok: true });
       } catch (err) {
-        resolve({ ok: false, error: err instanceof Error ? err.message : String(err) });
+        console.error("[workspace] materialize parse failed", {
+          name: err instanceof Error ? err.name : "Error",
+        });
+        resolve({ ok: false, error: "Workspace materialization failed" });
       }
     });
+    proc.stdin.on("error", () => {});
     proc.stdin.end(JSON.stringify(drillDoc));
   });
 }
@@ -112,8 +116,11 @@ export async function GET(req: NextRequest) {
     const content = fs.readFileSync(fullPath, "utf-8");
     return NextResponse.json({ content });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[workspace] GET failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
+    return NextResponse.json({ error: "Could not read workspace file" }, { status: 500 });
   }
 }
 
@@ -184,8 +191,11 @@ export async function PUT(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[workspace] PUT failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
+    return NextResponse.json({ error: "Could not save workspace file" }, { status: 500 });
   }
 }
 
@@ -215,7 +225,10 @@ export async function POST(req: NextRequest) {
     const result = await materializeWorkspace(drillId, rootDir);
     return NextResponse.json(result, { status: result.ok ? 200 : 404 });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    console.error("[workspace] POST failed", {
+      name: err instanceof Error ? err.name : "Error",
+      code: err && typeof err === "object" ? (err as NodeJS.ErrnoException).code : undefined,
+    });
+    return NextResponse.json({ error: "Could not materialize workspace" }, { status: 500 });
   }
 }
