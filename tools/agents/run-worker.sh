@@ -9,7 +9,22 @@
 #     the log has been quiet for IDLE_AFTER_PR seconds, plus a hard MAX_SECS limit.
 #  2. `agy ... || agy --model <fallback>` started a second worker whenever the first was
 #     killed. Here the fallback model runs ONLY when the first run failed for quota /
-#     rate-limit reasons, never after a kill, a timeout, or once a PR exists.
+#     rate-limit reasons or because the CLI was not signed in (`Authentication required`
+#     in THIS run's log segment), never after a kill, a timeout, or once a PR exists.
+#  3. On 2026-12-05, 46 launches ended in 0 s with `Authentication required` and were
+#     relaunched by hand. An auth failure now logs `BLOCKED_AUTH <model>` and tries the
+#     next model. When every model failed on auth the runner exits 77 (EX_AUTH): do not
+#     relaunch, ask the learner to sign in.
+#
+# Exit codes: 0 done / finished; 1 stopped, exhausted or finished without an artifact;
+#             2 usage; 64 nested worker refused; 77 every model failed on auth (BLOCKED_AUTH);
+#             otherwise the worker CLI's own rc for a non-quota, non-auth failure.
+#
+# WIP safety: whenever the runner exits or is killed (EXIT, INT, TERM, HUP) it stops the
+# worker's process group and, if the worktree has uncommitted work, snapshots it to the
+# local-only ref refs/wip/<branch>/<timestamp> (a throwaway commit built from a temporary
+# index). It never commits to the branch, never touches the index or working tree, and
+# never pushes; recover with `git branch <name> refs/wip/<branch>/<timestamp>`.
 #
 # Env (optional): MODELS="gemini-4-neon-high gpt-6.2-sol gpt-6-luna",
 #                 MAX_SECS=7200, IDLE_AFTER_PR=300, POLL=20,
@@ -111,6 +126,37 @@ stop_worktree_servers() {
 file_size() { wc -c <"$LOG" 2>/dev/null | tr -d ' '; }
 
 cd "$WT" || { echo "no worktree $WT" >&2; exit 2; }
+
+# Snapshot uncommitted work (tracked changes and untracked, non-ignored files) to a local-only ref.
+WIP_DONE=0
+wip_snapshot() {
+  [ "$WIP_DONE" -eq 0 ] || return 0
+  WIP_DONE=1
+  local tmp_index tree head_tree commit ref
+  tmp_index=$(mktemp "${TMPDIR:-/tmp}/lo-wip-index.XXXXXX") || return 0
+  head_tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null) || { rm -f "$tmp_index"; return 0; }
+  if GIT_INDEX_FILE="$tmp_index" git read-tree HEAD 2>/dev/null &&
+    GIT_INDEX_FILE="$tmp_index" git add -A 2>/dev/null &&
+    tree=$(GIT_INDEX_FILE="$tmp_index" git write-tree 2>/dev/null) && [ "$tree" != "$head_tree" ]; then
+    commit=$(GIT_AUTHOR_NAME=run-worker GIT_AUTHOR_EMAIL=run-worker@localhost GIT_COMMITTER_NAME=run-worker \
+      GIT_COMMITTER_EMAIL=run-worker@localhost git commit-tree "$tree" -p HEAD -m "WIP snapshot of $BRANCH (run-worker)" 2>/dev/null)
+    ref="refs/wip/$BRANCH/$(date +%Y%m%dT%H%M%S)-$$"
+    if [ -n "$commit" ] && git update-ref "$ref" "$commit" 2>/dev/null; then
+      log "WIP snapshot saved to local ref $ref (not a branch commit, never pushed)"
+    fi
+  fi
+  rm -f "$tmp_index"
+}
+on_signal() { # <exit-code>
+  log "runner received a signal; stopping the worker"
+  if [ -n "${PID:-}" ] && kill -0 "$PID" 2>/dev/null; then stop_tree "$PID"; fi
+  stop_worktree_servers
+  exit "$1"
+}
+trap wip_snapshot EXIT
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM
+trap 'on_signal 129' HUP
 if [ -z "${USAGE_LOG:-}" ]; then
   COMMON=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   USAGE_LOG="${COMMON:+$(dirname "$COMMON")/}pilot/agent-usage.jsonl"
@@ -135,6 +181,8 @@ if [ -z "$DONE_FILE" ]; then
   fi
 fi
 
+AUTH_BLOCKED=0   # models that failed on auth in this runner invocation
+LIMIT_BLOCKED=0  # models that failed on quota / rate limit
 set -m # background jobs get their own process group, so stop_tree reaches children
 for MODEL in $MODELS; do
   START_OFFSET=$(file_size)
@@ -200,13 +248,25 @@ for MODEL in $MODELS; do
     log "finished rc=0 without a $artifact_label"
     exit 0
   fi
-  # Fall back to the next model only for quota / rate-limit failures of THIS run.
+  # Fall back to the next model only for quota / rate-limit (or auth) failures of THIS run.
   if [ "$RC" -eq 3 ] || tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiE 'quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)'; then
     log "model $MODEL hit a limit (rc=$RC); trying the next model"
+    LIMIT_BLOCKED=$((LIMIT_BLOCKED + 1))
+    continue
+  fi
+  # A CLI that is not signed in fails fast with `Authentication required`; treat it like a limit, but remember
+  # it so that "every model needs a sign-in" gets its own exit code. Only this run's log segment counts.
+  if tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiF 'authentication required'; then
+    log "BLOCKED_AUTH $MODEL (rc=$RC); trying the next model"
+    AUTH_BLOCKED=$((AUTH_BLOCKED + 1))
     continue
   fi
   log "failed rc=$RC (not a quota error); not starting a fallback model"
   exit "$RC"
 done
+if [ "$AUTH_BLOCKED" -gt 0 ] && [ "$LIMIT_BLOCKED" -eq 0 ]; then
+  log "BLOCKED_AUTH all models ($AUTH_BLOCKED) need a sign-in; do not relaunch, ask the learner to sign in (exit 77)"
+  exit 77
+fi
 log "all models exhausted"
 exit 1

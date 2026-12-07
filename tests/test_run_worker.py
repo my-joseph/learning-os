@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -53,6 +55,10 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
         "model=\n"
         'while [ $# -gt 0 ]; do if [ "$1" = --model ]; then model=$2; shift 2; else shift; fi; done\n'
         'if [ "$model" = model2 ]; then\n'
+        "  case $MODEL2_ACTION in\n"
+        "    auth_fail) printf 'Error: Authentication required\\n' >&2; exit 1;;\n"
+        "    quota_text) printf 'quota exceeded\\n' >&2; exit 7;;\n"
+        "  esac\n"
         "  printf 'model two commit\\n' >> tracked.txt\n"
         "  git add -A && git commit -m 'worker model two' && git push origin HEAD:$BRANCH\n"
         "  exit $?\n"
@@ -61,6 +67,9 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
         "  uncommitted_rc3) printf 'left uncommitted\\n' > uncommitted.txt; exit 3;;\n"
         "  quota_text) printf 'quota exceeded\\n' >&2; exit 7;;\n"
         "  nonquota) printf 'ordinary failure\\n' >&2; exit 1;;\n"
+        "  auth_fail) printf 'Error: Authentication required\\n' >&2; exit 1;;\n"
+        "  dirty_fail) printf 'left uncommitted\\n' > uncommitted.txt; printf 'ordinary failure\\n' >&2; exit 1;;\n"
+        "  hang_dirty) printf 'left uncommitted\\n' > uncommitted.txt; exec sleep 60;;\n"
         '  create_pr) touch "$PR_OPEN"; exit 0;;\n'
         "  readonly) exit 0;;\n"
         "esac\n"
@@ -80,7 +89,13 @@ def worker_env(tmp_path: Path) -> dict[str, Path | str]:
 
 
 def invoke(
-    env_info: dict[str, Path | str], action: str, *, models: str = "model1 model2", done_file: Path | None = None
+    env_info: dict[str, Path | str],
+    action: str,
+    *,
+    models: str = "model1 model2",
+    done_file: Path | None = None,
+    action2: str = "",
+    popen: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     tmp_path = Path(env_info["tmp"])
     env = os.environ.copy()
@@ -91,6 +106,7 @@ def invoke(
             "BARE_REPO": str(env_info["bare"]),
             "PR_OPEN": str(env_info["pr_open"]),
             "MODEL1_ACTION": action,
+            "MODEL2_ACTION": action2,
             "MODELS": models,
             "POLL": "1",
             "IDLE_AFTER_PR": "1",
@@ -107,13 +123,10 @@ def invoke(
         env["DONE_FILE"] = str(done_file)
     else:
         env.pop("DONE_FILE", None)
-    return subprocess.run(
-        ["bash", str(RUNNER), str(env_info["repo"]), BRANCH, str(env_info["prompt"]), str(tmp_path / "worker.log")],
-        env=env,
-        text=True,
-        capture_output=True,
-        timeout=30,
-    )
+    cmd = ["bash", str(RUNNER), str(env_info["repo"]), BRANCH, str(env_info["prompt"]), str(tmp_path / "worker.log")]
+    if popen:
+        return subprocess.Popen(cmd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # type: ignore[return-value]
+    return subprocess.run(cmd, env=env, text=True, capture_output=True, timeout=30)
 
 
 def test_existing_pr_rc3_falls_back_and_finishes_on_new_push(worker_env: dict[str, Path | str]) -> None:
@@ -189,3 +202,98 @@ def test_read_only_missing_done_file_does_not_log_report_written(worker_env: dic
     assert "finished rc=0 without a report" in log
     assert "done: report written" not in log
     assert "done: PR exists" not in log
+
+
+def _log(worker_env: dict[str, Path | str]) -> str:
+    return (Path(worker_env["tmp"]) / "worker.log").read_text()
+
+
+def _bare_head(worker_env: dict[str, Path | str]) -> str:
+    return run(["git", "--git-dir", str(worker_env["bare"]), "rev-parse", f"refs/heads/{BRANCH}"]).stdout.strip()
+
+
+def test_auth_failure_logs_blocked_auth_and_falls_back(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "auth_fail")
+    log = _log(worker_env)
+    assert result.returncode == 0, result.stderr
+    assert "BLOCKED_AUTH model1" in log
+    assert "start model=model2" in log and "done: PR exists" in log
+
+
+def test_all_models_auth_failed_exits_77_with_blocked_auth_lines(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "auth_fail", action2="auth_fail")
+    log = _log(worker_env)
+    assert result.returncode == 77
+    assert "BLOCKED_AUTH model1" in log and "BLOCKED_AUTH model2" in log
+    assert "do not relaunch" in log and "all models exhausted" not in log
+
+
+def test_mixed_quota_and_auth_failures_keep_the_exhausted_exit_code(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "quota_text", action2="auth_fail")
+    log = _log(worker_env)
+    assert result.returncode == 1
+    assert "hit a limit" in log and "BLOCKED_AUTH model2" in log and "all models exhausted" in log
+
+
+def test_auth_text_from_an_earlier_run_segment_does_not_trigger(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    (Path(worker_env["tmp"]) / "worker.log").write_text("[old run] Error: Authentication required\n")
+    result = invoke(worker_env, "nonquota")
+    log = _log(worker_env)
+    assert result.returncode == 1
+    assert "BLOCKED_AUTH" not in log and "start model=model2" not in log
+    assert "failed rc=1 (not a quota error)" in log
+
+
+def test_clean_exit_creates_no_wip_ref(worker_env: dict[str, Path | str]) -> None:
+    result = invoke(worker_env, "create_pr", models="model1")
+    assert result.returncode == 0, result.stderr
+    assert run(["git", "for-each-ref", "refs/wip"], cwd=Path(worker_env["repo"])).stdout.strip() == ""
+
+
+def test_failure_with_uncommitted_work_snapshots_to_a_local_wip_ref_only(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    repo = Path(worker_env["repo"])
+    head_before = run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+    remote_before = _bare_head(worker_env)
+    result = invoke(worker_env, "dirty_fail", models="model1")
+    assert result.returncode == 1
+    refs = run(["git", "for-each-ref", "--format=%(refname)", "refs/wip"], cwd=repo).stdout.split()
+    assert len(refs) == 1 and refs[0].startswith(f"refs/wip/{BRANCH}/")
+    assert run(["git", "show", f"{refs[0]}:uncommitted.txt"], cwd=repo).stdout == "left uncommitted\n"
+    assert run(["git", "rev-parse", f"{refs[0]}^"], cwd=repo).stdout.strip() == head_before
+    # no branch commit, no push, index and working tree untouched
+    assert run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip() == head_before
+    assert _bare_head(worker_env) == remote_before
+    assert run(["git", "--git-dir", str(worker_env["bare"]), "for-each-ref", "refs/wip"]).stdout.strip() == ""
+    assert (repo / "uncommitted.txt").exists()
+    assert run(["git", "diff", "--cached", "--name-only"], cwd=repo).stdout.strip() == ""
+    assert "WIP snapshot saved to local ref" in _log(worker_env)
+
+
+def test_kill_stops_the_worker_and_snapshots_wip(worker_env: dict[str, Path | str]) -> None:
+    repo = Path(worker_env["repo"])
+    head_before = run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+    remote_before = _bare_head(worker_env)
+    Path(worker_env["pr_open"]).touch()
+    proc = invoke(worker_env, "hang_dirty", models="model1", popen=True)
+    try:
+        deadline = time.time() + 15
+        while not (repo / "uncommitted.txt").exists() and time.time() < deadline:
+            time.sleep(0.2)
+        assert (repo / "uncommitted.txt").exists()
+        proc.send_signal(signal.SIGTERM)
+        proc.communicate(timeout=30)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    assert proc.returncode == 143
+    refs = run(["git", "for-each-ref", "--format=%(refname)", "refs/wip"], cwd=repo).stdout.split()
+    assert len(refs) == 1
+    assert run(["git", "show", f"{refs[0]}:uncommitted.txt"], cwd=repo).stdout == "left uncommitted\n"
+    assert run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip() == head_before
+    assert _bare_head(worker_env) == remote_before
+    assert "stopping the worker" in _log(worker_env)
