@@ -7,6 +7,22 @@
 /** One `$...$` math token whose delimiters are not escaped; `\$` may appear inside it. */
 export const MATH_TOKEN = String.raw`(?<!\\)\$(?:\\\$|[^$])+?(?<!\\)\$`;
 
+/**
+ * Inline prose tokens the renderer splits on: math, `**bold**`, `` `code` ``, `[[CON-ref]]` and quoted terms.
+ * Keep in sync with `_RENDERER_INLINE_TOKEN_RE` in quality_rules.py; tests/data/renderer_token_parity.json pins both.
+ */
+export const INLINE_TOKEN = new RegExp(
+  String.raw`(${MATH_TOKEN}|\*\*[^*]+\*\*|` +
+    "`[^`]+`" +
+    String.raw`|\[\[[\w-]+\]\]|(?<=^|[\s(,;])'[\w$][\w$.():\s,\-=><\[\]]*?'(?=[\s),;.:!?]|$))`,
+  "g"
+);
+
+/** Split a line of prose into plain and token segments exactly as the renderer does. */
+export function splitInline(text: string): string[] {
+  return text.split(INLINE_TOKEN).filter(Boolean);
+}
+
 /** Split text into plain and `$...$` segments (math segments keep their `$` delimiters). */
 export function splitMath(text: string): string[] {
   return text.split(new RegExp(`(${MATH_TOKEN})`, "g")).filter(Boolean);

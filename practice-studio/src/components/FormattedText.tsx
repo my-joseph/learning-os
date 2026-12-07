@@ -6,7 +6,7 @@ import { BookOpen } from "lucide-react";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { parseFormattedText, type ProseBlock } from "@/lib/formattedTextBlocks";
 import { cn } from "@/lib/cn";
-import { MATH_TOKEN, isMathSegment, unescapeDollar, wrapBareWordsInLatex } from "@/lib/mathText";
+import { isMathSegment, splitInline, unescapeDollar, wrapBareWordsInLatex } from "@/lib/mathText";
 
 const CODE_LANGUAGE_LABELS: Record<string, string> = {
   js: "JavaScript", javascript: "JavaScript", jsx: "JSX", mjs: "JavaScript", cjs: "JavaScript",
@@ -56,12 +56,6 @@ interface FormattedTextProps {
   block?: boolean;
 }
 
-const INLINE_TOKEN = new RegExp(
-  String.raw`(${MATH_TOKEN}|\*\*[^*]+\*\*|` +
-    "`[^`]+`" +
-    String.raw`|\[\[[\w-]+\]\]|(?<=^|[\s(,;])'[\w$][\w$.():\s,\-=><\[\]]*?'(?=[\s),;.:!?]|$))`,
-  "g"
-);
 const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 
 function renderMath(latex: string, displayMode: boolean) {
@@ -79,7 +73,7 @@ function renderMath(latex: string, displayMode: boolean) {
 }
 
 function renderInline(text: string): React.ReactNode {
-  return text.split(INLINE_TOKEN).filter(Boolean).map((token, index) => {
+  return splitInline(text).map((token, index) => {
     let content: React.ReactNode;
     if (isMathSegment(token)) {
       content = renderMath(token.slice(1, -1), false);

@@ -1,0 +1,314 @@
+{
+  "description": "Shared prose segmentation fixture. `segments` is what Studio's splitInline (practice-studio/src/lib/mathText.ts INLINE_TOKEN) returns; quality_rules._RENDERER_INLINE_TOKEN_RE must match it except where knownDivergence records the Python result. Synthetic strings only.",
+  "cases": [
+    {
+      "name": "plain",
+      "text": "Plain sentence with no math.",
+      "segments": [
+        "Plain sentence with no math."
+      ]
+    },
+    {
+      "name": "inline-math",
+      "text": "Evaluate $x^2 + 1$ at $x = 3$.",
+      "segments": [
+        "Evaluate ",
+        "$x^2 + 1$",
+        " at ",
+        "$x = 3$",
+        "."
+      ]
+    },
+    {
+      "name": "escaped-dollar-outside",
+      "text": "The bill is \\$83 in total.",
+      "segments": [
+        "The bill is \\$83 in total."
+      ]
+    },
+    {
+      "name": "escaped-dollar-inside",
+      "text": "A fee of $\\$15$ plus $\\$2$ each.",
+      "segments": [
+        "A fee of ",
+        "$\\$15$",
+        " plus ",
+        "$\\$2$",
+        " each."
+      ]
+    },
+    {
+      "name": "two-currency-escaped",
+      "text": "Costs \\$5 and \\$10 today.",
+      "segments": [
+        "Costs \\$5 and \\$10 today."
+      ]
+    },
+    {
+      "name": "unescaped-currency-pair",
+      "text": "It costs $5 and $10 today.",
+      "segments": [
+        "It costs ",
+        "$5 and $",
+        "10 today."
+      ],
+      "note": "Two unescaped dollar amounts pair up as one math token in both renderers; authors must write \\$."
+    },
+    {
+      "name": "double-dollar-inline",
+      "text": "Compute $$x^2 + y^2$$ now.",
+      "segments": [
+        "Compute $",
+        "$x^2 + y^2$",
+        "$ now."
+      ],
+      "note": "Studio renders a mid-line $$..$$ as a stray $ around inline math; quality_rules treats it as one display token (known divergence).",
+      "knownDivergence": {
+        "python": {
+          "segments": [
+            "Compute ",
+            "$$x^2 + y^2$$",
+            " now."
+          ],
+          "issue": "0712f1"
+        }
+      }
+    },
+    {
+      "name": "double-dollar-start",
+      "text": "$$a + b$$ is the sum.",
+      "segments": [
+        "$",
+        "$a + b$",
+        "$ is the sum."
+      ],
+      "note": "Block-level $$ lines are handled before inline splitting in both; as an inline token Studio splits at the inner $ (known divergence).",
+      "knownDivergence": {
+        "python": {
+          "segments": [
+            "$$a + b$$",
+            " is the sum."
+          ],
+          "issue": "0712f1"
+        }
+      }
+    },
+    {
+      "name": "bold-plain",
+      "text": "This is **important** text.",
+      "segments": [
+        "This is ",
+        "**important**",
+        " text."
+      ]
+    },
+    {
+      "name": "bold-around-math",
+      "text": "**Find $x$ when $x + 1 = 3$** carefully.",
+      "segments": [
+        "**Find $x$ when $x + 1 = 3$**",
+        " carefully."
+      ]
+    },
+    {
+      "name": "bold-math-adjacent",
+      "text": "**$x$**",
+      "segments": [
+        "**$x$**"
+      ]
+    },
+    {
+      "name": "emphasis-star-single",
+      "text": "An *italic* word.",
+      "segments": [
+        "An *italic* word."
+      ],
+      "note": "Single-asterisk emphasis is not a renderer token in either."
+    },
+    {
+      "name": "code-inline",
+      "text": "Use `total += price` here.",
+      "segments": [
+        "Use ",
+        "`total += price`",
+        " here."
+      ]
+    },
+    {
+      "name": "code-with-dollar",
+      "text": "Run `echo $HOME` first.",
+      "segments": [
+        "Run ",
+        "`echo $HOME`",
+        " first."
+      ],
+      "note": "A $ inside inline code stays inside the code token."
+    },
+    {
+      "name": "code-with-dollar-pair",
+      "text": "Run `a $b$ c` first.",
+      "segments": [
+        "Run ",
+        "`a $b$ c`",
+        " first."
+      ]
+    },
+    {
+      "name": "ref-token",
+      "text": "See [[CON-ratio-and-proportion]] for more.",
+      "segments": [
+        "See ",
+        "[[CON-ratio-and-proportion]]",
+        " for more."
+      ]
+    },
+    {
+      "name": "ref-bad-char",
+      "text": "See [[CON ratio]] for more.",
+      "segments": [
+        "See [[CON ratio]] for more."
+      ]
+    },
+    {
+      "name": "chained-equalities",
+      "text": "$a = b = c$ and $c = d$.",
+      "segments": [
+        "$a = b = c$",
+        " and ",
+        "$c = d$",
+        "."
+      ]
+    },
+    {
+      "name": "quoted-term",
+      "text": "The 'long answer' is valid.",
+      "segments": [
+        "The ",
+        "'long answer'",
+        " is valid."
+      ]
+    },
+    {
+      "name": "quoted-with-math-chars",
+      "text": "Take 'x = 3' as given.",
+      "segments": [
+        "Take ",
+        "'x = 3'",
+        " as given."
+      ]
+    },
+    {
+      "name": "quote-after-paren",
+      "text": "(see 'total') now",
+      "segments": [
+        "(see ",
+        "'total'",
+        ") now"
+      ]
+    },
+    {
+      "name": "apostrophe-possessive",
+      "text": "John's value is $x$.",
+      "segments": [
+        "John's value is ",
+        "$x$",
+        "."
+      ]
+    },
+    {
+      "name": "leading-trailing-space",
+      "text": "  $x$  ",
+      "segments": [
+        "  ",
+        "$x$",
+        "  "
+      ]
+    },
+    {
+      "name": "leading-quote-start",
+      "text": "'start' of line",
+      "segments": [
+        "'start'",
+        " of line"
+      ]
+    },
+    {
+      "name": "empty-math",
+      "text": "Empty $$ here.",
+      "segments": [
+        "Empty $$ here."
+      ]
+    },
+    {
+      "name": "dollar-space-only",
+      "text": "$ $",
+      "segments": [
+        "$ $"
+      ]
+    },
+    {
+      "name": "newline-in-math",
+      "text": "Value $a +\nb$ here.",
+      "segments": [
+        "Value ",
+        "$a +\nb$",
+        " here."
+      ]
+    },
+    {
+      "name": "adjacent-math",
+      "text": "$a$$b$",
+      "segments": [
+        "$a$",
+        "$b$"
+      ]
+    },
+    {
+      "name": "math-then-period",
+      "text": "The answer is $x = 4$.",
+      "segments": [
+        "The answer is ",
+        "$x = 4$",
+        "."
+      ]
+    },
+    {
+      "name": "escaped-then-math",
+      "text": "\\$5 then $x$",
+      "segments": [
+        "\\$5 then ",
+        "$x$"
+      ]
+    },
+    {
+      "name": "unclosed-dollar",
+      "text": "A lone $ sign.",
+      "segments": [
+        "A lone $ sign."
+      ]
+    },
+    {
+      "name": "math-with-braces",
+      "text": "$\\frac{a}{b}$ and $\\sqrt{x}$",
+      "segments": [
+        "$\\frac{a}{b}$",
+        " and ",
+        "$\\sqrt{x}$"
+      ]
+    },
+    {
+      "name": "bold-unterminated",
+      "text": "**not closed",
+      "segments": [
+        "**not closed"
+      ]
+    },
+    {
+      "name": "code-unterminated",
+      "text": "`not closed",
+      "segments": [
+        "`not closed"
+      ]
+    }
+  ]
+}
