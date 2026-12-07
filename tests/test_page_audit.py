@@ -304,3 +304,50 @@ def test_health_check_skill_names_exact_page_audit_and_units_db():
     assert "page_audit --exact" in skill
     assert "`UNITS_DB` read-only from `id_map.json`" not in skill
     assert "sandbox_apply: Operation not permitted" in skill
+    assert "scripts.nested_sandbox_ids" in skill and "tools/lint/node_modules" in skill
+    assert "0 active units" in skill and "2>&1" in skill and "`Full ID`" in skill
+
+
+def test_nested_sandbox_sentence_matches_sandbox_code():
+    from pathlib import Path
+
+    from scripts import nested_sandbox_ids as nsi
+
+    src = (Path(__file__).resolve().parents[1] / "code_engine/sandbox.py").read_text(encoding="utf-8")
+    assert nsi.SENTENCE.split(";")[0] in src and "refusing unconfined PRG execution." in src
+    assert all((Path(__file__).resolve().parents[1] / f).is_file() for f in nsi.ALLOWLIST)
+
+
+def _junit(tmp_path, cases):
+    items = []
+    for cls, name, body in cases:
+        fail = f'<failure message="x">{body}</failure>' if body is not None else ""
+        items.append(f'<testcase classname="{cls}" name="{name}">{fail}</testcase>')
+    path = tmp_path / "a.xml"
+    path.write_text(f"<testsuites><testsuite>{''.join(items)}</testsuite></testsuites>", encoding="utf-8")
+    return str(path)
+
+
+def test_nested_sandbox_ids_select_only_sentence_in_allowlist(tmp_path):
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    xml = _junit(
+        tmp_path,
+        [
+            ("tests.test_prg_workspace_safety", "test_a", s),  # selected
+            ("tests.test_ai_code_ingest.TestAiCodeIngest", "test_b[x y]", f"E {s}"),  # class + param, selected
+            ("tests.test_prg_workspace_safety", "test_real", "AssertionError: boom"),  # other failure
+            ("tests.test_quality_gates.TestQualityGates", "test_c", s),  # sentence, file not allowlisted
+            ("tests.test_page_audit", "test_ok", None),  # passed
+        ],
+    )
+    selected, other = nsi.select(xml)
+    assert selected == [
+        "tests/test_prg_workspace_safety.py::test_a",
+        "tests/test_ai_code_ingest.py::TestAiCodeIngest::test_b[x y]",
+    ]
+    assert other == [
+        "tests/test_prg_workspace_safety.py::test_real",
+        "tests/test_quality_gates.py::TestQualityGates::test_c",
+    ]
