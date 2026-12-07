@@ -1,0 +1,66 @@
+# Tests run by `npm run test:telemetry` (scripts/run-telemetry-tests.mjs), in order, one command per line.
+# Add a test by appending a line here -- do not edit package.json.
+# Format: [ENV=VALUE ...] <args passed to tsx>, e.g. `tests/foo.test.ts` or `--test tests/foo.test.tsx`.
+# Blank lines and lines starting with # are ignored. The run stops at the first failing line.
+tests/scoringParity.test.ts
+tests/sessionSummaryParity.test.ts
+tests/applyCheckResult.test.ts
+tests/practiceScoringParity.test.ts
+tests/reviewItemsParity.test.ts
+--test tests/reviewPracticeRoutes.test.ts
+tests/dailyReview.test.tsx
+tests/telemetryTimer.test.ts
+tests/questionTimer.test.tsx
+tests/progress.test.ts
+--test tests/progressWriters.test.ts
+tests/mathText.test.ts
+tests/rendererTokenParity.test.ts
+tests/mathInput.test.tsx
+tests/mathPalette.test.tsx
+tests/figureLayout.test.ts
+tests/reviewGuard.test.ts
+tests/reviewOutcome.test.tsx
+tests/studioRules.test.tsx
+tests/statusTokens.test.tsx
+--test tests/designSystem.test.ts
+--test tests/leverPhysics.test.ts
+--test tests/diskMethod.test.ts
+--test tests/showcaseLoop.test.ts tests/collisions.test.ts
+tests/routes.test.ts
+tests/redact.test.ts
+tests/codeStatus.test.ts
+tests/labs.test.tsx
+tests/sidePanel.test.tsx
+tests/toastDialog.test.tsx
+tests/paginationAndGrouping.test.tsx
+tests/stepper.test.tsx
+tests/drillPicker.test.tsx
+tests/drillTree.test.tsx
+--test tests/subjectPicker.test.tsx
+tests/codeExamples.test.tsx
+tests/answerFeedback.test.tsx
+tests/shiki.test.tsx
+tests/formattedText.test.tsx
+tests/lineChoicePrompt.test.ts
+tests/workspaceRoute.test.ts
+tests/titleText.test.tsx
+tests/saveAndSyncRoutes.test.ts
+tests/drillDeletion.test.ts
+tests/useDrillLogic.test.ts
+--test tests/assistControls.test.tsx
+tests/noteSave.test.ts
+tests/variantBank.test.tsx
+--test tests/similarZeroLeak.test.ts
+tests/similarTabs.test.tsx
+tests/reviewSync.test.tsx
+tests/shadcnPoc.test.tsx
+tests/motionPrimitives.test.tsx
+--test tests/studioSearch.test.tsx tests/sharedSearchControls.test.tsx tests/sidebarHoverCard.test.tsx
+NODE_OPTIONS=--conditions=react-server --test tests/englishUnit.test.ts
+tests/englishUnitClient.test.tsx
+--test tests/englishWordsModel.test.ts tests/englishWordsClient.test.tsx
+NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts tests/englishVocabApi.test.ts tests/englishSentencesApi.test.ts
+--test tests/newWordDialog.test.tsx tests/englishSentencesClient.test.tsx
+--test tests/stepGhost.test.ts tests/stepList.test.tsx tests/mathCopy.test.ts
+--test tests/publicErrors.test.ts
+--test tests/lateCommit.test.ts
