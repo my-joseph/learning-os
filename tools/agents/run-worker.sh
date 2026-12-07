@@ -65,6 +65,7 @@ for _cli in agy codex claude; do
   printf '#!/bin/sh\necho "%s is blocked inside a LearningOS worker (LEARNINGOS_ROLE=worker): workers never dispatch other agents" >&2\nexit 64\n' "$_cli" >"$SHIM_DIR/$_cli"
   chmod +x "$SHIM_DIR/$_cli"
 done
+# Code default only; the current routing (incl. any temporary override) is in docs/agent_handoff.md#current-model-routing
 MODELS=${MODELS:-"gemini-4-neon-high gpt-6.2-sol gpt-6-luna"}
 CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
 CODEX_EFFORT=${CODEX_EFFORT:-high}
