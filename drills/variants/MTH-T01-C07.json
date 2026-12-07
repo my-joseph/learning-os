@@ -717,7 +717,7 @@
       "constants": {},
       "trapGivens": [
         420,
-        3
+        7
       ],
       "answerSpec": {
         "type": "number",
@@ -728,11 +728,11 @@
       "answerDisplay": "294",
       "inputHint": "Enter a whole number",
       "commonTrapTag": "c07-part-to-part-denominator-error",
-      "trapDerivation": "420 / 3",
-      "trapValue": "140",
+      "trapDerivation": "420 / 7",
+      "trapValue": "60",
       "verify": {
         "source": "420 * (7 / (3 + 7))",
-        "trapValue": "140"
+        "trapValue": "60"
       },
       "checkpointHint": "Find the sum of the ratio parts first, divide the total by that sum for one share, then scale by the requested term.",
       "references": [
