@@ -316,6 +316,11 @@ def test_nested_sandbox_sentence_matches_sandbox_code():
     src = (Path(__file__).resolve().parents[1] / "code_engine/sandbox.py").read_text(encoding="utf-8")
     assert nsi.SENTENCE.split(";")[0] in src and "refusing unconfined PRG execution." in src
     assert all((Path(__file__).resolve().parents[1] / f).is_file() for f in nsi.ALLOWLIST)
+    for nid in nsi.ALLOWLIST_NODES:
+        path, _, name = nid.partition("::")
+        assert (Path(__file__).resolve().parents[1] / path).is_file() and nid.rsplit("::", 1)[-1] in (
+            Path(__file__).resolve().parents[1] / path
+        ).read_text(encoding="utf-8")
 
 
 def _junit(tmp_path, cases):
@@ -339,6 +344,8 @@ def test_nested_sandbox_ids_select_only_sentence_in_allowlist(tmp_path):
             ("tests.test_ai_code_ingest.TestAiCodeIngest", "test_b[x y]", f"E {s}"),  # class + param, selected
             ("tests.test_prg_workspace_safety", "test_real", "AssertionError: boom"),  # other failure
             ("tests.test_quality_gates.TestQualityGates", "test_c", s),  # sentence, file not allowlisted
+            ("tests.test_quality_gates.TestQualityGates", "test_5_valid_problems_pass_all_gates", s),  # node allowlist
+            ("tests.test_unit_scope", "test_other", s),  # file not allowlisted, other node
             ("tests.test_page_audit", "test_ok", None),  # passed
         ],
     )
@@ -346,8 +353,10 @@ def test_nested_sandbox_ids_select_only_sentence_in_allowlist(tmp_path):
     assert selected == [
         "tests/test_prg_workspace_safety.py::test_a",
         "tests/test_ai_code_ingest.py::TestAiCodeIngest::test_b[x y]",
+        "tests/test_quality_gates.py::TestQualityGates::test_5_valid_problems_pass_all_gates",
     ]
     assert other == [
         "tests/test_prg_workspace_safety.py::test_real",
         "tests/test_quality_gates.py::TestQualityGates::test_c",
+        "tests/test_unit_scope.py::test_other",
     ]
