@@ -3,6 +3,8 @@
 Run A (inside the outer OS sandbox) writes `--junitxml`; tests that start their own `sandbox-exec` fail there with
 the `SandboxUnavailableError` sentence from `code_engine/sandbox.py`. A node ID is selected only when its failure
 contains that exact sentence AND its file or its exact node ID is on the reviewed allowlists below. Everything else stays a real failure.
+With `--tb=long` the sentence can also match the printed source listing of `code_engine/sandbox.py:993-995`, so
+selection can only widen; this is fail-safe, because any Run B failure still counts as real.
 
     python -m scripts.nested_sandbox_ids logs/pytest-a.xml
 """
