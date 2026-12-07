@@ -324,39 +324,88 @@ def test_nested_sandbox_sentence_matches_sandbox_code():
 
 
 def _junit(tmp_path, cases):
+    """cases: (classname, name, message_attr_or_None, text_or_None); (cls, name, None, None) is a passed test."""
+    from xml.sax.saxutils import quoteattr
+
     items = []
-    for cls, name, body in cases:
-        fail = f'<failure message="x">{body}</failure>' if body is not None else ""
-        items.append(f'<testcase classname="{cls}" name="{name}">{fail}</testcase>')
+    for cls, name, message, text in cases:
+        fail = ""
+        if message is not None or text is not None:
+            fail = f"<failure message={quoteattr(message or '')}>{(text or '').replace('&', '&amp;').replace('<', '&lt;')}</failure>"
+        items.append(f"<testcase classname={quoteattr(cls)} name={quoteattr(name)}>{fail}</testcase>")
     path = tmp_path / "a.xml"
     path.write_text(f"<testsuites><testsuite>{''.join(items)}</testsuite></testsuites>", encoding="utf-8")
     return str(path)
 
 
-def test_nested_sandbox_ids_select_only_sentence_in_allowlist(tmp_path):
+LISTING = (
+    "    def run():\n"
+    ">       raise SandboxUnavailableError(\n"
+    '            "macOS Seatbelt (/usr/bin/sandbox-exec) is unavailable; refusing unconfined PRG execution."\n'
+    "        )\n"
+)
+
+
+def test_nested_sandbox_ids_select_only_the_raised_exception_in_allowlist(tmp_path):
     from scripts import nested_sandbox_ids as nsi
 
-    s = nsi.SENTENCE
+    raised = f"code_engine.sandbox.SandboxUnavailableError: {nsi.SENTENCE}"
     xml = _junit(
         tmp_path,
         [
-            ("tests.test_prg_workspace_safety", "test_a", s),  # selected
-            ("tests.test_ai_code_ingest.TestAiCodeIngest", "test_b[x y]", f"E {s}"),  # class + param, selected
-            ("tests.test_prg_workspace_safety", "test_real", "AssertionError: boom"),  # other failure
-            ("tests.test_quality_gates.TestQualityGates", "test_c", s),  # sentence, file not allowlisted
-            ("tests.test_quality_gates.TestQualityGates", "test_5_valid_problems_pass_all_gates", s),  # node allowlist
-            ("tests.test_unit_scope", "test_other", s),  # file not allowlisted, other node
-            ("tests.test_page_audit", "test_ok", None),  # passed
+            ("tests.test_prg_workspace_safety", "test_msg", raised, "irrelevant"),  # message attribute
+            ("tests.test_ai_code_ingest.TestAiCodeIngest", "test_e[x y]", "x", f"{LISTING}E   {raised}"),  # E line
+            (
+                "tests.test_prg_runner_isolation",
+                "test_chained",
+                "ValueError: wrapped",
+                f"E   {raised}\nE   ValueError: wrapped",
+            ),
+            (
+                "tests.test_prg_workspace_safety",
+                "test_listing",
+                "ValueError: bad profile",
+                f"{LISTING}E   ValueError: bad profile",
+            ),
+            (
+                "tests.test_prg_workspace_safety",
+                "test_prose",
+                f"ValueError: {nsi.SENTENCE}",
+                f"E   ValueError: {nsi.SENTENCE}",
+            ),
+            ("tests.test_prg_workspace_safety", "test_real", "AssertionError: boom", "E   AssertionError: boom"),
+            ("tests.test_quality_gates.TestQualityGates", "test_c", raised, ""),  # file not allowlisted
+            ("tests.test_quality_gates.TestQualityGates", "test_5_valid_problems_pass_all_gates", raised, ""),  # node
+            ("tests.test_unit_scope", "test_other", raised, ""),  # file not allowlisted, other node
+            ("tests.test_page_audit", "test_ok", None, None),  # passed
         ],
     )
     selected, other = nsi.select(xml)
     assert selected == [
-        "tests/test_prg_workspace_safety.py::test_a",
-        "tests/test_ai_code_ingest.py::TestAiCodeIngest::test_b[x y]",
+        "tests/test_prg_workspace_safety.py::test_msg",
+        "tests/test_ai_code_ingest.py::TestAiCodeIngest::test_e[x y]",
+        "tests/test_prg_runner_isolation.py::test_chained",
         "tests/test_quality_gates.py::TestQualityGates::test_5_valid_problems_pass_all_gates",
     ]
     assert other == [
+        "tests/test_prg_workspace_safety.py::test_listing",
+        "tests/test_prg_workspace_safety.py::test_prose",
         "tests/test_prg_workspace_safety.py::test_real",
         "tests/test_quality_gates.py::TestQualityGates::test_c",
         "tests/test_unit_scope.py::test_other",
     ]
+
+
+def test_nested_sandbox_ids_prints_nothing_when_nothing_is_selected(tmp_path, capsys):
+    from scripts import nested_sandbox_ids as nsi
+
+    xml = _junit(
+        tmp_path, [("tests.test_prg_workspace_safety", "test_real", "AssertionError: x", "E   AssertionError: x")]
+    )
+    assert nsi.main([xml]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == "" and "selected 0 node id(s)" in captured.err
+    raised = f"SandboxUnavailableError: {nsi.SENTENCE}"
+    xml = _junit(tmp_path, [("tests.test_prg_workspace_safety", "test_a", raised, "")])
+    assert nsi.main([xml]) == 0
+    assert capsys.readouterr().out == "tests/test_prg_workspace_safety.py::test_a\n"

@@ -1,6 +1,6 @@
 ---
 name: dispatch-worker
-description: Delegate implementation, content, and audit jobs to worker models (Luna/Sol/Hydrogen/Neon/Carbon) through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion. Model routes are suspended while the temporary Claude-only routing in docs/agent_handoff.md is in force.
+description: Delegate implementation, content, and audit jobs to worker models (Luna/Sol/Hydrogen/Neon/Carbon) through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion. Current model routes: docs/agent_handoff.md#current-model-routing.
 ---
 
 # Dispatch worker
@@ -29,7 +29,7 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
 
 - Pick the lightest capable model by sub-slice difficulty (learner policy, 2026-11-21):
 
-  Suspended while the temporary Claude-only routing (docs/agent_handoff.md, learner 2026-12-07) is in force; restore when the pools return.
+  Current model routes, the temporary Claude-only decision and the routes to restore: `docs/agent_handoff.md#current-model-routing`.
 
   | Model | `MODELS` value | Use for |
   | :-- | :-- | :-- |
@@ -39,7 +39,6 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
   | Gemini Neon (hardest work) | `gemini-4-neon-high` | Architecture, multi-file refactors, cross-cutting bugs (scoring/save/sync parity), bugs other models failed on. |
   | Gemini Carbon (deepest thinking, slow) | `gemini-4-carbon-high` | Escalation tier: root-cause of hard cross-system bugs (races, concurrency), architecture/interface design, security audits, independent high-risk PR reviews, long background runs; or when Neon failed twice. Plan with Carbon, then hand the implementation to Hydrogen. |
 
-  Temporary override: while the Claude-only routing decision in `docs/agent_handoff.md` (learner 2026-12-07) is active, use its routes instead of the pool/model names here; `run-worker.sh` agy/codex routes are unavailable until the pools return.
   Default (learner, 2026-11-25): the agy pool drains fast — route to the Codex pool first (Sol for coding/UI, Luna for simple work); use agy (Hydrogen/Neon/Carbon) only when a job clearly needs it (hardest cross-cutting work or a high-risk independent review). For Codex UI jobs, list every acceptance point, require self-verification screenshots (desktop + phone, light + dark, saved under pilot/, never committed) with a ✅ per point in the PR body, and review the screenshots and key component diff before merging.
   Quota pools (2026-11-24): Neon, Hydrogen and Carbon share ONE agy pool; Sol (gpt-6.2-sol) and Luna use the Codex pool. Argon is retired (weaker than Hydrogen, pricier than Neon) — do not route to it. Spread parallel jobs across pools. For an independent reviewer prefer a different model from the author (author Hydrogen/Neon -> reviewer Carbon for high-risk, Sol otherwise). When the agy pool is out, fall back to the Codex pool (Sol, then Luna); narrow the spec when dropping to Luna.
 - Set `MODELS` in fallback order, `MAX_SECS`, and `IDLE_AFTER_PR` as needed. The runner falls back on quota limits and on a CLI-level `Authentication required` (a line starting with it, from a run that failed within 60 s; log line `BLOCKED_AUTH <model>`). Do not relaunch on `BLOCKED_AUTH` or exit 77 (every model failed on auth; a CLI's own 77 is reported as 1): ask the learner to sign in. On exit, INT, TERM or HUP (SIGKILL cannot be caught) the runner saves uncommitted work (not untracked symlinks such as `.venv`) to the local-only ref `refs/wip/<branch>/<timestamp>`; recover with `git branch <name> <ref>` and prune old refs after the branch merges (`git for-each-ref refs/wip`, `git update-ref -d <ref>`). Model availability changes, so check memory/learner settings and do not hard-code one account. For continued work on a branch with an existing PR, use a large `IDLE_AFTER_PR` (for example `1500`) so a quiet log does not stop the worker early. An existing PR counts as done only after this run advances its PR head; a fresh branch counts as done when its PR appears.
