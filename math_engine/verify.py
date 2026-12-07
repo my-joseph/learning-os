@@ -47,6 +47,54 @@ def _has_number(value, numbers: set[float]) -> bool:
     return any(abs(target - n) < 1e-9 for n in numbers)
 
 
+HINT_FIELDS = ("inputHint", "checkpointHint", "placeholder")
+
+
+def _answer_targets(p: dict) -> list[tuple[str, str]]:
+    """(kind, text) answer strings a hint must not contain. A choice answer is its correct option's own text;
+    its letter or id is never matched (an article in prose is not a leak)."""
+    spec = p.get("answerSpec") or {}
+    out: list[tuple[str, str]] = []
+    if spec.get("type") == "choice":
+        correct = str(spec.get("correct") or p.get("answerPlain") or "").strip()
+        opt = next(
+            (o for o in spec.get("options") or [] if isinstance(o, dict) and str(o.get("id", "")).strip() == correct),
+            None,
+        )
+        for key in ("latex", "display", "label", "text", "value"):
+            if opt and isinstance(opt.get(key), str):
+                out.append(("correct option text", opt[key].strip()))
+        return [(k, t) for k, t in out if t]
+    for kind, val in (
+        ("answerSpec.value", spec.get("value")),
+        ("answerPlain", p.get("answerPlain")),
+        ("answerDisplay", p.get("answerDisplay")),
+    ):
+        if val is not None:
+            out.append((kind, str(val).strip()))
+    accepted = spec.get("accepted")
+    if isinstance(accepted, (list, tuple)):
+        out += [("answerSpec.accepted", str(a).strip()) for a in accepted if a is not None]
+    return [(k, t) for k, t in out if t and t != "choice"]
+
+
+def hint_leaks(p: dict) -> list[tuple[str, dict]]:
+    """[(field, {"kind", "hint"})] for each hint field (`HINT_FIELDS`) that contains an answer as a whole token.
+    There is no allowlist: 1, i, -1, -i and oo leak like any other answer."""
+    targets = _answer_targets(p)
+    spec = p.get("answerSpec") or {}
+    found: list[tuple[str, dict]] = []
+    for field in HINT_FIELDS:
+        hint = p.get(field) or spec.get(field) or ""
+        if not isinstance(hint, str) or not hint.strip():
+            continue
+        for kind, text in dict.fromkeys(targets):
+            if re.search(r"(?<![0-9a-zA-Z])" + re.escape(text) + r"(?![0-9a-zA-Z])", hint):
+                found.append((field, {"kind": kind, "hint": hint}))
+                break
+    return found
+
+
 def _fail(pid, msg):
     raise VerificationError(f"[{pid}] {msg}")
 
@@ -188,15 +236,9 @@ def verify_problem(p, id_map=None, rules=None):
         if id_map is not None and ref not in id_map:
             _fail(pid, f"reference {ref} not found in id_map.json")
 
-    # 5. Anti-leakage: inputHint must never leak the exact answer value
-    hint = p.get("inputHint") or ""
-    ans_val = str(p.get("answerSpec", {}).get("value", "")).strip()
-    ans_plain = str(p.get("answerPlain", "")).strip()
-    if hint and (ans_val or ans_plain):
-        for leaked in set([ans_val, ans_plain]):
-            if leaked and leaked not in ["1", "i", "-1", "-i", "choice"]:
-                if re.search(r"(?<![0-9a-zA-Z])" + re.escape(leaked) + r"(?![0-9a-zA-Z])", hint):
-                    _fail(pid, f"inputHint leaks exact answer {leaked!r}: {hint!r}")
+    # 5. Anti-leakage: no learner-visible hint may contain the answer
+    for field, leaked in hint_leaks(p):
+        _fail(pid, f"{field} leaks the answer ({leaked['kind']}): {leaked['hint']!r}")
 
     # 6. Trap derivation verification
     trap_kind = p.get("trapKind")
