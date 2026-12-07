@@ -212,3 +212,95 @@ def test_prg_chapter_lab_warning_only_when_chapter_has_lab():
     assert found == [("WARN", "missing 'Chapter Lab' section (curriculum v2 §4)")]
     chapter_blocks.append(blk("heading_2", "Chapter Lab"))
     assert pa.audit_page("PRG-T01-C01", chapter_blocks, {}) == ("content", [])
+
+
+# --- scope: recursive default vs --exact (health-check page audit) ---
+
+ID_MAP = {
+    "MTH-T02": {"id": "t"},
+    "MTH-T02-C04": {"id": "c4"},
+    "MTH-T02-C04-U01": {"id": "u1"},
+    "MTH-T02-C04-U02": {"id": "u2"},
+    "MTH-T02-C040": {"id": "c40"},
+    "MTH-T02-C040-U01": {"id": "u40"},
+    "MTH-T02-C05": "not-a-dict",
+    "MTH-T02-C06-U01": {"id": "u6"},
+}
+
+
+def _run(monkeypatch, tmp_path, capsys, argv, id_map=ID_MAP):
+    import json
+
+    import notion_sync.client as nc
+
+    (tmp_path / "id_map.json").write_text(json.dumps(id_map), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    audited = []
+    monkeypatch.setattr(nc, "load_env", lambda: {"NOTION_TOKEN": "x"})
+    monkeypatch.setattr(nc, "require_token", lambda t: t)
+    monkeypatch.setattr(nc, "notion_request", lambda m, path, tok: {"properties": {}})
+    monkeypatch.setattr(nc, "get_all_blocks", lambda pid, tok: audited.append(pid) or [])
+    rc = pa.main(argv)
+    return rc, audited, capsys.readouterr()
+
+
+def test_default_scope_is_recursive_and_unchanged(monkeypatch, tmp_path, capsys):
+    rc, audited, _ = _run(monkeypatch, tmp_path, capsys, ["MTH-T02-C04"])
+    assert sorted(audited) == ["c4", "u1", "u2"]  # chapter + its units, not the C040 lookalike
+    assert rc == 0
+
+
+def test_exact_chapter_returns_only_the_chapter(monkeypatch, tmp_path, capsys):
+    _, audited, _ = _run(monkeypatch, tmp_path, capsys, ["--exact", "MTH-T02-C04"])
+    assert audited == ["c4"]
+
+
+def test_exact_unit_returns_only_itself(monkeypatch, tmp_path, capsys):
+    _, audited, _ = _run(monkeypatch, tmp_path, capsys, ["--exact", "MTH-T02-C04-U02"])
+    assert audited == ["u2"]
+
+
+def test_exact_unknown_or_non_dict_code_exits_2(monkeypatch, tmp_path, capsys):
+    for bad in ("MTH-T02-C99", "MTH-T02-C05", "MTH-T02-C0", "NOPE"):
+        rc, audited, out = _run(monkeypatch, tmp_path, capsys, ["--exact", "MTH-T02-C04", bad])
+        assert (rc, audited) == (2, [])
+        assert bad in out.err
+
+
+def test_exact_several_codes_dedup(monkeypatch, tmp_path, capsys):
+    _, audited, _ = _run(monkeypatch, tmp_path, capsys, ["--exact", "MTH-T02-C04-U01", "MTH-T02-C04-U01", "MTH-T02"])
+    assert sorted(audited) == ["t", "u1"]
+
+
+def test_parent_chapters_audited_once_and_missing_reported(monkeypatch, tmp_path, capsys):
+    argv = ["--exact", "--with-parent-chapters", "MTH-T02-C04-U01", "MTH-T02-C04-U02", "MTH-T02-C06-U01"]
+    rc, audited, out = _run(monkeypatch, tmp_path, capsys, argv)
+    assert sorted(audited) == ["c4", "u1", "u2", "u6"]  # C04 once; C06 absent from id_map; no sibling/lookalike units
+    assert "MTH-T02-C06" in out.err
+    assert rc == 0
+
+
+def test_non_dict_parent_chapter_counts_as_missing():
+    codes, missing = pa.with_parent_chapters(["MTH-T02-C05-U01"], {"MTH-T02-C05": "x", "MTH-T02-C05-U01": {"id": "u"}})
+    assert codes == ["MTH-T02-C05-U01"] and missing == ["MTH-T02-C05"]
+
+
+def test_with_parent_chapters_requires_exact(monkeypatch, tmp_path, capsys):
+    import pytest
+
+    with pytest.raises(SystemExit) as exc:
+        _run(monkeypatch, tmp_path, capsys, ["--with-parent-chapters", "MTH-T02-C04-U01"])
+    assert exc.value.code == 2
+
+
+def test_health_check_skill_names_exact_page_audit_and_units_db():
+    from pathlib import Path
+
+    from notion_sync import id_map
+
+    skill = (Path(__file__).resolve().parents[1] / ".claude/skills/health-check/SKILL.md").read_text(encoding="utf-8")
+    assert hasattr(id_map, "UNITS_DB") and hasattr(id_map, "query_all")
+    assert "notion_sync.id_map" in skill and "UNITS_DB" in skill
+    assert "page_audit --exact" in skill
+    assert "`UNITS_DB` read-only from `id_map.json`" not in skill
+    assert "sandbox_apply: Operation not permitted" in skill

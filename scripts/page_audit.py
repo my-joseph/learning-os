@@ -7,6 +7,7 @@ WARN = worth a look (an agent decides). Empty pages of units not started yet are
     python -m scripts.page_audit MTH-T02              # the topic, its chapters and units
     python -m scripts.page_audit MTH-T02-C01-U03      # one page
     python -m scripts.page_audit MTH-T02 --only-problems
+    python -m scripts.page_audit --exact MTH-T02-C04 MTH-T02-C04-U02   # exactly these pages, no descendants
 """
 
 from __future__ import annotations
@@ -271,9 +272,42 @@ def codes_in_scope(scope: str, id_map: dict) -> list[str]:
     )
 
 
+def codes_exact(scopes: list[str], id_map: dict) -> tuple[list[str], list[str]]:
+    """(codes, unknown): exactly the given codes, no descendants; unknown = not an auditable id_map page."""
+    known = [s for s in dict.fromkeys(scopes) if isinstance(id_map.get(s), dict) and kind_of(s)]
+    return sorted(known), [s for s in dict.fromkeys(scopes) if s not in known]
+
+
+def with_parent_chapters(codes: list[str], id_map: dict) -> tuple[list[str], list[str]]:
+    """(codes + each unit's parent chapter once, chapters missing from id_map): for the health check."""
+    out = list(codes)
+    missing: list[str] = []
+    for code in codes:
+        if kind_of(code) != "unit":
+            continue
+        chapter = re.sub(r"-U\d+$", "", code)
+        if chapter in out or chapter in missing:
+            continue
+        if isinstance(id_map.get(chapter), dict) and kind_of(chapter):
+            out.append(chapter)
+        else:
+            missing.append(chapter)
+    return sorted(out), missing
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m scripts.page_audit", description=__doc__.split("\n\n")[0])
-    ap.add_argument("scope", help="topic, chapter or unit code, e.g. MTH-T02")
+    ap.add_argument("scope", nargs="+", help="topic, chapter or unit code, e.g. MTH-T02")
+    ap.add_argument(
+        "--exact",
+        action="store_true",
+        help="audit only the given codes, not their chapters/units (unknown code exits 2)",
+    )
+    ap.add_argument(
+        "--with-parent-chapters",
+        action="store_true",
+        help="with --exact: also audit each unit's parent chapter once (a chapter missing from id_map.json is reported)",
+    )
     ap.add_argument("--only-problems", action="store_true", help="hide pages that pass and empty pages")
     args = ap.parse_args(argv)
 
@@ -281,10 +315,22 @@ def main(argv: list[str] | None = None) -> int:
 
     with open("id_map.json", encoding="utf-8") as f:
         id_map = json.load(f)
-    codes = codes_in_scope(args.scope, id_map)
-    if not codes:
-        print(f"No pages for {args.scope} in id_map.json", file=sys.stderr)
-        return 2
+    if args.exact:
+        codes, unknown = codes_exact(args.scope, id_map)
+        if unknown:
+            print(f"Unknown code(s) for --exact in id_map.json: {', '.join(unknown)}", file=sys.stderr)
+            return 2
+        if args.with_parent_chapters:
+            codes, missing = with_parent_chapters(codes, id_map)
+            for chapter in missing:
+                print(f"Parent chapter {chapter} is missing from id_map.json; not audited", file=sys.stderr)
+    else:
+        if args.with_parent_chapters:
+            ap.error("--with-parent-chapters requires --exact")
+        codes = sorted({c for scope in args.scope for c in codes_in_scope(scope, id_map)})
+        if not codes:
+            print(f"No pages for {' '.join(args.scope)} in id_map.json", file=sys.stderr)
+            return 2
     token = require_token(load_env().get("NOTION_TOKEN"))
     fails = 0
     empty = []
