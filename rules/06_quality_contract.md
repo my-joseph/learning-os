@@ -145,7 +145,7 @@ Sources: Webb's Depth of Knowledge (math descriptors); NAEP mathematical complex
 - **Check a math variant bank / coverage:** `.venv/bin/python -m math_engine.variant_bank --check <UNIT>` and `.venv/bin/python -m math_engine.variant_bank --coverage <UNIT>`
 - **Report Similar coverage for math drills** (informational, never fails) with `.venv/bin/python -m math_engine.variant_bank --coverage-gate`.
 - **Batch quality audit (G5):** `.venv/bin/python -m math_engine.audit`
-- **Corpus baseline gates (math):** `.venv/bin/python -m math_engine.ai_drill_ingest --l2-step-gate`, `--step-detail-gate`, and `--math-period-gate`
+- **Corpus baseline gates (math):** `.venv/bin/python -m math_engine.ai_drill_ingest --l2-step-gate`, `--step-detail-gate`, and `--math-period-gate`; `.venv/bin/python -m math_engine.gate_sweep [--base origin/main]` is the report-only sweep of those gates without baseline exemptions (counts and IDs; never writes)
 - **Skills taxonomy & drill coverage report:** `.venv/bin/python -m scripts.coverage_report`
 - **Run the Python test suite:** `.venv/bin/python -m pytest -n auto -q`
 

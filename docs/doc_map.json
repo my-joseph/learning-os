@@ -265,5 +265,11 @@
   "scripts/english_archetype_gap.py": [
     "docs/english_archetypes.md",
     "rules/07_problem_generation.md"
+  ],
+  "math_engine/gate_sweep.py": [
+    "rules/07_problem_generation.md",
+    "rules/06_quality_contract.md",
+    ".claude/skills/dispatch-worker/common.md",
+    "CLAUDE.md"
   ]
 }
