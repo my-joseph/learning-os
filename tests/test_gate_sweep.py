@@ -219,7 +219,7 @@ def test_main_exits_3_when_a_delta_is_unavailable_and_prints_the_gate(corpus, mo
     assert gs.main(["--root", str(corpus), "--base", "origin/main"]) == gs.EXIT_DELTA_UNAVAILABLE == 3
     captured = capsys.readouterr()
     assert "step-detail: delta unavailable (base: RuntimeError)" in captured.out
-    assert "delta unavailable for step-detail" in captured.err
+    assert "unavailable for step-detail" in captured.err
     assert gs.main(["--root", str(corpus), "--base", "origin/main", "--json"]) == 3
     assert json.loads(capsys.readouterr().out)["delta"]["step-detail"]["error"] == "base: RuntimeError"
 
@@ -238,3 +238,13 @@ def test_failed_base_driver_still_removes_its_temp_dir(corpus, monkeypatch):
     with pytest.raises(ValueError, match="could not be run"):
         gs.collect_at_ref(corpus, "HEAD")
     assert made and not Path(made[0]).exists()
+
+
+def test_head_gate_error_without_base_exits_3_with_class_name_only(corpus, monkeypatch, capsys):
+    monkeypatch.setattr(gs, "collect", lambda root: _report(math_period="KeyError"))
+    assert gs.main(["--root", str(corpus)]) == gs.EXIT_DELTA_UNAVAILABLE
+    captured = capsys.readouterr()
+    assert "math-period: unavailable (KeyError)" in captured.out
+    assert "unavailable for math-period" in captured.err and SECRET not in captured.out + captured.err
+    monkeypatch.setattr(gs, "collect", lambda root: _report())
+    assert gs.main(["--root", str(corpus)]) == 0
