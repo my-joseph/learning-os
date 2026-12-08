@@ -13,7 +13,7 @@
       "archetypeKey": "t02-c01-u02-factoring-monic-zero-product",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Solve for $x$: $2x^2 - 14x = 0$.",
+      "prompt": "Solve for $x$: $2x^2 - 14x = 0$",
       "display": "2x^2 - 14x = 0",
       "plainText": "2*x^2 - 14*x = 0",
       "givens": {
@@ -130,7 +130,7 @@
       "archetypeKey": "t02-c01-u02-square-root-property",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Solve for $x$ over the complex numbers: $(x - 3)^2 + 16 = 0$.",
+      "prompt": "Solve for $x$ over the complex numbers: $(x - 3)^2 + 16 = 0$",
       "display": "(x - 3)^2 + 16 = 0",
       "plainText": "(x - 3)^2 + 16 = 0",
       "givens": {
@@ -247,33 +247,33 @@
       "archetypeKey": "t02-c01-u02-factoring-nonmonic-rearrange",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Find the larger solution of $(x - 1)(x + 3) = 12$.",
-      "display": "(x - 1)(x + 3) = 12",
-      "plainText": "(x - 1)*(x + 3) = 12",
+      "prompt": "What is the larger solution of $(x - 5)(x + 2) = 18$?",
+      "display": "(x - 5)(x + 2) = 18",
+      "plainText": "(x - 5)*(x + 2) = 18",
       "givens": {
-        "p": 1,
-        "q": 3,
-        "k": 12
+        "p": 5,
+        "q": 2,
+        "k": 18
       },
       "constants": {},
       "trapGivens": [
-        1,
-        12
+        5,
+        18
       ],
       "answerSpec": {
         "type": "number",
-        "value": "3",
+        "value": "7",
         "tolerance": 0
       },
-      "answerPlain": "3",
-      "answerDisplay": "3",
+      "answerPlain": "7",
+      "answerDisplay": "7",
       "inputHint": "Enter a number",
       "commonTrapTag": "t02-c01-u02-zero-product-nonzero-rhs-trap",
-      "trapDerivation": "12 + 1",
-      "trapValue": "13",
+      "trapDerivation": "18 + 5",
+      "trapValue": "23",
       "verify": {
-        "source": "(-2 + sqrt(2^2 - 4*1*(-15))) / 2",
-        "trapValue": "13"
+        "source": "(3 + sqrt((-3)^2 - 4*1*(-28))) / 2",
+        "trapValue": "23"
       },
       "checkpointHint": "Expand and move every term to one side so the equation equals zero before factoring.",
       "references": [
@@ -281,38 +281,42 @@
       ],
       "steps": [
         {
-          "latex": "x^2 + 2x - 3 = 12",
+          "latex": "x^2 - 3x - 10 = 18",
           "explain": "Expand the product of the two binomials on the left side.",
+          "work": [
+            "x^2 + 2x - 5x - 10 = 18"
+          ],
           "eq": [
-            "(3 - 1)*(3 + 3)",
-            "12"
+            "(7 - 5)*(7 + 2)",
+            "18"
           ]
         },
         {
-          "latex": "x^2 + 2x - 15 = 0",
-          "explain": "Subtract 12 from both sides so the right-hand side is zero.",
+          "latex": "x^2 - 3x - 28 = 0",
+          "explain": "Subtract 18 from both sides so the right-hand side is zero.",
+          "op": "-18",
           "eq": [
-            "-3 - 12",
-            "-15"
+            "-10 - 18",
+            "-28"
           ]
         },
         {
-          "latex": "(x + 5)(x - 3) = 0",
+          "latex": "(x - 7)(x + 4) = 0",
           "explain": "Factor the resulting quadratic trinomial."
         },
         {
-          "latex": "x \\in \\{-5, 3\\}",
+          "latex": "x \\in \\{-4, 7\\}",
           "explain": "Apply the Zero Product Property to solve each linear factor for x."
         },
         {
-          "latex": "x = 3",
+          "latex": "x = 7",
           "explain": "Select the larger of the two solutions.",
-          "val": "3"
+          "val": "7"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "Expanding and rearranging (x - 1)(x + 3) = 12 to x^2 + 2x - 15 = 0 yields larger root 3, trapValue 13 matches zero-product-nonzero-rhs-trap, and all steps and hints are valid."
+        "note": "Expanding and rearranging (x - 5)(x + 2) = 18 to x^2 - 3x - 28 = 0 yields larger root 7, trapValue 23 matches zero-product-nonzero-rhs-trap, and all steps and hints are valid."
       },
       "referenceBadges": [
         {
@@ -368,33 +372,33 @@
       "archetypeKey": "t02-c01-u02-discriminant-classification",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Find the value of $k$ such that $x^2 - 6x + k = 0$ has a repeated real solution.",
-      "display": "x^2 - 6x + k = 0,\\quad \\Delta = 0",
-      "plainText": "x^2 - 6*x + k = 0",
+      "prompt": "Find the value of $k$ such that $x^2 - 14x + k = 0$ has a repeated real solution.",
+      "display": "x^2 - 14x + k = 0,\\quad \\Delta = 0",
+      "plainText": "x^2 - 14*x + k = 0",
       "givens": {
-        "b": 6
+        "b": 14
       },
       "constants": {
         "four": 4
       },
       "trapGivens": [
-        6,
+        14,
         4
       ],
       "answerSpec": {
         "type": "number",
-        "value": "9",
+        "value": "49",
         "tolerance": 0
       },
-      "answerPlain": "9",
-      "answerDisplay": "9",
+      "answerPlain": "49",
+      "answerDisplay": "49",
       "inputHint": "Enter a number",
       "commonTrapTag": "t02-c01-u02-forgot-square-negative-b-trap",
-      "trapDerivation": "-6^2 / 4",
-      "trapValue": "-9",
+      "trapDerivation": "-14^2 / 4",
+      "trapValue": "-49",
       "verify": {
-        "source": "6^2 / 4",
-        "trapValue": "-9"
+        "source": "14^2 / 4",
+        "trapValue": "-49"
       },
       "checkpointHint": "Set the discriminant equal to zero, paying close attention to the sign when squaring the linear coefficient.",
       "references": [
@@ -402,30 +406,34 @@
       ],
       "steps": [
         {
-          "latex": "(-6)^2 - 4(1)(k) = 0",
+          "latex": "(-14)^2 - 4(1)(k) = 0",
           "explain": "Set the discriminant b^2 - 4ac equal to zero for a repeated real root.",
           "eq": [
-            "(-6)^2",
-            "36"
+            "(-14)^2",
+            "196"
           ]
         },
         {
-          "latex": "36 - 4k = 0",
+          "latex": "196 - 4k = 0",
           "explain": "Evaluate the square of the negative coefficient."
         },
         {
-          "latex": "4k = 36",
+          "latex": "4k = 196",
           "explain": "Isolate the term containing k."
         },
         {
-          "latex": "k = 9",
+          "latex": "k = 49",
           "explain": "Divide both sides by 4 to find k.",
-          "val": "9"
+          "op": "÷4",
+          "work": [
+            "\\frac{4k}{4} = \\frac{196}{4}"
+          ],
+          "val": "49"
         }
       ],
       "review": {
         "verdict": "pass",
-        "note": "Setting the discriminant of x^2 - 6x + k = 0 to zero gives k = 9, trapValue -9 matches forgot-square-negative-b-trap, and the four steps and non-leaking hints are clear."
+        "note": "Setting the discriminant of x^2 - 14x + k = 0 to zero gives k = 49, trapValue -49 matches forgot-square-negative-b-trap, and the four steps and non-leaking hints are clear."
       },
       "referenceBadges": [
         {
@@ -668,32 +676,35 @@
       "archetypeKey": "t02-c01-u02-quadratic-formula",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "For what value of $k$ does $x^2 + (k - 2)x + 4 = 0$ have a repeated positive root?",
-      "display": "x^2 + (k - 2)x + 4 = 0",
-      "plainText": "x^2 + (k - 2)*x + 4 = 0",
+      "prompt": "For what value of $k$ does $x^2 + (k - 5)x + 36 = 0$ have a repeated positive root?",
+      "display": "x^2 + (k - 5)x + 36 = 0",
+      "plainText": "x^2 + (k - 5)*x + 36 = 0",
       "givens": {
-        "d": 2,
-        "c": 4
+        "d": 5,
+        "c": 36
       },
-      "constants": {},
+      "constants": {
+        "four": 4
+      },
       "trapGivens": [
-        2,
+        5,
+        36,
         4
       ],
       "answerSpec": {
         "type": "number",
-        "value": "-2",
+        "value": "-7",
         "tolerance": 0
       },
-      "answerPlain": "-2",
-      "answerDisplay": "-2",
+      "answerPlain": "-7",
+      "answerDisplay": "-7",
       "inputHint": "Enter a number",
       "commonTrapTag": "t02-c01-u02-quadratic-formula-sign-of-b-trap",
-      "trapDerivation": "2 + 4",
-      "trapValue": "6",
+      "trapDerivation": "5 + sqrt(4 * 36)",
+      "trapValue": "17",
       "verify": {
-        "source": "2 - sqrt(16)",
-        "trapValue": "6"
+        "source": "5 - sqrt(4 * 36)",
+        "trapValue": "17"
       },
       "checkpointHint": "Find every parameter value that makes the discriminant zero, then test the sign of the resulting repeated root.",
       "references": [
@@ -701,53 +712,53 @@
       ],
       "steps": [
         {
-          "latex": "(k - 2)^2 - 4(1)(4) = 0",
-          "explain": "Set the discriminant equal to zero for a repeated root.",
+          "latex": "x = -\\frac{k - 5}{2}",
+          "explain": "Use the repeated-root formula x = -b / (2a); a positive root requires -(k - 5) / 2 > 0, so k < 5.",
           "eq": [
-            "4*1*4",
-            "16"
+            "-((-7) - 5) / 2",
+            "6"
           ]
         },
         {
-          "latex": "(k - 2)^2 = 16",
+          "latex": "(k - 5)^2 - 4(1)(36) = 0",
+          "explain": "Set the discriminant equal to zero for a repeated root.",
+          "eq": [
+            "4*1*36",
+            "144"
+          ]
+        },
+        {
+          "latex": "(k - 5)^2 = 144",
           "explain": "Isolate the squared expression."
         },
         {
-          "latex": "k - 2 = \\pm 4",
-          "explain": "Take both square roots of 16."
+          "latex": "k - 5 = \\pm 12",
+          "explain": "Take both square roots of 144."
         },
         {
-          "latex": "k \\in \\{-2, 6\\}",
-          "explain": "Add 2 to both branches to obtain both candidate values for k."
+          "latex": "k \\in \\{-7, 17\\}",
+          "explain": "Add 5 to both branches to obtain both candidate values for k."
         },
         {
-          "latex": "x = -\\frac{k - 2}{2}",
-          "explain": "Use the repeated-root formula x = -b / (2a) to check which candidate gives a positive root.",
-          "eq": [
-            "-((-2) - 2) / 2",
-            "2"
-          ]
-        },
-        {
-          "latex": "k = -2",
-          "explain": "Reject k = 6 (which gives x = -2) and keep k = -2 (which gives x = 2).",
-          "val": "-2"
+          "latex": "k = -7",
+          "explain": "Reject k = 17 (which gives x = -6 < 0) and keep k = -7 (which gives x = 6 > 0).",
+          "val": "-7"
         }
       ],
       "blindSolve": {
-        "answer": "-2",
+        "answer": "-7",
         "ambiguous": false,
         "setup": "given",
         "strategy": "prescribed",
         "check": "edge",
-        "edgeRejected": "k = 6 (produces repeated negative root x = -2)",
+        "edgeRejected": "k = 17 (produces repeated negative root x = -6)",
         "task": "compute",
         "reverse": true,
         "steps": 4
       },
       "review": {
         "verdict": "pass",
-        "note": "Setting the discriminant of x^2 + (k - 2)x + 4 = 0 to zero gives k in {-2, 6} and filtering for a positive repeated root via -b/(2a) uniquely selects k = -2 against trapValue 6, with clean steps and hints."
+        "note": "Setting the discriminant of x^2 + (k - 5)x + 36 = 0 to zero gives k in {-7, 17} and filtering for a positive repeated root via -b/(2a) uniquely selects k = -7 against trapValue 17, with clean steps and hints."
       },
       "referenceBadges": [
         {
@@ -876,7 +887,11 @@
         },
         {
           "latex": "w^2 + 10w - 24 = 0",
-          "explain": "Divide every term by 4."
+          "op": "÷4",
+          "work": [
+            "\\frac{4w^2}{4} + \\frac{40w}{4} - \\frac{96}{4} = \\frac{0}{4}"
+          ],
+          "explain": "Divide every term by $4$ and simplify."
         },
         {
           "latex": "(w + 12)(w - 2) = 0",
@@ -965,7 +980,7 @@
       "archetypeKey": "t02-c01-u02-discriminant-vieta-parameter-synthesis",
       "context": "",
       "verificationLevel": "partial",
-      "prompt": "Find the real value of $k$ for which $x^2 - kx + k + 2 = 0$ has two distinct real roots $\\alpha$ and $\\beta$ satisfying $\\alpha^2 + \\beta^2 = 11$.",
+      "prompt": "Find the real value of $k$ for which $x^2 - kx + k + 2 = 0$ has two distinct real roots $\\alpha$ and $\\beta$ satisfying $\\alpha^2 + \\beta^2 = 11$",
       "display": "r_1 + r_2 = -\\frac{b}{a},\\quad r_1 r_2 = \\frac{c}{a},\\quad \\Delta > 0",
       "plainText": "r_1 + r_2 = -b/a, r_1*r_2 = c/a, b^2 - 4*a*c > 0",
       "givens": {
@@ -1009,6 +1024,14 @@
           "explain": "Express the product of the roots in terms of k using Vieta's formula."
         },
         {
+          "latex": "\\Delta = k^2 - 4(k + 2) > 0",
+          "explain": "Require the quadratic's discriminant to be strictly positive for two distinct real roots.",
+          "eq": [
+            "(-3)^2 - 4*(-3 + 2)",
+            "13"
+          ]
+        },
+        {
           "latex": "(\\alpha + \\beta)^2 - 2\\alpha\\beta = 11",
           "explain": "Rewrite the sum of squares in terms of the sum and product of the roots."
         },
@@ -1029,12 +1052,8 @@
           "explain": "Factor the quadratic in k to find the candidate parameters."
         },
         {
-          "latex": "\\Delta = k^2 - 4(k + 2) > 0",
-          "explain": "Require the quadratic's discriminant to be strictly positive for two distinct real roots.",
-          "eq": [
-            "(-3)^2 - 4*(-3 + 2)",
-            "13"
-          ]
+          "latex": "k \\in \\{-3, 5\\}",
+          "explain": "Apply the Zero Product Property to obtain both candidate values for k."
         },
         {
           "latex": "k = -3",
@@ -1074,7 +1093,7 @@
         "G2": {
           "passed": true,
           "level": 4,
-          "stepCount": 8,
+          "stepCount": 9,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [

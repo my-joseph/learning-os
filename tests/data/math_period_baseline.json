@@ -79,12 +79,6 @@
       "Q09": "5c36a604302f2b64573db97ea8e54b3df47d96d5623f4ac61cfd8e73e1b39d0f",
       "Q10": "a5984a9e306740e1399651c603ecd4b6f53b128711eb571214a80fbb9f3abf80"
     },
-    "DRL-MTH-T02-C01-U02-01": {
-      "Q01": "a9d41c85bd454f66aa58532239ea0033a39059f995453b01ef1334dc02ff7ebb",
-      "Q02": "7d38175686b6bc3b0306150f5cf805095c58c37bfcb7a088ef10993c21e2f459",
-      "Q03": "8f6fb24965414ed54b806a4ff3db48ab6cf5e063031a505797f8221aa9906e87",
-      "Q08": "35d1d87906ed1a31415aef667681d6ce85f7fa4f4bfac1998245f209fd03fce7"
-    },
     "DRL-MTH-T02-C01-U03-01": {
       "Q01": "771574b9799fba179c3e6791555ec0088878a92aee98dfcd53a451075fa11f69",
       "Q02": "a8c903df2f4264a3ab42009b3da804fd3516f4cb06e9603849587810d58a108d",
@@ -272,21 +266,6 @@
       "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-19": "c14afd9d231869bc22b9c60c0eb7e339d237874e7dcd69b8122f297c5ccf2204",
       "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-20": "1202c16c4923985b0418620a9ef61551746e81652c270ecd755c6602cd82c898",
       "VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-21": "60fa0a4c6c582664744f4cf09f74a1f04d06dcee9dca58b20518ca22203fc0f9"
-    },
-    "MTH-T02-C01-U02": {
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-01": "500107d93ac52dc757e2e1c5cedb255cb1b8e64d01700af5f0e5453ef87ca9ed",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-02": "11fda3570d150bfce93600e64d6127da7e9d931e7aeea99806af5d9842b02faf",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-03": "6e5ee2b9f51f6e5b11709b7b1ec0e2c9952e63126d5254653f7c8cb9b97fa4c8",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-01": "3ce959cb01cf7d344ce6e77b38e288534c3b7547db15dbdb3d2562346085033e",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-02": "fd724081deb16d3fb12225fc03a9d7aece88803e958b18e64fb099001684663f",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-03": "35bf8a5225e33f8aba83ac70872be895807f48b0ffe7481d9004c0b00e1a8bd1",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01": "c3749977e7e096b4cdc08d6b2afd82ae62a2a3a2975eb14b7b969b2b00718031",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02": "e26fafc896514ea97ab833a8c13acac5d7a444ab02a75a4bf44915ab41f8ea18",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03": "782654da5858c15fd3d2c72f6c90e1480cf10d62f808b56113fc46dceabee49b",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-03": "886ed439fe8330410cbb868830312cee1557aea96cabd17578eba5b46387a2e9",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01": "b32e1f5dd99b9b56660baa32a8a90d68efe60c31ec2ef3762f7a2f0a22aba7c9",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02": "0285aa3ee66db1b4323e83d749a72a52d3b7d09e6f2f14b065a275d46aba1055",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03": "541669fdd78210de443819a85fc36cb19cf238f833e49c00a7c252e078ab85f4"
     },
     "MTH-T02-C01-U03": {
       "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-01": "41e0aeea9cf7b38c150f7350804e6a97576ec66dd0f8818bbdaf76068346197d",
