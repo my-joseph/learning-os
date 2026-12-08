@@ -14,6 +14,10 @@ export default function EnglishHomePage() {
         <p className="text-sm text-foreground-secondary">Practice that runs on this computer.</p>
       </header>
       <Card className="space-y-2 p-5 sm:p-6">
+        <Heading variant="section"><Link href="/english/practice" className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Practice</Link></Heading>
+        <p className="text-sm text-foreground-secondary">Reading and writing questions, one at a time, with a short summary at the end.</p>
+      </Card>
+      <Card className="space-y-2 p-5 sm:p-6">
         <Heading variant="section"><Link href="/english/words" className="underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">My words</Link></Heading>
         <p className="text-sm text-foreground-secondary">A short session with the words you collected: recall what is due, meet up to 2 new words, and see how your words are growing.</p>
       </Card>
