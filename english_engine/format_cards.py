@@ -1,9 +1,17 @@
 """Offline English format-card migration and catalogue invariants."""
 
+import argparse
 import hashlib
 import json
+import os
+import tempfile
+from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from jsonschema import Draft202012Validator
+
+from english_engine.skill_channels import normalise_card
 
 SCHEMA_PATH = Path(__file__).with_name("format_schema.json")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
@@ -56,7 +64,7 @@ def _migrate_reference(ref: dict) -> dict:
 
 
 def migrate_pilot_card(card: dict, *, verified_evidence: dict[tuple[str, str, str], dict] | None = None) -> dict:
-    """Convert the pre-foundation pilot shape without changing its identity or references."""
+    """Convert the pre-foundation pilot shape to a v1 foundation card (schema v2 comes from normalise_card)."""
     if card.get("schemaVersion") != 1 or "cefr" not in card:
         raise ValueError("Expected a pre-foundation pilot card with a target band")
     target = card["cefr"]
@@ -102,9 +110,16 @@ def migrate_pilot_card(card: dict, *, verified_evidence: dict[tuple[str, str, st
     return result
 
 
-def merge_format_observations(current: dict, incoming: dict) -> dict:
-    """Union validated observations for an existing format, refusing conflicting contracts."""
-    identity = ("formatId", "skill", "stimulusRelation", "responseType", "check")
+def merge_format_observations(
+    current: dict, incoming: dict, *, channels: dict[str, dict[str, str]] | None = None
+) -> dict:
+    """Union validated observations for an existing format, refusing conflicting contracts.
+
+    Both cards are normalised to schema v2 first, so a v1 catalogue card merges with a v2 card.
+    """
+    current = normalise_card(current, channels)
+    incoming = normalise_card(incoming, channels)
+    identity = ("formatId", "skillChannel", "stimulusRelation", "responseType", "check")
     if any(current[field] != incoming[field] for field in identity):
         raise ValueError("Format contract mismatch")
     refs = {_observation_key(ref): ref for ref in current["sourceRefs"]}
@@ -130,11 +145,15 @@ def merge_format_observations(current: dict, incoming: dict) -> dict:
 
 
 def write_migrated_pilot(
-    source: Path, output: Path, *, verified_evidence: dict[tuple[str, str, str], dict] | None = None
+    source: Path,
+    output: Path,
+    *,
+    verified_evidence: dict[tuple[str, str, str], dict] | None = None,
+    channels: dict[str, dict[str, str]] | None = None,
 ) -> None:
     """Write a separate local catalogue, refusing to overwrite any file."""
     cards = [
-        migrate_pilot_card(json.loads(line), verified_evidence=verified_evidence)
+        normalise_card(migrate_pilot_card(json.loads(line), verified_evidence=verified_evidence), channels)
         for line in source.read_text(encoding="utf-8").splitlines()
         if line
     ]
@@ -150,3 +169,106 @@ def write_migrated_pilot(
 def originality_requires_review(*, distinctive_detail: bool, corroborating_components: int, arrangement: bool) -> bool:
     """Triage comparison signals from a reviewer or local matcher. Never certify originality."""
     return distinctive_detail or corroborating_components >= 2 or arrangement
+
+
+CORES_DIR = Path(__file__).resolve().parent.parent / "sources" / "_cores"
+BACKUP_SUFFIX = ".pre-skillchannel"
+
+
+def catalogue_files(directory: Path) -> list[Path]:
+    """Live local catalogues. Frozen ``*.pre-*`` backups are never rewritten."""
+    return sorted(path for path in directory.glob("ENG-*.jsonl") if ".pre-" not in path.name)
+
+
+def migrate_catalogue_text(text: str, validator: Draft202012Validator, channels: dict | None) -> tuple[str, Counter]:
+    """Upgrade every card of one catalogue file to v2 and validate it. Raises ValueError on any bad card."""
+    stats: Counter = Counter()
+    lines = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        card = json.loads(line)
+        if "cefr" in card:
+            # Pre-foundation pilot input: not a catalogue. It is upgraded by migrate_pilot_card plus
+            # normalise_card when converted, so it is only checked against the table here.
+            normalise_card(card, channels)
+            stats["pilotShapeChecked"] += 1
+            continue
+        if card.get("schemaVersion") == 1:
+            stats["upgraded"] += 1
+        else:
+            stats["alreadyV2"] += 1
+        upgraded = normalise_card(card, channels)
+        errors = list(validator.iter_errors(upgraded))
+        if errors:
+            raise ValueError(f"line {number}: schema validation failed")
+        validate_catalogue_invariants(upgraded)
+        stats[f"channel:{upgraded['skillChannel']}"] += 1
+        lines.append(json.dumps(upgraded, ensure_ascii=False))
+    if stats["pilotShapeChecked"] and lines:
+        raise ValueError("A file mixes pilot-shape and foundation-shape cards")
+    return "".join(f"{row}\n" for row in lines), stats
+
+
+def migrate_catalogues(directory: Path, *, dry_run: bool, channels: dict | None = None) -> dict[str, int]:
+    """Rewrite local ENG-*.jsonl catalogues to v2, backing each up first. Returns counts only.
+
+    Everything is validated before anything is written, so a failure leaves all files untouched.
+    """
+    validator = Draft202012Validator(json.loads(SCHEMA_PATH.read_text(encoding="utf-8")))
+    totals: Counter = Counter()
+    totals["errors"] += 0
+    pending: list[tuple[Path, str, str]] = []
+    for path in catalogue_files(directory):
+        original = path.read_text(encoding="utf-8")
+        try:
+            new_text, stats = migrate_catalogue_text(original, validator, channels)
+        except ValueError as exc:
+            totals["errors"] += 1
+            totals["files"] += 1
+            print(f"ERROR in catalogue file #{totals['files']}: {exc}")
+            continue
+        totals["files"] += 1
+        totals.update(stats)
+        if stats["upgraded"]:
+            pending.append((path, original, new_text))
+    totals["filesToRewrite"] = len(pending)
+    if totals["errors"] or dry_run:
+        return dict(totals)
+    for path, _original, _new in pending:
+        backup = path.with_name(path.stem + BACKUP_SUFFIX + path.suffix)
+        if backup.exists():
+            raise ValueError("A skillChannel backup already exists; move it aside first")
+    for path, original, new_text in pending:
+        backup = path.with_name(path.stem + BACKUP_SUFFIX + path.suffix)
+        with backup.open("x", encoding="utf-8") as handle:
+            handle.write(original)
+        handle_fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".skillchannel-", suffix=".tmp")
+        with os.fdopen(handle_fd, "w", encoding="utf-8") as handle:
+            handle.write(new_text)
+        os.replace(tmp_name, path)
+    totals["rewritten"] = len(pending)
+    return dict(totals)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m english_engine.format_cards --migrate-skill-channel [--dry-run]``. Prints counts only."""
+    parser = argparse.ArgumentParser(description="Migrate local ENG-*.jsonl format catalogues to schema v2.")
+    parser.add_argument("--migrate-skill-channel", action="store_true", required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dir", type=Path, default=CORES_DIR)
+    args = parser.parse_args(argv)
+    if not args.dir.is_dir():
+        print("SKIPPED: no local catalogue directory found.")
+        return 0
+    try:
+        counts = migrate_catalogues(args.dir, dry_run=args.dry_run)
+    except ValueError as exc:
+        print(f"FAIL: {exc}")
+        return 1
+    print(f"{'DRY-RUN' if args.dry_run else 'DONE'}: {counts}")
+    return 1 if counts.get("errors") else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

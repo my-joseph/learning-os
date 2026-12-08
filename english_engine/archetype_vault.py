@@ -9,6 +9,13 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from english_engine.skill_channels import (
+    CHANNELS_PATH,
+    check_channel_table_consistency,
+    load_channel_table,
+    normalise_card,
+)
+
 SCHEMA_PATH = Path(__file__).with_name("archetype_schema.json")
 KNOWN_FORMATS_PATH = Path(__file__).with_name("known_format_ids.json")
 VAULT_DIR = Path(__file__).with_name("language_vault")
@@ -21,20 +28,38 @@ def load_known_formats(
     """Load committed format IDs and optionally cross-check against a local JSONL catalogue."""
     data = json.loads(formats_path.read_text(encoding="utf-8"))
     formats: dict[str, dict[str, str]] = dict(data["formats"])
+    if formats_path.resolve() == KNOWN_FORMATS_PATH.resolve():
+        check_channel_table_consistency(formats, load_channel_table())
     if catalogue_path is not None and catalogue_path.exists():
         for line in catalogue_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
-            card = json.loads(line)
+            card = normalise_card(json.loads(line), load_channel_table())
             fid = card["formatId"]
             contract = {
                 "responseType": card["responseType"],
                 "checkMode": card["check"]["mode"],
+                "skillChannel": card["skillChannel"],
             }
             if fid in formats and formats[fid] != contract:
                 raise ValueError(f"Local catalogue contract mismatch for {fid}")
             formats[fid] = contract
     return formats
+
+
+VAULT_SCHEMA_VERSION = 2
+ALIAS_CONTENT = {"grammar": "grammar", "vocab": "vocabulary"}
+
+
+def _reject_old_shape(vault_data: dict[str, Any]) -> None:
+    """An old-shape vault fails loudly. It is not migrated on load because the content of each
+    binding is a judgement (a vocabulary pack binds a grammar-named format) that no rule can derive."""
+    if vault_data.get("schemaVersion") != VAULT_SCHEMA_VERSION:
+        raise ValueError(
+            f"Vault schemaVersion {vault_data.get('schemaVersion')!r} is not supported; "
+            f"expected {VAULT_SCHEMA_VERSION}. Add content (grammar|vocabulary) to every formats[] binding, "
+            "then set schemaVersion to 2 on the vault and each archetype. The archetype-level skill is now an optional alias."
+        )
 
 
 def _validate_schema(vault_data: dict[str, Any]) -> None:
@@ -53,6 +78,7 @@ def validate_vault(
     known_formats: dict[str, dict[str, str]] | None = None,
 ) -> None:
     """Validate structural schema, format references, error-pattern invariants, and scope."""
+    _reject_old_shape(vault_data)
     _validate_schema(vault_data)
     formats_registry = known_formats if known_formats is not None else load_known_formats()
 
@@ -69,6 +95,12 @@ def validate_vault(
         trap_tags = [ep["trapTag"] for ep in arch["errorPatterns"]]
         if len(set(trap_tags)) != len(trap_tags):
             raise ValueError(f"{key}: duplicate trapTag in errorPatterns")
+
+        alias = arch.get("skill")
+        if alias in ALIAS_CONTENT:
+            for fmt in arch["formats"]:
+                if fmt["content"] != ALIAS_CONTENT[alias]:
+                    raise ValueError(f"{key}: skill alias '{alias}' conflicts with content of '{fmt['formatId']}'")
 
         bound_ids = [fmt["formatId"] for fmt in arch["formats"]]
         for fid in set(bound_ids) | set(arch["sourceCards"]):
@@ -214,13 +246,32 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BANK_PATH = REPO_ROOT / "progress" / "_english" / "vocab.json"
 
 
-def tracked_archetype_files() -> list[Path]:
+FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
+
+
+def _files_under(root: Path) -> list[Path]:
+    return sorted(path for path in root.rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+
+
+def tracked_archetype_files(vault_dir: Path = VAULT_DIR, fixtures_dir: Path = FIXTURES_DIR) -> list[Path]:
     """Tracked vault, fixture and doc files that must never hold private-bank data."""
-    files = sorted(VAULT_DIR.glob("*.json"))
-    files += [KNOWN_FORMATS_PATH, SCHEMA_PATH]
-    files += sorted((REPO_ROOT / "tests" / "fixtures").glob("english_archetype*.json"))
+    files = _files_under(vault_dir)
+    files += [KNOWN_FORMATS_PATH, SCHEMA_PATH, CHANNELS_PATH, Path(__file__).with_name("format_schema.json")]
+    if fixtures_dir.is_dir():
+        for path in sorted(fixtures_dir.glob("english_*")):
+            files += _files_under(path) if path.is_dir() else [path]
     files += [REPO_ROOT / "docs" / "english_archetypes.md"]
     return [path for path in files if path.exists()]
+
+
+def unscanned_files(scanned: list[Path], vault_dir: Path = VAULT_DIR, fixtures_dir: Path = FIXTURES_DIR) -> list[Path]:
+    """Files under the vault directory or named ``english_*`` in the fixtures that the scan list misses."""
+    on_disk = _files_under(vault_dir)
+    if fixtures_dir.is_dir():
+        for path in sorted(fixtures_dir.glob("english_*")):
+            on_disk += _files_under(path) if path.is_dir() else [path]
+    scanned_set = {path.resolve() for path in scanned}
+    return [path for path in on_disk if path.resolve() not in scanned_set]
 
 
 def main(argv: list[str] | None = None) -> int:

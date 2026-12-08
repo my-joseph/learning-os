@@ -253,6 +253,14 @@
     "docs/sources.md",
     "docs/english_format_extraction.md"
   ],
+  "english_engine/skill_channels.py": [
+    "docs/english_format_extraction.md",
+    "docs/english_archetypes.md"
+  ],
+  "english_engine/known_format_ids.json": [
+    "docs/english_format_extraction.md",
+    "docs/english_archetypes.md"
+  ],
   "english_engine/archetype_*": [
     "docs/english_archetypes.md",
     "docs/english_format_extraction.md",
