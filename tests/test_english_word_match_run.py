@@ -606,3 +606,63 @@ def test_dry_run_reports_how_many_calls_a_real_run_makes(monkeypatch):
     go(real, entries)
     assert len(real.calls) <= counts["callsMax"]
     assert len(real.stage(run.MATCHER_PROMPT)) == counts["matcherCalls"]
+
+
+def _seed_pending(entries, matcher="claude-sonnet-5-5"):
+    """Pairs proposed earlier and still pending, as an interrupted run leaves them."""
+    ctx = ctx_for(entries)
+    store = wm.new_store()
+    for e in entries:
+        w = ws.opaque_word_id(e["id"])
+        wm.propose(store, w, "syn-arch-a", "[thing]", "collocation", "strong", matcher, "pv0", "2030-01-01", ctx)
+        wm.mark_checked(store, w, "syn-arch-b", ctx)
+    wm.save_store(store)
+
+
+def test_limit_bounds_every_word_sent_matcher_and_reviewer_together():
+    old = [entry(n) for n in range(10, 20)]
+    _seed_pending(old)
+    entries = [entry(1), *old]
+    fake = Fake()
+    counts = go(fake, entries, limit=1)
+    sent = {w["word"] for c in fake.calls for w in json.loads(c["stdin"])["words"].values()}
+    assert sent == {"zorp1"}  # the one new word is matched and reviewed; the 10 older pending words wait
+    assert counts["words"] == 1 and counts["pendingToReview"] == 2
+    # next run: nothing new, limit 3 reviews only 3 of the older pending words
+    again = Fake()
+    go(again, entries, limit=3)
+    sent = {w["word"] for c in again.calls for w in json.loads(c["stdin"])["words"].values()}
+    assert len(sent) == 3 and again.stage(run.MATCHER_PROMPT) == []
+
+
+def test_limit_older_pending_fill_the_remaining_budget_and_dry_run_matches():
+    old = [entry(n) for n in range(10, 20)]
+    _seed_pending(old)
+    entries = [entry(1), *old]
+    dry = go(Fake(), entries, limit=4, dry_run=True)
+    assert dry["words"] == 1 and dry["pendingToReview"] <= 3 * 1 + 2  # this run's word plus at most 3 older
+    fake = Fake()
+    go(fake, entries, limit=4)
+    sent = {w["word"] for c in fake.calls for w in json.loads(c["stdin"])["words"].values()}
+    assert len(sent) <= 4 and "zorp1" in sent
+    assert go(Fake(), entries, limit=0, dry_run=True)["reviewerCallsMax"] == 0
+
+
+def test_pending_pairs_from_the_reviewers_own_model_are_skipped_before_the_call():
+    entries = [entry(1), entry(2)]
+    _seed_pending(entries, matcher="claude-opus-5-5")  # same model as the default reviewer
+    fake = Fake()
+    counts = go(fake, entries)
+    assert counts["skippedSameModel"] == 2 and counts.get("reviewRefused", 0) == 0
+    assert fake.stage(run.REVIEWER_PROMPT) == []
+    assert counts["pendingToReview"] == 0
+
+
+def test_one_oversized_word_is_skipped_and_the_rest_still_runs():
+    entries = [entry(1, meaningTh="x" * 700), entry(2)]
+    fake = Fake()
+    counts = go(fake, entries)
+    assert counts["skippedTooLong"] == 1 and counts["words"] == 1 and counts["proposed"] == 2
+    sent = {w["word"] for c in fake.calls for w in json.loads(c["stdin"])["words"].values()}
+    assert sent == {"zorp2"}
+    assert go(Fake(), entries, dry_run=True)["skippedTooLong"] == 1

@@ -140,9 +140,10 @@ def _iso_date(value: Any, name: str) -> None:
 
 
 def model_family(name: str) -> str:
-    """Model name reduced to its base name (the reviewer must be a different model): casefolded, without a known provider prefix (`anthropic:`,
-    `openrouter:anthropic/`), a vendor prefix (`anthropic.`), a `@date` or `-YYYYMMDD` suffix, `-latest` or a
-    Bedrock `-v1:0` suffix. An unknown prefix such as `llama3:8b` stays part of the name."""
+    """Model name reduced to its base name, so that a reviewer must be a different model: casefolded, without a
+    known provider prefix (`anthropic:`, `openrouter:anthropic/`), a vendor prefix (`anthropic.`), a `@date` or
+    `-YYYYMMDD` suffix, `-latest` or a Bedrock `-v1:0` suffix. An unknown prefix such as `llama3:8b` stays part of
+    the name."""
     text = name.strip().casefold()
     prefix, sep, rest = text.partition(":")
     if sep and prefix in _PROVIDER_PREFIXES:

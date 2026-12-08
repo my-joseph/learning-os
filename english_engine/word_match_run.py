@@ -352,8 +352,16 @@ def run_match(
     ctx = wm.build_context(snapshot, archetypes, salt)
     request = wm.matcher_inputs(snapshot)
     payloads = _word_payload(request)
-    store = wm.load_store(store_path)
     stats: Counter = Counter()
+    for word_id in sorted(payloads):  # one oversized word must not stop the run
+        try:
+            wm.validate_payload({"r0": payloads[word_id]})
+        except ValueError as err:
+            if "within the limit" not in str(err):
+                raise  # a payload that breaks the #495 shape stays a hard stop, never a silent skip
+            del payloads[word_id]
+            stats["skippedTooLong"] += 1
+    store = wm.load_store(store_path)
 
     ask_by_word: dict[str, list[str]] = {}
     for word_id, key in wm.delta(store, ctx):
@@ -369,19 +377,18 @@ def run_match(
             {k: payloads[w] for k, w in keys.items()}, {k: ask_by_word[w] for k, w in keys.items()}, archetypes
         )
 
-    pending = _pending_by_word(store, ctx)
     if dry_run:
+        pending = _pending_by_word(store, ctx, reviewer_model, payloads, stats)
         stats["batches"] = len(_batches(wids, BATCH_WORDS))
         stats["payloadBytes"] = sum(
             len(match_stdin({f"r{i}": w for i, w in enumerate(batch)})) for batch in _batches(wids, BATCH_WORDS)
         )
-        stats["pendingToReview"] = sum(len(v) for v in pending.values())
         # Calls this run would make (retries excluded): matcher batches, plus an upper bound for reviewer
-        # batches (every word asked now may end with pairs to review, plus words already pending).
+        # batches (every word asked now may end with pairs to review, plus capped older pending words).
+        review_words = _review_words(pending, wids, wids, limit)
+        stats["pendingToReview"] = sum(len(pending[w]) for w in review_words if w in pending)
         stats["matcherCalls"] = stats["batches"]
-        stats["reviewerCallsMax"] = len(
-            _batches(sorted(set(wids) | {w for w in pending if w in payloads}), BATCH_WORDS)
-        )
+        stats["reviewerCallsMax"] = len(_batches(review_words, BATCH_WORDS))
         stats["callsMax"] = stats["matcherCalls"] + stats["reviewerCallsMax"]
         return dict(stats)
 
@@ -395,9 +402,10 @@ def run_match(
             )
 
     store = wm.load_store(store_path)
-    pending = _pending_by_word(store, ctx)
-    stats["pendingToReview"] = sum(len(v) for v in pending.values())
-    for batch in _batches(sorted(w for w in pending if w in payloads), BATCH_WORDS):
+    pending = _pending_by_word(store, ctx, reviewer_model, payloads, stats)
+    review_words = _review_words(pending, wids, [w for w in wids if w in pending], limit)
+    stats["pendingToReview"] = sum(len(pending[w]) for w in review_words)
+    for batch in _batches(review_words, BATCH_WORDS):
         stats["reviewBatches"] += 1
 
         def review_stdin(keys: dict[str, str]) -> bytes:
@@ -415,13 +423,35 @@ def run_match(
     return dict(stats)
 
 
-def _pending_by_word(store: dict[str, Any], ctx: wm.Context) -> dict[str, list[dict[str, str]]]:
+def _review_words(
+    pending: dict[str, list[dict[str, str]]], this_run: list[str], first: list[str], limit: int | None
+) -> list[str]:
+    """Words to send to the reviewer. `--limit N` bounds every word that leaves the machine in one run, matcher and
+    reviewer together: this run's words come first (they are already counted), then older pending words fill the rest
+    of the budget."""
+    chosen = sorted(set(first))
+    older = sorted(w for w in pending if w not in set(first))
+    if limit is None:
+        return chosen + older
+    room = max(limit, 0) - len(set(this_run) | set(chosen))
+    return chosen + older[: max(room, 0)]
+
+
+def _pending_by_word(
+    store: dict[str, Any], ctx: wm.Context, reviewer_model: str, payloads: dict[str, Any], stats: Counter
+) -> dict[str, list[dict[str, str]]]:
+    """Current pending pairs of sendable words. A pair whose matcher is the reviewer's own model could only be
+    refused later, so it is dropped before the call and counted."""
     out: dict[str, list[dict[str, str]]] = {}
+    reviewer = wm.model_family(reviewer_model)
     for word_id, record in sorted(store["words"].items()):
-        if word_id not in ctx.words:
+        if word_id not in ctx.words or word_id not in payloads:
             continue
         for pair in record["pairs"]:
             if pair["review"]["verdict"] == "pending" and wm._is_current(pair, word_id, ctx):
+                if wm.model_family(pair["model"]) == reviewer:
+                    stats["skippedSameModel"] += 1
+                    continue
                 out.setdefault(word_id, []).append({k: pair[k] for k in ("archetypeKey", "slot", "reasonCode", "fit")})
     return out
 
@@ -477,7 +507,12 @@ def main(argv: list[str] | None = None, *, runner: Runner | None = None, today: 
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
     match = sub.add_parser("match", help="ask the matcher for the delta, then the reviewer for pending pairs")
-    match.add_argument("--limit", type=int, default=None, help="at most N words this run")
+    match.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="at most N words leave the machine this run (matcher and reviewer together)",
+    )
     match.add_argument("--dry-run", action="store_true", help="send nothing; print counts and payload size only")
     match.add_argument("--matcher-model", default=MATCHER_MODEL)
     match.add_argument("--reviewer-model", default=REVIEWER_MODEL)
