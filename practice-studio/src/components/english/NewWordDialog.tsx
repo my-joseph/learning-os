@@ -183,12 +183,14 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
         <div role="status" className="space-y-space-1">
           <p className={cn("flex items-start gap-space-2 text-sm font-semibold", statusTone.correct.text)}>
             <Check aria-hidden="true" className="size-4 shrink-0" />
-            {draftMode ? "Saved as a draft."
+            {draftMode && result.notionSynced ? "Saved as a draft."
               : result.notionSynced && result.localSynced ? "Saved to Notion and synced to My words."
                 : result.localSynced ? "Saved to the pilot snapshot." : "Validation passed. Dry run made no changes."}
           </p>
           <p className="text-sm text-foreground-secondary">{draftMode
-            ? "Finish it in Notion (Drafts view) to add it to practice. It will not appear in practice until finished."
+            ? result.notionSynced
+              ? "Finish it in Notion (Drafts view) to add it to practice. It will not appear in practice until finished."
+              : "It is a draft, so it will not appear in practice."
             : result.playableInMyWords
               ? "This entry has enough detail for a recall prompt."
               : "Add a use or an example sentence to help build recall prompts."}</p>
@@ -256,16 +258,22 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
           <AlertTriangle aria-hidden="true" className={cn("size-4 shrink-0", warningTone.text)} />
           <p>{partial ? <>Saved to Notion, but the local snapshot could not be updated. Run <code>python -m english_engine.vocab_bank sync</code> to bring the word into My words.</>
             : duplicate ? "This word already exists with the same part of speech."
-              : Object.hasOwn(MESSAGES, problem) ? MESSAGES[problem] : "Could not confirm the save. Check My words or Notion before trying again."}</p>
+              : Object.hasOwn(MESSAGES, problem) ? MESSAGES[problem] : (draftMode ? "Could not confirm the save. Check Notion (Drafts view) before trying again." : "Could not confirm the save. Check My words or Notion before trying again.")}</p>
         </div>}
         <div className="flex flex-wrap justify-end gap-space-2">
           {partial ? <Button type="button" className={PRIMARY} onClick={() => changeOpen(false)}>Done</Button>
             : duplicate ? <Button type="button" className={PRIMARY} onClick={() => void save(true, draftMode)}>Add anyway</Button>
               : <>
                 <Button type="button" variant="outline" disabled={saving} className={OUTLINE}
-                  aria-label={saving && draftMode ? "Saving draft to Notion..." : "Save as draft"}
+                  aria-label={saving && draftMode ? "Saving draft..." : "Save as draft"}
                   onClick={() => void save(false, true)}>
-                  {saving && draftMode ? <><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />Saving draft...</> : "Save as draft"}
+                  <span className="grid justify-items-center">
+                    <span className={cn("col-start-1 row-start-1", saving && draftMode && "invisible")} aria-hidden={saving && draftMode}>Save as draft</span>
+                    <span className={cn("col-start-1 row-start-1 flex items-center gap-space-2", !(saving && draftMode) && "invisible")} aria-hidden={!(saving && draftMode)}>
+                      <Loader2 aria-hidden="true" className={cn("size-4", saving && draftMode && "animate-spin motion-reduce:animate-none")} />
+                      Saving draft...
+                    </span>
+                  </span>
                 </Button>
                 <Button type="submit" disabled={saving} className={PRIMARY} aria-label={saving && !draftMode ? "Saving to Notion..." : "Save word"}>
                   <span className="grid justify-items-center">

@@ -222,6 +222,12 @@ describe("My words page", () => {
       const t = await mount((call) => (call.method === "GET" ? plan({ state }) : undefined));
       try { assert.match(t.el.textContent ?? "", text); assert.equal(t.button("Start session"), undefined); } finally { await t.cleanup(); }
     }
+    const onlyDrafts = await mount((call) => (call.method === "GET" ? plan({ state: "empty_bank", onlyDrafts: true }) : undefined));
+    try {
+      const text = onlyDrafts.el.textContent ?? "";
+      assert.match(text, /Your words are drafts\. Finish them in Notion \(Drafts view\)/);
+      assert.doesNotMatch(text, /import your existing vocabulary|vocab_bank sync/);
+    } finally { await onlyDrafts.cleanup(); }
     const t = await mount((call) => base(call) ?? (call.method === "GET" ? plan({ nothing: true, outOfItems: 2 }) : undefined));
     try {
       assert.match(t.el.textContent ?? "", /Nothing is due right now, and some words are out of fresh items\./);

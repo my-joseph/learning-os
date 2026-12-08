@@ -63,6 +63,7 @@ class Context:
     usage_status: str  # missing | ok | invalid
     seen_sentences: frozenset[str] = frozenset()
     skipped_sentences: frozenset[str] = frozenset()
+    only_drafts: bool = False  # the bank has words, but every one is a Draft
 
 
 def _valid_check(check: Any) -> bool:
@@ -144,6 +145,7 @@ def _load(today: str) -> Context:
         usage_status,
         seen,
         skipped,
+        only_drafts=not entries and any(vocab_bank.is_draft(e) for e in bank.get("entries", [])),
     )
 
 
@@ -276,7 +278,8 @@ def plan(today: str, device: str | None = None) -> dict[str, Any]:
         "minutes": sentence_progress.PRACTICE_MINUTES,
     }
     if ctx.state != "ok":
-        return {"state": ctx.state, "today": today, "caps": caps, "due": [], "new": [], "speed": None}
+        out = {"state": ctx.state, "today": today, "caps": caps, "due": [], "new": [], "speed": None}
+        return {**out, "onlyDrafts": True} if ctx.only_drafts else out
     planned = ws.plan_session(ctx.store, today)
     day = sentence_progress.load().get("daily")
     reserved = set(day["wordDue"]) if day and day["day"] == today else set()
@@ -443,7 +446,7 @@ def summary(today: str) -> dict[str, Any]:
     """Counts only: words per stage, fluent count, slipping words and words out of fresh items."""
     ctx = _load(today)
     if ctx.state != "ok":
-        return {"state": ctx.state, "today": today}
+        return {"state": ctx.state, "today": today, **({"onlyDrafts": True} if ctx.only_drafts else {})}
     found = _classify(ctx)
     started = sum(found["byStage"].values())
     out_of_items = len(found["exhausted"]) + len(found["missing"])

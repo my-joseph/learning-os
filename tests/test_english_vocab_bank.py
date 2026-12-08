@@ -537,3 +537,22 @@ def test_draft_word_is_never_playable_even_with_full_detail(monkeypatch):
     assert draft["playableInMyWords"] is False
     assert vb.is_draft({"status": "Draft"}) and vb.is_draft({"status": " draft "})
     assert not vb.is_draft({"status": "New word"}) and not vb.is_draft({"status": None}) and not vb.is_draft({})
+
+
+def test_playable_check_ignores_drafts_in_the_distractor_pool(monkeypatch):
+    monkeypatch.setenv("LEARNINGOS_PILOT", "1")
+    monkeypatch.setattr(vb, "notion_request", no_notion)
+    monkeypatch.setattr(vb, "load_env", no_notion)
+    monkeypatch.setattr(vb, "_load_dictionary", lambda: {"glimbar"})
+    seen_pools = []
+    real = vb.word_items.build_items
+
+    def spy(entry, stage, *, pool, **kwargs):
+        seen_pools.append(list(pool))
+        return real(entry, stage, pool=pool, **kwargs)
+
+    monkeypatch.setattr(vb.word_items, "build_items", spy)
+    vb.add_word({"word": "Draftone", "pos": ["noun"], "status": "Draft", "useFor": "a thing for a quiet town"})
+    seen_pools.clear()
+    vb.add_word({"word": "Glimbar", "pos": ["noun"], "useFor": "a tool for people", "sentence": "A glimbar sat here."})
+    assert seen_pools and all(not any(vb.is_draft(e) for e in pool) for pool in seen_pools)

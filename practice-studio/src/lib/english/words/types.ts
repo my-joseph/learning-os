@@ -5,6 +5,7 @@ export type AnswerMode = "due" | "speed" | "retry";
 
 export interface WordPlan {
   state: "ok" | "no_bank" | "empty_bank";
+  onlyDrafts?: boolean;
   today: string;
   caps: { maxDueItems: number; maxNewPerDay: number; newToday: number; minutes: number };
   due: { wordId: string; itemId: string }[];
@@ -66,6 +67,7 @@ export interface WordAnswerResponse {
 
 export interface WordSummary {
   state: "ok" | "no_bank" | "empty_bank";
+  onlyDrafts?: boolean;
   today: string;
   inBank?: number;
   started?: number;
