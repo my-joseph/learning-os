@@ -19,6 +19,7 @@ from english_engine.skill_channels import (
 SCHEMA_PATH = Path(__file__).with_name("archetype_schema.json")
 KNOWN_FORMATS_PATH = Path(__file__).with_name("known_format_ids.json")
 VAULT_DIR = Path(__file__).with_name("language_vault")
+ITEM_BANKS_DIR = Path(__file__).with_name("item_banks")
 
 
 def load_known_formats(
@@ -253,9 +254,15 @@ def _files_under(root: Path) -> list[Path]:
     return sorted(path for path in root.rglob("*") if path.is_file() and "__pycache__" not in path.parts)
 
 
-def tracked_archetype_files(vault_dir: Path = VAULT_DIR, fixtures_dir: Path = FIXTURES_DIR) -> list[Path]:
-    """Tracked vault, fixture and doc files that must never hold private-bank data."""
+def tracked_archetype_files(
+    vault_dir: Path = VAULT_DIR,
+    fixtures_dir: Path = FIXTURES_DIR,
+    item_banks_dir: Path = ITEM_BANKS_DIR,
+) -> list[Path]:
+    """Tracked vault, item bank, fixture and doc files that must never hold private-bank data."""
     files = _files_under(vault_dir)
+    if item_banks_dir.is_dir():
+        files += _files_under(item_banks_dir)
     files += [KNOWN_FORMATS_PATH, SCHEMA_PATH, CHANNELS_PATH, Path(__file__).with_name("format_schema.json")]
     if fixtures_dir.is_dir():
         for path in sorted(fixtures_dir.glob("english_*")):
@@ -264,9 +271,16 @@ def tracked_archetype_files(vault_dir: Path = VAULT_DIR, fixtures_dir: Path = FI
     return [path for path in files if path.exists()]
 
 
-def unscanned_files(scanned: list[Path], vault_dir: Path = VAULT_DIR, fixtures_dir: Path = FIXTURES_DIR) -> list[Path]:
-    """Files under the vault directory or named ``english_*`` in the fixtures that the scan list misses."""
+def unscanned_files(
+    scanned: list[Path],
+    vault_dir: Path = VAULT_DIR,
+    fixtures_dir: Path = FIXTURES_DIR,
+    item_banks_dir: Path = ITEM_BANKS_DIR,
+) -> list[Path]:
+    """Files under the vault or item-banks directories or named ``english_*`` in the fixtures that the scan list misses."""
     on_disk = _files_under(vault_dir)
+    if item_banks_dir.is_dir():
+        on_disk += _files_under(item_banks_dir)
     if fixtures_dir.is_dir():
         for path in sorted(fixtures_dir.glob("english_*")):
             on_disk += _files_under(path) if path.is_dir() else [path]
