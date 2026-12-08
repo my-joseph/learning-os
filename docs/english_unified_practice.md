@@ -23,7 +23,7 @@ This governs the planned word↔archetype matcher (a cloud model) and its cross-
 - Both the matcher and the reviewer count as text leaving the machine.
 
 ## Word-match record (step 2, built)
-`english_engine/word_matches.py` stores which bank words fit which archetype slots in `progress/_english/word_matches.json` (gitignored, local). No model is called and no network is used; the matcher is step 3.
+`english_engine/word_matches.py` stores which bank words fit which archetype slots in `progress/_english/word_matches.json` (gitignored, local). `word_matches.py` itself calls no model and uses no network; the matcher and reviewer (step 3) live in `word_match_run.py`.
 - **Keyed by the opaque word id.** No word text, sentence or free text is stored. Every field is an id, a keyed hash, a closed enum, a model name or a date. Error messages never carry values.
 - **Pair fields:** `archetypeKey`, `slot`, `reasonCode`, `fit` (`strong` or `partial`), `model`, `promptVersion`, `matchedAt`, `inputHash`, `archetypeHash`, `review` (`verdict` `accept`, `reject` or `pending`, `reviewerModel`, `reviewedAt`). The validator rejects a reviewer model in the same family as the matcher model (provider prefix such as `anthropic:` and a `-YYYYMMDD` date suffix are ignored).
 - **`reasonCode` (closed):** `pos-fits-slot`, `meaning-class-fits`, `collocation`, `contrast-pair`. Adding a code is a code change with its own PR.
@@ -31,6 +31,16 @@ This governs the planned word↔archetype matcher (a cloud model) and its cross-
 - **Serving:** `servable` returns only `accept` + `strong` pairs, at most `MAX_SERVED_MATCHES_PER_WORD` (5) per word. `partial` is never served. A Draft word, or a word missing from the snapshot, serves nothing.
 - **Model inputs:** `matcher_inputs(snapshot)` builds the only payload that may leave the machine: `{r0: {word, pos, meaning}, ...}` for non-Draft words. The ordinal keys are positions, not word ids; the ordinal-to-id map stays local. Tests prove that no other field, no word id and no Draft word appears.
 - **Commands (counts only, no words printed):** `python -m english_engine.word_matches coverage` and `python -m english_engine.word_matches delta --dry-run`. Both exit 2 with a clean message when there is no vocabulary snapshot (run `vocab_bank sync` first) or the store is corrupt.
+
+## Matcher and reviewer (step 3, built)
+`english_engine/word_match_run.py` is the first English model call, under the #495 rule above. Run: `python -m english_engine.word_match_run match [--limit N] [--dry-run] [--matcher-model M] [--reviewer-model M]`. It reads the snapshot, takes the `delta` pairs, asks the matcher, stores answers with `propose`, then asks a reviewer from a different model family and stores verdicts with `review`.
+- **What is sent:** only `matcher_inputs` (`word`, `pos`, `meaning` of non-Draft words, as ordinals `r0`, `r1`, ...) plus public archetype data (`archetypeKey`, `name`, `languagePoint`, `pattern`, slot `slot`/`pos`/`level`/`meaningClass`). Never a word id, `sentence`, `useFor`, `metIn`, `originalLine`, `note`, `source` or a Draft word. The reviewer gets the same words plus the pairs (`archetypeKey`, `slot`, `reasonCode`, `fit`). Learner data goes through stdin only, never argv. The fixed prompt says word fields are untrusted data (`PROMPT_VERSION` `wm-1`, stored on each pair).
+- **Models:** matcher `claude-sonnet-5-5`, reviewer `claude-opus-5-5` (named constants). A flag may override them, but a same-family pair is refused before any call (exit 2).
+- **Adapter:** one function runs the `claude` CLI headless (`-p --model M --system-prompt ... --tools "" --safe-mode --restricted --strict-mcp-config --disable-slash-commands --no-session-persistence --output-format json --max-budget-usd 2`) from an empty temp directory, with an allowlisted environment and a 180 s timeout. No tools, no MCP, no CLAUDE.md or hooks, no saved session.
+- **Strict replies:** exact JSON keys only; unknown archetypeKey, slot or reasonCode, free text, extra keys, duplicates and unknown request ids are rejected and counted, and nothing is stored for that word. A bad call is retried once; a second failure counts the word as failed and does **not** mark it checked, so the next run asks again. A word looked at with no pair is marked checked.
+- **Batching and size:** 25 words per call. For about 590 words and 4 archetypes that is 24 matcher calls plus at most 24 reviewer calls. `--limit N` caps the words in one run. `--dry-run` sends nothing, writes nothing and prints counts only (`words`, `pairsToAsk`, `matcherCalls`, `reviewerCallsMax`, `callsMax`, `payloadBytes`, `pendingToReview`).
+- **Output:** counts only. No word text, payload or model reply is printed or logged. Exit 2 for a bad model pair, no snapshot or a corrupt store.
+- **Tests:** a fake runner replaces the model; no network and no real model in tests or CI.
 
 ## Results record (decided 2026-12-08)
 Unified drill results go to a separate per-archetype × skillChannel record with opaque ids and no text. In v1 they do **not** feed `word_stages`; counting them toward stages would be its own decision and PR.

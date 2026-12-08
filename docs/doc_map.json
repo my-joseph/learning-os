@@ -258,6 +258,11 @@
     "rules/01_arch.md",
     "CLAUDE.md"
   ],
+  "english_engine/word_match_run.py": [
+    "docs/english_unified_practice.md",
+    "rules/01_arch.md",
+    "CLAUDE.md"
+  ],
   "english_engine/skill_channels.py": [
     "docs/english_format_extraction.md",
     "docs/english_archetypes.md"
