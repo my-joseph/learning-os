@@ -1,8 +1,8 @@
-# English unified practice (steps 0, 1a, 2 and 3 built)
+# English unified practice (steps 0, 1a, 2, 3 and 4a built)
 
-Status: **steps 0, 1a, 2 and 3 are built (this document and its rules; the format-card channel split; the word-match record; the matcher and reviewer). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
+Status: **steps 0, 1a, 2, 3 and 4a are built (this document and its rules; the format-card channel split; the word-match record; the matcher and reviewer; the unified results record). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
 
-## The frame (steps 0, 1a, 2 and 3 built)
+## The frame (steps 0, 1a, 2, 3 and 4a built)
 One blueprint builds every English item: **archetype → format → item**. There are two ways in:
 - **Lesson-led:** start from the archetypes of the current unit; vocabulary slots are filled mostly from words the learner already knows. New words never exceed the existing daily cap.
 - **Word-led:** start from one target word and find the archetypes it fits across units. A word with no accepted `strong` match gets no word-led drill. It is counted, never given a made-up pairing.
@@ -42,15 +42,20 @@ This governs the word↔archetype matcher (a cloud model) and its cross-model re
 - **Output:** counts only. No word text, payload or model reply is printed or logged. Exit 2 for a bad model pair, no snapshot or a corrupt store.
 - **Tests:** a fake runner replaces the model; no network and no real model in tests or CI.
 
-## Results record (decided 2026-12-08)
-Unified drill results go to a separate per-archetype × skillChannel record with opaque ids and no text. In v1 they do **not** feed `word_stages`; counting them toward stages would be its own decision and PR.
+## Results record (step 4a, built)
+`english_engine/unified_results.py` stores unified drill results (learner decision of 2026-12-08) in `progress/_english/unified_results.json` (gitignored, local, text-free; no model call and no network). In v1 they do **not** feed `word_stages.json` or `sentences.json`; counting them toward stages would be its own decision and PR.
+- **Opaque IDs and zero text:** keeps only opaque typed IDs (`a_`, `s_`, `i_`, `w_` + 16 hex), ISO `YYYY-MM-DD` dates, `unitCode`, `archetypeKey`, `formatId`, `content`, `skillChannel`, `role`, `outcome` (`correct`, `incorrect`, `form_checked`, `self_checked`), optional `trapTag` (slug, allowed only on `incorrect`), optional `checks` (4 strict booleans, required iff `form_checked`), and compacted integer counters. Public items use deterministic `make_public_item_id`, and bank-derived items use keyed HMAC `make_bank_item_id` with a local salt (at least 16 bytes). Error messages never echo input values.
+- **Idempotency and scoring purity:** `attemptId` is derived deterministically from `(sessionId, itemId)`, and `record_attempt` / `save_attempt` are idempotent per `(sessionId, itemId)` (first write wins). `form_checked` and `self_checked` never touch `gradedCorrect` or `gradedTotal`; `formPassed` counts only attempts where all 4 `checks` booleans are `True`.
+- **Load-time shape vs. write-time vault validation:** `validate_attempt_shape` and `validate_store` check shape, regexes, closed enums, strict types, and deterministic/unique `attemptId`s without reading the language vault or format registry, so retiring an archetype or renaming a trap never breaks an existing store. `validate_attempt_against_vault` runs at write time to check an active (`status != "retired"`) archetype, matching `unitCode`, bound `(formatId, role, content)`, `known_formats` `skillChannel`, selectable channels (refusing `listening`/`speaking` while 0 cards), and registered `trapTag`s.
+- **Compaction, size cap and containment:** attempts older than 90 days (`COMPACT_AFTER_DAYS`) and oldest excess rows above 2,000 (`MAX_RECENT_ATTEMPTS`) fold into `compacted` (`byAxis` and `byArchetypeChannel` with `trapCounts`), preserving recent idempotency keys. Stores over 2 MiB (`MAX_STORE_BYTES`) or with invalid JSON/shape raise `ValueError` without overwriting disk. Writes run under `progress_files.locked()`, sweep stale regular `tmp*` files, and replace atomically inside `progress/_english/` (symlinks and escaping paths refused).
+- **CLI (counts only, no text or IDs):** `python -m english_engine.unified_results summary [--json]` exits 0 on a missing or valid store and exits 2 with a clean text-free message on a corrupt or oversized store.
 
-## Build order (steps 0, 1a, 2 and 3 built, the rest planned; each step its own PR)
+## Build order (steps 0, 1a, 2, 3 and 4a built, the rest planned; each step its own PR)
 0. This decision and rule text (docs only).
 1. Schema split: add `skillChannel` and keep `skill` as an alias (1a, built: format cards v2, `formats[].content`, channel table; see [format extraction](english_format_extraction.md)), then remove `skill` (1b, planned after the local catalogues are migrated).
 2. Word-match record: schema, validator, store and count-only coverage report (no model call). **Built.** See [Word-match record](#word-match-record-step-2-built).
 3. Matcher and reviewer step (needs step 0). **Built.** See [Matcher and reviewer](#matcher-and-reviewer-step-3-built).
-4. Lesson-led builder for reading and writing (no matcher needed).
+4. Lesson-led builder for reading and writing (no matcher needed): **4a results store built** (see [Results record](#results-record-step-4a-built)); reading/writing builder and Practice Studio session remain planned.
 - **Coverage gate:** continue only if the coverage report shows enough accepted `strong` matches; otherwise author archetypes first.
 5. Word-led builder, behind a flag until reviewer verdicts exist.
 6. Listening channel (local voices only).
