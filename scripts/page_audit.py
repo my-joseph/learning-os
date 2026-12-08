@@ -75,6 +75,9 @@ PRG_CHAPTERS_WITH_LAB = {
     "PRG-T08-C02",
 }
 UNRESOLVED_MENTION_RE = re.compile(r"\[\[[A-Z0-9-]+\]\]")
+SUSPECT_ALGEBRA_RE = re.compile(r"\b\d+[a-zA-Z]\([^)]*[+\-][^)]*\)")
+MATH_PREFIXES = ("MTH-", "PHY-")
+LEARNER_SECTION_MARKER = "my implementation"
 UNIT_PROPS = ("Learning Objective", "Expected Output", "Resources")
 CHAPTER_PROPS = ("Objective", "Completion Criteria", "Resources")
 TOPIC_PROPS = ("Goal", "Resources")
@@ -97,6 +100,85 @@ def _rich(block: dict) -> list[dict]:
 
 def text_of(block: dict) -> str:
     return "".join(r.get("plain_text") or r.get("text", {}).get("content", "") for r in _rich(block))
+
+
+def _plain_text_of(block: dict) -> str:
+    """Only non-code plain text runs; skips rendered Notion equations and inline code."""
+    return "".join(
+        r.get("plain_text") or (r.get("text") or {}).get("content") or ""
+        for r in _rich(block)
+        if r.get("type") == "text" and not (r.get("annotations") or {}).get("code")
+    )
+
+
+def _children_of(block: dict) -> list[dict]:
+    btype = block.get("type", "")
+    return (block.get(btype, {}) or {}).get("children") or block.get("children") or []
+
+
+def _is_learner_heading(block: dict) -> bool:
+    return block.get("type") == "heading_2" and LEARNER_SECTION_MARKER in text_of(block).lower()
+
+
+def _check_math_blocks(blocks: list[dict]) -> list[tuple[str, str]]:
+    """Flag plain-text math in non-code text blocks and nested children, excluding My Implementation."""
+    from notion_sync.figures import check_plain_math
+
+    found: list[tuple[str, str]] = []
+
+    def walk(items: list[dict]) -> None:
+        for b in items:
+            btype = b.get("type", "")
+            if btype in ("code", "equation", "image"):
+                continue
+            plain = _plain_text_of(b)
+            if plain:
+                try:
+                    check_plain_math(plain)
+                except ValueError:
+                    found.append(("FAIL", f"{btype} block has math as plain text: {plain[:60]!r}"))
+                else:
+                    if SUSPECT_ALGEBRA_RE.search(plain):
+                        found.append(("WARN", f"{btype} block may have unrendered algebra: {plain[:60]!r}"))
+            children = _children_of(b)
+            if children:
+                walk(children)
+
+    skip = False
+    for b in blocks:
+        if b.get("type") == "heading_2":
+            skip = _is_learner_heading(b)
+        if not skip:
+            walk([b])
+    return found
+
+
+def _fetch_blocks_for_audit(pid: str, token: str, *, fetch_children: bool) -> list[dict]:
+    """Fetch top-level blocks; for MTH-/PHY- pages also load nested children outside My Implementation."""
+    from notion_sync.client import get_all_blocks
+
+    blocks = get_all_blocks(pid, token)
+    if not fetch_children:
+        return blocks
+
+    def attach_children(items: list[dict]) -> None:
+        for b in items:
+            if not b.get("has_children") or not b.get("id"):
+                continue
+            btype = b.get("type", "")
+            if btype in ("code", "equation", "image", "child_page", "child_database"):
+                continue
+            kids = get_all_blocks(b["id"], token)
+            b.setdefault(btype, {})["children"] = kids
+            attach_children(kids)
+
+    skip = False
+    for b in blocks:
+        if b.get("type") == "heading_2":
+            skip = _is_learner_heading(b)
+        if not skip:
+            attach_children([b])
+    return blocks
 
 
 def is_blank(block: dict) -> bool:
@@ -260,10 +342,14 @@ def audit_page(code: str, blocks: list[dict], props: dict) -> tuple[str, list[tu
         return "empty", []
     kind = kind_of(code)
     if kind == "unit":
-        return "content", audit_unit(content, props, prg=code.startswith("PRG-"))
-    if kind == "chapter":
-        return "content", audit_chapter(content, props, code=code)
-    return "content", AUDITS[kind](content, props)
+        findings = audit_unit(content, props, prg=code.startswith("PRG-"))
+    elif kind == "chapter":
+        findings = audit_chapter(content, props, code=code)
+    else:
+        findings = AUDITS[kind](content, props)
+    if code.startswith(MATH_PREFIXES):
+        findings.extend(_check_math_blocks(content))
+    return "content", findings
 
 
 def codes_in_scope(scope: str, id_map: dict) -> list[str]:
@@ -311,7 +397,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only-problems", action="store_true", help="hide pages that pass and empty pages")
     args = ap.parse_args(argv)
 
-    from notion_sync.client import get_all_blocks, load_env, notion_request, require_token
+    from notion_sync.client import load_env, notion_request, require_token
 
     with open("id_map.json", encoding="utf-8") as f:
         id_map = json.load(f)
@@ -337,7 +423,8 @@ def main(argv: list[str] | None = None) -> int:
     for code in codes:
         pid = id_map[code]["id"]
         props = notion_request("GET", f"pages/{pid}", token).get("properties", {})
-        state, findings = audit_page(code, get_all_blocks(pid, token), props)
+        blocks = _fetch_blocks_for_audit(pid, token, fetch_children=code.startswith(MATH_PREFIXES))
+        state, findings = audit_page(code, blocks, props)
         fails += sum(level == "FAIL" for level, _ in findings)
         if state == "empty" and not findings:
             empty.append(code)
