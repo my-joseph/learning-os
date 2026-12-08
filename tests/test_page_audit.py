@@ -409,3 +409,62 @@ def test_nested_sandbox_ids_prints_nothing_when_nothing_is_selected(tmp_path, ca
     xml = _junit(tmp_path, [("tests.test_prg_workspace_safety", "test_a", raised, "")])
     assert nsi.main([xml]) == 0
     assert capsys.readouterr().out == "tests/test_prg_workspace_safety.py::test_a\n"
+
+
+def test_raised_nested_error_anchors_class_name_and_e_prefix():
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    assert nsi.raised_nested_error(f"code_engine.sandbox.SandboxUnavailableError: {s}", "")
+    assert nsi.raised_nested_error("x", f"E   code_engine.sandbox.SandboxUnavailableError: {s}")
+    assert nsi.raised_nested_error("x", f"E   SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error(f"MySandboxUnavailableError: {s}", "")
+    assert not nsi.raised_nested_error("x", f"E   MySandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f'E   AssertionError: assert "SandboxUnavailableError: {s}" == ""')
+    assert not nsi.raised_nested_error("x", f"Error: SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f"Error: {s}")
+    assert not nsi.raised_nested_error("x", f"  E   SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f"E{s}")
+
+
+def test_raised_nested_error_matches_real_pytest_padding_and_fixture_setup_messages():
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    raised = f"code_engine.sandbox.SandboxUnavailableError: {s}"
+    for pad in (3, 7, 15):  # --tb=short/auto, --tb=long, nested frames of --tb=long
+        assert nsi.raised_nested_error("x", f"E{' ' * pad}{raised}")
+    assert nsi.raised_nested_error(f'failed on setup with "{raised}"', "")
+    assert nsi.raised_nested_error(f'failed on teardown with "{raised}"', "")
+    # chained exception: the cause prints its own E line, so it is selected (Run B must then pass)
+    chained = (
+        f"E   {raised}\n\nThe above exception was the direct cause of the following exception:\nE   RuntimeError: x"
+    )
+    assert nsi.raised_nested_error("RuntimeError: x", chained)
+    assert not nsi.raised_nested_error(f'failed on setup with "RuntimeError: {raised}"', "")
+    assert not nsi.raised_nested_error("x", f"E       MySandboxUnavailableError: {s}")
+
+
+def test_driver_assertion_quoting_the_sentence_is_selected_only_in_the_sigterm_race_file(tmp_path):
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    line = (
+        "E           AssertionError: Driver failed to reach spawn boundary (rc=1, stderr='Traceback (most recent call "
+        f'last):\\n  File "<string>", line 47\\ncode_engine.sandbox.SandboxUnavailableError: {s}\\n\')'
+    )
+    assert nsi.raised_nested_error("AssertionError: Driver failed", line, nsi.DRIVER_FILE)
+    assert not nsi.raised_nested_error("AssertionError: Driver failed", line, "tests/test_prg_workspace_safety.py")
+    assert not nsi.raised_nested_error("AssertionError: Driver failed", line)
+    assert not nsi.raised_nested_error("x", f"E   ValueError: boom {s}", nsi.DRIVER_FILE)
+    assert not nsi.raised_nested_error("x", f"E   AssertionError: assert {s!r} == ''", nsi.DRIVER_FILE)
+    xml = _junit(
+        tmp_path,
+        [
+            ("tests.test_sandbox_sigterm_race", "test_driver", "AssertionError: Driver failed", line),
+            ("tests.test_prg_workspace_safety", "test_driver", "AssertionError: Driver failed", line),
+        ],
+    )
+    selected, other = nsi.select(xml)
+    assert selected == ["tests/test_sandbox_sigterm_race.py::test_driver"]
+    assert other == ["tests/test_prg_workspace_safety.py::test_driver"]

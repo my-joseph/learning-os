@@ -371,3 +371,30 @@ def test_new_unmarked_statement_warns_without_failing(rule_repo: Path, monkeypat
     assert capsys.readouterr().err.splitlines() == [
         "WARNING: docs/trial.md:3 | similar_min_variants | possible unmarked rule fact on an added line"
     ]
+
+
+@pytest.mark.parametrize(
+    ("pr_body", "part"),
+    [
+        ("Docs updated: none", "found 0 'Rule change:' declarations"),
+        ("Rule change: none\nRule change: none", "found 2 'Rule change:' declarations"),
+        ("Rule change: 3 → 1 → 2\nPlaces updated: r\nTold: l", "segment '3 → 1 → 2' needs exactly one '→'"),
+        ("Rule change: 3 → 1; → same\nPlaces updated: r\nTold: l", "segment '→ same' needs exactly one '→'"),
+        ("Rule change: 3 → 1\nTold: l", "missing or empty 'Places updated:' line"),
+        ("Rule change: 3 → 1\nPlaces updated: r", "missing or empty 'Told:' line"),
+        ("Rule change: 3 → 1\nPlaces updated: r\nTold:  ", "missing or empty 'Told:' line"),
+    ],
+)
+def test_rule_change_error_names_the_failing_part(pr_body: str, part: str) -> None:
+    from scripts.doc_refs import rule_change_error
+
+    error = rule_change_error(pr_body)
+    assert error is not None and part in error
+    assert "Pipeline Keeper verdict for the current PR head SHA is still required" in error
+
+
+def test_rule_change_error_accepts_valid_declarations() -> None:
+    from scripts.doc_refs import rule_change_error
+
+    assert rule_change_error("Rule change: none") is None
+    assert rule_change_error("Rule change: 3 → 1; a → b\nPlaces updated: r\nTold: l") is None

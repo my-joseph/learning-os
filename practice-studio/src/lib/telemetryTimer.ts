@@ -7,6 +7,9 @@
  * 2. Independent timers per problem on question switch.
  * 3. Cap per attempt at 600,000 ms (10 min).
  * 4. Measures incremental time on repeated attempts.
+ * 5. A problem answered correctly is "stopped": its clock never runs again until Reset.
+ * 6. A page refresh can resume the in-progress attempt from a snapshot (see snapshotTimerState);
+ *    time while the page was closed or hidden is never added.
  */
 
 export const MAX_ATTEMPT_DURATION_MS = 600_000; // 10 minutes max cap per attempt
@@ -15,6 +18,8 @@ export interface ProblemTimerState {
   accumulatedMs: number;
   lastActiveStart: number | null; // non-null if this problem is currently active and document is visible
   hintsRevealed: number;
+  /** True once the problem is locked after a correct answer: the clock never starts until Reset. */
+  stopped?: boolean;
 }
 
 export interface TelemetryTimerState {
@@ -75,7 +80,7 @@ export function setActiveProblem(
   // Start new active problem if provided
   if (newProblemId) {
     const current = { ...(next.problems[newProblemId] || { accumulatedMs: 0, lastActiveStart: null, hintsRevealed: 0 }) };
-    current.lastActiveStart = next.isDocumentVisible && !next.paused ? now : null;
+    current.lastActiveStart = next.isDocumentVisible && !next.paused && !current.stopped ? now : null;
     next.problems[newProblemId] = current;
   }
 
@@ -115,7 +120,7 @@ export function setVisibility(
     }
   } else {
     // Tab became visible: resume running clock only if not manually paused
-    prob.lastActiveStart = next.paused ? null : now;
+    prob.lastActiveStart = next.paused || prob.stopped ? null : now;
   }
 
   next.problems[next.activeProblemId] = prob;
@@ -155,7 +160,7 @@ function setPaused(
       prob.accumulatedMs += elapsed;
       prob.lastActiveStart = null;
     }
-  } else if (next.isDocumentVisible) {
+  } else if (next.isDocumentVisible && !prob.stopped) {
     prob.lastActiveStart = now;
   }
 
@@ -227,7 +232,7 @@ export function consumeAttempt(
   // Reset problem attempt timer for next attempt
   prob.accumulatedMs = 0;
   prob.hintsRevealed = 0;
-  if (next.activeProblemId === problemId && next.isDocumentVisible && !next.paused) {
+  if (next.activeProblemId === problemId && next.isDocumentVisible && !next.paused && !prob.stopped) {
     prob.lastActiveStart = now;
   } else {
     prob.lastActiveStart = null;
@@ -240,6 +245,124 @@ export function consumeAttempt(
     hintsRevealed: hints,
     nextState: next,
   };
+}
+
+/**
+ * Stop a problem's clock for good (it is locked after a correct answer). Its recorded durationMs
+ * already holds the time, so the in-memory attempt time is cleared to avoid counting it twice.
+ * Only resetProblemTimer / setProblemLocked(false) start it again.
+ */
+export function stopProblemTimer(
+  state: TelemetryTimerState,
+  problemId: string
+): TelemetryTimerState {
+  const prob = state.problems[problemId] || { accumulatedMs: 0, lastActiveStart: null, hintsRevealed: 0 };
+  return {
+    ...state,
+    problems: {
+      ...state.problems,
+      [problemId]: { ...prob, accumulatedMs: 0, lastActiveStart: null, stopped: true },
+    },
+  };
+}
+
+/**
+ * Align a problem's clock with its lock state: locked stops it, unlocked clears a stale stop and
+ * (for the active problem) starts it. Returns the same object when nothing changes.
+ */
+export function setProblemLocked(
+  state: TelemetryTimerState,
+  problemId: string,
+  locked: boolean,
+  now: number = Date.now()
+): TelemetryTimerState {
+  const prob = state.problems[problemId];
+  if (locked) {
+    return prob?.stopped && prob.lastActiveStart === null && prob.accumulatedMs === 0
+      ? state
+      : stopProblemTimer(state, problemId);
+  }
+  if (!prob?.stopped) return state;
+  const running = state.activeProblemId === problemId && state.isDocumentVisible && !state.paused;
+  return {
+    ...state,
+    problems: {
+      ...state.problems,
+      [problemId]: { ...prob, stopped: false, lastActiveStart: running ? now : null },
+    },
+  };
+}
+
+/** Per-problem attempt time kept across a page refresh. */
+export interface TimerSnapshot {
+  v: 1;
+  /** Epoch ms of the last save. A snapshot without it, or older than the age limit, restores nothing. */
+  savedAt?: number;
+  problems: Record<string, { accumulatedMs: number; hintsRevealed: number }>;
+}
+
+/** Default age limit for a restored snapshot: 1 hour since the last save. */
+export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
+
+/** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
+const MAX_RESTORED_MS = 24 * 3_600_000;
+
+/**
+ * Capture the in-progress attempt time per problem (running time up to `now` included).
+ * Stopped problems and empty entries are left out; time the page was closed is never part of it.
+ */
+export function snapshotTimerState(
+  state: TelemetryTimerState,
+  now: number = Date.now(),
+  excludeIds: ReadonlyArray<string> = []
+): TimerSnapshot {
+  const problems: TimerSnapshot["problems"] = {};
+  const excluded = new Set(excludeIds);
+  for (const [id, prob] of Object.entries(state.problems)) {
+    if (prob.stopped || excluded.has(id)) continue;
+    const accumulatedMs = Math.round(getAttemptRawElapsedMs(state, id, now));
+    if (accumulatedMs <= 0 && prob.hintsRevealed <= 0) continue;
+    problems[id] = { accumulatedMs, hintsRevealed: prob.hintsRevealed };
+  }
+  return { v: 1, savedAt: now, problems };
+}
+
+/**
+ * Apply a snapshot to a freshly created state. Unknown, stopped or excluded problems and invalid
+ * numbers are ignored. The running clock of the active problem keeps its own start, so only the
+ * stored attempt time is added.
+ */
+export function restoreTimerSnapshot(
+  state: TelemetryTimerState,
+  snapshot: TimerSnapshot | null | undefined,
+  validIds: ReadonlyArray<string>,
+  excludeIds: ReadonlyArray<string> = [],
+  now: number = Date.now(),
+  maxAgeMs: number = TIMER_SNAPSHOT_MAX_AGE_MS
+): TelemetryTimerState {
+  if (!snapshot || snapshot.v !== 1 || typeof snapshot.problems !== "object" || !snapshot.problems) {
+    return state;
+  }
+  const savedAt = Number(snapshot.savedAt);
+  if (!Number.isFinite(savedAt) || now - savedAt > maxAgeMs) return state;
+  const valid = new Set(validIds);
+  const excluded = new Set(excludeIds);
+  const problems = { ...state.problems };
+  for (const [id, saved] of Object.entries(snapshot.problems)) {
+    if (!valid.has(id) || excluded.has(id) || !saved || problems[id]?.stopped) continue;
+    const ms = Number(saved.accumulatedMs);
+    const hints = Number(saved.hintsRevealed);
+    const accumulatedMs = Number.isFinite(ms) && ms > 0 ? Math.min(MAX_RESTORED_MS, ms) : 0;
+    const hintsRevealed = Number.isInteger(hints) && hints > 0 ? hints : 0;
+    if (accumulatedMs === 0 && hintsRevealed === 0) continue;
+    const base = problems[id] || { accumulatedMs: 0, lastActiveStart: null, hintsRevealed: 0 };
+    problems[id] = {
+      ...base,
+      accumulatedMs: base.accumulatedMs + accumulatedMs,
+      hintsRevealed: base.hintsRevealed + hintsRevealed,
+    };
+  }
+  return { ...state, problems };
 }
 
 /**
