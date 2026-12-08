@@ -29,7 +29,12 @@ export function runSentenceBridge(request: BridgeRequest): Promise<BridgeResult>
   return runBridge("english_engine.sentence_session", request);
 }
 
-function runBridge(module: "english_engine.word_session" | "english_engine.sentence_session", request: BridgeRequest): Promise<BridgeResult> {
+/** Reading and writing practice: `english_engine.unified_session`. It rejects a `today` key, so the server clock decides the date. */
+export function runPracticeBridge(request: BridgeRequest): Promise<BridgeResult> {
+  return runBridge("english_engine.unified_session", request);
+}
+
+function runBridge(module: "english_engine.word_session" | "english_engine.sentence_session" | "english_engine.unified_session", request: BridgeRequest): Promise<BridgeResult> {
   const rootDir = getWorkspaceRoot();
   const pythonPath = [rootDir, path.join(rootDir, "practice-studio")].join(path.delimiter);
   return new Promise<BridgeResult>((resolve) => {
@@ -83,6 +88,12 @@ export const BRIDGE_STATUS: Record<string, number> = {
   unknown_word: 404,
   no_hint: 404,
   stale_item: 409,
+  unknown_unit: 404,
+  unknown_session: 404,
+  session_expired: 409,
+  channel_unavailable: 409,
+  channel_not_ready: 409,
+  corrupt_store: 500,
   cap: 409,
   retry_not_allowed: 409,
   not_target: 409,
