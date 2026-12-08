@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
 import { getProblemCycles, readSavedPracticeDrill, sendPracticeActionDetailed, waitForPracticeAction, type PracticeAction } from "@/lib/practiceActions";
-import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
+import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS, getRevealTotalTimeoutMs, withDeadline } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
 import {
   applyCheckResult,
@@ -119,7 +119,8 @@ export async function executeSaveAndRevealDetailed(
 ): Promise<SaveAndRevealOutcome> {
   try {
     if (saveFn) {
-      await saveFn(updatedDoc);
+      // The save queue has no overall deadline (each request is limited to 15 s, but requests queue); a slow save must not hold the spinner.
+      await withDeadline(saveFn(updatedDoc), timeoutMs, false);
     } else {
       await fetchRevealJson("/api/save-state", {
         init: {
@@ -991,6 +992,7 @@ export function useDrill({
       probId: string,
       parts: RevealPart[],
       claimedPart?: RevealPart,
+      abandoned: () => boolean = () => false,
     ) => {
       const targetProb = updatedDoc.problems.find((p) => p.id === probId);
       const expectedCycle = targetProb?.state.cycleStartedAt ?? null;
@@ -1010,13 +1012,21 @@ export function useDrill({
         updatedDoc, probId, requested, fetch, persistNow, REVEAL_TIMEOUT_MS, isCurrent
       );
       if (needsPracticeRecovery(outcome)) {
-        await recoverProblemState(updatedDoc.drillId, probId, expectedCycle);
+        await withDeadline(
+          recoverProblemState(updatedDoc.drillId, probId, expectedCycle).catch(() => false),
+          REVEAL_TIMEOUT_MS,
+          false
+        );
       }
       const { patch, errors } = outcome;
-      for (const part of requested) {
-        const key = makeRevealKey(updatedDoc.drillId, probId, expectedCycle, part);
-        const err = errors[part] ?? null;
-        setPartRevealStatus(key, { loading: false, error: err });
+      // A reveal that already hit its ceiling has handed the status to the learner (error + Retry,
+      // possibly a newer Retry in flight); it may still merge the steps but must not touch status.
+      if (!abandoned()) {
+        for (const part of requested) {
+          const key = makeRevealKey(updatedDoc.drillId, probId, expectedCycle, part);
+          const err = errors[part] ?? null;
+          setPartRevealStatus(key, { loading: false, error: err });
+        }
       }
       if (Object.keys(patch).length > 0) {
         commitDrillUpdate(
@@ -1148,9 +1158,11 @@ export function useDrill({
       ? "Couldn't load equation set-up. Try again."
       : "Couldn't load steps. Try again.";
     let error: string | null = null;
-    try {
+    // Set once the ceiling has fired and the status was released; a late run must not write status.
+    let settled = false;
+    const run = async () => {
       await waitForPracticeAction(initial.drillId, probId);
-      if (!isCurrent()) return;
+      if (settled || !isCurrent()) return;
       const latest = drillRef.current!;
       const transition = compute(latest, probId);
       if (!transition) return;
@@ -1160,7 +1172,7 @@ export function useDrill({
         const outcome = await runPracticeAction(
           initial.drillId, probId, { action: part === "display" ? "setup" : "steps" }, cycle
         );
-        if (!isCurrent()) return;
+        if (settled || !isCurrent()) return;
         if (!outcome.ok) {
           error = outcome.error || fallback;
           return;
@@ -1173,11 +1185,18 @@ export function useDrill({
         if (updated) docForSave = updated;
       }
       if (transition.partsToReveal.length) {
-        await saveAndReveal(docForSave, probId, transition.partsToReveal, part);
+        await saveAndReveal(docForSave, probId, transition.partsToReveal, part, () => settled);
       }
+    };
+    try {
+      // Hard ceiling over every step (queue wait, practice action, save, fetch, recovery) so the
+      // control always ends in shown content or an error with Retry.
+      const outcome = await withDeadline(run().then(() => "done" as const), getRevealTotalTimeoutMs(), "late" as const);
+      if (outcome === "late" && isCurrent()) error = fallback;
     } catch {
       error = fallback;
     } finally {
+      settled = true;
       // saveAndReveal owns status once it has released the claim.
       if (revealStatusRef.current[key]?.loading) {
         setPartRevealStatus(key, { loading: false, error });
