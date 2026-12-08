@@ -32,10 +32,13 @@ import {
   resumeTimer,
   consumeAttempt,
   resetProblemTimer,
+  setProblemLocked,
+  stopProblemTimer,
   getAttemptElapsedMs,
   getAttemptRawElapsedMs,
   TelemetryTimerState,
 } from "@/lib/telemetryTimer";
+import { restoreStoredTimer, saveTimerSnapshot } from "@/lib/timerPersistence";
 import { labToDrillDocument, type LabDetailResponse } from "@/lib/labModel";
 import { stepStudyPosition } from "@/lib/pagination";
 import { findProblemIndex, isLabId } from "@/lib/routes";
@@ -287,16 +290,16 @@ export function computeCheckAnswerTransition(
   );
   const hintsCount = hintsRevealed + (p.state?.hintsRevealed || 0);
 
+  let locked = false;
   const updatedProblems = currentDrill.problems.map((prob) => {
     if (prob.id !== probId) return prob;
-    return {
-      ...prob,
-      state: applyCheckResult(prob, inputVal, result, currentDrill.mistakeTags || [], {
-        durationMs,
-        hintsRevealed: hintsCount,
-        ts: result.ts,
-      }),
-    };
+    const state = applyCheckResult(prob, inputVal, result, currentDrill.mistakeTags || [], {
+      durationMs,
+      hintsRevealed: hintsCount,
+      ts: result.ts,
+    });
+    locked = isLockedAfterCorrect(state);
+    return { ...prob, state };
   });
 
   const updatedDoc: DrillDocument = {
@@ -314,7 +317,8 @@ export function computeCheckAnswerTransition(
 
   return {
     updatedDoc,
-    nextTimerState: nextState,
+    // A correct answer locks the problem: its clock stops at the recorded time and stays stopped.
+    nextTimerState: locked ? stopProblemTimer(nextState, probId) : nextState,
     result,
     partsToReveal,
   };
@@ -649,12 +653,15 @@ export function useDrill({
   const timerStateRef = useRef<TelemetryTimerState>(createTelemetryTimerState());
   const [timerState, setTimerState] = useState<TelemetryTimerState>(() => timerStateRef.current);
   const [timerNow, setTimerNow] = useState<number>(() => Date.now());
+  // Drill whose in-progress attempt time is mirrored to sessionStorage so a refresh can resume it.
+  const timerDrillIdRef = useRef<string | null>(null);
 
   const commitTimerState = useCallback(
     (next: TelemetryTimerState, now: number = Date.now()) => {
       timerStateRef.current = next;
       setTimerState(next);
       setTimerNow(now);
+      saveTimerSnapshot(timerDrillIdRef.current, next, now);
     },
     []
   );
@@ -671,15 +678,32 @@ export function useDrill({
     commitTimerState(setActiveProblem(timerStateRef.current, activeProbId, now), now);
   }, [currentDrill, activeProbId, commitTimerState]);
 
+  // Keep the clock in step with the lock: a problem locked after a correct answer never counts again
+  // (switching away and back included); Reset unlocks it and the clock starts again.
+  const activeLocked = Boolean(
+    activeProbId &&
+      isLockedAfterCorrect(currentDrill?.problems.find((p) => p.id === activeProbId)?.state)
+  );
+  useEffect(() => {
+    if (!activeProbId) return;
+    const now = Date.now();
+    const next = setProblemLocked(timerStateRef.current, activeProbId, activeLocked, now);
+    if (next !== timerStateRef.current) commitTimerState(next, now);
+  }, [activeProbId, activeLocked, commitTimerState]);
+
   useEffect(() => {
     const handleVisibilityChange = () => {
       const isVisible = !document.hidden;
       const now = Date.now();
       commitTimerState(setVisibility(timerStateRef.current, isVisible, now), now);
     };
+    // A refresh or close: store the attempt time so far (visible time only) for the reload to resume.
+    const handlePageHide = () => saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now());
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
     };
   }, [commitTimerState]);
 
@@ -703,6 +727,7 @@ export function useDrill({
       if (wholeSec !== lastWholeSec) {
         lastWholeSec = wholeSec;
         setTimerNow(now);
+        saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, now);
       }
     }, 250);
     return () => window.clearInterval(id);
@@ -906,10 +931,20 @@ export function useDrill({
         const initialProbId = normalizedDoc.problems[targetIndex]?.id ?? null;
         const now = Date.now();
         const isVisible = typeof document !== "undefined" ? !document.hidden : true;
-        commitTimerState(
+        timerDrillIdRef.current = normalizedDoc.drillId;
+        const lockedIds = normalizedDoc.problems
+          .filter((p) => isLockedAfterCorrect(p.state))
+          .map((p) => p.id);
+        let loadedTimer = restoreStoredTimer(
           createTelemetryTimerState(initialProbId, isVisible, timerStateRef.current.paused, now),
-          now
+          normalizedDoc.drillId,
+          normalizedDoc.problems.map((p) => p.id),
+          lockedIds
         );
+        if (initialProbId && lockedIds.includes(initialProbId)) {
+          loadedTimer = stopProblemTimer(loadedTimer, initialProbId);
+        }
+        commitTimerState(loadedTimer, now);
         setCurrentDrill(normalizedDoc);
         setCurrentProblemIndex(targetIndex);
         setViewMode("quiz");

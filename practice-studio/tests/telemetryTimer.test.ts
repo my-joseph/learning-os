@@ -11,6 +11,10 @@ import {
   resumeTimer,
   consumeAttempt,
   resetProblemTimer,
+  stopProblemTimer,
+  setProblemLocked,
+  snapshotTimerState,
+  restoreTimerSnapshot,
   getAttemptElapsedMs,
   getAttemptRawElapsedMs,
   isOverTimerCap,
@@ -311,6 +315,75 @@ runCase("resetProblemTimer: resets active problem and respects pause state", () 
     getAttemptElapsedMs(state, "Q01", t0 + 15_000) === 0,
     "Paused active problem stays at 0 after reset"
   );
+});
+
+
+// Case 12: a stopped (locked-correct) problem never restarts its clock
+runCase("stopProblemTimer: stays stopped through consume, switch, visibility and resume", () => {
+  const t0 = 1_000_000;
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  const { nextState } = consumeAttempt(state, "Q01", t0 + 4000);
+  state = stopProblemTimer(nextState, "Q01");
+  const frozen = getProblemDisplayMs(4000, state, "Q01", t0 + 4000);
+  assert(frozen === 4000, `Locked problem shows its recorded time, got ${frozen}`);
+  assert(getProblemDisplayMs(4000, state, "Q01", t0 + 60_000) === 4000, "Clock does not move after correct");
+
+  state = setActiveProblem(state, "Q02", t0 + 5000);
+  state = setActiveProblem(state, "Q01", t0 + 9000);
+  assert(getProblemDisplayMs(4000, state, "Q01", t0 + 30_000) === 4000, "Switching away and back does not restart it");
+  state = setVisibility(state, false, t0 + 31_000);
+  state = setVisibility(state, true, t0 + 32_000);
+  state = pauseTimer(state, t0 + 33_000);
+  state = resumeTimer(state, t0 + 34_000);
+  assert(getProblemDisplayMs(4000, state, "Q01", t0 + 90_000) === 4000, "Hide/show and pause/resume keep it stopped");
+  const again = consumeAttempt(state, "Q01", t0 + 95_000);
+  assert(again.nextState.problems.Q01.lastActiveStart === null, "consumeAttempt does not restart a stopped problem");
+
+  state = resetProblemTimer(state, "Q01", t0 + 100_000);
+  assert(getAttemptElapsedMs(state, "Q01", t0 + 103_000) === 3000, "Reset starts the clock again");
+});
+
+// Case 13: setProblemLocked aligns the clock with the lock and is idempotent
+runCase("setProblemLocked: locks, unlocks and returns the same state when unchanged", () => {
+  const t0 = 1_000_000;
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  assert(setProblemLocked(state, "Q01", false, t0 + 1000) === state, "Unlocked problem: no change");
+  const locked = setProblemLocked(state, "Q01", true, t0 + 2000);
+  assert(locked.problems.Q01.stopped === true && locked.problems.Q01.lastActiveStart === null, "Locks the clock");
+  assert(setProblemLocked(locked, "Q01", true, t0 + 3000) === locked, "Locked twice: no change");
+  state = setProblemLocked(locked, "Q01", false, t0 + 4000);
+  assert(getAttemptElapsedMs(state, "Q01", t0 + 6000) === 2000, "Unlocking restarts the active clock");
+});
+
+// Case 14: a refresh snapshot resumes the attempt and never adds closed time
+runCase("snapshot/restore: resumes elapsed time, skips locked and unknown problems, ignores bad values", () => {
+  const t0 = 1_000_000;
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  state = setActiveProblem(state, "Q02", t0 + 3000);
+  state = setActiveProblem(state, "Q03", t0 + 5000);
+  const snap = snapshotTimerState(state, t0 + 9000);
+  assert(snap.problems.Q01.accumulatedMs === 3000, "Q01 keeps its 3 s");
+  assert(snap.problems.Q02.accumulatedMs === 2000, "Q02 keeps its 2 s");
+  assert(snap.problems.Q03.accumulatedMs === 4000, "Running Q03 is counted up to the snapshot");
+
+  // Page was closed for an hour, then reloaded: a fresh clock starts and only the stored time is added.
+  const reload = t0 + 3_600_000;
+  const fresh = createTelemetryTimerState("Q03", true, false, reload);
+  const restored = restoreTimerSnapshot(fresh, snap, ["Q01", "Q02", "Q03"], ["Q01"]);
+  assert(getAttemptRawElapsedMs(restored, "Q03", reload + 1000) === 5000, "Q03 resumes at 4 s plus 1 s since reload");
+  assert(getAttemptRawElapsedMs(restored, "Q02", reload + 1000) === 2000, "Inactive Q02 keeps 2 s");
+  assert(getAttemptRawElapsedMs(restored, "Q01", reload + 1000) === 0, "Locked Q01 gets nothing back");
+
+  const bad = restoreTimerSnapshot(
+    createTelemetryTimerState("Q01", true, false, reload),
+    { v: 1, problems: { Q01: { accumulatedMs: -5, hintsRevealed: 0 }, Zzz: { accumulatedMs: 9000, hintsRevealed: 0 }, Q02: { accumulatedMs: Number.NaN, hintsRevealed: 0 } } },
+    ["Q01", "Q02"]
+  );
+  assert(getAttemptRawElapsedMs(bad, "Q01", reload) === 0 && !bad.problems.Zzz && !bad.problems.Q02, "Bad values are ignored");
+  assert(restoreTimerSnapshot(fresh, null, ["Q01"]) === fresh, "No snapshot: unchanged");
+
+  const stoppedSnap = snapshotTimerState(stopProblemTimer(state, "Q03"), t0 + 9000);
+  assert(!stoppedSnap.problems.Q03, "A stopped problem is never stored");
 });
 
 console.log(`\nAll ${passed} Telemetry Timer test cases PASSED.`);
