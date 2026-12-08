@@ -67,3 +67,4 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 --test tests/telemetryRunner.test.ts
 --test tests/stepsSpinnerDeadline.test.tsx
 --test tests/timerStopPersist.test.tsx
+--test tests/screenWakeLock.test.tsx tests/pausedFade.test.tsx

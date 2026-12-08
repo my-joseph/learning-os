@@ -45,6 +45,7 @@ import { labToDrillDocument, type LabDetailResponse } from "@/lib/labModel";
 import { stepStudyPosition } from "@/lib/pagination";
 import { findProblemIndex, isLabId } from "@/lib/routes";
 import { SkipOptions, StatusMessage, ViewMode } from "./types";
+import { useScreenWakeLock } from "./useScreenWakeLock";
 
 export type RevealPart = "steps" | "display" | "solution";
 
@@ -762,6 +763,9 @@ export function useDrill({
     timerState.activeProblemId !== null &&
     timerState.isDocumentVisible &&
     !timerState.paused;
+
+  // Keep the display awake only while the clock runs (pause, a locked question or leaving quiz releases it).
+  useScreenWakeLock(isTimerRunning);
 
   useEffect(() => {
     if (!isTimerRunning || !activeProbId) return;

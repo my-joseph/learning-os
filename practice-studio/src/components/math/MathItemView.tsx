@@ -47,6 +47,8 @@ export interface MathItemViewProps {
   isVariant?: boolean;
   useSessionInputMode?: boolean;
   isCorrectOnRetry?: boolean;
+  /** The question clock is paused: the prompt and figure fade (answer input stays usable). */
+  questionPaused?: boolean;
   reviewScheduleNote?: string | null;
   skipLabel?: string;
   nextLabel?: string;
@@ -106,6 +108,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       isVariant = false,
       useSessionInputMode,
       isCorrectOnRetry = false,
+      questionPaused = false,
       reviewScheduleNote = null,
       skipLabel = "Skip",
       nextLabel = "Next question",
@@ -356,6 +359,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           choiceLocked={choiceLocked}
           checkingOptionId={checkingOptionId}
           choiceResultStatus={choiceResultStatus}
+          paused={questionPaused}
         />
 
         {/* 3. Answer input / choice options + calm Result Card */}
