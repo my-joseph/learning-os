@@ -130,7 +130,7 @@ def _load(today: str) -> Context:
         bank = vocab_bank.load_bank()
     except (FileNotFoundError, json.JSONDecodeError):
         return Context("no_bank", today, [], {}, store, {}, "missing")
-    entries = [e for e in bank.get("entries", []) if e.get("id") and e.get("word")]
+    entries = [e for e in bank.get("entries", []) if e.get("id") and e.get("word") and not vocab_bank.is_draft(e)]
     by_id = {ws.opaque_word_id(e["id"]): e for e in entries}
     usage, usage_status = _load_usage(by_id)
     seen, skipped = sentence_progress.excluded_sentences()

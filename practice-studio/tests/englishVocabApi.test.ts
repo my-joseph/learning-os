@@ -70,6 +70,9 @@ it("validates known field types and bounds before adding a word", async () => {
     [{ source: "Movies,Coding" }, "invalid_source"],
     [{ source: "x".repeat(41) }, "invalid_source"],
     [{ status: "Archived" }, "invalid_status"],
+    [{ status: "draft" }, "invalid_status"],
+    [{ status: " Draft " }, "invalid_status"],
+    [{ status: "DRAFT" }, "invalid_status"],
     [{ allowDuplicate: "true" }, "bad_request"],
     [{ secret: "extra" }, "bad_request"],
   ] as const;
@@ -117,4 +120,26 @@ it("passes private input only on stdin, preserves partial success and discards u
   const malformed = await runVocabAdd(sample, (_command, _args, options) =>
     spawn(process.execPath, ["-e", 'process.stdout.write("PRIVATE-LINE")'], options));
   assert.deepEqual(malformed, { ok: false, error: "unavailable" });
+});
+
+it("saves a Draft word, never offers it in My words, and keeps duplicate and limit checks", async () => {
+  delete process.env.NOTION_DRY_RUN;
+  const folder = path.join(progressDir, "_english");
+  mkdirSync(folder);
+  writeFileSync(path.join(folder, "known_words.txt"), "glimbar\n");
+  const bare = await post({ word: "glimbar", status: "Draft" });
+  assert.deepEqual(bare, { status: 200, data: { ok: true, notionSynced: false, localSynced: true, playableInMyWords: false } });
+  // Complete detail still does not make a draft playable.
+  const full = await post({ ...sample, word: "glimbar", pos: ["Verb"], status: "Draft", allowDuplicate: true });
+  assert.equal(full.status, 200);
+  assert.equal(full.data.playableInMyWords, false);
+  const { entries } = JSON.parse(readFileSync(path.join(folder, "vocab.json"), "utf8"));
+  assert.deepEqual(entries.map((entry: { status: string }) => entry.status), ["Draft", "Draft"]);
+  const plan = await (await GET(new Request("http://localhost/api/english/words"))).json();
+  assert.ok(plan.state !== "ok" || plan.new.length === 0);
+  assert.deepEqual(await post({ word: "glimbar", status: "Draft" }), { status: 409, data: { error: "duplicate_word" } });
+  assert.equal((await post({ word: "glimbar", pos: ["Noun"], status: "Draft", allowDuplicate: true })).status, 200);
+  const limits = { word: "w".repeat(120), meaningTh: "m".repeat(300), sentence: "s".repeat(500), note: "n".repeat(500), status: "Draft" };
+  assert.equal((await post(limits)).status, 200);
+  assert.deepEqual(await post({ ...limits, word: "w".repeat(121) }), { status: 400, data: { error: "bad_request" } });
 });

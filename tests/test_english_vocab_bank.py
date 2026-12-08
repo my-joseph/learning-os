@@ -262,6 +262,11 @@ def test_add_property_mapping_and_defaults():
         ({"word": "run", "source": "Movies,Coding"}, "invalid_source"),
         ({"word": "run", "source": "s" * 41}, "invalid_source"),
         ({"word": "run", "status": "Done"}, "invalid_status"),
+        ({"word": "run", "status": "draft"}, "invalid_status"),
+        ({"word": "run", "status": "DRAFT"}, "invalid_status"),
+        ({"word": "run", "status": "Draft\n"}, "bad_request"),
+        ({"word": "run", "status": ""}, "invalid_status"),
+        ({"word": "", "status": "Draft"}, "empty_word"),
     ],
 )
 def test_add_validation_errors_are_codes_only(payload, error):
@@ -507,3 +512,28 @@ def test_add_cli_keeps_payload_and_token_private(monkeypatch, capsys, case):
         assert result == {"ok": False, "error": "local_save_failed", "notionSynced": True, "localSynced": False}
     else:
         assert result == {"ok": False, "error": "notion_rejected" if case == "notion_error" else "bad_request"}
+
+
+def test_draft_status_is_accepted_with_only_a_word_and_normalises_whitespace():
+    assert vb.validate_new_word({"word": "run", "status": "Draft"})["status"] == "Draft"
+    assert vb.validate_new_word({"word": "run", "status": " Draft "})["status"] == "Draft"
+    assert vb.validate_new_word({"word": "run"})["status"] == "New word"
+    kept = vb.validate_new_word({"word": "run", "status": "Draft", "meaningTh": "x", "allowDuplicate": True})
+    assert (kept["meaningTh"], kept["allowDuplicate"]) == ("x", True)
+    assert vb.build_notion_properties(vb.validate_new_word({"word": "run", "status": "Draft"}))["Process"] == {
+        "status": {"name": "Draft"}
+    }
+
+
+def test_draft_word_is_never_playable_even_with_full_detail(monkeypatch):
+    monkeypatch.setenv("LEARNINGOS_PILOT", "1")
+    monkeypatch.setattr(vb, "notion_request", no_notion)
+    monkeypatch.setattr(vb, "load_env", no_notion)
+    monkeypatch.setattr(vb, "_load_dictionary", lambda: {"glimbar"})
+    detail = {"pos": ["noun"], "meaningTh": "m", "sentence": "She put the glimbar away.", "useFor": "a tool for people"}
+    normal = vb.add_word({"word": "Glimbar", **detail, "allowDuplicate": True})
+    draft = vb.add_word({"word": "Glimbar", **detail, "allowDuplicate": True, "status": "Draft"})
+    assert normal["playableInMyWords"] is True
+    assert draft["playableInMyWords"] is False
+    assert vb.is_draft({"status": "Draft"}) and vb.is_draft({"status": " draft "})
+    assert not vb.is_draft({"status": "New word"}) and not vb.is_draft({"status": None}) and not vb.is_draft({})

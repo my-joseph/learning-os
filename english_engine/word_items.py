@@ -801,7 +801,10 @@ def main(argv: list[str] | None = None) -> int:
 
     seen, skipped = sentence_progress.excluded_sentences()
     report = gap_report(
-        vocab_bank.load_bank()["entries"], store=ws.load_store(), seen_sentences=seen, skipped_sentences=skipped
+        [e for e in vocab_bank.load_bank()["entries"] if not vocab_bank.is_draft(e)],
+        store=ws.load_store(),
+        seen_sentences=seen,
+        skipped_sentences=skipped,
     )
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
