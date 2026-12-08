@@ -468,3 +468,145 @@ def test_driver_assertion_quoting_the_sentence_is_selected_only_in_the_sigterm_r
     selected, other = nsi.select(xml)
     assert selected == ["tests/test_sandbox_sigterm_race.py::test_driver"]
     assert other == ["tests/test_prg_workspace_safety.py::test_driver"]
+
+
+# --- plain-text math checks on MTH-/PHY- text blocks & nested children ---
+
+
+def test_math_unit_plain_text_math_in_paragraph_toggle_and_child_fails():
+    page = unit_page()
+    # Add plain-text math in paragraph, toggle title, and nested toggle child
+    page.insert(3, blk("paragraph", "9x^2 y (2x^2 y^2 - 3xy + 1)."))
+    recall_toggle = next(b for b in page if b["type"] == "toggle" and pa.text_of(b) == "Q0")
+    recall_toggle["toggle"]["rich_text"] = [_rt("What is the GCF of 12x^3y^2 and 18x^2y^5?")]
+    recall_toggle["toggle"]["children"] = [blk("paragraph", "Answer: sqrt(x + 2)")]
+
+    _, found = pa.audit_page("MTH-T01-C13-U06", page, PROPS)
+    fails = [m for lvl, m in found if lvl == "FAIL"]
+    assert any("paragraph block has math as plain text" in m and "9x^2" in m for m in fails)
+    assert any("toggle block has math as plain text" in m and "12x^3y^2" in m for m in fails)
+    assert any("paragraph block has math as plain text" in m and "sqrt(x + 2)" in m for m in fails)
+
+    # Also applies to PHY- pages
+    _, phy_found = pa.audit_page("PHY-T01-C01-U01", page, PROPS)
+    assert sum(lvl == "FAIL" for lvl, _ in phy_found) == 3
+
+
+def test_math_unit_suspect_algebra_warns_not_fails_and_prose_parentheses_pass():
+    page = unit_page()
+    recall_toggle = next(b for b in page if b["type"] == "toggle" and pa.text_of(b) == "Q0")
+    recall_toggle["toggle"]["rich_text"] = [_rt("What is the factored form of 3x(x - 5) + 4(x - 5)?")]
+    page.append(blk("to_do", "Update Mastery (0-4) after review."))
+
+    _, found = pa.audit_page("MTH-T01-C13-U06", page, PROPS)
+    assert [lvl for lvl, _ in found] == ["WARN"]
+    assert "unrendered algebra" in found[0][1]
+    assert "3x(x - 5)" in found[0][1]
+
+
+def test_rendered_equations_inline_code_and_code_blocks_do_not_false_fail():
+    page = unit_page()
+    page.insert(
+        3,
+        {
+            "type": "paragraph",
+            "paragraph": {
+                "rich_text": [
+                    _rt("Evaluate "),
+                    {"type": "equation", "plain_text": "x^2 + 1", "equation": {"expression": "x^2 + 1"}},
+                    _rt(" and compare "),
+                    {"type": "text", "plain_text": "sqrt(x)", "annotations": {"code": True}},
+                ]
+            },
+        },
+    )
+    page.insert(4, _code("const y = x^2;"))
+    assert pa.audit_page("MTH-T09-C01-U01", page, PROPS) == ("content", [])
+
+
+def test_my_implementation_excluded_but_chapter_section_6_summary_is_checked():
+    # Unit page: plain math under '6. My Implementation & Mistake Log' is skipped
+    page = unit_page()
+    s6_idx = next(i for i, b in enumerate(page) if pa.text_of(b).startswith("6. My Implementation"))
+    page.insert(s6_idx + 1, blk("paragraph", "I forgot x^2 when factoring"))
+    assert pa.audit_page("MTH-T09-C01-U01", page, PROPS) == ("content", [])
+
+    # Chapter page: section 6 is '6. Summary', NOT 'My Implementation', so it IS checked
+    chapter = [
+        {"type": "callout", "callout": {"rich_text": [_rt("T", mention=True)]}},
+        blk("heading_2", "1. Chapter Role"),
+        blk("heading_2", "2. Core Mathematical Concepts & Formulas"),
+        blk("heading_2", "3. Look-Alike Problems Across Units"),
+        blk("heading_2", "4. Chapter Practice Guide"),
+        blk("heading_2", "5. Cross-Unit Active Recall"),
+        *[blk("toggle", "q") for _ in range(3)],
+        blk("heading_2", "6. Summary & Spaced Review Guide"),
+        blk("paragraph", "Remember x^2 - y^2 = (x-y)(x+y)"),
+    ]
+    _, found = pa.audit_page("MTH-T09-C01", chapter, {})
+    assert any(lvl == "FAIL" and "math as plain text" in m for lvl, m in found)
+
+
+def test_prg_and_en_pages_skip_plain_text_math_check():
+    prg = prg_unit_page()
+    prg.insert(3, blk("paragraph", "Bitwise XOR uses a^b and regex uses ^[a-z] with sqrt(n)."))
+    assert pa.audit_page("PRG-T01-C03-U01", prg, PROPS) == ("content", [])
+
+    en = unit_page()
+    en.insert(3, blk("paragraph", "Footnote marker word^1 in English notes."))
+    assert pa.audit_page("EN-T01-C01-U01", en, PROPS) == ("content", [])
+
+
+def test_main_fetches_nested_children_only_for_math_and_skips_my_implementation(monkeypatch, tmp_path, capsys):
+    import json
+
+    import notion_sync.client as nc
+
+    id_map = {
+        "MTH-T09-C01-U01": {"id": "mth-u1"},
+        "PRG-T01-C03-U01": {"id": "prg-u1"},
+    }
+    (tmp_path / "id_map.json").write_text(json.dumps(id_map), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    mth_blocks = unit_page()
+    t0 = next(b for b in mth_blocks if b["type"] == "toggle" and pa.text_of(b) == "Q0")
+    t0["id"] = "toggle-q0"
+    t0["has_children"] = True
+    s6_idx = next(i for i, b in enumerate(mth_blocks) if pa.text_of(b).startswith("6. My Implementation"))
+    learner_toggle = blk("toggle", "My notes")
+    learner_toggle["id"] = "toggle-s6"
+    learner_toggle["has_children"] = True
+    mth_blocks.insert(s6_idx + 1, learner_toggle)
+
+    prg_blocks = prg_unit_page()
+    pt0 = next(b for b in prg_blocks if b["type"] == "toggle" and pa.text_of(b) == "Q0")
+    pt0["id"] = "prg-toggle-q0"
+    pt0["has_children"] = True
+
+    fetched = []
+
+    def fake_get_all_blocks(bid, tok):
+        fetched.append(bid)
+        if bid == "mth-u1":
+            return mth_blocks
+        if bid == "toggle-q0":
+            return [blk("paragraph", "Unrendered child: x^2 + 1")]
+        if bid == "toggle-s6":
+            return [blk("paragraph", "Learner scratch x^2")]
+        if bid == "prg-u1":
+            return prg_blocks
+        return []
+
+    monkeypatch.setattr(nc, "load_env", lambda: {"NOTION_TOKEN": "x"})
+    monkeypatch.setattr(nc, "require_token", lambda t: t)
+    monkeypatch.setattr(nc, "notion_request", lambda m, path, tok: {"properties": PROPS})
+    monkeypatch.setattr(nc, "get_all_blocks", fake_get_all_blocks)
+
+    rc = pa.main(["--exact", "MTH-T09-C01-U01", "PRG-T01-C03-U01"])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "toggle-q0" in fetched
+    assert "toggle-s6" not in fetched  # My Implementation subtree skipped
+    assert "prg-toggle-q0" not in fetched  # PRG does not fetch nested children
+    assert "Unrendered child: x^2 + 1" in out
