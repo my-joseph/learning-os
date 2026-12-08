@@ -1,0 +1,777 @@
+{
+  "unitCode": "MTH-T01-C13-U06",
+  "variants": [
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q01",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-gcf-monomial-extraction",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $15x^3 + 25x^2 + 5x$",
+      "display": "15x^3 + 25x^2 + 5x",
+      "plainText": "15*x^3 + 25*x^2 + 5*x",
+      "givens": {
+        "a": 15,
+        "b": 25,
+        "c": 5
+      },
+      "constants": {},
+      "trapGivens": [
+        15,
+        25,
+        5
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "5*x*(3*x**2 + 5*x + 1)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "5*x*(3*x^2 + 5*x + 1)",
+      "answerDisplay": "5x(3x^2 + 5x + 1)",
+      "inputHint": "Enter the factored polynomial in terms of x",
+      "commonTrapTag": "c13-forgot-unit-one-term-trap",
+      "trapDerivation": "5*x*((15/5)*x**2 + (25/5)*x)",
+      "trapValue": "5*x**2*(3*x + 5)",
+      "verify": {
+        "source": "15*x**3 + 25*x**2 + 5*x",
+        "trapValue": "5*x**2*(3*x + 5)"
+      },
+      "checkpointHint": "Find the largest numeric divisor and lowest variable power shared by every term, and keep a placeholder constant when a term equals the common factor.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "\\gcd(15, 25, 5) = 5",
+          "explain": "Find the greatest common divisor of the numerical coefficients.",
+          "eq": [
+            "15 / 5",
+            "3"
+          ]
+        },
+        {
+          "latex": "15x^3 + 25x^2 + 5x = 5x(3x^2 + 5x + 1)",
+          "explain": "Divide each term by the monomial GCF $5x$, keeping the $+1$ term from $\\frac{5x}{5x}$",
+          "val": "5*x*(3*x**2 + 5*x + 1)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; 5x(3x^2 + 5x + 1) expands to 15x^3 + 25x^2 + 5x and 3x^2 + 5x + 1 is irreducible over integers; trapValue matches forgot-unit-one-term-trap; zero leaks."
+      },
+      "sourceArchetype": "c13-gcf-monomial-extraction",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-gcf-monomial-extraction-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-gcf-monomial-extraction-01",
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "c13-forgot-unit-one-term-trap|direct|#*x^# + #*x^# + #*x"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q02",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-monic-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $x^2 - 5x - 36$",
+      "display": "x^2 - 5x - 36",
+      "plainText": "x^2 - 5*x - 36",
+      "givens": {
+        "b": 5,
+        "c": 36
+      },
+      "constants": {},
+      "trapGivens": [
+        5,
+        36
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x - 9)*(x + 4)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x - 9)*(x + 4)",
+      "answerDisplay": "(x - 9)(x + 4)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "x**2 + 5*x - 36",
+      "trapValue": "(x + 9)*(x - 4)",
+      "verify": {
+        "source": "x**2 - 5*x - 36",
+        "trapValue": "(x + 9)*(x - 4)"
+      },
+      "checkpointHint": "Look for two integers whose product equals the constant term and whose sum equals the middle coefficient, matching the larger magnitude to the middle sign.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "(-9)(4) = -36",
+          "explain": "Find two opposite-sign integers whose product is $-36$",
+          "eq": [
+            "-9 * 4",
+            "-36"
+          ]
+        },
+        {
+          "latex": "-9 + 4 = -5",
+          "explain": "Verify that the chosen pair sums to the middle coefficient $-5$",
+          "eq": [
+            "-9 + 4",
+            "-5"
+          ]
+        },
+        {
+          "latex": "x^2 - 5x - 36 = (x - 9)(x + 4)",
+          "explain": "Write the monic trinomial as the product of two linear binomials.",
+          "val": "(x - 9)*(x + 4)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x - 9)(x + 4) expands to x^2 - 5x - 36; trapValue (x + 9)(x - 4) exercises sign-factorization-mismatch-trap; zero leaks."
+      },
+      "sourceArchetype": "c13-factoring-monic-trinomial",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-monic-trinomial-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-monic-trinomial-01",
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|x^# - #*x - #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q03",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-difference-of-squares",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $25x^2 - 49$",
+      "display": "25x^2 - 49",
+      "plainText": "25*x^2 - 49",
+      "givens": {
+        "a": 25,
+        "b": 49
+      },
+      "constants": {},
+      "trapGivens": [
+        25,
+        49
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(5*x - 7)*(5*x + 7)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(5*x - 7)*(5*x + 7)",
+      "answerDisplay": "(5x - 7)(5x + 7)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-difference-of-squares-sign-trap",
+      "trapDerivation": "(sqrt(25)*x - sqrt(49))**2",
+      "trapValue": "(5*x - 7)**2",
+      "verify": {
+        "source": "25*x**2 - 49",
+        "trapValue": "(5*x - 7)**2"
+      },
+      "checkpointHint": "Rewrite each term as a perfect square, then apply the conjugate sum-and-difference pattern so the middle terms cancel.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "25x^2 - 49 = (5x)^2 - 7^2",
+          "explain": "Express both terms as perfect squares.",
+          "eq": [
+            "(5*x)**2 - 7**2",
+            "25*x**2 - 49"
+          ]
+        },
+        {
+          "latex": "(5x)^2 - 7^2 = (5x - 7)(5x + 7)",
+          "explain": "Apply the difference-of-squares identity $a^2 - b^2 = (a - b)(a + b)$",
+          "val": "(5*x - 7)*(5*x + 7)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (5x - 7)(5x + 7) expands to 25x^2 - 49; trapValue (5x - 7)^2 matches difference-of-squares-sign-trap; zero leaks."
+      },
+      "sourceArchetype": "c13-factoring-difference-of-squares",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-difference-of-squares-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-difference-of-squares-01",
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "c13-difference-of-squares-sign-trap|direct|#*x^# - #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q04",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-perfect-square-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $x^2 - 18x + 81$",
+      "display": "x^2 - 18x + 81",
+      "plainText": "x^2 - 18*x + 81",
+      "givens": {
+        "b": 18,
+        "c": 81
+      },
+      "constants": {
+        "two": 2
+      },
+      "trapGivens": [
+        18,
+        81
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x - 9)**2",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x - 9)^2",
+      "answerDisplay": "(x - 9)^2",
+      "inputHint": "Enter the factored expression in terms of x",
+      "commonTrapTag": "c13-difference-of-squares-sign-trap",
+      "trapDerivation": "(x - 18/2)*(x + sqrt(81))",
+      "trapValue": "(x - 9)*(x + 9)",
+      "verify": {
+        "source": "x**2 - 18*x + 81",
+        "trapValue": "(x - 9)*(x + 9)"
+      },
+      "checkpointHint": "Check whether the constant term is a perfect square and the middle term equals twice its root, then keep the same sign in both factors.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 - 18x + 81 = x^2 - 2(9)x + 9^2",
+          "explain": "Identify the constant term as $9^2$ and check that the middle term equals $-2(9)x$",
+          "eq": [
+            "x**2 - 2*9*x + 9**2",
+            "x**2 - 18*x + 81"
+          ]
+        },
+        {
+          "latex": "x^2 - 2(9)x + 9^2 = (x - 9)^2",
+          "explain": "Apply the perfect-square trinomial identity $a^2 - 2ab + b^2 = (a - b)^2$",
+          "val": "(x - 9)**2"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x - 9)^2 expands to x^2 - 18x + 81; trapValue (x - 9)(x + 9) matches difference-of-squares-sign-trap; zero leaks."
+      },
+      "sourceArchetype": "c13-factoring-perfect-square-trinomial",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-perfect-square-trinomial-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-perfect-square-trinomial-01",
+      "levelLabel": "Level 1 - Foundation",
+      "fingerprint": "c13-difference-of-squares-sign-trap|direct|x^# - #*x + #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q05",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-gcf-then-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $5x^3 - 10x^2 - 75x$",
+      "display": "5x^3 - 10x^2 - 75x",
+      "plainText": "5*x^3 - 10*x^2 - 75*x",
+      "givens": {
+        "a": 5,
+        "b": 10,
+        "c": 75
+      },
+      "constants": {},
+      "trapGivens": [
+        5,
+        10,
+        75
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "5*x*(x - 5)*(x + 3)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "5*x*(x - 5)*(x + 3)",
+      "answerDisplay": "5x(x - 5)(x + 3)",
+      "inputHint": "Enter the completely factored expression in terms of x",
+      "commonTrapTag": "c13-dropped-gcf-after-factoring-trap",
+      "trapDerivation": "(5*x**3 - 10*x**2 - 75*x) / (5*x)",
+      "trapValue": "(x - 5)*(x + 3)",
+      "verify": {
+        "source": "5*x**3 - 10*x**2 - 75*x",
+        "trapValue": "(x - 5)*(x + 3)"
+      },
+      "checkpointHint": "Extract the monomial greatest common factor first, keep it outside the parentheses, and then factor the reduced quadratic.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "5x^3 - 10x^2 - 75x = 5x(x^2 - 2x - 15)",
+          "explain": "Factor out the greatest common monomial factor $5x$ from every term.",
+          "eq": [
+            "5*x*(x**2 - 2*x - 15)",
+            "5*x**3 - 10*x**2 - 75*x"
+          ]
+        },
+        {
+          "latex": "(-5)(3) = -15",
+          "explain": "Find two integers whose product equals the inner constant $-15$",
+          "eq": [
+            "-5 * 3",
+            "-15"
+          ]
+        },
+        {
+          "latex": "-5 + 3 = -2",
+          "explain": "Verify that the pair sums to the inner middle coefficient $-2$",
+          "eq": [
+            "-5 + 3",
+            "-2"
+          ]
+        },
+        {
+          "latex": "5x(x^2 - 2x - 15) = 5x(x - 5)(x + 3)",
+          "explain": "Factor the inner monic trinomial while keeping the leading factor $5x$ in front.",
+          "val": "5*x*(x - 5)*(x + 3)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; 5x(x - 5)(x + 3) expands to 5x^3 - 10x^2 - 75x; trapValue (x - 5)(x + 3) exercises dropped-gcf-after-factoring-trap; 4 distinct real steps."
+      },
+      "sourceArchetype": "c13-factoring-gcf-then-trinomial",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-gcf-then-trinomial-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-gcf-then-trinomial-01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "c13-dropped-gcf-after-factoring-trap|direct|#*x^# - #*x^# - #*x"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q06",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-by-grouping",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor the cubic expression $x^3 + 7x^2 - 4x - 28$ completely into three linear binomials",
+      "display": "x^3 + 7x^2 - 4x - 28",
+      "plainText": "x^3 + 7*x^2 - 4*x - 28",
+      "givens": {
+        "a": 7,
+        "b": 4,
+        "c": 28
+      },
+      "constants": {},
+      "trapGivens": [
+        7,
+        4,
+        28
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x + 7)*(x - 2)*(x + 2)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x + 7)*(x - 2)*(x + 2)",
+      "answerDisplay": "(x + 7)(x - 2)(x + 2)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-grouping-negative-sign-flip-trap",
+      "trapDerivation": "x**3 - 7*x**2 - 4*x + 28",
+      "trapValue": "(x - 7)*(x - 2)*(x + 2)",
+      "verify": {
+        "source": "x**3 + 7*x**2 - 4*x - 28",
+        "trapValue": "(x - 7)*(x - 2)*(x + 2)"
+      },
+      "checkpointHint": "Group the terms in pairs, factor out each pair's common factor while watching signs carefully, extract the shared binomial, and factor any remaining square difference.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^3 + 7x^2 = x^2(x + 7)",
+          "explain": "Factor $x^2$ out of the first pair of terms.",
+          "eq": [
+            "x**2*(x + 7)",
+            "x**3 + 7*x**2"
+          ]
+        },
+        {
+          "latex": "-4x - 28 = -4(x + 7)",
+          "explain": "Factor $-4$ out of the second pair, inverting the sign of $-28$ to $+7$",
+          "eq": [
+            "-4*(x + 7)",
+            "-4*x - 28"
+          ]
+        },
+        {
+          "latex": "x^3 + 7x^2 - 4x - 28 = (x + 7)(x^2 - 4)",
+          "explain": "Combine the grouped pairs and extract the common binomial factor $(x + 7)$",
+          "work": [
+            "(x^3 + 7x^2) + (-4x - 28) = x^2(x + 7) - 4(x + 7)"
+          ],
+          "eq": [
+            "(x + 7)*(x**2 - 4)",
+            "x**3 + 7*x**2 - 4*x - 28"
+          ]
+        },
+        {
+          "latex": "x^2 - 4 = (x - 2)(x + 2)",
+          "explain": "Factor the difference of squares $x^2 - 4$ into conjugate linear factors.",
+          "eq": [
+            "(x - 2)*(x + 2)",
+            "x**2 - 4"
+          ]
+        },
+        {
+          "latex": "x^3 + 7x^2 - 4x - 28 = (x + 7)(x - 2)(x + 2)",
+          "explain": "Write the complete factorization as a product of three linear binomials.",
+          "val": "(x + 7)*(x - 2)*(x + 2)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x + 7)(x - 2)(x + 2) expands to x^3 + 7x^2 - 4x - 28; trapValue matches grouping-negative-sign-flip-trap; 5 distinct real steps."
+      },
+      "sourceArchetype": "c13-factoring-by-grouping",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-by-grouping-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-by-grouping-01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "c13-grouping-negative-sign-flip-trap|direct|x^# + #*x^# - #*x - #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q07",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $2x^2 + 11x - 21$",
+      "display": "2x^2 + 11x - 21",
+      "plainText": "2*x^2 + 11*x - 21",
+      "givens": {
+        "a": 2,
+        "b": 11,
+        "c": 21
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        11,
+        21
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(2*x - 3)*(x + 7)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(2*x - 3)*(x + 7)",
+      "answerDisplay": "(2x - 3)(x + 7)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "2*x**2 - 11*x - 21",
+      "trapValue": "(2*x + 3)*(x - 7)",
+      "verify": {
+        "source": "2*x**2 + 11*x - 21",
+        "trapValue": "(2*x + 3)*(x - 7)"
+      },
+      "checkpointHint": "Multiply the leading and constant coefficients to find two numbers that split the middle term, then factor by grouping.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "2(-21) = -42",
+          "explain": "Multiply the leading coefficient $2$ by the constant term $-21$ to form the AC product.",
+          "eq": [
+            "2 * (-21)",
+            "-42"
+          ]
+        },
+        {
+          "latex": "14 + (-3) = 11",
+          "explain": "Choose factors $14$ and $-3$ of $-42$ whose sum equals the middle coefficient $11$",
+          "eq": [
+            "14 + (-3)",
+            "11"
+          ]
+        },
+        {
+          "latex": "2x^2 + 14x = 2x(x + 7)",
+          "explain": "Split $11x$ into $14x - 3x$ and factor $2x$ out of the first pair.",
+          "eq": [
+            "2*x*(x + 7)",
+            "2*x**2 + 14*x"
+          ]
+        },
+        {
+          "latex": "-3x - 21 = -3(x + 7)",
+          "explain": "Factor $-3$ out of the second pair of terms.",
+          "eq": [
+            "-3*(x + 7)",
+            "-3*x - 21"
+          ]
+        },
+        {
+          "latex": "2x^2 + 11x - 21 = (2x - 3)(x + 7)",
+          "explain": "Combine the grouped pairs and extract the common binomial $(x + 7)$",
+          "work": [
+            "(2x^2 + 14x) + (-3x - 21) = 2x(x + 7) - 3(x + 7)"
+          ],
+          "val": "(2*x - 3)*(x + 7)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (2x - 3)(x + 7) expands to 2x^2 + 11x - 21; trapValue (2x + 3)(x - 7) exercises sign-factorization-mismatch-trap; 5 distinct real steps."
+      },
+      "sourceArchetype": "c13-factoring-nonmonic-trinomial-ac",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-nonmonic-trinomial-ac-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-nonmonic-trinomial-ac-01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|#*x^# + #*x - #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q08",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-reverse-missing-factor-coefficient",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "The quadratic polynomial $x^2 + kx - 54$ has $(x - 6)$ as one of its linear factors; determine the integer coefficient $k$",
+      "display": "-6q = -54, \\quad k = q - 6",
+      "plainText": "-6*q = -54, k = q - 6",
+      "givens": {
+        "p": 6,
+        "c": 54
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        54
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "3",
+        "tolerance": 0
+      },
+      "answerPlain": "3",
+      "answerDisplay": "3",
+      "inputHint": "Enter an integer",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "6 - 54 / 6",
+      "trapValue": "-3",
+      "verify": {
+        "source": "-6 + (-54) / (-6)",
+        "trapValue": "-3"
+      },
+      "checkpointHint": "Use the constant term to determine the missing constant in the second binomial factor, then add the two constants to recover the middle coefficient.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 + kx - 54 = (x - 6)(x + q)",
+          "explain": "Represent the complete factorization using an unknown constant $q$ in the second factor."
+        },
+        {
+          "latex": "-6q = -54",
+          "explain": "Equate the product of the constant terms to $-54$",
+          "eq": [
+            "-6 * 9",
+            "-54"
+          ]
+        },
+        {
+          "latex": "q = 9",
+          "explain": "Divide both sides by $-6$ to solve for $q$",
+          "op": "÷(-6)",
+          "eq": [
+            "-54 / (-6)",
+            "9"
+          ]
+        },
+        {
+          "latex": "k = 9 - 6",
+          "explain": "Substitute $q = 9$ into the sum relation $k = q - 6$",
+          "eq": [
+            "9 - 6",
+            "3"
+          ]
+        },
+        {
+          "latex": "k = 3",
+          "explain": "Subtract to find the value of $k$",
+          "val": "3"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; -6q = -54 gives q = 9 and k = 9 - 6 = 3; trapValue -3 exercises sign-factorization-mismatch-trap; zero leaks."
+      },
+      "sourceArchetype": "c13-reverse-missing-factor-coefficient",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-reverse-missing-factor-coefficient-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-reverse-missing-factor-coefficient-01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "c13-sign-factorization-mismatch-trap|reverse|-#*q = -#, k = q - #"
+    },
+    {
+      "parentDrillId": "DRL-MTH-T01-C13-U06-01",
+      "parentProblemId": "Q09",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-quadratic-trinomials-modeling",
+      "context": "ic_die_footprint",
+      "verificationLevel": "partial",
+      "prompt": "A rectangular silicon die has an area of $(x^2 + 13x + 36)$ square millimeters and a perimeter of $54$ millimeters, with $x$ positive. Find the value of $x$",
+      "display": "A = x^2 + 13x + 36, \\quad P = 54",
+      "plainText": "A = x^2 + 13*x + 36, P = 54",
+      "givens": {
+        "b": 13,
+        "c": 36,
+        "P": 54
+      },
+      "constants": {
+        "two": 2
+      },
+      "trapGivens": [
+        54,
+        13,
+        2
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "7",
+        "tolerance": 0
+      },
+      "answerPlain": "7",
+      "answerDisplay": "7",
+      "inputHint": "Enter a positive number",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "(54 / 2 + 13) / 2",
+      "trapValue": "20",
+      "verify": {
+        "source": "(54 / 2 - 13) / 2",
+        "trapValue": "20"
+      },
+      "checkpointHint": "Factor the area trinomial to express the two side lengths, then substitute those expressions into the perimeter formula to solve for the variable.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 + 13x + 36 = (x + 4)(x + 9)",
+          "explain": "Factor the area trinomial to obtain the two side lengths $(x + 4)$ and $(x + 9)$",
+          "eq": [
+            "(x + 4)*(x + 9)",
+            "x**2 + 13*x + 36"
+          ]
+        },
+        {
+          "latex": "2\\left((x + 4) + (x + 9)\\right) = 54",
+          "explain": "Substitute the two side expressions into the rectangle perimeter formula."
+        },
+        {
+          "latex": "2x + 13 = 27",
+          "explain": "Divide both sides by $2$ and combine like terms inside the parentheses.",
+          "op": "÷2",
+          "work": [
+            "(x + 4) + (x + 9) = 27"
+          ],
+          "eq": [
+            "54 / 2",
+            "27"
+          ]
+        },
+        {
+          "latex": "2x = 14",
+          "explain": "Subtract $13$ from both sides.",
+          "op": "-13",
+          "eq": [
+            "27 - 13",
+            "14"
+          ]
+        },
+        {
+          "latex": "x = 7",
+          "explain": "Divide both sides by $2$ to find $x$",
+          "op": "÷2",
+          "val": "7"
+        }
+      ],
+      "contextCheck": {
+        "verdict": "ok",
+        "note": "A rectangular silicon die's area is length times width and perimeter is twice the sum of sides; dimensions 11 mm by 16 mm are positive and physically plausible."
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; x^2 + 13x + 36 = (x + 4)(x + 9) and 2(2x + 13) = 54 gives x = 7; trapValue 20 matches sign-factorization-mismatch-trap; context is valid and hint does not leak."
+      },
+      "sourceArchetype": "c13-factoring-quadratic-trinomials-modeling",
+      "variantId": "VAR-MTH-T01-C13-U06-c13-factoring-quadratic-trinomials-modeling-01",
+      "id": "VAR-MTH-T01-C13-U06-c13-factoring-quadratic-trinomials-modeling-01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|A = x^# + #*x + #, P = #"
+    }
+  ]
+}
