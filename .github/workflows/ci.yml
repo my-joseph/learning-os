@@ -130,7 +130,7 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: practice-studio/package-lock.json
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
         working-directory: .
       - run: npm ci
       - run: npm run lint
