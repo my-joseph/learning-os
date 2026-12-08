@@ -3,7 +3,7 @@
 import { Numeral } from "@/components/ui/Numeral";
 import React from "react";
 import { AnimatePresence, m } from "motion/react";
-import { AlarmClock, Clock, Pause, Play, RotateCcw } from "lucide-react";
+import { AlarmClock, Clock, Pause, Play, TimerReset } from "lucide-react";
 import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
 import { IconButton } from "@/components/ui/shadcn/Button";
 import { timerTone, warningTone } from "@/lib/statusTone";
@@ -116,7 +116,7 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
                 onClick={onResetTimer}
                 aria-label="Reset question timer"
               >
-                <RotateCcw className="size-space-3" aria-hidden="true" />
+                <TimerReset className="size-space-3" aria-hidden="true" />
               </IconButton>
             </TooltipTrigger>
             <TooltipContent side="bottom">Reset this question&apos;s timer</TooltipContent>

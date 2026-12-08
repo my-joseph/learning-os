@@ -54,7 +54,7 @@ const withResetHtml = renderToStaticMarkup(
   />
 );
 assert.match(withResetHtml, /aria-label="Reset question timer"/);
-assert.match(withResetHtml, /lucide-rotate-ccw/);
+assert.match(withResetHtml, /lucide-timer-reset/);
 const resetBtnMarkup = withResetHtml.match(/<button[^>]+aria-label="Reset question timer"[^>]*>/)?.[0];
 assert.ok(resetBtnMarkup);
 assert.ok(resetBtnMarkup.includes("opacity-quiet"), "Reset button is quiet at rest");
@@ -155,7 +155,7 @@ const mathLockedHtml = renderToStaticMarkup(
       state: {
         ...mathProb.state,
         score: 1,
-        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z" },
+        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z", components: [], diagnostics: [] },
       },
     }}
     index={0}
@@ -258,7 +258,7 @@ const codeLockedHtml = renderToStaticMarkup(
       state: {
         ...codeProb.state,
         score: 1,
-        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z" },
+        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z", components: [], diagnostics: [] },
       },
     }}
     drillId="DRL-PRG-T01-C01-U01-01"
