@@ -1,0 +1,1134 @@
+{
+  "unitCode": "MTH-T01-C13-U06",
+  "topicTitle": "Polynomials",
+  "unitTitle": "Introduction to Factoring Polynomials",
+  "subject": "MATH",
+  "problems": [
+    {
+      "id": "Q01",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-gcf-monomial-extraction",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $14x^3 + 35x^2 + 7x$",
+      "display": "14x^3 + 35x^2 + 7x",
+      "plainText": "14*x^3 + 35*x^2 + 7*x",
+      "givens": {
+        "a": 14,
+        "b": 35,
+        "c": 7
+      },
+      "constants": {},
+      "trapGivens": [
+        14,
+        35,
+        7
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "7*x*(2*x**2 + 5*x + 1)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "7*x*(2*x^2 + 5*x + 1)",
+      "answerDisplay": "7x(2x^2 + 5x + 1)",
+      "inputHint": "Enter the factored polynomial in terms of x",
+      "commonTrapTag": "c13-forgot-unit-one-term-trap",
+      "trapDerivation": "7*x*((14/7)*x**2 + (35/7)*x)",
+      "trapValue": "7*x**2*(2*x + 5)",
+      "verify": {
+        "source": "14*x**3 + 35*x**2 + 7*x",
+        "trapValue": "7*x**2*(2*x + 5)"
+      },
+      "checkpointHint": "Find the largest numeric divisor and lowest variable power shared by every term, and keep a placeholder constant when a term equals the common factor.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "\\gcd(14, 35, 7) = 7",
+          "explain": "Find the greatest common divisor of the numerical coefficients.",
+          "eq": [
+            "14 / 7",
+            "2"
+          ]
+        },
+        {
+          "latex": "14x^3 + 35x^2 + 7x = 7x(2x^2 + 5x + 1)",
+          "explain": "Divide each term by the monomial GCF $7x$, keeping the $+1$ term from $\\frac{7x}{7x}$",
+          "val": "7*x*(2*x**2 + 5*x + 1)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; 7x(2x^2 + 5x + 1) expands to 14x^3 + 35x^2 + 7x and 2x^2 + 5x + 1 is irreducible over integers; trapValue matches forgot-unit-one-term-trap; zero leaks."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-forgot-unit-one-term-trap|direct|#*x^# + #*x^# + #*x",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-forgot-unit-one-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q02",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-monic-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $x^2 - 4x - 45$",
+      "display": "x^2 - 4x - 45",
+      "plainText": "x^2 - 4*x - 45",
+      "givens": {
+        "b": 4,
+        "c": 45
+      },
+      "constants": {},
+      "trapGivens": [
+        4,
+        45
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x - 9)*(x + 5)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x - 9)*(x + 5)",
+      "answerDisplay": "(x - 9)(x + 5)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "x**2 + 4*x - 45",
+      "trapValue": "(x + 9)*(x - 5)",
+      "verify": {
+        "source": "x**2 - 4*x - 45",
+        "trapValue": "(x + 9)*(x - 5)"
+      },
+      "checkpointHint": "Look for two integers whose product equals the constant term and whose sum equals the middle coefficient, matching the larger magnitude to the middle sign.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "(-9)(5) = -45",
+          "explain": "Find two opposite-sign integers whose product is $-45$",
+          "eq": [
+            "-9 * 5",
+            "-45"
+          ]
+        },
+        {
+          "latex": "-9 + 5 = -4",
+          "explain": "Verify that the chosen pair sums to the middle coefficient $-4$",
+          "eq": [
+            "-9 + 5",
+            "-4"
+          ]
+        },
+        {
+          "latex": "x^2 - 4x - 45 = (x - 9)(x + 5)",
+          "explain": "Write the monic trinomial as the product of two linear binomials.",
+          "val": "(x - 9)*(x + 5)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x - 9)(x + 5) expands to x^2 - 4x - 45; trapValue (x + 9)(x - 5) exercises sign-factorization-mismatch-trap; steps and hint are clean."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|x^# - #*x - #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 3,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-sign-factorization-mismatch-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 13
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q03",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-difference-of-squares",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $16x^2 - 81$",
+      "display": "16x^2 - 81",
+      "plainText": "16*x^2 - 81",
+      "givens": {
+        "a": 16,
+        "b": 81
+      },
+      "constants": {},
+      "trapGivens": [
+        16,
+        81
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(4*x - 9)*(4*x + 9)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(4*x - 9)*(4*x + 9)",
+      "answerDisplay": "(4x - 9)(4x + 9)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-difference-of-squares-sign-trap",
+      "trapDerivation": "(sqrt(16)*x - sqrt(81))**2",
+      "trapValue": "(4*x - 9)**2",
+      "verify": {
+        "source": "16*x**2 - 81",
+        "trapValue": "(4*x - 9)**2"
+      },
+      "checkpointHint": "Rewrite each term as a perfect square, then apply the conjugate sum-and-difference pattern so the middle terms cancel.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "16x^2 - 81 = (4x)^2 - 9^2",
+          "explain": "Express both terms as perfect squares.",
+          "eq": [
+            "(4*x)**2 - 9**2",
+            "16*x**2 - 81"
+          ]
+        },
+        {
+          "latex": "(4x)^2 - 9^2 = (4x - 9)(4x + 9)",
+          "explain": "Apply the difference-of-squares identity $a^2 - b^2 = (a - b)(a + b)$",
+          "val": "(4*x - 9)*(4*x + 9)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (4x - 9)(4x + 9) expands to 16x^2 - 81; trapValue (4x - 9)^2 matches difference-of-squares-sign-trap; hint has no digits and does not leak."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-difference-of-squares-sign-trap|direct|#*x^# - #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-difference-of-squares-sign-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q04",
+      "level": 1,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-perfect-square-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $x^2 - 16x + 64$",
+      "display": "x^2 - 16x + 64",
+      "plainText": "x^2 - 16*x + 64",
+      "givens": {
+        "b": 16,
+        "c": 64
+      },
+      "constants": {
+        "two": 2
+      },
+      "trapGivens": [
+        16,
+        64
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x - 8)**2",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x - 8)^2",
+      "answerDisplay": "(x - 8)^2",
+      "inputHint": "Enter the factored expression in terms of x",
+      "commonTrapTag": "c13-difference-of-squares-sign-trap",
+      "trapDerivation": "(x - 16/2)*(x + sqrt(64))",
+      "trapValue": "(x - 8)*(x + 8)",
+      "verify": {
+        "source": "x**2 - 16*x + 64",
+        "trapValue": "(x - 8)*(x + 8)"
+      },
+      "checkpointHint": "Check whether the constant term is a perfect square and the middle term equals twice its root, then keep the same sign in both factors.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 - 16x + 64 = x^2 - 2(8)x + 8^2",
+          "explain": "Identify the constant term as $8^2$ and check that the middle term equals $-2(8)x$",
+          "eq": [
+            "x**2 - 2*8*x + 8**2",
+            "x**2 - 16*x + 64"
+          ]
+        },
+        {
+          "latex": "x^2 - 2(8)x + 8^2 = (x - 8)^2",
+          "explain": "Apply the perfect-square trinomial identity $a^2 - 2ab + b^2 = (a - b)^2$",
+          "val": "(x - 8)**2"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x - 8)^2 expands to x^2 - 16x + 64; trapValue (x - 8)(x + 8) matches difference-of-squares-sign-trap; zero leaks."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-difference-of-squares-sign-trap|direct|x^# - #*x + #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-difference-of-squares-sign-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q05",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-gcf-then-trinomial",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $4x^3 - 12x^2 - 72x$",
+      "display": "4x^3 - 12x^2 - 72x",
+      "plainText": "4*x^3 - 12*x^2 - 72*x",
+      "givens": {
+        "a": 4,
+        "b": 12,
+        "c": 72
+      },
+      "constants": {},
+      "trapGivens": [
+        4,
+        12,
+        72
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "4*x*(x - 6)*(x + 3)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "4*x*(x - 6)*(x + 3)",
+      "answerDisplay": "4x(x - 6)(x + 3)",
+      "inputHint": "Enter the completely factored expression in terms of x",
+      "commonTrapTag": "c13-dropped-gcf-after-factoring-trap",
+      "trapDerivation": "(4*x**3 - 12*x**2 - 72*x) / (4*x)",
+      "trapValue": "(x - 6)*(x + 3)",
+      "verify": {
+        "source": "4*x**3 - 12*x**2 - 72*x",
+        "trapValue": "(x - 6)*(x + 3)"
+      },
+      "checkpointHint": "Extract the monomial greatest common factor first, keep it outside the parentheses, and then factor the reduced quadratic.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "4x^3 - 12x^2 - 72x = 4x(x^2 - 3x - 18)",
+          "explain": "Factor out the greatest common monomial factor $4x$ from every term.",
+          "eq": [
+            "4*x*(x**2 - 3*x - 18)",
+            "4*x**3 - 12*x**2 - 72*x"
+          ]
+        },
+        {
+          "latex": "(-6)(3) = -18",
+          "explain": "Find two integers whose product equals the inner constant $-18$",
+          "eq": [
+            "-6 * 3",
+            "-18"
+          ]
+        },
+        {
+          "latex": "-6 + 3 = -3",
+          "explain": "Verify that the pair sums to the inner middle coefficient $-3$",
+          "eq": [
+            "-6 + 3",
+            "-3"
+          ]
+        },
+        {
+          "latex": "4x(x^2 - 3x - 18) = 4x(x - 6)(x + 3)",
+          "explain": "Factor the inner monic trinomial while keeping the leading factor $4x$ in front.",
+          "val": "4*x*(x - 6)*(x + 3)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; 4x(x - 6)(x + 3) expands to 4x^3 - 12x^2 - 72x; trapValue (x - 6)(x + 3) exercises dropped-gcf-after-factoring-trap; 4 distinct real steps."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-dropped-gcf-after-factoring-trap|direct|#*x^# - #*x^# - #*x",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-dropped-gcf-after-factoring-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q06",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-by-grouping",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor the cubic expression $x^3 + 5x^2 - 9x - 45$ completely into three linear binomials",
+      "display": "x^3 + 5x^2 - 9x - 45",
+      "plainText": "x^3 + 5*x^2 - 9*x - 45",
+      "givens": {
+        "a": 5,
+        "b": 9,
+        "c": 45
+      },
+      "constants": {},
+      "trapGivens": [
+        5,
+        9,
+        45
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(x + 5)*(x - 3)*(x + 3)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(x + 5)*(x - 3)*(x + 3)",
+      "answerDisplay": "(x + 5)(x - 3)(x + 3)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-grouping-negative-sign-flip-trap",
+      "trapDerivation": "x**3 - 5*x**2 - 9*x + 45",
+      "trapValue": "(x - 5)*(x - 3)*(x + 3)",
+      "verify": {
+        "source": "x**3 + 5*x**2 - 9*x - 45",
+        "trapValue": "(x - 5)*(x - 3)*(x + 3)"
+      },
+      "checkpointHint": "Group the terms in pairs, factor out each pair's common factor while watching signs carefully, extract the shared binomial, and factor any remaining square difference.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^3 + 5x^2 = x^2(x + 5)",
+          "explain": "Factor $x^2$ out of the first pair of terms.",
+          "eq": [
+            "x**2*(x + 5)",
+            "x**3 + 5*x**2"
+          ]
+        },
+        {
+          "latex": "-9x - 45 = -9(x + 5)",
+          "explain": "Factor $-9$ out of the second pair, inverting the sign of $-45$ to $+5$",
+          "eq": [
+            "-9*(x + 5)",
+            "-9*x - 45"
+          ]
+        },
+        {
+          "latex": "x^3 + 5x^2 - 9x - 45 = (x + 5)(x^2 - 9)",
+          "explain": "Combine the grouped pairs and extract the common binomial factor $(x + 5)$",
+          "work": [
+            "(x^3 + 5x^2) + (-9x - 45) = x^2(x + 5) - 9(x + 5)"
+          ],
+          "eq": [
+            "(x + 5)*(x**2 - 9)",
+            "x**3 + 5*x**2 - 9*x - 45"
+          ]
+        },
+        {
+          "latex": "x^2 - 9 = (x - 3)(x + 3)",
+          "explain": "Factor the difference of squares $x^2 - 9$ into conjugate linear factors.",
+          "eq": [
+            "(x - 3)*(x + 3)",
+            "x**2 - 9"
+          ]
+        },
+        {
+          "latex": "x^3 + 5x^2 - 9x - 45 = (x + 5)(x - 3)(x + 3)",
+          "explain": "Write the complete factorization as a product of three linear binomials.",
+          "val": "(x + 5)*(x - 3)*(x + 3)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (x + 5)(x - 3)(x + 3) expands to x^3 + 5x^2 - 9x - 45; trapValue matches grouping-negative-sign-flip-trap; 4 distinct real steps."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-grouping-negative-sign-flip-trap|direct|x^# + #*x^# - #*x - #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-grouping-negative-sign-flip-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q07",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "Factor completely: $3x^2 + 13x - 10$",
+      "display": "3x^2 + 13x - 10",
+      "plainText": "3*x^2 + 13*x - 10",
+      "givens": {
+        "a": 3,
+        "b": 13,
+        "c": 10
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        13,
+        10
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(3*x - 2)*(x + 5)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(3*x - 2)*(x + 5)",
+      "answerDisplay": "(3x - 2)(x + 5)",
+      "inputHint": "Enter the factored product in terms of x",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "3*x**2 - 13*x - 10",
+      "trapValue": "(3*x + 2)*(x - 5)",
+      "verify": {
+        "source": "3*x**2 + 13*x - 10",
+        "trapValue": "(3*x + 2)*(x - 5)"
+      },
+      "checkpointHint": "Multiply the leading and constant coefficients to find two numbers that split the middle term, then factor by grouping.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "3(-10) = -30",
+          "explain": "Multiply the leading coefficient $3$ by the constant term $-10$ to form the AC product.",
+          "eq": [
+            "3 * (-10)",
+            "-30"
+          ]
+        },
+        {
+          "latex": "15 + (-2) = 13",
+          "explain": "Choose factors $15$ and $-2$ of $-30$ whose sum equals the middle coefficient $13$",
+          "eq": [
+            "15 + (-2)",
+            "13"
+          ]
+        },
+        {
+          "latex": "3x^2 + 15x = 3x(x + 5)",
+          "explain": "Split $13x$ into $15x - 2x$ and factor $3x$ out of the first pair.",
+          "eq": [
+            "3*x*(x + 5)",
+            "3*x**2 + 15*x"
+          ]
+        },
+        {
+          "latex": "-2x - 10 = -2(x + 5)",
+          "explain": "Factor $-2$ out of the second pair of terms.",
+          "eq": [
+            "-2*(x + 5)",
+            "-2*x - 10"
+          ]
+        },
+        {
+          "latex": "3x^2 + 13x - 10 = (3x - 2)(x + 5)",
+          "explain": "Combine the grouped pairs and extract the common binomial $(x + 5)$",
+          "work": [
+            "(3x^2 + 15x) + (-2x - 10) = 3x(x + 5) - 2(x + 5)"
+          ],
+          "val": "(3*x - 2)*(x + 5)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; (3x - 2)(x + 5) expands to 3x^2 + 13x - 10; trapValue (3x + 2)(x - 5) exercises sign-factorization-mismatch-trap; 4 distinct real steps."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|#*x^# + #*x - #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-sign-factorization-mismatch-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q08",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-reverse-missing-factor-coefficient",
+      "context": "",
+      "verificationLevel": "partial",
+      "prompt": "The quadratic polynomial $x^2 + kx - 48$ has $(x - 6)$ as one of its linear factors; determine the integer coefficient $k$",
+      "display": "-6q = -48, \\quad k = q - 6",
+      "plainText": "-6*q = -48, k = q - 6",
+      "givens": {
+        "p": 6,
+        "c": 48
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        48
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "2",
+        "tolerance": 0
+      },
+      "answerPlain": "2",
+      "answerDisplay": "2",
+      "inputHint": "Enter an integer",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "6 - 48 / 6",
+      "trapValue": "-2",
+      "verify": {
+        "source": "-6 + (-48) / (-6)",
+        "trapValue": "-2"
+      },
+      "checkpointHint": "Use the constant term to determine the missing constant in the second binomial factor, then add the two constants to recover the middle coefficient.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 + kx - 48 = (x - 6)(x + q)",
+          "explain": "Represent the complete factorization using an unknown constant $q$ in the second factor."
+        },
+        {
+          "latex": "-6q = -48",
+          "explain": "Equate the product of the constant terms to $-48$",
+          "eq": [
+            "-6 * 8",
+            "-48"
+          ]
+        },
+        {
+          "latex": "q = 8",
+          "explain": "Divide both sides by $-6$ to solve for $q$",
+          "op": "÷(-6)",
+          "eq": [
+            "-48 / (-6)",
+            "8"
+          ]
+        },
+        {
+          "latex": "k = 8 - 6",
+          "explain": "Substitute $q = 8$ into the sum relation $k = q - 6$",
+          "eq": [
+            "8 - 6",
+            "2"
+          ]
+        },
+        {
+          "latex": "k = 2",
+          "explain": "Subtract to find the value of $k$",
+          "val": "2"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; -6q = -48 gives q = 8 and expanding (x - 6)(x + 8) gives k = 2; trapValue -2 exercises sign-factorization-mismatch-trap; zero leaks."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-sign-factorization-mismatch-trap|reverse|-#*q = -#, k = q - #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-sign-factorization-mismatch-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q09",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-factoring-quadratic-trinomials-modeling",
+      "context": "shipping_pallet_deck",
+      "verificationLevel": "partial",
+      "prompt": "A rectangular shipping pallet has an area of $(x^2 + 11x + 28)$ square centimeters and a perimeter of $46$ centimeters, with $x$ positive. Find the value of $x$",
+      "display": "A = (x + p)(x + q), \\quad 2\\left((x + p) + (x + q)\\right) = P",
+      "plainText": "A = (x + p)*(x + q), 2*((x + p) + (x + q)) = P",
+      "givens": {
+        "b": 11,
+        "c": 28,
+        "P": 46
+      },
+      "constants": {
+        "two": 2
+      },
+      "trapGivens": [
+        46,
+        11,
+        2
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "6",
+        "tolerance": 0
+      },
+      "answerPlain": "6",
+      "answerDisplay": "6",
+      "inputHint": "Enter a positive number",
+      "commonTrapTag": "c13-sign-factorization-mismatch-trap",
+      "trapDerivation": "(46 / 2 + 11) / 2",
+      "trapValue": "17",
+      "verify": {
+        "source": "(46 / 2 - 11) / 2",
+        "trapValue": "17"
+      },
+      "checkpointHint": "Factor the area trinomial to express the two side lengths, then substitute those expressions into the perimeter formula to solve for the variable.",
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "x^2 + 11x + 28 = (x + 4)(x + 7)",
+          "explain": "Factor the area trinomial to obtain the two side lengths $(x + 4)$ and $(x + 7)$",
+          "eq": [
+            "(x + 4)*(x + 7)",
+            "x**2 + 11*x + 28"
+          ]
+        },
+        {
+          "latex": "2\\left((x + 4) + (x + 7)\\right) = 46",
+          "explain": "Substitute the two side expressions into the rectangle perimeter formula."
+        },
+        {
+          "latex": "2x + 11 = 23",
+          "explain": "Divide both sides by $2$ and combine like terms inside the parentheses.",
+          "op": "÷2",
+          "work": [
+            "(x + 4) + (x + 7) = 23"
+          ],
+          "eq": [
+            "46 / 2",
+            "23"
+          ]
+        },
+        {
+          "latex": "2x = 12",
+          "explain": "Subtract $11$ from both sides.",
+          "op": "-11",
+          "eq": [
+            "23 - 11",
+            "12"
+          ]
+        },
+        {
+          "latex": "x = 6",
+          "explain": "Divide both sides by $2$ to find $x$",
+          "op": "÷2",
+          "val": "6"
+        }
+      ],
+      "contextCheck": {
+        "verdict": "ok",
+        "note": "A rectangular pallet's area is length times width and perimeter is twice the sum of sides; dimensions 10 cm by 13 cm are positive and physically plausible."
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved; x^2 + 11x + 28 = (x + 4)(x + 7) and 2(2x + 11) = 46 gives x = 6; trapValue 17 matches sign-factorization-mismatch-trap; context is valid and hint does not leak."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-sign-factorization-mismatch-trap|direct|A = (x + p)*(x + q), #*((x + p) + (x + q)) = P",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-sign-factorization-mismatch-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    }
+  ],
+  "drillId": "DRL-MTH-T01-C13-U06-01",
+  "title": "Introduction to Factoring Polynomials — Verified Math Drill (9 Qs)",
+  "topicCode": "MTH-T01",
+  "chapterCode": "MTH-T01-C13",
+  "schemaVersion": "2.0-math",
+  "createdAt": "2026-12-08 13:05:02",
+  "config": {
+    "questionCount": 9,
+    "difficulty": "ALL",
+    "difficultyMode": "AI Synthesized Reasoning Mode"
+  },
+  "localFilePath": "drills/data/MTH-T01-C13-U06/DRL-MTH-T01-C13-U06-01.json"
+}
