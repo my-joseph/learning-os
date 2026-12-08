@@ -367,20 +367,31 @@ runCase("snapshot/restore: resumes elapsed time, skips locked and unknown proble
   assert(snap.problems.Q03.accumulatedMs === 4000, "Running Q03 is counted up to the snapshot");
 
   // Page was closed for an hour, then reloaded: a fresh clock starts and only the stored time is added.
-  const reload = t0 + 3_600_000;
+  const reload = t0 + 9000 + 60_000; // page closed for a minute
   const fresh = createTelemetryTimerState("Q03", true, false, reload);
-  const restored = restoreTimerSnapshot(fresh, snap, ["Q01", "Q02", "Q03"], ["Q01"]);
+  const restored = restoreTimerSnapshot(fresh, snap, ["Q01", "Q02", "Q03"], ["Q01"], t0 + 9000 + 60_000);
   assert(getAttemptRawElapsedMs(restored, "Q03", reload + 1000) === 5000, "Q03 resumes at 4 s plus 1 s since reload");
   assert(getAttemptRawElapsedMs(restored, "Q02", reload + 1000) === 2000, "Inactive Q02 keeps 2 s");
   assert(getAttemptRawElapsedMs(restored, "Q01", reload + 1000) === 0, "Locked Q01 gets nothing back");
 
   const bad = restoreTimerSnapshot(
     createTelemetryTimerState("Q01", true, false, reload),
-    { v: 1, problems: { Q01: { accumulatedMs: -5, hintsRevealed: 0 }, Zzz: { accumulatedMs: 9000, hintsRevealed: 0 }, Q02: { accumulatedMs: Number.NaN, hintsRevealed: 0 } } },
-    ["Q01", "Q02"]
+    { v: 1, savedAt: reload, problems: { Q01: { accumulatedMs: -5, hintsRevealed: 0 }, Zzz: { accumulatedMs: 9000, hintsRevealed: 0 }, Q02: { accumulatedMs: Number.NaN, hintsRevealed: 0 } } },
+    ["Q01", "Q02"],
+    [],
+    reload
   );
   assert(getAttemptRawElapsedMs(bad, "Q01", reload) === 0 && !bad.problems.Zzz && !bad.problems.Q02, "Bad values are ignored");
   assert(restoreTimerSnapshot(fresh, null, ["Q01"]) === fresh, "No snapshot: unchanged");
+
+  // Age limit: older than 1 hour since the last save (or no save time at all) restores nothing.
+  const late = restoreTimerSnapshot(fresh, snap, ["Q01", "Q02", "Q03"], [], t0 + 9000 + 3_600_001);
+  assert(late === fresh, "A snapshot older than 1 hour restores 0");
+  const edge = restoreTimerSnapshot(fresh, snap, ["Q01", "Q02", "Q03"], [], t0 + 9000 + 3_600_000);
+  assert(getAttemptRawElapsedMs(edge, "Q02", edge.activeStartedAt ?? reload) >= 2000, "Exactly 1 hour still restores");
+  assert(restoreTimerSnapshot(fresh, { v: 1, problems: snap.problems }, ["Q02"], [], t0) === fresh, "No save time: restores 0");
+  const inFlight = snapshotTimerState(state, t0 + 9000, ["Q02"]);
+  assert(!inFlight.problems.Q02 && inFlight.problems.Q03, "An excluded (in-flight) problem is left out");
 
   const stoppedSnap = snapshotTimerState(stopProblemTimer(state, "Q03"), t0 + 9000);
   assert(!stoppedSnap.problems.Q03, "A stopped problem is never stored");

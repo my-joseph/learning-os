@@ -23,12 +23,17 @@ export function loadTimerSnapshot(drillId: string): TimerSnapshot | null {
 }
 
 /** Store the in-progress attempt time for a drill. Never throws; an empty snapshot clears the key. */
-export function saveTimerSnapshot(drillId: string | null, state: TelemetryTimerState, now: number = Date.now()): void {
+export function saveTimerSnapshot(
+  drillId: string | null,
+  state: TelemetryTimerState,
+  now: number = Date.now(),
+  excludeIds: ReadonlyArray<string> = []
+): void {
   if (!drillId) return;
   try {
     const store = storage();
     if (!store) return;
-    const snapshot = snapshotTimerState(state, now);
+    const snapshot = snapshotTimerState(state, now, excludeIds);
     if (Object.keys(snapshot.problems).length === 0) store.removeItem(KEY_PREFIX + drillId);
     else store.setItem(KEY_PREFIX + drillId, JSON.stringify(snapshot));
   } catch {

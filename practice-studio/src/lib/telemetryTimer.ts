@@ -296,8 +296,13 @@ export function setProblemLocked(
 /** Per-problem attempt time kept across a page refresh. */
 export interface TimerSnapshot {
   v: 1;
+  /** Epoch ms of the last save. A snapshot without it, or older than the age limit, restores nothing. */
+  savedAt?: number;
   problems: Record<string, { accumulatedMs: number; hintsRevealed: number }>;
 }
+
+/** Default age limit for a restored snapshot: 1 hour since the last save. */
+export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
 
 /** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
 const MAX_RESTORED_MS = 24 * 3_600_000;
@@ -308,16 +313,18 @@ const MAX_RESTORED_MS = 24 * 3_600_000;
  */
 export function snapshotTimerState(
   state: TelemetryTimerState,
-  now: number = Date.now()
+  now: number = Date.now(),
+  excludeIds: ReadonlyArray<string> = []
 ): TimerSnapshot {
   const problems: TimerSnapshot["problems"] = {};
+  const excluded = new Set(excludeIds);
   for (const [id, prob] of Object.entries(state.problems)) {
-    if (prob.stopped) continue;
+    if (prob.stopped || excluded.has(id)) continue;
     const accumulatedMs = Math.round(getAttemptRawElapsedMs(state, id, now));
     if (accumulatedMs <= 0 && prob.hintsRevealed <= 0) continue;
     problems[id] = { accumulatedMs, hintsRevealed: prob.hintsRevealed };
   }
-  return { v: 1, problems };
+  return { v: 1, savedAt: now, problems };
 }
 
 /**
@@ -329,11 +336,15 @@ export function restoreTimerSnapshot(
   state: TelemetryTimerState,
   snapshot: TimerSnapshot | null | undefined,
   validIds: ReadonlyArray<string>,
-  excludeIds: ReadonlyArray<string> = []
+  excludeIds: ReadonlyArray<string> = [],
+  now: number = Date.now(),
+  maxAgeMs: number = TIMER_SNAPSHOT_MAX_AGE_MS
 ): TelemetryTimerState {
   if (!snapshot || snapshot.v !== 1 || typeof snapshot.problems !== "object" || !snapshot.problems) {
     return state;
   }
+  const savedAt = Number(snapshot.savedAt);
+  if (!Number.isFinite(savedAt) || now - savedAt > maxAgeMs) return state;
   const valid = new Set(validIds);
   const excluded = new Set(excludeIds);
   const problems = { ...state.problems };

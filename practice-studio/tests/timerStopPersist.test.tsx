@@ -208,6 +208,81 @@ describe("question clock: stops after correct, resumes after refresh", () => {
     const second = await mount();
     assert.equal(second.display("Q01"), 0);
   });
+  /** Hold one request open (check or skip) so the page can be refreshed while it is in flight. */
+  function hold(match: (url: string, body: string) => boolean, answer: () => Response, failWith?: Error) {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const inner = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (match(String(input), String(init?.body ?? ""))) {
+        await gate;
+        if (failWith) throw failWith;
+        return answer();
+      }
+      return inner(input, init);
+    }) as typeof fetch;
+    return release;
+  }
+
+  it("refresh while a check is in flight does not count the attempt twice", async () => {
+    const first = await mount();
+    advance(7000);
+    hold((u) => u.startsWith("/api/check-answer"), () => json({ verdict: "incorrect", message: "No.", ts: new Date(fakeNow).toISOString() }));
+    void first.live().handleCheckAnswer("Q01", "9");
+    await act(async () => { await Promise.resolve(); });
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    // The server recorded 7 s on the attempt (document reloaded from disk).
+    doc = makeDoc();
+    doc.problems[0].state.durationMs = 7000;
+    doc.problems[0].state.attempts = [{ ts: "2026-12-05T10:05:00.000Z", input: "9", verdict: "incorrect", durationMs: 7000 } as never];
+    advance(1000);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 7000, "Shows the recorded 7 s once, not 14 s");
+  });
+
+  it("refresh while a skip is in flight does not count the attempt twice", async () => {
+    const first = await mount();
+    advance(7000);
+    hold((u, b) => u.startsWith("/api/reveal") && b.includes('"skip"'), () => json({ ok: true, eventId: "e1" }));
+    void first.live().handleSkipProblem("Q01");
+    await act(async () => { await Promise.resolve(); });
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    doc = makeDoc();
+    doc.problems[0].state.durationMs = 7000;
+    doc.problems[0].state.attempts = [{ ts: "2026-12-05T10:05:00.000Z", input: "", verdict: "skipped", durationMs: 7000 } as never];
+    advance(1000);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 7000);
+  });
+
+  it("a check that fails keeps the attempt time, also across a refresh", async () => {
+    const first = await mount();
+    advance(7000);
+    const release = hold((u) => u.startsWith("/api/check-answer"), () => json({}), new Error("network down"));
+    const pending = first.live().handleCheckAnswer("Q01", "9");
+    await act(async () => { await Promise.resolve(); });
+    release();
+    await act(async () => { await pending; });
+    assert.equal(first.display("Q01"), 7000, "Nothing was recorded, time still counts");
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    advance(1000);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 7000, "The failed check did not lose the time");
+  });
+
+  it("a snapshot older than 1 hour restores nothing", async () => {
+    await mount();
+    advance(7000);
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    advance(3_600_001);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 0, "Stale attempt time is dropped");
+  });
+
   it("the shared check transition (used by Daily Review) stops the clock on correct and keeps it running on wrong", async () => {
     const { computeCheckAnswerTransition } = await import("../src/hooks/useDrill");
     const { createTelemetryTimerState, getAttemptRawElapsedMs } = await import("../src/lib/telemetryTimer");

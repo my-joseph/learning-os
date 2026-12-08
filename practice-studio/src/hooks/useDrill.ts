@@ -655,13 +655,22 @@ export function useDrill({
   const [timerNow, setTimerNow] = useState<number>(() => Date.now());
   // Drill whose in-progress attempt time is mirrored to sessionStorage so a refresh can resume it.
   const timerDrillIdRef = useRef<string | null>(null);
+  // Problems whose check or skip is on its way to the server. The server records the attempt time, so
+  // a refresh in that window must not also restore it (it would count twice). Dropped from the stored
+  // snapshot while in flight; if the request fails the in-memory time is written back.
+  const timerInFlightRef = useRef<Set<string>>(new Set());
+  const setTimerInFlight = useCallback((probId: string, inFlight: boolean) => {
+    if (inFlight) timerInFlightRef.current.add(probId);
+    else timerInFlightRef.current.delete(probId);
+    saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now(), Array.from(timerInFlightRef.current));
+  }, []);
 
   const commitTimerState = useCallback(
     (next: TelemetryTimerState, now: number = Date.now()) => {
       timerStateRef.current = next;
       setTimerState(next);
       setTimerNow(now);
-      saveTimerSnapshot(timerDrillIdRef.current, next, now);
+      saveTimerSnapshot(timerDrillIdRef.current, next, now, Array.from(timerInFlightRef.current));
     },
     []
   );
@@ -698,7 +707,7 @@ export function useDrill({
       commitTimerState(setVisibility(timerStateRef.current, isVisible, now), now);
     };
     // A refresh or close: store the attempt time so far (visible time only) for the reload to resume.
-    const handlePageHide = () => saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now());
+    const handlePageHide = () => saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now(), Array.from(timerInFlightRef.current));
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", handlePageHide);
     return () => {
@@ -727,7 +736,7 @@ export function useDrill({
       if (wholeSec !== lastWholeSec) {
         lastWholeSec = wholeSec;
         setTimerNow(now);
-        saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, now);
+        saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, now, Array.from(timerInFlightRef.current));
       }
     }, 250);
     return () => window.clearInterval(id);
@@ -1036,6 +1045,7 @@ export function useDrill({
       ).trim();
       if (!inputVal) return;
 
+      setTimerInFlight(probId, true);
       try {
         await waitForPracticeAction(targetDrillId, probId);
         const res = await fetchRevealJson<CheckResult>("/api/check-answer", { init: {
@@ -1092,9 +1102,11 @@ export function useDrill({
       } catch (err: unknown) {
         const errMsg = err instanceof Error ? err.message : String(err);
         setStatus({ text: `SymPy Check error: ${errMsg}`, type: "fail" });
+      } finally {
+        setTimerInFlight(probId, false);
       }
     },
-    [commitDrillUpdate, commitTimerState, recoverProblemState, saveAndReveal, setStatus, triggerAutoSave]
+    [commitDrillUpdate, commitTimerState, recoverProblemState, saveAndReveal, setStatus, setTimerInFlight, triggerAutoSave]
   );
 
   const handleInputChange = useCallback(
@@ -1229,12 +1241,18 @@ export function useDrill({
       const target = doc?.problems.find((p) => p.id === probId);
       if (!doc || !target) return;
       const now = Date.now();
-      const { data: event } = await runPracticeAction(doc.drillId, probId, {
-        action: "skip",
-        input: target.state.userInput,
-        durationMs: getAttemptElapsedMs(timerStateRef.current, probId, now),
-        ...opts,
-      }, target.state.cycleStartedAt ?? null);
+      setTimerInFlight(probId, true);
+      let event: Awaited<ReturnType<typeof runPracticeAction>>["data"];
+      try {
+        ({ data: event } = await runPracticeAction(doc.drillId, probId, {
+          action: "skip",
+          input: target.state.userInput,
+          durationMs: getAttemptElapsedMs(timerStateRef.current, probId, now),
+          ...opts,
+        }, target.state.cycleStartedAt ?? null));
+      } finally {
+        setTimerInFlight(probId, false);
+      }
       if (!event?.eventId ||
           drillRef.current?.drillId !== doc.drillId ||
           (drillRef.current.problems.find((p) => p.id === probId)?.state.cycleStartedAt ?? null)
@@ -1260,7 +1278,7 @@ export function useDrill({
       commitTimerState(applied.nextTimerState, now);
       void saveAndReveal(nextDoc, probId, applied.partsToReveal);
     },
-    [commitDrillUpdate, commitTimerState, runPracticeAction, saveAndReveal]
+    [commitDrillUpdate, commitTimerState, runPracticeAction, saveAndReveal, setTimerInFlight]
   );
 
   const handleResetProblem = useCallback(
