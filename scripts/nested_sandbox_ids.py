@@ -28,13 +28,26 @@ E_LINE_RE = re.compile(
 )  # pytest's traceback marker: `E` plus padding (3 spaces with --tb=short, 7+ with --tb=long)
 
 
-def raised_nested_error(message: str, text: str) -> bool:
-    """True when the exception itself is SandboxUnavailableError(<sentence>): the JUnit `message` or an `E` line."""
+# The sigterm-race tests start a driver `python -c` child; its stderr (with the sentence) is quoted in an AssertionError.
+DRIVER_FILE = "tests/test_sandbox_sigterm_race.py"
+DRIVER_ASSERT_RE = re.compile(rf"AssertionError: .*SandboxUnavailableError: {re.escape(SENTENCE)}")
+
+
+def raised_nested_error(message: str, text: str, path: str = "") -> bool:
+    """True when the exception itself is SandboxUnavailableError(<sentence>): the JUnit `message` or an `E` line.
+
+    A chained `RuntimeError ... from SandboxUnavailableError` also counts: pytest prints the cause's own `E` line.
+    In `DRIVER_FILE` only, an `E` line that is an AssertionError quoting the sentence after `SandboxUnavailableError: `
+    counts as well (the driver child failed to start). Nowhere else is a quoted sentence accepted.
+    """
     if MESSAGE_RE.match(message.strip()):
         return True
     for line in text.splitlines():
         marker = E_LINE_RE.match(line)
-        if marker and RAISED_RE.match(line[marker.end() :]):
+        if not marker:
+            continue
+        body = line[marker.end() :]
+        if RAISED_RE.match(body) or (path == DRIVER_FILE and DRIVER_ASSERT_RE.match(body)):
             return True
     return False
 
@@ -78,7 +91,7 @@ def select(
         if not bad:
             continue
         path, nid = node_id(case.get("classname", ""), case.get("name", ""))
-        nested = any(raised_nested_error(c.get("message") or "", c.text or "") for c in bad)
+        nested = any(raised_nested_error(c.get("message") or "", c.text or "", path) for c in bad)
         if (path in allowlist or nid in nodes) and nested:
             selected.append(nid)
         else:
