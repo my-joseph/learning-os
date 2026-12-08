@@ -1,0 +1,2371 @@
+{
+  "unitCode": "MTH-T02-C01-U01",
+  "topicTitle": "Complex Numbers",
+  "unitTitle": "Complex Numbers",
+  "subject": "MATH",
+  "problems": [
+    {
+      "id": "Q01",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Given that $3(z - 4i) = \\bar{z} + 8$ for a complex number $z$, find the conjugate $\\bar{z}$ written as $a + bi$",
+      "display": "3(z - 4i) = \\bar{z} + 8",
+      "givens": {
+        "k": 3,
+        "a": 4,
+        "c": 8
+      },
+      "constants": {
+        "m1": 1
+      },
+      "trapGivens": [
+        8,
+        3,
+        4
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "4 - 3*I",
+        "tolerance": 0
+      },
+      "answerPlain": "4 - 3i",
+      "answerDisplay": "4 - 3i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-report-z-instead-of-conjugate-trap",
+      "trapDerivation": "8/(3-1) + (3*4/(3+1))*I",
+      "trapValue": "4 + 3*I",
+      "verify": {
+        "source": "8/(3-1) - (3*4/(3+1))*I",
+        "trapValue": "4 + 3*I"
+      },
+      "checkpointHint": "Write the unknown as a real part plus an imaginary part, then match the real parts and the imaginary parts of the two sides.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z$ with real part $x$ and imaginary part $y$",
+          "group": "Write z in parts"
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$",
+          "group": "Write z in parts"
+        },
+        {
+          "latex": "3(x + yi - 4i) = x - yi + 8",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation",
+          "group": "Write z in parts",
+          "eq": [
+            "3*((4) + (3)*I - 4*I)",
+            "(4) - (3)*I + 8"
+          ]
+        },
+        {
+          "latex": "3x + 3yi - 12i = x - yi + 8",
+          "explain": "Distribute $3$ over each term in the bracket",
+          "group": "Write z in parts",
+          "eq": [
+            "3*(4) + 3*(3)*I - 12*I",
+            "(4) - (3)*I + 8"
+          ]
+        },
+        {
+          "latex": "3x + (3y - 12)i = (x + 8) + (-y)i",
+          "explain": "Group the real terms and the imaginary terms on each side",
+          "group": "Write z in parts",
+          "eq": [
+            "3*(4) + (3*(3) - 12)*I",
+            "((4) + 8) + (-(3))*I"
+          ]
+        },
+        {
+          "latex": "3x = x + 8",
+          "explain": "Equate the real parts of both sides",
+          "group": "Equate the real parts",
+          "eq": [
+            "3*(4)",
+            "(4) + 8"
+          ]
+        },
+        {
+          "latex": "3x - x = 8",
+          "explain": "Subtract $x$ from both sides",
+          "group": "Equate the real parts",
+          "eq": [
+            "3*(4) - (4)",
+            "8"
+          ],
+          "op": "-x"
+        },
+        {
+          "latex": "2x = 8",
+          "explain": "Combine the terms in $x$",
+          "group": "Equate the real parts",
+          "eq": [
+            "2*(4)",
+            "8"
+          ]
+        },
+        {
+          "latex": "x = 4",
+          "explain": "Divide both sides by $2$",
+          "group": "Equate the real parts",
+          "eq": [
+            "8/2",
+            "4"
+          ],
+          "op": "÷2",
+          "work": [
+            "x = \\frac{8}{2}"
+          ]
+        },
+        {
+          "latex": "3y - 12 = -y",
+          "explain": "Equate the imaginary parts of both sides",
+          "group": "Equate the imaginary parts",
+          "eq": [
+            "3*(3) - 12",
+            "-(3)"
+          ]
+        },
+        {
+          "latex": "3y - 12 + y = 0",
+          "explain": "Add $y$ to both sides",
+          "group": "Equate the imaginary parts",
+          "eq": [
+            "3*(3) - 12 + (3)",
+            "0"
+          ],
+          "op": "+y"
+        },
+        {
+          "latex": "4y - 12 = 0",
+          "explain": "Combine the terms in $y$",
+          "group": "Equate the imaginary parts",
+          "eq": [
+            "4*(3) - 12",
+            "0"
+          ]
+        },
+        {
+          "latex": "4y = 12",
+          "explain": "Add $12$ to both sides",
+          "group": "Equate the imaginary parts",
+          "eq": [
+            "4*(3)",
+            "12"
+          ],
+          "op": "+12"
+        },
+        {
+          "latex": "y = 3",
+          "explain": "Divide both sides by $4$",
+          "group": "Equate the imaginary parts",
+          "eq": [
+            "12/4",
+            "3"
+          ],
+          "op": "÷4",
+          "work": [
+            "y = \\frac{12}{4}"
+          ]
+        },
+        {
+          "latex": "z = 4 + 3i",
+          "explain": "Substitute $x$ and $y$ into $z = x + yi$",
+          "group": "Answer",
+          "eq": [
+            "4 + 3*I",
+            "4 + 3*I"
+          ]
+        },
+        {
+          "latex": "\\bar{z} = 4 - 3i",
+          "explain": "Negate the imaginary part of $z$ to find $\\bar{z}$",
+          "group": "Answer",
+          "eq": [
+            "4 - 3*I",
+            "4 - 3*I"
+          ],
+          "val": "4 - 3*I"
+        }
+      ],
+      "plainText": "3*(z - 4*I) = conjugate(z) + 8",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the trap is the real report-z-instead-of-conjugate result, it solves for z and converts at the end as the brief asks, the steps are traceable, and the hint is digit-free and does not leak."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-report-z-instead-of-conjugate-trap|direct|#*(z - #*I) = conjugate(z) + #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 16,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-report-z-instead-of-conjugate-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 39
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q02",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-conjugate-equation-equate-parts",
+      "context": "",
+      "prompt": "Find the complex number $z$ for which $(3 + 2i)z + \\bar{z} = 10 + 2i$ holds, and write it as $a + bi$",
+      "display": "(3 + 2i)z + \\bar{z} = 10 + 2i",
+      "givens": {
+        "p": 3,
+        "r": 10,
+        "s": 2,
+        "q": 2
+      },
+      "constants": {
+        "m1": 1
+      },
+      "trapGivens": [
+        10,
+        2,
+        3
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "2 - I",
+        "tolerance": 0
+      },
+      "answerPlain": "2 - i",
+      "answerDisplay": "2 - i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+      "trapDerivation": "(10 + 2*I)/((3 + 1) + 2*I)",
+      "trapValue": "11/5 - 3*I/5",
+      "verify": {
+        "source": "2 + -1*I",
+        "trapValue": "11/5 - 3*I/5"
+      },
+      "checkpointHint": "Write the unknown as a real part plus an imaginary part, expand, then match the real parts and the imaginary parts of the two sides.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z$ with real part $x$ and imaginary part $y$",
+          "group": "Write z in parts"
+        },
+        {
+          "latex": "\\bar{z} = x - yi",
+          "explain": "Negate the imaginary part to write $\\bar{z}$",
+          "group": "Write z in parts"
+        },
+        {
+          "latex": "(3 + 2i)(x + yi) + (x - yi) = 10 + 2i",
+          "explain": "Substitute $z = x + yi$ and $\\bar{z} = x - yi$ into the equation",
+          "group": "Write z in parts",
+          "eq": [
+            "(3 + 2*I)*((2) + (-1)*I) + ((2) - (-1)*I)",
+            "10 + 2*I"
+          ]
+        },
+        {
+          "latex": "3x + 3yi + 2xi + 2yi^{2} + x - yi = 10 + 2i",
+          "explain": "Multiply each term of the first bracket by each term of $x + yi$",
+          "group": "Expand and collect",
+          "eq": [
+            "(3 + 2*I)*((2) + (-1)*I) + ((2) - (-1)*I)",
+            "3*(2) + 3*(-1)*I + 2*(2)*I + 2*(-1)*I**(2) + (2) - (-1)*I"
+          ]
+        },
+        {
+          "latex": "3x + 3yi + 2xi + 2y(-1) + x - yi = 10 + 2i",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Expand and collect",
+          "eq": [
+            "3*(2) + 3*(-1)*I + 2*(2)*I + 2*(-1)*I**(2) + (2) - (-1)*I",
+            "3*(2) + 3*(-1)*I + 2*(2)*I + 2*(-1)*(-1) + (2) - (-1)*I"
+          ]
+        },
+        {
+          "latex": "3x + 3yi + 2xi - 2y + x - yi = 10 + 2i",
+          "explain": "Multiply $2y \\cdot (-1)$ to get $-2y$ for the real term",
+          "group": "Expand and collect",
+          "eq": [
+            "3*(2) + 3*(-1)*I + 2*(2)*I + 2*(-1)*(-1) + (2) - (-1)*I",
+            "3*(2) + 3*(-1)*I + 2*(2)*I - 2*(-1) + (2) - (-1)*I"
+          ]
+        },
+        {
+          "latex": "(3x - 2y + x) + (3y + 2x - y)i = 10 + 2i",
+          "explain": "Group the real terms and the imaginary terms",
+          "group": "Expand and collect",
+          "eq": [
+            "3*(2) + 3*(-1)*I + 2*(2)*I - 2*(-1) + (2) - (-1)*I",
+            "(3*(2) - 2*(-1) + (2)) + (3*(-1) + 2*(2) - (-1))*I"
+          ]
+        },
+        {
+          "latex": "3x - 2y + x = 10",
+          "explain": "Equate the real parts of both sides",
+          "group": "Equate the parts",
+          "eq": [
+            "3*(2) - 2*(-1) + (2)",
+            "10"
+          ]
+        },
+        {
+          "latex": "4x - 2y = 10",
+          "explain": "Combine the terms in $x$ on the left side",
+          "group": "Equate the parts",
+          "eq": [
+            "4*(2) - 2*(-1)",
+            "10"
+          ]
+        },
+        {
+          "latex": "3y + 2x - y = 2",
+          "explain": "Equate the imaginary parts of both sides",
+          "group": "Equate the parts",
+          "eq": [
+            "3*(-1) + 2*(2) - (-1)",
+            "2"
+          ]
+        },
+        {
+          "latex": "2x + 2y = 2",
+          "explain": "Combine the terms in $y$ on the left side",
+          "group": "Equate the parts",
+          "eq": [
+            "2*(2) + 2*(-1)",
+            "2"
+          ]
+        },
+        {
+          "latex": "6x = 12",
+          "explain": "Add the two equations so the $y$ terms cancel",
+          "group": "Equate the parts",
+          "eq": [
+            "6*(2)",
+            "12"
+          ],
+          "work": [
+            "(4x - 2y) + (2x + 2y) = 10 + 2"
+          ]
+        },
+        {
+          "latex": "x = 2",
+          "explain": "Divide both sides by $6$",
+          "group": "Equate the parts",
+          "eq": [
+            "12/6",
+            "2"
+          ],
+          "op": "÷6",
+          "work": [
+            "x = \\frac{12}{6}"
+          ]
+        },
+        {
+          "latex": "2(2) + 2y = 2",
+          "explain": "Substitute $x = 2$ into the imaginary-part equation",
+          "group": "Find y",
+          "eq": [
+            "2*(2) + 2*(-1)",
+            "2"
+          ]
+        },
+        {
+          "latex": "4 + 2y = 2",
+          "explain": "Multiply $2(2) = 4$",
+          "group": "Find y",
+          "eq": [
+            "4 + 2*(-1)",
+            "2"
+          ]
+        },
+        {
+          "latex": "2y = -2",
+          "explain": "Subtract $4$ from both sides",
+          "group": "Find y",
+          "eq": [
+            "2*(-1)",
+            "-2"
+          ],
+          "op": "-4"
+        },
+        {
+          "latex": "y = -1",
+          "explain": "Divide both sides by $2$",
+          "group": "Find y",
+          "eq": [
+            "-2/2",
+            "-1"
+          ],
+          "op": "÷2",
+          "work": [
+            "y = \\frac{-2}{2}"
+          ]
+        },
+        {
+          "latex": "z = 2 + (-1)i",
+          "explain": "Substitute $x$ and $y$ into $z = x + yi$",
+          "group": "Answer",
+          "eq": [
+            "(2) + (-1)*I",
+            "2 - I"
+          ]
+        },
+        {
+          "latex": "z = 2 - i",
+          "explain": "Simplify the signs",
+          "group": "Answer",
+          "eq": [
+            "2 - I",
+            "2 - I"
+          ],
+          "val": "2 - I"
+        }
+      ],
+      "plainText": "(3 + 2*I)*z + conjugate(z) = 10 + 2*I",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the step 6 explain now names the product it simplifies, and the trap, steps, hint and periods are all correct."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-conjugate-combined-as-like-term-trap|direct|(# + #*I)*z + conjugate(z) = # + #*I",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 19,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 45
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q03",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(9 + 4i) - [(3 - 5i) + (2 + 7i)]$ and write the answer as $a + bi$",
+      "display": "(9 + 4i) - [(3 - 5i) + (2 + 7i)]",
+      "givens": {
+        "A": 9,
+        "B": 4,
+        "c": 3,
+        "d": 5,
+        "e": 2,
+        "f": 7
+      },
+      "constants": {
+        "m1": 1
+      },
+      "trapGivens": [
+        9,
+        5
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "4 + 2*I",
+        "tolerance": 0
+      },
+      "answerPlain": "4 + 2i",
+      "answerDisplay": "4 + 2i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "(9 - (3 + 2)) + (4 + (-5 + (7)))*I",
+      "trapValue": "4 + 6*I",
+      "verify": {
+        "source": "(9 + 4*I) - ((3 - 5*I) + (2 + 7*I))",
+        "trapValue": "4 + 6*I"
+      },
+      "checkpointHint": "Bring the bracket to the form $a + bi$ first, then apply the subtraction to every part of it.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(9 + 4i) - (3 - 5i + 2 + 7i)",
+          "explain": "Remove the inner brackets and list every term of the sum",
+          "group": "Add inside the bracket",
+          "eq": [
+            "(9 + 4*I) - ((3 - 5*I) + (2 + 7*I))",
+            "(9 + 4*I) - (3 - 5*I + 2 + 7*I)"
+          ]
+        },
+        {
+          "latex": "9 + 4i - 3 + 5i - 2 - 7i",
+          "explain": "Distribute the minus sign over every term in the bracket, both the real terms and the imaginary terms",
+          "group": "Subtract the bracket",
+          "eq": [
+            "(9 + 4*I) - (3 - 5*I + 2 + 7*I)",
+            "9 + 4*I - 3 + 5*I - 2 - 7*I"
+          ]
+        },
+        {
+          "latex": "(9 - 3 - 2) + (4 + 5 - 7)i",
+          "explain": "Group the real terms and the imaginary terms",
+          "group": "Subtract the bracket",
+          "eq": [
+            "9 + 4*I - 3 + 5*I - 2 - 7*I",
+            "(9 - 3 - 2) + (4 + 5 - 7)*I"
+          ]
+        },
+        {
+          "latex": "4 + (4 + 5 - 7)i",
+          "explain": "Evaluate the real part $9 - 3 - 2 = 4$",
+          "group": "Subtract the bracket",
+          "eq": [
+            "(9 - 3 - 2) + (4 + 5 - 7)*I",
+            "4 + (4 + 5 - 7)*I"
+          ]
+        },
+        {
+          "latex": "4 + 2i",
+          "explain": "Evaluate the imaginary part $4 + 5 - 7 = 2$",
+          "group": "Subtract the bracket",
+          "eq": [
+            "4 + (4 + 5 - 7)*I",
+            "4 + 2*I"
+          ],
+          "val": "4 + 2*I"
+        }
+      ],
+      "plainText": "(9 + 4*I) - ((3 - 5*I) + (2 + 7*I))",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the trap value is exactly what forgetting to distribute the minus to the imaginary part produces, the distribution is shown term by term, and no text field has a sentence-final math period."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(# + #*I) - ((# - #*I) + (# + #*I))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q04",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-mixed-operations-chain",
+      "context": "",
+      "prompt": "Simplify $(2 + 3i)(4 - i) - (1 - 2i)(3 + 2i)$ and write the answer as $a + bi$",
+      "display": "(2 + 3i)(4 - i) - (1 - 2i)(3 + 2i)",
+      "givens": {
+        "a": 2,
+        "b": 3,
+        "c": 4,
+        "f": 2,
+        "g": 3,
+        "h": 2
+      },
+      "constants": {
+        "m1": 1,
+        "r1": 11,
+        "r2": 7
+      },
+      "trapGivens": [
+        11,
+        7
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "4 + 14*I",
+        "tolerance": 0
+      },
+      "answerPlain": "4 + 14i",
+      "answerDisplay": "4 + 14i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "(11 - 7) + (10 + (-4))*I",
+      "trapValue": "4 + 6*I",
+      "verify": {
+        "source": "(2 + 3*I)*(4 - I) - (1 - 2*I)*(3 + 2*I)",
+        "trapValue": "4 + 6*I"
+      },
+      "checkpointHint": "Put each product in the form $a + bi$ before combining, then apply the subtraction to every part of the second one.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "2 \\cdot 4 + 2 \\cdot (-i) + (3i) \\cdot 4 + (3i) \\cdot (-i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(2 + 3i)(4 - i)$",
+          "group": "First product",
+          "eq": [
+            "(2 + 3*I)*(4 - I)",
+            "2 * 4 + 2 * (-I) + (3*I) * 4 + (3*I) * (-I)"
+          ]
+        },
+        {
+          "latex": "8 - 2i + 12i - 3i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "First product",
+          "eq": [
+            "2 * 4 + 2 * (-I) + (3*I) * 4 + (3*I) * (-I)",
+            "8 - 2*I + 12*I - 3*I**(2)"
+          ]
+        },
+        {
+          "latex": "8 - 2i + 12i - 3(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "First product",
+          "eq": [
+            "8 - 2*I + 12*I - 3*I**(2)",
+            "8 - 2*I + 12*I - 3*(-1)"
+          ]
+        },
+        {
+          "latex": "8 - 2i + 12i + 3",
+          "explain": "Multiply $(-3) \\cdot (-1)$ to get $3$ for the real term",
+          "group": "First product",
+          "eq": [
+            "8 - 2*I + 12*I - 3*(-1)",
+            "8 - 2*I + 12*I + 3"
+          ]
+        },
+        {
+          "latex": "(8 + 3) + (-2 + 12)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "First product",
+          "eq": [
+            "8 - 2*I + 12*I + 3",
+            "(8 + 3) + (-2 + 12)*I"
+          ]
+        },
+        {
+          "latex": "11 + 10i",
+          "explain": "Add the real terms to get $11$ and the imaginary coefficients to get $10$",
+          "group": "First product",
+          "eq": [
+            "(8 + 3) + (-2 + 12)*I",
+            "11 + 10*I"
+          ]
+        },
+        {
+          "latex": "1 \\cdot 3 + 1 \\cdot (2i) + (-2i) \\cdot 3 + (-2i) \\cdot (2i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(1 - 2i)(3 + 2i)$",
+          "group": "Second product",
+          "eq": [
+            "(1 - 2*I)*(3 + 2*I)",
+            "1 * 3 + 1 * (2*I) + (-2*I) * 3 + (-2*I) * (2*I)"
+          ]
+        },
+        {
+          "latex": "3 + 2i - 6i - 4i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Second product",
+          "eq": [
+            "1 * 3 + 1 * (2*I) + (-2*I) * 3 + (-2*I) * (2*I)",
+            "3 + 2*I - 6*I - 4*I**(2)"
+          ]
+        },
+        {
+          "latex": "3 + 2i - 6i - 4(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Second product",
+          "eq": [
+            "3 + 2*I - 6*I - 4*I**(2)",
+            "3 + 2*I - 6*I - 4*(-1)"
+          ]
+        },
+        {
+          "latex": "3 + 2i - 6i + 4",
+          "explain": "Multiply $(-4) \\cdot (-1)$ to get $4$ for the real term",
+          "group": "Second product",
+          "eq": [
+            "3 + 2*I - 6*I - 4*(-1)",
+            "3 + 2*I - 6*I + 4"
+          ]
+        },
+        {
+          "latex": "(3 + 4) + (2 - 6)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Second product",
+          "eq": [
+            "3 + 2*I - 6*I + 4",
+            "(3 + 4) + (2 - 6)*I"
+          ]
+        },
+        {
+          "latex": "7 - 4i",
+          "explain": "Add the real terms to get $7$ and the imaginary coefficients to get $-4$",
+          "group": "Second product",
+          "eq": [
+            "(3 + 4) + (2 - 6)*I",
+            "7 - 4*I"
+          ]
+        },
+        {
+          "latex": "(11 + 10i) - (7 - 4i)",
+          "explain": "Replace each product with its standard form",
+          "group": "Subtract the products",
+          "eq": [
+            "(2 + 3*I)*(4 - I) - (1 - 2*I)*(3 + 2*I)",
+            "(11 + 10*I) - (7 - 4*I)"
+          ]
+        },
+        {
+          "latex": "11 + 10i - 7 + 4i",
+          "explain": "Distribute the minus sign over both the real part and the imaginary part of the second product",
+          "group": "Subtract the products",
+          "eq": [
+            "(11 + 10*I) - (7 - 4*I)",
+            "11 + (10)*I - (7) - (-4)*I"
+          ]
+        },
+        {
+          "latex": "(11 - 7) + (10 - (-4))i",
+          "explain": "Group the real terms and the imaginary terms",
+          "group": "Subtract the products",
+          "eq": [
+            "11 + (10)*I - (7) - (-4)*I",
+            "(11 - (7)) + (10 - (-4))*I"
+          ]
+        },
+        {
+          "latex": "4 + 14i",
+          "explain": "Evaluate $11 - 7 = 4$ and $10 - (-4) = 14$",
+          "group": "Subtract the products",
+          "eq": [
+            "(11 - (7)) + (10 - (-4))*I",
+            "4 + 14*I"
+          ],
+          "val": "4 + 14*I"
+        }
+      ],
+      "plainText": "(2 + 3*I)*(4 - I) - (1 - 2*I)*(3 + 2*I)",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; both expansions show every product and the i-squared replacement, the minus is distributed to both parts, the trap provenance is correct, and the structure is distinct from Q03."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(# + #*I)*(# - I) - (# - #*I)*(# + #*I)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 16,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 39
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q05",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-power-periodicity",
+      "context": "",
+      "prompt": "Find the least positive integer $n$ for which $\\left(\\dfrac{(1 + i)^{2}}{(1 - i)^{2}}\\right)^{n} = 1$",
+      "display": "\\left(\\frac{(1 + i)^{2}}{(1 - i)^{2}}\\right)^{n} = 1",
+      "givens": {
+        "a": 1,
+        "k": 2,
+        "t": 1
+      },
+      "constants": {
+        "cycle": 4
+      },
+      "trapGivens": [
+        1,
+        4
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "2",
+        "tolerance": 0
+      },
+      "answerPlain": "2",
+      "answerDisplay": "2",
+      "inputHint": "Enter a positive whole number",
+      "commonTrapTag": "t02-c01-u01-assume-period-four-trap",
+      "trapDerivation": "1*4",
+      "trapValue": "4",
+      "verify": {
+        "source": "2",
+        "trapValue": "4"
+      },
+      "checkpointHint": "Reduce the base to a simpler number first, then compute its powers one at a time instead of assuming a cycle length.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "1 \\cdot 1 + 1 \\cdot i + i \\cdot 1 + i \\cdot i",
+          "explain": "Write $(1 + i)^{2}$ as a product and multiply each term of the first bracket by each term of the second",
+          "group": "Square the numerator base",
+          "eq": [
+            "(1 + I)**2",
+            "1 * 1 + 1 * I + I * 1 + I * I"
+          ]
+        },
+        {
+          "latex": "1 + i + i + i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Square the numerator base",
+          "eq": [
+            "1 * 1 + 1 * I + I * 1 + I * I",
+            "1 + I + I + I**(2)"
+          ]
+        },
+        {
+          "latex": "1 + i + i + (-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Square the numerator base",
+          "eq": [
+            "1 + I + I + I**(2)",
+            "1 + I + I + (-1)"
+          ]
+        },
+        {
+          "latex": "1 + i + i - 1",
+          "explain": "Adding $(-1)$ is the same as subtracting $1$",
+          "group": "Square the numerator base",
+          "eq": [
+            "1 + I + I + (-1)",
+            "1 + I + I - 1"
+          ]
+        },
+        {
+          "latex": "(1 - 1) + (1 + 1)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Square the numerator base",
+          "eq": [
+            "1 + I + I - 1",
+            "(1 - 1) + (1 + 1)*I"
+          ]
+        },
+        {
+          "latex": "2i",
+          "explain": "Add the real terms to get $0$ and the imaginary coefficients to get $2$",
+          "group": "Square the numerator base",
+          "eq": [
+            "(1 - 1) + (1 + 1)*I",
+            "2*I"
+          ]
+        },
+        {
+          "latex": "1 \\cdot 1 + 1 \\cdot (-i) + (-i) \\cdot 1 + (-i) \\cdot (-i)",
+          "explain": "Write $(1 - i)^{2}$ as a product and multiply each term of the first bracket by each term of the second",
+          "group": "Square the denominator base",
+          "eq": [
+            "(1 - I)**2",
+            "1 * 1 + 1 * (-I) + (-I) * 1 + (-I) * (-I)"
+          ]
+        },
+        {
+          "latex": "1 - i - i + i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Square the denominator base",
+          "eq": [
+            "1 * 1 + 1 * (-I) + (-I) * 1 + (-I) * (-I)",
+            "1 - I - I + I**(2)"
+          ]
+        },
+        {
+          "latex": "1 - i - i + (-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Square the denominator base",
+          "eq": [
+            "1 - I - I + I**(2)",
+            "1 - I - I + (-1)"
+          ]
+        },
+        {
+          "latex": "1 - i - i - 1",
+          "explain": "Adding $(-1)$ is the same as subtracting $1$",
+          "group": "Square the denominator base",
+          "eq": [
+            "1 - I - I + (-1)",
+            "1 - I - I - 1"
+          ]
+        },
+        {
+          "latex": "(1 - 1) + (-1 - 1)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Square the denominator base",
+          "eq": [
+            "1 - I - I - 1",
+            "(1 - 1) + (-1 - 1)*I"
+          ]
+        },
+        {
+          "latex": "-2i",
+          "explain": "Add the real terms to get $0$ and the imaginary coefficients to get $-2$",
+          "group": "Square the denominator base",
+          "eq": [
+            "(1 - 1) + (-1 - 1)*I",
+            "-2*I"
+          ]
+        },
+        {
+          "latex": "\\frac{2i}{-2i}",
+          "explain": "Write the base as the quotient of the two squares",
+          "group": "Reduce the base",
+          "eq": [
+            "((1 + I)**2)/((1 - I)**2)",
+            "(2*I)/(-2*I)"
+          ]
+        },
+        {
+          "latex": "-1",
+          "explain": "Cancel the common factor $2i$ in the numerator and the denominator",
+          "group": "Reduce the base",
+          "eq": [
+            "(2*I)/(-2*I)",
+            "-1"
+          ]
+        },
+        {
+          "latex": "-1 \\neq 1",
+          "explain": "For $n = 1$ the power is the base itself, $-1$, which is not $1$",
+          "group": "Check each power"
+        },
+        {
+          "latex": "(-1)^{2} = (-1)(-1)",
+          "explain": "For $n = 2$ multiply the base by itself",
+          "group": "Check each power",
+          "eq": [
+            "(-1)**2",
+            "(-1)*(-1)"
+          ]
+        },
+        {
+          "latex": "(-1)^{2} = 1",
+          "explain": "The product of two negative ones is $1$, so $n = 2$ is the first exponent that gives $1$",
+          "group": "Check each power",
+          "eq": [
+            "(-1)**2",
+            "1"
+          ],
+          "val": "2"
+        }
+      ],
+      "plainText": "((1 + I)**2/(1 - I)**2)**n = 1",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the sign-simplification explains in steps 4 and 10 now state the action clearly, and the trap really is the assume-period-four result for a base of period two."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-assume-period-four-trap|reverse|((# + I)**#/(# - I)**#)**n = #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 17,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-assume-period-four-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 41
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q06",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-power-periodicity",
+      "context": "",
+      "prompt": "Find the least positive integer $n$ for which $(1 + i)^{n}$ is a positive real number",
+      "display": "(1 + i)^{n}",
+      "givens": {
+        "a": 1
+      },
+      "constants": {
+        "cycle": 4
+      },
+      "trapGivens": [
+        1,
+        4
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "8",
+        "tolerance": 0
+      },
+      "answerPlain": "8",
+      "answerDisplay": "8",
+      "inputHint": "Enter a positive whole number",
+      "commonTrapTag": "t02-c01-u01-assume-period-four-trap",
+      "trapDerivation": "1*4",
+      "trapValue": "4",
+      "verify": {
+        "source": "8",
+        "trapValue": "4"
+      },
+      "checkpointHint": "Reduce the base to a simpler number first, then compute its powers one at a time instead of assuming a cycle length.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "1 \\cdot 1 + 1 \\cdot i + i \\cdot 1 + i \\cdot i",
+          "explain": "Write $(1 + i)^{2}$ as a product and multiply each term of the first bracket by each term of the second",
+          "group": "Square the base",
+          "eq": [
+            "(1 + I)**2",
+            "1 * 1 + 1 * I + I * 1 + I * I"
+          ]
+        },
+        {
+          "latex": "1 + i + i + i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Square the base",
+          "eq": [
+            "1 * 1 + 1 * I + I * 1 + I * I",
+            "1 + I + I + I**(2)"
+          ]
+        },
+        {
+          "latex": "1 + i + i + (-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Square the base",
+          "eq": [
+            "1 + I + I + I**(2)",
+            "1 + I + I + (-1)"
+          ]
+        },
+        {
+          "latex": "1 + i + i - 1",
+          "explain": "Adding $(-1)$ is the same as subtracting $1$",
+          "group": "Square the base",
+          "eq": [
+            "1 + I + I + (-1)",
+            "1 + I + I - 1"
+          ]
+        },
+        {
+          "latex": "(1 - 1) + (1 + 1)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Square the base",
+          "eq": [
+            "1 + I + I - 1",
+            "(1 - 1) + (1 + 1)*I"
+          ]
+        },
+        {
+          "latex": "2i",
+          "explain": "Add the real terms to get $0$ and the imaginary coefficients to get $2$",
+          "group": "Square the base",
+          "eq": [
+            "(1 - 1) + (1 + 1)*I",
+            "2*I"
+          ]
+        },
+        {
+          "latex": "(2i)^{2} = (2)^{2} i^{2}",
+          "explain": "For $n = 4$ use $2i$ a total of $2$ times and raise both factors to the power $2$",
+          "group": "Power n = 4",
+          "eq": [
+            "(1 + I)**4",
+            "(2)**2*I**2"
+          ]
+        },
+        {
+          "latex": "(2)^{2} i^{2} = 4 \\cdot (-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Power n = 4",
+          "eq": [
+            "(2)**2*I**2",
+            "(4)*(-1)"
+          ]
+        },
+        {
+          "latex": "(1 + i)^{4} = -4",
+          "explain": "Multiply to get the value of $(1 + i)^{4}$",
+          "group": "Power n = 4",
+          "eq": [
+            "(4)*(-1)",
+            "-4"
+          ]
+        },
+        {
+          "latex": "(2i)^{3} = (2)^{3} i^{3}",
+          "explain": "For $n = 6$ use $2i$ a total of $3$ times and raise both factors to the power $3$",
+          "group": "Power n = 6",
+          "eq": [
+            "(1 + I)**6",
+            "(2)**3*I**3"
+          ]
+        },
+        {
+          "latex": "(2)^{3} i^{3} = 8 \\cdot (-i)",
+          "explain": "Replace $i^{3}$ with $-i$",
+          "group": "Power n = 6",
+          "eq": [
+            "(2)**3*I**3",
+            "(8)*(-I)"
+          ]
+        },
+        {
+          "latex": "(1 + i)^{6} = -8i",
+          "explain": "Multiply to get the value of $(1 + i)^{6}$",
+          "group": "Power n = 6",
+          "eq": [
+            "(8)*(-I)",
+            "-8*I"
+          ]
+        },
+        {
+          "latex": "(2i)^{4} = (2)^{4} i^{4}",
+          "explain": "For $n = 8$ use $2i$ a total of $4$ times and raise both factors to the power $4$",
+          "group": "Power n = 8",
+          "eq": [
+            "(1 + I)**8",
+            "(2)**4*I**4"
+          ]
+        },
+        {
+          "latex": "(2)^{4} i^{4} = 16 \\cdot 1",
+          "explain": "Replace $i^{4}$ with $1$",
+          "group": "Power n = 8",
+          "eq": [
+            "(2)**4*I**4",
+            "(16)*(1)"
+          ]
+        },
+        {
+          "latex": "(1 + i)^{8} = 16",
+          "explain": "Multiply to get the value of $(1 + i)^{8}$",
+          "group": "Power n = 8",
+          "eq": [
+            "(16)*(1)",
+            "16"
+          ]
+        },
+        {
+          "latex": "(2i)^{2}(1 + i)",
+          "explain": "An odd exponent such as $5 = 2 \\cdot 2 + 1$ leaves one factor $1 + i$ beside a real or imaginary power of $2i$, so its value has both a real part and an imaginary part and no odd $n$ qualifies",
+          "group": "Rule out odd exponents",
+          "eq": [
+            "(1 + I)**5",
+            "(2*I)**2*(1 + I)"
+          ]
+        },
+        {
+          "latex": "(1 + i)^{8} = 16",
+          "explain": "This is the first power that is a positive real number, so $n = 8$",
+          "group": "Conclusion",
+          "eq": [
+            "(1 + I)**8",
+            "16"
+          ],
+          "val": "8"
+        }
+      ],
+      "plainText": "(1 + I)**n",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the redesigned prompt has a cycle that is genuinely not four, the trapValue is now exactly what assuming period four produces, the odd exponents are ruled out with a valid argument, and the hint is digit-free and does not leak."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-assume-period-four-trap|reverse|(# + I)**n",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 17,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-assume-period-four-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 41
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q07",
+      "level": 3,
+      "category": "Flaw Diagnosis",
+      "form": "diagnose",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-multiplying-complex-binomials",
+      "context": "",
+      "prompt": "A student multiplied $(3 - 2i)(4 + 5i)$ as follows:\nLine 1: $(3 - 2i)(4 + 5i) = 3 \\cdot 4 + 3 \\cdot (5i) + (-2i) \\cdot 4 + (-2i) \\cdot (5i)$\nLine 2: $= 12 + 15i - 8i - 10i^{2}$\nLine 3: $= 12 + 7i - 10i^{2}$\nLine 4: $= 12 + 7i - 10$\nLine 5: $= 2 + 7i$\nWhich line is the first one that is wrong?",
+      "display": "(3 - 2i)(4 + 5i)",
+      "givens": {
+        "a": 3,
+        "b": 2,
+        "c": 4,
+        "d": 5
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        2,
+        4,
+        5
+      ],
+      "answerSpec": {
+        "type": "choice",
+        "options": [
+          {
+            "id": "1",
+            "label": "Line 1",
+            "provenance": "flags a correct expansion line as the error"
+          },
+          {
+            "id": "2",
+            "label": "Line 2",
+            "provenance": "flags a correct line as the error"
+          },
+          {
+            "id": "3",
+            "label": "Line 3",
+            "provenance": "flags a correct line as the error"
+          },
+          {
+            "id": "4",
+            "label": "Line 4"
+          },
+          {
+            "id": "5",
+            "label": "Line 5",
+            "trapTag": "t02-c01-u01-positive-last-term-trap"
+          }
+        ],
+        "correct": "4"
+      },
+      "answerPlain": "4",
+      "answerDisplay": "\\text{Line 4}",
+      "inputHint": "Choose a line",
+      "commonTrapTag": "t02-c01-u01-positive-last-term-trap",
+      "trapDerivation": "(3*4 - 2*5) + (3*5 - 2*4)*I",
+      "trapValue": "2 + 7*I",
+      "verify": {
+        "source": "(3 - 2*I)*(4 + 5*I)",
+        "trapValue": "2 + 7*I",
+        "flaw": {
+          "values": [
+            "3*4 + 3*(5*I) + (-2*I)*4 + (-2*I)*(5*I)",
+            "12 + 15*I - 8*I - 10*I**(2)",
+            "12 + 7*I - 10*I**(2)",
+            "12 + 7*I - 10",
+            "2 + 7*I"
+          ],
+          "firstWrong": 4
+        }
+      },
+      "checkpointHint": "Check whether each line keeps the same value as the line above it.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "3 \\cdot 4 + 3 \\cdot (5i) + (-2i) \\cdot 4 + (-2i) \\cdot (5i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(3 - 2i)(4 + 5i)$",
+          "group": "Expand the product",
+          "eq": [
+            "(3 - 2*I)*(4 + 5*I)",
+            "3 * 4 + 3 * (5*I) + (-2*I) * 4 + (-2*I) * (5*I)"
+          ]
+        },
+        {
+          "latex": "12 + 15i - 8i - 10i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Expand the product",
+          "eq": [
+            "3 * 4 + 3 * (5*I) + (-2*I) * 4 + (-2*I) * (5*I)",
+            "12 + 15*I - 8*I - 10*I**(2)"
+          ]
+        },
+        {
+          "latex": "12 + 7i - 10i^{2}",
+          "explain": "Combine the two imaginary terms",
+          "group": "Expand the product",
+          "eq": [
+            "12 + 15*I - 8*I - 10*I**(2)",
+            "12 + 7*I - 10*I**(2)"
+          ]
+        },
+        {
+          "latex": "12 + 7i + 10",
+          "explain": "Line 4 is the first wrong line: the student wrote $12 + 7i - 10$ by treating $i^{2}$ as $1$, but $i^{2} = -1$ turns $-10i^{2}$ into $+ 10$, which gives this corrected line",
+          "group": "Find the flaw",
+          "eq": [
+            "12 + 7*I - 10*I**(2)",
+            "12 + 7*I + 10"
+          ]
+        },
+        {
+          "latex": "22 + 7i",
+          "explain": "Add the real terms to get the true product $22 + 7i$",
+          "group": "Find the flaw",
+          "eq": [
+            "12 + 7*I + 10",
+            "22 + 7*I"
+          ],
+          "val": "22 + 7*I"
+        }
+      ],
+      "blindSolve": {
+        "answer": "4",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "none",
+        "task": "diagnose",
+        "reverse": false,
+        "steps": 4
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; step 4 now shows the corrected line with the student's line and the reason in the explain, so step 5 follows, and the flaw values, firstWrong and option tags are correct."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|diagnose|A student multiplied $(# - #i)(# + #i)$ as follows: Line #: $(# - #i)(# + #i) = # \\cdot # + # \\cdot (#i) + (-#i) \\cdot # + (-#i) \\cdot (#i)$ Line #: $= # + #i - #i - #i^{#}$ Line #: $= # + #i - #i^{#}$ Line #: $= # + #i - #$ Line #: $= # + #i$ Which line is the first one that is wrong?",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 3,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            20
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-positive-last-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 4
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 21
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 3 - Trap & Diagnostic"
+    },
+    {
+      "id": "Q08",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-multiplying-complex-binomials",
+      "context": "",
+      "prompt": "Find the positive real number $k$ for which the real part of $(k + 3i)(k + 4i)$ equals $13$",
+      "display": "\\operatorname{Re}\\left[(k + 3i)(k + 4i)\\right] = 13",
+      "givens": {
+        "p": 3,
+        "q": 4,
+        "T": 13
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        4,
+        13
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "5",
+        "tolerance": 0
+      },
+      "answerPlain": "5",
+      "answerDisplay": "5",
+      "inputHint": "Enter a positive number",
+      "commonTrapTag": "t02-c01-u01-positive-last-term-trap",
+      "trapDerivation": "sqrt(13 - 3*4)",
+      "trapValue": "1",
+      "verify": {
+        "source": "sqrt(13 + 3*4)",
+        "trapValue": "1"
+      },
+      "checkpointHint": "Expand the product, take its real part, then decide which roots the question allows.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "k \\cdot k + k \\cdot (4i) + (3i) \\cdot k + (3i) \\cdot (4i)",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(k + 3i)(k + 4i)$",
+          "group": "Expand the product",
+          "eq": [
+            "(5 + 3*I)*(5 + 4*I)",
+            "5*5 + 5*(4*I) + (3*I)*5 + (3*I)*(4*I)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 4ki + 3ki + 12i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Expand the product",
+          "eq": [
+            "5*5 + 5*(4*I) + (3*I)*5 + (3*I)*(4*I)",
+            "5**2 + 4*5*I + 3*5*I + 12*I**(2)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 4ki + 3ki + 12(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Expand the product",
+          "eq": [
+            "5**2 + 4*5*I + 3*5*I + 12*I**(2)",
+            "5**2 + 4*5*I + 3*5*I + 12*(-1)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 4ki + 3ki - 12",
+          "explain": "Multiply $12 \\cdot (-1)$ to get $-12$ for the real term",
+          "group": "Expand the product",
+          "eq": [
+            "5**2 + 4*5*I + 3*5*I + 12*(-1)",
+            "5**2 + 4*5*I + 3*5*I - 12"
+          ]
+        },
+        {
+          "latex": "(k^{2} - 12) + (4k + 3k)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Expand the product",
+          "eq": [
+            "5**2 + 4*5*I + 3*5*I - 12",
+            "(5**2 - 12) + (4*5 + 3*5)*I"
+          ]
+        },
+        {
+          "latex": "k^{2} - 12 = 13",
+          "explain": "The real part of the product is the real bracket, so set it equal to the given value",
+          "group": "Solve for k",
+          "eq": [
+            "5**2 - 12",
+            "13"
+          ]
+        },
+        {
+          "latex": "k^{2} = 13 + 12",
+          "explain": "Add $12$ to both sides",
+          "group": "Solve for k",
+          "eq": [
+            "5**2",
+            "13 + 12"
+          ],
+          "op": "+12"
+        },
+        {
+          "latex": "k^{2} = 25",
+          "explain": "Evaluate $13 + 12 = 25$",
+          "group": "Solve for k",
+          "eq": [
+            "5**2",
+            "25"
+          ]
+        },
+        {
+          "latex": "k = \\pm 5",
+          "explain": "Take the square root of both sides, keeping both signs",
+          "group": "Solve for k",
+          "eq": [
+            "5**2",
+            "5**2"
+          ]
+        },
+        {
+          "latex": "k = 5",
+          "explain": "The question asks for the positive number, so reject $k = -5$ and keep $k = 5$",
+          "group": "Solve for k",
+          "eq": [
+            "5",
+            "5"
+          ],
+          "val": "5"
+        }
+      ],
+      "plainText": "re((k + 3*I)*(k + 4*I)) = 13",
+      "blindSolve": {
+        "answer": "5",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 4,
+        "edgeRejected": "k = -5 (negative root of k^2 = 25, excluded by 'positive')"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the edge check rules out a real sign case that the prompt itself requires, the positive-last-term trap value is correct, and the problem is distinct from the diagnose sibling and earns L3."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-positive-last-term-trap|reverse|re((k + #*I)*(k + #*I)) = #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 3,
+          "stepCount": 10,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            20
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-positive-last-term-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 27
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 3 - Trap & Diagnostic"
+    },
+    {
+      "id": "Q09",
+      "level": 3,
+      "category": "Flaw Diagnosis",
+      "form": "diagnose",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-dividing-complex-numbers",
+      "context": "",
+      "prompt": "A student rationalised $\\dfrac{4 + 3i}{2 - i}$ as follows:\nLine 1: $\\dfrac{4 + 3i}{2 - i} = \\dfrac{(4 + 3i)(2 + i)}{(2 - i)(2 + i)}$\nLine 2: $= \\dfrac{8 + 4i + 6i + 3i^{2}}{4 + 2i - 2i - i^{2}}$\nLine 3: $= \\dfrac{8 + 10i - 3}{4 - 1}$\nLine 4: $= \\dfrac{5 + 10i}{3}$\nLine 5: $= \\dfrac{5}{3} + \\dfrac{10}{3}i$\nWhich line is the first one that is wrong?",
+      "display": "\\frac{4 + 3i}{2 - i}",
+      "givens": {
+        "a": 4,
+        "b": 3,
+        "c": 2
+      },
+      "constants": {
+        "one": 1
+      },
+      "trapGivens": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "answerSpec": {
+        "type": "choice",
+        "options": [
+          {
+            "id": "1",
+            "label": "Line 1",
+            "provenance": "flags a correct conjugate step as the error"
+          },
+          {
+            "id": "2",
+            "label": "Line 2",
+            "provenance": "flags a correct expansion line as the error"
+          },
+          {
+            "id": "3",
+            "label": "Line 3"
+          },
+          {
+            "id": "4",
+            "label": "Line 4",
+            "trapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap"
+          },
+          {
+            "id": "5",
+            "label": "Line 5",
+            "trapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap"
+          }
+        ],
+        "correct": "3"
+      },
+      "answerPlain": "3",
+      "answerDisplay": "\\text{Line 3}",
+      "inputHint": "Choose a line",
+      "commonTrapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+      "trapDerivation": "((4*2 - 3*1) + (4*1 + 3*2)*I)/(2**2 - 1**2)",
+      "trapValue": "5/3 + 10*I/3",
+      "verify": {
+        "source": "(4 + 3*I)/(2 - I)",
+        "trapValue": "5/3 + 10*I/3",
+        "flaw": {
+          "values": [
+            "((4 + 3*I)*(2 + I))/((2 - I)*(2 + I))",
+            "(8 + 4*I + 6*I + 3*I**(2))/(4 + 2*I - 2*I - I**(2))",
+            "(8 + 10*I - 3)/(4 - 1)",
+            "(5 + 10*I)/(3)",
+            "5/3 + 10*I/3"
+          ],
+          "firstWrong": 3
+        }
+      },
+      "checkpointHint": "Check whether each line keeps the same value as the line above it.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{(4 + 3i)(2 + i)}{(2 - i)(2 + i)}",
+          "explain": "Multiply the numerator and the denominator by the conjugate $2 + i$ of the denominator $2 - i$",
+          "group": "Rationalise: multiply by conjugate",
+          "eq": [
+            "((4 + 3*I)/(2 - I))",
+            "((4 + 3*I)*(2 + I))/((2 - I)*(2 + I))"
+          ]
+        },
+        {
+          "latex": "4 \\cdot 2 + 4 \\cdot i + (3i) \\cdot 2 + (3i) \\cdot i",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(4 + 3i)(2 + i)$",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "(4 + 3*I)*(2 + I)",
+            "4 * 2 + 4 * I + (3*I) * 2 + (3*I) * I"
+          ]
+        },
+        {
+          "latex": "8 + 4i + 6i + 3i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "4 * 2 + 4 * I + (3*I) * 2 + (3*I) * I",
+            "8 + 4*I + 6*I + 3*I**(2)"
+          ]
+        },
+        {
+          "latex": "8 + 4i + 6i + 3(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "8 + 4*I + 6*I + 3*I**(2)",
+            "8 + 4*I + 6*I + 3*(-1)"
+          ]
+        },
+        {
+          "latex": "8 + 4i + 6i - 3",
+          "explain": "Multiply $3 \\cdot (-1)$ to get $-3$ for the real term",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "8 + 4*I + 6*I + 3*(-1)",
+            "8 + 4*I + 6*I - 3"
+          ]
+        },
+        {
+          "latex": "(8 - 3) + (4 + 6)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "8 + 4*I + 6*I - 3",
+            "(8 - 3) + (4 + 6)*I"
+          ]
+        },
+        {
+          "latex": "5 + 10i",
+          "explain": "Add the real terms to get $5$ and the imaginary coefficients to get $10$",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "(8 - 3) + (4 + 6)*I",
+            "5 + 10*I"
+          ]
+        },
+        {
+          "latex": "2 \\cdot 2 + 2 \\cdot i + (-i) \\cdot 2 + (-i) \\cdot i",
+          "explain": "Multiply each term of the first bracket by each term of the second bracket in $(2 - i)(2 + i)$",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "(2 - I)*(2 + I)",
+            "2 * 2 + 2 * I + (-I) * 2 + (-I) * I"
+          ]
+        },
+        {
+          "latex": "4 + 2i - 2i - i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "2 * 2 + 2 * I + (-I) * 2 + (-I) * I",
+            "4 + 2*I - 2*I - I**(2)"
+          ]
+        },
+        {
+          "latex": "4 + 2i - 2i - (-1)",
+          "explain": "Line 3 is the first wrong line: the student wrote the denominator as $4 - 1$, but replacing $i^{2}$ with $-1$ in $-i^{2}$ gives $4 + 1$, so the denominator is $5$",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "4 + 2*I - 2*I - I**(2)",
+            "4 + 2*I - 2*I - (-1)"
+          ]
+        },
+        {
+          "latex": "4 + 2i - 2i + 1",
+          "explain": "Subtracting $(-1)$ is the same as adding $1$",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "4 + 2*I - 2*I - (-1)",
+            "4 + 2*I - 2*I + 1"
+          ]
+        },
+        {
+          "latex": "(4 + 1) + (2 - 2)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "4 + 2*I - 2*I + 1",
+            "(4 + 1) + (2 - 2)*I"
+          ]
+        },
+        {
+          "latex": "5",
+          "explain": "Add the real terms to get $5$; the imaginary coefficients add to $0$, so the imaginary part vanishes",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "(4 + 1) + (2 - 2)*I",
+            "5"
+          ]
+        },
+        {
+          "latex": "\\frac{5 + 10i}{5}",
+          "explain": "Write the whole numerator over the real denominator",
+          "group": "Rationalise: standard form",
+          "eq": [
+            "((4 + 3*I)/(2 - I))",
+            "(5 + 10*I)/(5)"
+          ]
+        },
+        {
+          "latex": "\\frac{5}{5} + \\frac{10}{5}i",
+          "explain": "Divide the real part and the imaginary part of the numerator by the denominator",
+          "group": "Rationalise: standard form",
+          "eq": [
+            "(5 + 10*I)/(5)",
+            "(5)/(5) + ((10)/(5))*I"
+          ]
+        },
+        {
+          "latex": "1 + 2i",
+          "explain": "Simplify each fraction",
+          "group": "Rationalise: standard form",
+          "eq": [
+            "(5)/(5) + ((10)/(5))*I",
+            "1 + 2*I"
+          ],
+          "val": "1 + 2*I"
+        }
+      ],
+      "blindSolve": {
+        "answer": "3",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "none",
+        "task": "diagnose",
+        "reverse": false,
+        "steps": 4
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the step 10 and step 11 explains are now clear, and the flaw values, firstWrong, option tags and last-line trap value are correct."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|diagnose|A student rationalised $\\dfrac{# + #i}{# - i}$ as follows: Line #: $\\dfrac{# + #i}{# - i} = \\dfrac{(# + #i)(# + i)}{(# - i)(# + i)}$ Line #: $= \\dfrac{# + #i + #i + #i^{#}}{# + #i - #i - i^{#}}$ Line #: $= \\dfrac{# + #i - #}{# - #}$ Line #: $= \\dfrac{# + #i}{#}$ Line #: $= \\dfrac{#}{#} + \\dfrac{#}{#}i$ Which line is the first one that is wrong?",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 3,
+          "stepCount": 16,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            20
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 4
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 43
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 3 - Trap & Diagnostic"
+    },
+    {
+      "id": "Q10",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-dividing-complex-numbers",
+      "context": "",
+      "prompt": "Find the positive real number $k$ for which the real part of $\\dfrac{k + 6i}{k - 2i}$ equals $\\dfrac{3}{5}$",
+      "display": "\\operatorname{Re}\\left[\\frac{k + 6i}{k - 2i}\\right] = \\frac{3}{5}",
+      "givens": {
+        "b": 6,
+        "d": 2,
+        "p": 3,
+        "q": 5
+      },
+      "constants": {},
+      "trapGivens": [
+        6,
+        2,
+        3,
+        5
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "6",
+        "tolerance": 0
+      },
+      "answerPlain": "6",
+      "answerDisplay": "6",
+      "inputHint": "Enter a positive number",
+      "commonTrapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+      "trapDerivation": "sqrt((5*6*2 - 3*2**2)/(5 - 3))",
+      "trapValue": "2*sqrt(6)",
+      "verify": {
+        "source": "sqrt((5*6*2 + 3*2**2)/(5 - 3))",
+        "trapValue": "2*sqrt(6)"
+      },
+      "checkpointHint": "Rationalise the quotient first, take its real part, then decide which roots the question allows.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{(k + 6i)(k + 2i)}{(k - 2i)(k + 2i)}",
+          "explain": "Multiply the numerator and the denominator by the conjugate $k + 2i$ of the denominator $k - 2i$",
+          "group": "Rationalise",
+          "eq": [
+            "(6 + 6*I)/(6 - 2*I)",
+            "(6 + 6*I)*(6 + 2*I)/((6 - 2*I)*(6 + 2*I))"
+          ]
+        },
+        {
+          "latex": "k \\cdot k + k \\cdot (2i) + (6i) \\cdot k + (6i) \\cdot (2i)",
+          "explain": "Multiply each term of $(k + 6i)$ by each term of $(k + 2i)$ in the numerator",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "(6 + 6*I)*(6 + 2*I)",
+            "6*6 + 6*(2*I) + (6*I)*6 + (6*I)*(2*I)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki + 6ki + 12i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "6*6 + 6*(2*I) + (6*I)*6 + (6*I)*(2*I)",
+            "6**2 + 2*6*I + 6*6*I + 12*I**(2)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki + 6ki + 12(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "6**2 + 2*6*I + 6*6*I + 12*I**(2)",
+            "6**2 + 2*6*I + 6*6*I + 12*(-1)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki + 6ki - 12",
+          "explain": "Multiply $12 \\cdot (-1)$ to get $-12$ for the real term",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "6**2 + 2*6*I + 6*6*I + 12*(-1)",
+            "6**2 + 2*6*I + 6*6*I - 12"
+          ]
+        },
+        {
+          "latex": "(k^{2} - 12) + (2k + 6k)i",
+          "explain": "Group the real terms and the imaginary terms in brackets",
+          "group": "Rationalise: numerator",
+          "eq": [
+            "6**2 + 2*6*I + 6*6*I - 12",
+            "(6**2 - 12) + (2*6 + 6*6)*I"
+          ]
+        },
+        {
+          "latex": "k \\cdot k + k \\cdot (2i) + (-2i) \\cdot k + (-2i) \\cdot (2i)",
+          "explain": "Multiply each term of $(k - 2i)$ by each term of $(k + 2i)$ in the denominator",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "(6 - 2*I)*(6 + 2*I)",
+            "6*6 + 6*(2*I) + (-2*I)*6 + (-2*I)*(2*I)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki - 2ki - 4i^{2}",
+          "explain": "Evaluate each product, keeping $i^{2}$ visible",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "6*6 + 6*(2*I) + (-2*I)*6 + (-2*I)*(2*I)",
+            "6**2 + 2*6*I - 2*6*I - 4*I**(2)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki - 2ki - 4(-1)",
+          "explain": "Replace $i^{2}$ with $-1$",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "6**2 + 2*6*I - 2*6*I - 4*I**(2)",
+            "6**2 + 2*6*I - 2*6*I - 4*(-1)"
+          ]
+        },
+        {
+          "latex": "k^{2} + 2ki - 2ki + 4",
+          "explain": "Multiply $-4 \\cdot (-1)$ to get $4$ for the real term",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "6**2 + 2*6*I - 2*6*I - 4*(-1)",
+            "6**2 + 2*6*I - 2*6*I + 4"
+          ]
+        },
+        {
+          "latex": "k^{2} + 4",
+          "explain": "The two imaginary terms cancel, leaving a real denominator",
+          "group": "Rationalise: denominator",
+          "eq": [
+            "6**2 + 2*6*I - 2*6*I + 4",
+            "6**2 + 4"
+          ]
+        },
+        {
+          "latex": "\\frac{(k^{2} - 12) + (2k + 6k)i}{k^{2} + 4}",
+          "explain": "Write the whole numerator over the real denominator",
+          "group": "Standard form",
+          "eq": [
+            "(6 + 6*I)/(6 - 2*I)",
+            "((6**2 - 12) + (2*6 + 6*6)*I)/(6**2 + 4)"
+          ]
+        },
+        {
+          "latex": "\\frac{k^{2} - 12}{k^{2} + 4} = \\frac{3}{5}",
+          "explain": "The real part of the quotient is the real bracket over the denominator, so set it equal to the given value",
+          "group": "Set up the equation",
+          "eq": [
+            "(6**2 - 12)/(6**2 + 4)",
+            "3/5"
+          ]
+        },
+        {
+          "latex": "5(k^{2} - 12) = 3(k^{2} + 4)",
+          "explain": "Multiply both sides by the two denominators",
+          "group": "Set up the equation",
+          "eq": [
+            "5*(6**2 - 12)",
+            "3*(6**2 + 4)"
+          ]
+        },
+        {
+          "latex": "5k^{2} - 60 = 3k^{2} + 12",
+          "explain": "Distribute on both sides",
+          "group": "Solve for k",
+          "eq": [
+            "5*6**2 - 60",
+            "3*6**2 + 12"
+          ]
+        },
+        {
+          "latex": "2k^{2} - 60 = 12",
+          "explain": "Subtract $3k^{2}$ from both sides",
+          "group": "Solve for k",
+          "eq": [
+            "2*6**2 - 60",
+            "12"
+          ],
+          "op": "-(3*k**2)"
+        },
+        {
+          "latex": "2k^{2} = 72",
+          "explain": "Add $60$ to both sides",
+          "group": "Solve for k",
+          "eq": [
+            "2*6**2",
+            "72"
+          ],
+          "op": "+60"
+        },
+        {
+          "latex": "k^{2} = 36",
+          "explain": "Divide both sides by $2$",
+          "group": "Solve for k",
+          "eq": [
+            "6**2",
+            "36"
+          ],
+          "op": "÷2",
+          "work": [
+            "k^{2} = \\frac{72}{2}"
+          ]
+        },
+        {
+          "latex": "k = \\pm 6",
+          "explain": "Take the square root of both sides, keeping both signs",
+          "group": "Solve for k",
+          "eq": [
+            "6**2",
+            "6**2"
+          ]
+        },
+        {
+          "latex": "k = 6",
+          "explain": "The question asks for the positive number, so reject $k = -6$ and keep $k = 6$",
+          "group": "Solve for k",
+          "eq": [
+            "6",
+            "6"
+          ],
+          "val": "6"
+        }
+      ],
+      "plainText": "re((k + 6*I)/(k - 2*I)) = 3/5",
+      "blindSolve": {
+        "answer": "6",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 6,
+        "edgeRejected": "k = -6 (negative root of k^2 = 36, excluded by 'positive')"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved and matches; the conjugate rationalisation is shown in full, the whole fraction comes before the real part is taken, the trap value is the subtracted-squares denominator result, and the edge rejection is genuine."
+      },
+      "unitCode": "MTH-T02-C01-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T02-C01-U01",
+          "title": "Complex Numbers",
+          "notionUrl": "https://www.notion.so/4013818f8ba080d7896bef2080bbc74a"
+        }
+      ],
+      "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|reverse|re((k + #*I)/(k - #*I)) = #/#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 3,
+          "stepCount": 20,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            20
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "t02-c01-u01-denominator-conjugate-sign-error-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 47
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 3 - Trap & Diagnostic"
+    }
+  ],
+  "drillId": "DRL-MTH-T02-C01-U01-09",
+  "title": "Complex Numbers — Verified Math Drill (10 Qs)",
+  "topicCode": "MTH-T02",
+  "chapterCode": "MTH-T02-C01",
+  "schemaVersion": "2.0-math",
+  "createdAt": "2026-12-08 22:28:26",
+  "config": {
+    "questionCount": 10,
+    "difficulty": "ALL",
+    "difficultyMode": "AI Synthesized Reasoning Mode"
+  },
+  "localFilePath": "drills/data/MTH-T02-C01-U01/DRL-MTH-T02-C01-U01-09.json"
+}
