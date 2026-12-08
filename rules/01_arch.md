@@ -142,6 +142,8 @@ Similar sessions are stored under `problems[qid].variants` in drill progress. `s
 
 **Timer display vs recorded duration (Studio):** recorded per-attempt `durationMs` is capped at 10 min (600000 ms) for stats protection; the on-screen question timer is not capped. It counts real time past 10:00 and shows a red over-time cue (see `docs/studio_design.md`, Question timer).
 
+**Assist reveal deadline (Studio):** the "Loading steps…" and equation set-up spinners always end. Each part of a reveal (queue wait, progress save, recovery, `/api/reveal` fetch) has an 8 s deadline, and a 25 s ceiling covers the whole reveal; a request that never answers becomes an inline warning with Retry, on the main question and in Daily Review (see `docs/studio_design.md`, Similar and Daily Review).
+
 ### 10. English Studio routes
 
 The English A1 profile practice surface uses `/english/[unit]` and `GET` / `POST /api/english/[unit]`, with the curriculum code as the route parameter (currently `ENG-T01-C01-U04`). Keep English in `practice-studio/src/lib/english/` with separate public item types, a server-only unit bank, and its evaluator. Do not route English through `practice-studio/src/lib/routes.ts`, the MTH/PRG drills API, or MTH/PRG review and progress storage. Stage B answers, checklist choices, and writing drafts stay in page state and clear on refresh; the unit route does not write learner data, call a model, or send writing to analytics.
