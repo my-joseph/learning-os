@@ -219,7 +219,8 @@
         "ic_die_area_allocation"
       ],
       "usedContexts": [
-        "architectural_courtyard_layout"
+        "architectural_courtyard_layout",
+        "shipping_pallet_deck"
       ],
       "unitCode": "MTH-T01-C13-U06",
       "figureNone": "Factoring a quadratic area polynomial and solving a perimeter equation; drawing the rectangle with numeric sides would reveal the unknown dimensions."
@@ -245,6 +246,203 @@
       ],
       "unitCode": "MTH-T01-C13-U06",
       "figureNone": "Solving for the roots of a parabolic height polynomial; plotting the trajectory on a grid would reveal the ground-impact root directly."
+    },
+    {
+      "archetypeKey": "c13-gcf-monomial-extraction",
+      "level": 1,
+      "name": "Factoring Out a Monomial Greatest Common Factor",
+      "coreConcept": "Identify the greatest common numerical divisor and lowest shared variable power across all terms of a polynomial, extract the monomial GCF (including a negative leading factor when appropriate), and preserve the unit placeholder +1 or -1 when a term equals the GCF.",
+      "mentalModel": "Reversing monomial-times-polynomial distribution to pull out the largest shared factor.",
+      "governingRelation": "a b x^{m+n} + a c x^m = a x^m (b x^n + c)",
+      "cognitiveTraps": [
+        "c13-forgot-unit-one-term-trap",
+        "c13-incomplete-gcf-extraction-trap",
+        "c13-negative-gcf-sign-flip-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "dimension_factoring",
+        "rate_expression_scaling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-06"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-monic-trinomial",
+      "level": 1,
+      "name": "Factoring Monic Quadratic Trinomials",
+      "coreConcept": "Factor a monic quadratic trinomial x^2 + bx + c into (x + p)(x + q) by finding integers p and q whose product is c and whose sum is b, handling both same-sign and opposite-sign constant terms.",
+      "mentalModel": "Reversing FOIL by matching the constant product and linear sum simultaneously.",
+      "governingRelation": "x^2 + (p + q)x + pq = (x + p)(x + q)",
+      "cognitiveTraps": [
+        "c13-sign-factorization-mismatch-trap",
+        "c13-factor-sum-product-swap-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "rectangular_area_factoring"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-04"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-difference-of-squares",
+      "level": 1,
+      "name": "Factoring a Difference of Two Squares",
+      "coreConcept": "Recognize a binomial of the form a^2 x^2 - b^2 as a difference of two perfect squares and factor it into conjugate linear binomials (ax - b)(ax + b).",
+      "mentalModel": "Reversing conjugate expansion where cross terms cancel completely.",
+      "governingRelation": "a^2 x^2 - b^2 = (ax - b)(ax + b)",
+      "cognitiveTraps": [
+        "c13-difference-of-squares-sign-trap",
+        "c13-square-root-omission-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "symmetric_area_difference"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: mathsgenie",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-07"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-perfect-square-trinomial",
+      "level": 1,
+      "name": "Factoring a Perfect-Square Quadratic Trinomial",
+      "coreConcept": "Verify that the leading and constant terms are perfect squares and the middle term equals twice their square-root product, then factor into a squared linear binomial (ax ± b)^2.",
+      "mentalModel": "Reversing the square of a binomial by checking the doubled cross term.",
+      "governingRelation": "a^2 x^2 \\pm 2abx + b^2 = (ax \\pm b)^2",
+      "cognitiveTraps": [
+        "c13-sign-factorization-mismatch-trap",
+        "c13-difference-of-squares-sign-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "square_side_recovery"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: mathematics-vision-project",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-gcf-then-trinomial",
+      "level": 2,
+      "name": "Two-Step Factoring: GCF Extraction Then Trinomial Factoring",
+      "coreConcept": "Factor a quadratic trinomial completely by first extracting the greatest common numerical or monomial factor, retaining that factor in front, and then factoring the reduced monic quadratic trinomial.",
+      "mentalModel": "Peeling off the outer common scale before decomposing the inner quadratic.",
+      "governingRelation": "k(x^2 + (p+q)x + pq) = k(x + p)(x + q)",
+      "operations": [
+        "gcf",
+        "factor-trinomial"
+      ],
+      "cognitiveTraps": [
+        "c13-dropped-gcf-after-factoring-trap",
+        "c13-incomplete-gcf-extraction-trap",
+        "c13-sign-factorization-mismatch-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "scaled_area_factoring"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: mathematics-vision-project",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-09"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-by-grouping",
+      "level": 2,
+      "name": "Factoring Four-Term Polynomials by Grouping",
+      "coreConcept": "Partition a four-term polynomial into two pairs, extract the GCF from each pair (including factoring out a negative sign to invert the interior sign when needed), and factor out the shared binomial.",
+      "mentalModel": "Two-stage reverse distribution that exposes a matching binomial block.",
+      "governingRelation": "ax^3 + bx^2 - cx - d = x^2(ax + b) - k(ax + b) = (x^2 - k)(ax + b)",
+      "operations": [
+        "group-pairs",
+        "extract-binomial-gcf"
+      ],
+      "cognitiveTraps": [
+        "c13-grouping-negative-sign-flip-trap",
+        "c13-incomplete-gcf-extraction-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "cubic_polynomial_decomposition"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
+      "level": 2,
+      "name": "Factoring Non-Monic Quadratic Trinomials via AC Grouping",
+      "coreConcept": "Factor ax^2 + bx + c (a > 1, gcd(a,b,c) = 1) by finding two integers with product ac and sum b, splitting the middle term into two terms, and factoring the resulting four-term polynomial by grouping.",
+      "mentalModel": "Expanding the middle term into a four-term grouping structure governed by the AC product.",
+      "governingRelation": "ax^2 + bx + c = (mx + p)(nx + q),\\quad mn = a,\\; pq = c,\\; mq + np = b",
+      "operations": [
+        "split-middle-term",
+        "factor-by-grouping"
+      ],
+      "cognitiveTraps": [
+        "c13-ac-product-omitted-leading-coeff-trap",
+        "c13-grouping-negative-sign-flip-trap",
+        "c13-sign-factorization-mismatch-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "quadratic_root_preparation"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-05"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-reverse-missing-factor-coefficient",
+      "level": 2,
+      "name": "Reverse Factoring: Recovering a Missing Polynomial Coefficient",
+      "coreConcept": "Given a polynomial with an unknown coefficient and one known linear factor, match the constant product to recover the second factor and then equate the linear coefficient to solve for the unknown parameter.",
+      "mentalModel": "Running trinomial factorization in reverse from a known factor to an unknown coefficient.",
+      "governingRelation": "x^2 + kx + c = (x + p)(x + q) \\implies q = \\frac{c}{p},\\; k = p + q",
+      "cognitiveTraps": [
+        "c13-sign-factorization-mismatch-trap",
+        "c13-factor-sum-product-swap-trap"
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "parameter_recovery"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro, mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     }
   ]
 }
