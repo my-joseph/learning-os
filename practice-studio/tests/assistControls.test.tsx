@@ -546,6 +546,77 @@ describe("Studio assist controls root causes & hardening", () => {
     assert.match(container.textContent || "", /Divide by 4\./, "Retrying steps must load and show steps");
   });
 
+  it("4b. Show steps with a hung save never spins forever: it ends in steps within the deadline (aad5fd)", async () => {
+    const { MotionProvider } = await import("../src/components/motion/MotionProvider");
+    const { MathWorkspace } = await import("../src/components/math/MathWorkspace");
+    const { useDrill } = await import("../src/hooks/useDrill");
+    const doc = makeDrillDoc([
+      makeProblem("Q01", {
+        state: {
+          userInput: "1/3", score: 0, divergedStep: null, mistakes: [],
+          lastCheck: { verdict: "incorrect", message: "Not quite.", components: [], diagnostics: [] },
+          attempts: [{ input: "1/3", ts: "2026-12-05T10:01:00.000Z", verdict: "incorrect" }],
+          cycleStartedAt: "2026-12-05T10:00:00.000Z",
+        },
+      }),
+    ]);
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || "GET").toUpperCase();
+      if (url.startsWith("/api/drill")) return new Response(JSON.stringify(doc), { status: 200 });
+      if (url.startsWith("/api/reveal") && method === "POST") return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      if (url.includes("part=steps")) {
+        return new Response(JSON.stringify({
+          steps: [{ latex: "\\frac{1}{2}", explain: "Divide by 4." }],
+          answerDisplay: "\\frac{1}{2}", answerPlain: "1/2",
+        }), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    function Harness() {
+      const [, setStatus] = React.useState<{ text: string; type: "pass" | "warn" | "fail" } | null>(null);
+      // The progress save never answers (a held save-state request).
+      const drill = useDrill({ triggerAutoSave: () => {}, saveNow: () => new Promise<boolean>(() => {}), setStatus });
+      React.useEffect(() => { void drill.loadDrill(doc.drillId, "Q01"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+      if (!drill.currentDrill) return null;
+      const prob = drill.currentDrill.problems[drill.currentProblemIndex];
+      return (
+        <MotionProvider>
+          <MathWorkspace
+            problem={prob} drillId={drill.currentDrill.drillId} index={0}
+            totalQuestions={1} mistakeTags={[]}
+            onInputChange={(v) => drill.handleInputChange(prob.id, v)}
+            onCheckAnswer={(v) => drill.handleCheckAnswer(prob.id, v)}
+            onMarkDivergedStep={(st) => drill.handleMarkDivergedStep(prob.id, st)}
+            onSetScore={(sc) => drill.handleSetScore(prob.id, sc)}
+            onToggleMistakeTag={(t) => drill.handleToggleMistakeTag(prob.id, t)}
+            onMistakeNoteChange={(n) => drill.handleMistakeNoteChange(prob.id, n)}
+            onResetProblem={() => drill.handleResetProblem(prob.id)}
+            onHintRevealed={() => drill.handleHintRevealed(prob.id)}
+            onSetupRevealed={() => drill.handleSetupRevealed(prob.id)}
+            onSolutionRevealed={() => drill.handleSolutionRevealed(prob.id)}
+            loadingSteps={drill.isStepsLoading?.(prob.id)}
+            stepsError={drill.getRevealError?.(prob.id, "steps")}
+            onRetrySteps={() => drill.retryReveal?.(prob.id, "steps")}
+          />
+        </MotionProvider>
+      );
+    }
+    const container = document.getElementById("root")!;
+    root = await mountRoot(container);
+    await act(async () => { root!.render(<Harness />); });
+    await flushTicks(60);
+    const stepsBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("Show steps"));
+    assert.ok(stepsBtn);
+    await act(async () => { stepsBtn.click(); });
+    await flushTicks(20);
+    assert.match(container.textContent || "", /Loading steps/, "spinner shows while the save is held");
+    await act(async () => { await new Promise((r) => setTimeout(r, 8_600)); });
+    await flushTicks(60);
+    assert.doesNotMatch(container.textContent || "", /Loading steps/, "spinner must end within the deadline");
+    assert.match(container.textContent || "", /Divide by 4\./, "steps are shown once the held save times out");
+  });
+
   it("5. Similar variant Hint / Setup / Steps show error + Retry on failed /api/reveal and do not leak loading across tabs", async () => {
     const { MotionProvider } = await import("../src/components/motion/MotionProvider");
     const { MathWorkspace } = await import("../src/components/math/MathWorkspace");

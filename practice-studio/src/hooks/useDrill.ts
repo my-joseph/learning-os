@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
 import { getProblemCycles, readSavedPracticeDrill, sendPracticeActionDetailed, waitForPracticeAction, type PracticeAction } from "@/lib/practiceActions";
-import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS } from "@/lib/revealClient";
+import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS, REVEAL_TOTAL_TIMEOUT_MS, withDeadline } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
 import {
   applyCheckResult,
@@ -116,7 +116,8 @@ export async function executeSaveAndRevealDetailed(
 ): Promise<SaveAndRevealOutcome> {
   try {
     if (saveFn) {
-      await saveFn(updatedDoc);
+      // The save queue has no deadline of its own; a hung save must not hold the spinner.
+      await withDeadline(saveFn(updatedDoc), timeoutMs, false);
     } else {
       await fetchRevealJson("/api/save-state", {
         init: {
@@ -966,7 +967,11 @@ export function useDrill({
         updatedDoc, probId, requested, fetch, persistNow, REVEAL_TIMEOUT_MS, isCurrent
       );
       if (needsPracticeRecovery(outcome)) {
-        await recoverProblemState(updatedDoc.drillId, probId, expectedCycle);
+        await withDeadline(
+          recoverProblemState(updatedDoc.drillId, probId, expectedCycle).catch(() => false),
+          REVEAL_TIMEOUT_MS,
+          false
+        );
       }
       const { patch, errors } = outcome;
       for (const part of requested) {
@@ -1101,7 +1106,7 @@ export function useDrill({
       ? "Couldn't load equation set-up. Try again."
       : "Couldn't load steps. Try again.";
     let error: string | null = null;
-    try {
+    const run = async () => {
       await waitForPracticeAction(initial.drillId, probId);
       if (!isCurrent()) return;
       const latest = drillRef.current!;
@@ -1128,6 +1133,12 @@ export function useDrill({
       if (transition.partsToReveal.length) {
         await saveAndReveal(docForSave, probId, transition.partsToReveal, part);
       }
+    };
+    try {
+      // Hard ceiling over every step (queue wait, practice action, save, fetch, recovery) so the
+      // control always ends in shown content or an error with Retry.
+      const outcome = await withDeadline(run().then(() => "done" as const), REVEAL_TOTAL_TIMEOUT_MS, "late" as const);
+      if (outcome === "late" && isCurrent()) error = fallback;
     } catch {
       error = fallback;
     } finally {

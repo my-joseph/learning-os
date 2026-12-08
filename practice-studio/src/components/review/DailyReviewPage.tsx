@@ -4,7 +4,7 @@ import { Heading } from "@/components/ui/Heading";
 import { Numeral } from "@/components/ui/Numeral";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { readSavedPracticeDrill, sendPracticeActionDetailed } from "@/lib/practiceActions";
-import { fetchRevealJson, needsPracticeRecovery } from "@/lib/revealClient";
+import { fetchRevealJson, needsPracticeRecovery, REVEAL_TOTAL_TIMEOUT_MS, withDeadline } from "@/lib/revealClient";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1217,7 +1217,7 @@ export const DailyReviewPage: React.FC = () => {
     const fallback = part === "display"
       ? "Couldn't load equation set-up. Try again."
       : "Couldn't load steps. Try again.";
-    try {
+    const run = async () => {
       const doc = await ensureReviewCycle(item, part === "steps" || automatic);
       const cycle = doc?.problems.find((p) => p.id === qid)?.state.cycleStartedAt;
       if (!doc || !cycle || getReviewCycle(key, qid) !== cycle) {
@@ -1254,6 +1254,12 @@ export const DailyReviewPage: React.FC = () => {
       if (transition.partsToReveal.length) {
         error = await fetchAndMergeReveal(item, part, cycle);
       }
+    };
+    try {
+      // Hard ceiling over cycle setup, the practice action, recovery and the fetch, so the
+      // control always ends in shown content or an error with Retry.
+      const outcome = await withDeadline(run().then(() => "done" as const), REVEAL_TOTAL_TIMEOUT_MS, "late" as const);
+      if (outcome === "late") error = fallback;
     } catch {
       error = fallback;
     } finally {
