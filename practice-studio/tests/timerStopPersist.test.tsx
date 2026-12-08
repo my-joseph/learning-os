@@ -299,4 +299,166 @@ describe("question clock: stops after correct, resumes after refresh", () => {
     assert.ok(!wrong.nextTimerState.problems.Q01.stopped);
     assert.equal(getAttemptRawElapsedMs(wrong.nextTimerState, "Q01", fakeNow + 8000), 3000);
   });
+
+  it("reset question timer shows 00:00, sends only post-reset duration, and survives refresh (both math and code)", async () => {
+    doc.problems[0].state.durationMs = 12_000;
+    const sentDurations: number[] = [];
+    const innerFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith("/api/check-answer")) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { durationMs?: number };
+        if (typeof body.durationMs === "number") sentDurations.push(body.durationMs);
+        return json({ verdict: "incorrect", message: "Try again.", ts: new Date(fakeNow).toISOString() });
+      }
+      return innerFetch(input, init);
+    }) as typeof fetch;
+
+    const first = await mount();
+    advance(5000);
+    assert.equal(first.display("Q01"), 17_000, "Before reset: 12 s recorded + 5 s unsent");
+    await act(async () => { first.live().handleResetQuestionTimer("Q01"); });
+    assert.equal(first.display("Q01"), 0, "Clock immediately shows 00:00");
+    advance(3000);
+    assert.equal(first.display("Q01"), 3000, "Counts on from 00:00");
+
+    // Survives a simulated refresh before the next check
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    advance(60_000); // closed time is not counted
+    const second = await mount();
+    assert.equal(second.display("Q01"), 3000, "Reset survives refresh without restoring old recorded time");
+    advance(2000);
+    assert.equal(second.display("Q01"), 5000);
+
+    // Next check sends only post-reset time (5 s), keeping previously recorded durationMs intact
+    await act(async () => { await second.live().handleCheckAnswer("Q01", "9"); });
+    assert.equal(sentDurations[0], 5000, "Check sends only post-reset time");
+    const probAfterCheck = second.live().getLatestDrill()!.problems[0];
+    assert.equal(probAfterCheck.state.durationMs, 17_000, "Recorded duration keeps 12 s + 5 s");
+    assert.equal(second.display("Q01"), 5000, "Display continues showing only post-reset time");
+
+    // Code drill uses the same hook path
+    doc = makeDoc();
+    doc.drillId = "DRL-PRG-TEST-01";
+    doc.subject = "PRG";
+    doc.problems[0].state.durationMs = 8000;
+    await act(async () => { await second.live().loadDrill("DRL-PRG-TEST-01"); });
+    advance(4000);
+    assert.equal(second.display("Q01"), 12_000);
+    await act(async () => { second.live().handleResetQuestionTimer("Q01"); });
+    assert.equal(second.display("Q01"), 0);
+    advance(2500);
+    assert.equal(second.display("Q01"), 2500);
+  });
+
+  it("in-flight check settled after question-timer reset never double-counts or restores old time", async () => {
+    doc.problems[0].state.durationMs = 10_000;
+    const sentDurations: number[] = [];
+    const { live, display } = await mount();
+    advance(5000); // 10s recorded + 5s unsent
+
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const innerFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith("/api/check-answer")) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { durationMs?: number };
+        if (typeof body.durationMs === "number") sentDurations.push(body.durationMs);
+        await gate;
+        return json({ verdict: "incorrect", message: "No.", ts: new Date(fakeNow).toISOString() });
+      }
+      return innerFetch(input, init);
+    }) as typeof fetch;
+
+    const pendingCheck = live().handleCheckAnswer("Q01", "9");
+    await act(async () => { await Promise.resolve(); });
+    assert.equal(sentDurations[0], 5000);
+
+    // Learner resets question timer while check is in flight
+    advance(2000);
+    await act(async () => { live().handleResetQuestionTimer("Q01"); });
+    assert.equal(display("Q01"), 0, "Clock immediately shows 00:00 while check is in flight");
+
+    // 3s pass after reset before the check response returns
+    advance(3000);
+    assert.equal(display("Q01"), 3000);
+    release();
+    await act(async () => { await pendingCheck; });
+
+    // Check settled: old 10s + 5s must NOT reappear, and post-reset 3s stays intact
+    assert.equal(live().getLatestDrill()!.problems[0].state.durationMs, 15_000, "Server-recorded total is 10s + 5s");
+    assert.equal(display("Q01"), 3000, "Post-reset 3s preserved; old time not restored");
+
+    // Survives refresh after settle too
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+    doc.problems[0].state.durationMs = 15_000;
+    advance(1000);
+    const reloaded = await mount();
+    assert.equal(reloaded.display("Q01"), 3000, "Old time stays hidden after refresh");
+
+    // Next check sends only time since the reset (3s + 2s = 5s)
+    advance(2000);
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith("/api/check-answer")) {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { durationMs?: number };
+        if (typeof body.durationMs === "number") sentDurations.push(body.durationMs);
+        return json({ verdict: "correct", message: "ok", ts: new Date(fakeNow).toISOString() });
+      }
+      return innerFetch(input, init);
+    }) as typeof fetch;
+    await act(async () => { await reloaded.live().handleCheckAnswer("Q01", "1/2"); });
+    assert.equal(sentDurations[1], 5000, "Next check sends only post-reset duration");
+  });
+
+  it("in-flight skip and failed check after question-timer reset behave cleanly", async () => {
+    doc.problems[0].state.durationMs = 6000;
+    const first = await mount();
+    advance(4000);
+
+    // 1. In-flight skip settles after reset
+    const releaseSkip = hold(
+      (u, b) => u.startsWith("/api/reveal") && b.includes('"skip"'),
+      () => json({ ok: true, eventId: "e1" })
+    );
+    const pendingSkip = first.live().handleSkipProblem("Q01");
+    await act(async () => { await Promise.resolve(); });
+    advance(1000);
+    await act(async () => { first.live().handleResetQuestionTimer("Q01"); });
+    advance(2000);
+    releaseSkip();
+    await act(async () => { await pendingSkip; });
+    assert.equal(first.live().getLatestDrill()!.problems[0].state.durationMs, 10_000);
+    assert.equal(first.display("Q01"), 2000, "In-flight skip never restores pre-reset time or drops post-reset time");
+
+    // 2. Failed check after reset leaves recorded time untouched and keeps post-reset time
+    const releaseFail = hold(
+      (u) => u.startsWith("/api/check-answer"),
+      () => json({}, 500),
+      new Error("network down")
+    );
+    const pendingFail = first.live().handleCheckAnswer("Q01", "9");
+    await act(async () => { await Promise.resolve(); });
+    advance(1000);
+    await act(async () => { first.live().handleResetQuestionTimer("Q01"); });
+    advance(2500);
+    releaseFail();
+    await act(async () => { await pendingFail; });
+    assert.equal(first.live().getLatestDrill()!.problems[0].state.durationMs, 10_000, "Failed check adds nothing");
+    assert.equal(first.display("Q01"), 2500, "Only post-reset time counts");
+  });
+
+  it("cannot reset question timer when problem is locked and loads legacy progress unchanged", async () => {
+    doc = makeDoc(["Q01"]);
+    // Legacy progress record (no displayOffsetMs, no new fields) + legacy v1 snapshot
+    domWindow.sessionStorage.setItem(
+      "studio.timer.v1:DRL-MTH-TEST-01",
+      JSON.stringify({ v: 1, savedAt: fakeNow, problems: { Q02: { accumulatedMs: 3500, hintsRevealed: 1 } } })
+    );
+    const { live, display } = await mount();
+    assert.equal(display("Q01"), 4000, "Legacy locked record loads unchanged");
+    assert.equal(display("Q02"), 3500, "Legacy snapshot loads unchanged");
+    await act(async () => { live().handleResetQuestionTimer("Q01"); });
+    assert.equal(display("Q01"), 4000, "Locked problem ignores resetQuestionTimer");
+  });
 });

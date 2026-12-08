@@ -24,7 +24,7 @@ import {
 } from "@/hooks/useSimilarTabs";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { hasSubstantiveAttempt } from "@/lib/reviewGuard";
-import { maxAllowedSelfScore, scoreProblem } from "@/lib/scoring";
+import { isLockedAfterCorrect, maxAllowedSelfScore, scoreProblem } from "@/lib/scoring";
 import {
   deriveRealTabStatus,
   isInCycle,
@@ -79,6 +79,7 @@ export interface MathWorkspaceProps {
   totalTimerMs?: number;
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
+  onResetTimer?: () => void;
   reviewSupplement?: React.ReactNode;
   isReviewSession?: boolean;
   isCorrectOnRetry?: boolean;
@@ -133,6 +134,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   totalTimerMs,
   isTimerPaused = false,
   onToggleTimerPause,
+  onResetTimer,
   reviewSupplement,
   isReviewSession = false,
   isCorrectOnRetry = false,
@@ -386,6 +388,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
         totalMs={totalTimerMs ?? (questionTimerMs ?? (problem.state?.durationMs || 0))}
         isPaused={isTimerPaused}
         onTogglePause={onToggleTimerPause}
+        onResetTimer={isLockedAfterCorrect(problem.state) ? undefined : onResetTimer}
       />
     </div>
   );

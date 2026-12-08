@@ -5,7 +5,8 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import React from "react";
+import { JSDOM } from "jsdom";
+import React, { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuestionTimer } from "../src/components/QuestionTimer";
 import { MathWorkspace } from "../src/components/math/MathWorkspace";
@@ -41,6 +42,25 @@ assert.match(runningHtml, /aria-label="Pause timer"/);
 assert.match(runningHtml, /aria-pressed="false"/);
 assert.match(runningHtml, /lucide-pause/);
 assert.doesNotMatch(runningHtml, />Paused</);
+assert.doesNotMatch(runningHtml, /aria-label="Reset question timer"/, "Reset button only renders when onResetTimer is passed");
+
+const withResetHtml = renderToStaticMarkup(
+  <QuestionTimer
+    questionMs={75_000}
+    totalMs={195_000}
+    isPaused={false}
+    onTogglePause={noop}
+    onResetTimer={noop}
+  />
+);
+assert.match(withResetHtml, /aria-label="Reset question timer"/);
+assert.match(withResetHtml, /lucide-rotate-ccw/);
+const resetBtnMarkup = withResetHtml.match(/<button[^>]+aria-label="Reset question timer"[^>]*>/)?.[0];
+assert.ok(resetBtnMarkup);
+assert.ok(resetBtnMarkup.includes("opacity-quiet"), "Reset button is quiet at rest");
+for (const size of ["size-space-11", "min-h-touch", "min-w-touch", "sm:size-space-6"]) {
+  assert.ok(resetBtnMarkup.includes(size), `Reset button keeps ${size} touch/desktop sizing`);
+}
 
 const pausedHtml = renderToStaticMarkup(
   <QuestionTimer
@@ -119,12 +139,44 @@ const mathMetaRunning = renderToStaticMarkup(
     totalTimerMs={95_000}
     isTimerPaused={false}
     onToggleTimerPause={noop}
+    onResetTimer={noop}
   />
 );
 assert.match(mathMetaRunning, /Question 1 of 5/);
 assert.match(mathMetaRunning, /00:42/);
 assert.match(mathMetaRunning, /Total 01:35/);
 assert.match(mathMetaRunning, /aria-label="Pause timer"/);
+assert.match(mathMetaRunning, /aria-label="Reset question timer"/);
+
+const mathLockedHtml = renderToStaticMarkup(
+  <MathWorkspace
+    problem={{
+      ...mathProb,
+      state: {
+        ...mathProb.state,
+        score: 1,
+        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z" },
+      },
+    }}
+    index={0}
+    totalQuestions={5}
+    drillTitle="Linear Equations"
+    mistakeTags={[]}
+    onInputChange={noop}
+    onCheckAnswer={noop}
+    onMarkDivergedStep={noop}
+    onSetScore={noop}
+    onToggleMistakeTag={noop}
+    onMistakeNoteChange={noop}
+    onResetProblem={noop}
+    questionTimerMs={42_000}
+    totalTimerMs={95_000}
+    isTimerPaused={false}
+    onToggleTimerPause={noop}
+    onResetTimer={noop}
+  />
+);
+assert.doesNotMatch(mathLockedHtml, /aria-label="Reset question timer"/, "Locked math problem hides reset timer button");
 
 const mathMetaPaused = renderToStaticMarkup(
   <MathWorkspace
@@ -190,12 +242,45 @@ const codeMetaHtml = renderToStaticMarkup(
     totalTimerMs={130_000}
     isTimerPaused={false}
     onToggleTimerPause={noop}
+    onResetTimer={noop}
   />
 );
 assert.match(codeMetaHtml, /Problem 1 of 4/);
 assert.match(codeMetaHtml, /01:05/);
 assert.match(codeMetaHtml, /Total 02:10/);
 assert.match(codeMetaHtml, /aria-label="Pause timer"/);
+assert.match(codeMetaHtml, /aria-label="Reset question timer"/);
+
+const codeLockedHtml = renderToStaticMarkup(
+  <CodeDashboard
+    problem={{
+      ...codeProb,
+      state: {
+        ...codeProb.state,
+        score: 1,
+        lastCheck: { verdict: "correct", message: "ok", ts: "2026-12-08T10:00:00Z" },
+      },
+    }}
+    drillId="DRL-PRG-T01-C01-U01-01"
+    index={0}
+    totalQuestions={4}
+    drillTitle="Functions"
+    mistakeTags={[]}
+    onInputChange={noop}
+    onCheckAnswer={noop}
+    onMarkDivergedStep={noop}
+    onSetScore={noop}
+    onToggleMistakeTag={noop}
+    onMistakeNoteChange={noop}
+    onResetProblem={noop}
+    questionTimerMs={65_000}
+    totalTimerMs={130_000}
+    isTimerPaused={false}
+    onToggleTimerPause={noop}
+    onResetTimer={noop}
+  />
+);
+assert.doesNotMatch(codeLockedHtml, /aria-label="Reset question timer"/, "Locked code problem hides reset timer button");
 
 const labMetaHtml = renderToStaticMarkup(
   <CodeDashboard
@@ -311,4 +396,71 @@ assert.match(toastStackSrc, /warningTone\.text/);
 assert.match(toastStackSrc, /onMouseEnter=\{\(\) => setPaused\(true\)\}/);
 assert.match(toastStackSrc, /onFocus=\{\(\) => setPaused\(true\)\}/);
 
-console.log("questionTimer render and shortcut tests passed");
+assert.match(questionTimerSrc, /Reset this question&apos;s timer|Reset this question's timer/);
+
+// 7. Interactive click and keyboard activation in DOM
+async function runInteractiveDomChecks() {
+  const { window: domWindow } = new JSDOM("<!doctype html><html><body><div id='root'></div></body></html>", {
+    url: "http://127.0.0.1:3000",
+    pretendToBeVisual: true,
+  });
+  Object.assign(globalThis, { window: domWindow, IS_REACT_ACT_ENVIRONMENT: true });
+  for (const key of [
+    "document", "navigator", "HTMLElement", "Element", "Node", "Event",
+    "CustomEvent", "KeyboardEvent", "MouseEvent", "PointerEvent", "FocusEvent",
+    "MutationObserver", "DocumentFragment", "SVGElement",
+  ] as const) {
+    Object.defineProperty(globalThis, key, { configurable: true, value: (domWindow as unknown as Record<string, unknown>)[key] });
+  }
+  const { createRoot } = await import("react-dom/client");
+  const rootEl = domWindow.document.getElementById("root")!;
+  const root = createRoot(rootEl);
+
+  let resets = 0;
+  await act(async () => {
+    root.render(
+      <TooltipProvider>
+        <QuestionTimer
+          questionMs={42_000}
+          totalMs={95_000}
+          isPaused={false}
+          onTogglePause={noop}
+          onResetTimer={() => { resets += 1; }}
+        />
+      </TooltipProvider>
+    );
+  });
+
+  const btn = rootEl.querySelector<HTMLButtonElement>('button[aria-label="Reset question timer"]');
+  assert.ok(btn, "Reset button renders when onResetTimer is provided");
+  assert.equal(btn.type, "button");
+  assert.equal(btn.disabled, false);
+  assert.equal(btn.tabIndex, 0);
+
+  await act(async () => { btn.click(); });
+  assert.equal(resets, 1, "Clicking Reset question timer calls onResetTimer");
+
+  // Keyboard focus + Enter/Space are not intercepted by TooltipTrigger
+  await act(async () => {
+    btn.focus();
+  });
+  assert.equal(domWindow.document.activeElement, btn, "Reset button can receive keyboard focus");
+  for (const key of ["Enter", " "]) {
+    let prevented = false;
+    await act(async () => {
+      const keyEvent = new domWindow.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      btn.dispatchEvent(keyEvent);
+      prevented = keyEvent.defaultPrevented;
+    });
+    assert.equal(prevented, false, `Key ${JSON.stringify(key)} is left to native button activation`);
+  }
+  // Native button activation triggers click on Enter/Space in browsers
+  await act(async () => { btn.click(); });
+  assert.equal(resets, 2);
+
+  await act(async () => { root.unmount(); });
+}
+
+void runInteractiveDomChecks().then(() => {
+  console.log("questionTimer render and shortcut tests passed");
+});
