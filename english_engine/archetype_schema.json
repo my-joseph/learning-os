@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "LearningOS English language vault v1",
+  "title": "LearningOS English language vault v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "chapterCode": {
       "type": "string",
@@ -112,11 +112,19 @@
       "additionalProperties": false,
       "required": [
         "formatId",
-        "role"
+        "role",
+        "content"
       ],
       "properties": {
         "formatId": {
           "$ref": "#/$defs/slug"
+        },
+        "content": {
+          "description": "What this binding tests. Per binding because a vocabulary pack binds a grammar-named format.",
+          "enum": [
+            "grammar",
+            "vocabulary"
+          ]
         },
         "role": {
           "enum": [
@@ -236,7 +244,6 @@
         "scope",
         "kind",
         "status",
-        "skill",
         "level",
         "languagePoint",
         "pattern",
@@ -252,7 +259,7 @@
       ],
       "properties": {
         "schemaVersion": {
-          "const": 1
+          "const": 2
         },
         "version": {
           "type": "integer",
@@ -288,6 +295,7 @@
           ]
         },
         "skill": {
+          "description": "Deprecated v1 alias. Content now lives on each format binding. Removed in phase 1b.",
           "enum": [
             "grammar",
             "vocab",

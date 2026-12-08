@@ -138,7 +138,7 @@ def test_word_text_never_in_error_messages():
             wm.validate_pair(pair)
         errors.append(str(err.value))
         assert "must be an ISO date" in errors[-1]
-    for bad_model in ("zorpsecret meaningsecret", "zorp/secret", 7):
+    for bad_model in ("zorpsecret meaningsecret", "zorp$secret", 7):
         store, ctx = wm.new_store(), ctx_for([entry(1)])
         propose(store, ctx)
         with pytest.raises(ValueError) as err:
@@ -155,6 +155,10 @@ def test_word_text_never_in_error_messages():
         ("claude-sonnet-5-5", "claude-sonnet-5-5-20261201"),
         ("anthropic:claude-sonnet-5-5-20261201", "CLAUDE-SONNET-5-5"),
         ("gpt-x", "openai:gpt-x-2026-12-01"),
+        ("claude-sonnet-5-5", "openrouter:anthropic/claude-sonnet-5-5"),
+        ("claude-sonnet-5-5", "bedrock:anthropic.claude-sonnet-5-5-20261201-v1:0"),
+        ("claude-sonnet-5-5", "vertex:claude-sonnet-5-5@20261201"),
+        ("claude-sonnet-5-5", "claude-sonnet-5-5-latest"),
     ],
 )
 def test_same_model_family_cannot_review(matcher, reviewer):
@@ -166,7 +170,13 @@ def test_same_model_family_cannot_review(matcher, reviewer):
 
 def test_different_models_can_review_and_family_helper():
     assert wm.model_family("Anthropic:claude-x-20261201") == "claude-x"
-    assert wm.model_family("llama3:8b") == "llama3:8b"  # an unknown prefix is part of the name
+    assert wm.model_family("llama3:8b") == "llama3:8b"
+    assert wm.model_family("openrouter:anthropic/claude-x-latest") == "claude-x"
+    assert wm.model_family("bedrock:anthropic.claude-x-20261201-v2:0") == "claude-x"
+    assert wm.model_family("vertex:claude-x@20261201") == "claude-x"
+    assert wm.model_family("claude-opus-5-5") != wm.model_family(
+        "claude-sonnet-5-5"
+    )  # an unknown prefix is part of the name
     store, ctx = wm.new_store(), ctx_for([entry(1)])
     propose(store, ctx, model="anthropic:claude-sonnet-5-5-20261201")
     verdict(store, ctx, "accept", reviewer="claude-opus-5-5")

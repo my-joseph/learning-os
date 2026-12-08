@@ -49,11 +49,14 @@ _SALT_NAME = "word_match_salt"
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _ARCHETYPE_KEY = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 _SLOT = re.compile(r"^\[[A-Za-z0-9_-]{1,32}\]$")
-_MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
+_MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,95}$")
 _PROMPT_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _REQUEST_KEY = re.compile(r"^r[0-9]+$")
 _ISO_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _PROVIDER_PREFIXES = ("anthropic", "openai", "google", "vertex", "bedrock", "azure", "openrouter")
+_VENDOR_PREFIX = re.compile(r"^(?:anthropic|openai|google|meta|mistral|amazon|cohere)\.")
+_VERSION_SUFFIX = re.compile(r"-v[0-9]+(?::[0-9]+)?$")
+_AT_DATE = re.compile(r"@[0-9][0-9-]*$")
 _DATE_SUFFIX = re.compile(r"-(?:[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$")
 # Payload limits: the vocab_bank entry limits, doubled because normalising (casefold) can lengthen text.
 _MAX_WORD, _MAX_MEANING, _MAX_POS_ITEMS, _MAX_POS_LEN = 240, 600, 8, 40
@@ -137,11 +140,18 @@ def _iso_date(value: Any, name: str) -> None:
 
 
 def model_family(name: str) -> str:
-    """Model name without a known provider prefix (`anthropic:`) and a date suffix (`-YYYYMMDD`), casefolded."""
+    """Model name reduced to its family: casefolded, without a known provider prefix (`anthropic:`,
+    `openrouter:anthropic/`), a vendor prefix (`anthropic.`), a `@date` or `-YYYYMMDD` suffix, `-latest` or a
+    Bedrock `-v1:0` suffix. An unknown prefix such as `llama3:8b` stays part of the name."""
     text = name.strip().casefold()
     prefix, sep, rest = text.partition(":")
     if sep and prefix in _PROVIDER_PREFIXES:
         text = rest
+    text = text.rsplit("/", 1)[-1]
+    text = _VENDOR_PREFIX.sub("", text)
+    text = _VERSION_SUFFIX.sub("", text)
+    text = _AT_DATE.sub("", text)
+    text = text.removesuffix("-latest")
     return _DATE_SUFFIX.sub("", text)
 
 

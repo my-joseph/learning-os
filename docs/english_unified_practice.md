@@ -1,6 +1,6 @@
 # English unified practice (planned)
 
-Status: **steps 0 and 2 are built (this document and its rules; the word-match record). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
+Status: **steps 0, 1a and 2 are built (this document and its rules; the format-card channel split; the word-match record). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
 
 ## The frame (planned)
 One blueprint builds every English item: **archetype → format → item**. There are two ways in:
@@ -30,14 +30,14 @@ This governs the planned word↔archetype matcher (a cloud model) and its cross-
 - **Invalidation:** `inputHash` is an HMAC-SHA256, keyed with a local salt (`progress/_english/word_match_salt`, created on first use, gitignored), over exactly the normalised model inputs `word`, `pos`, `meaning`. Editing any other field changes nothing. `archetypeHash` is a content hash of one archetype, so a change re-matches only that archetype. `delta` lists the word × archetype pairs that need a (re)match. A new record never removes the old one from service until a verdict lands for that archetype at the current hashes (a decided pair on any slot, or a "looked, no pair" mark); after that only current records serve and older ones are pruned. A rejected pair is remembered per (input hash, archetype hash, slot) and refused if proposed again; rejecting one slot does not block another slot.
 - **Serving:** `servable` returns only `accept` + `strong` pairs, at most `MAX_SERVED_MATCHES_PER_WORD` (5) per word. `partial` is never served. A Draft word, or a word missing from the snapshot, serves nothing.
 - **Model inputs:** `matcher_inputs(snapshot)` builds the only payload that may leave the machine: `{r0: {word, pos, meaning}, ...}` for non-Draft words. The ordinal keys are positions, not word ids; the ordinal-to-id map stays local. Tests prove that no other field, no word id and no Draft word appears.
-- **Commands (counts only, no words printed):** `python -m english_engine.word_matches coverage` and `python -m english_engine.word_matches delta --dry-run`.
+- **Commands (counts only, no words printed):** `python -m english_engine.word_matches coverage` and `python -m english_engine.word_matches delta --dry-run`. Both exit 2 with a clean message when there is no vocabulary snapshot (run `vocab_bank sync` first) or the store is corrupt.
 
 ## Results record (decided 2026-12-08)
 Unified drill results go to a separate per-archetype × skillChannel record with opaque ids and no text. In v1 they do **not** feed `word_stages`; counting them toward stages would be its own decision and PR.
 
 ## Build order (all planned, each step its own PR)
 0. This decision and rule text (docs only).
-1. Schema split: add `skillChannel` and keep `skill` as an alias (1a), then remove `skill` (1b).
+1. Schema split: add `skillChannel` and keep `skill` as an alias (1a, built: format cards v2, `formats[].content`, channel table; see [format extraction](english_format_extraction.md)), then remove `skill` (1b, planned after the local catalogues are migrated).
 2. Word-match record: schema, validator, store and count-only coverage report (no model call). **Built.** See [Word-match record](#word-match-record-step-2-built).
 3. Matcher and reviewer step (needs step 0).
 4. Lesson-led builder for reading and writing (no matcher needed).

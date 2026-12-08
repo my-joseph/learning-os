@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "LearningOS English format card v1",
+  "title": "LearningOS English format card v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
     "formatId",
     "name",
-    "skill",
+    "skillChannel",
     "stimulusRelation",
     "instructionPattern",
     "responseType",
@@ -21,7 +21,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "formatId": {
       "$ref": "#/$defs/slug"
@@ -29,7 +29,16 @@
     "name": {
       "$ref": "#/$defs/text"
     },
+    "skillChannel": {
+      "enum": [
+        "listening",
+        "speaking",
+        "reading",
+        "writing"
+      ]
+    },
     "skill": {
+      "description": "Deprecated v1 alias (content and channel mixed). Removed in phase 1b.",
       "enum": [
         "reading",
         "writing",
