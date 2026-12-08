@@ -106,7 +106,16 @@ _ADD_TEXT_LIMITS = {
     "note": 500,
 }
 _ADD_POS = {"Noun", "Verb", "Adjective", "Adverb", "Phrase", "Preposition", "Conjunction"}
-_ADD_STATUSES = {"New word", "Learning", "Pending review"}
+_ADD_STATUSES = {"New word", "Learning", "Pending review", "Draft"}
+DRAFT_STATUS = "Draft"  # a quick capture the learner will finish later; practice never offers it
+
+
+def is_draft(entry: dict) -> bool:
+    """True for a Draft word (Notion Process = Draft). Practice code must skip these until the learner finishes them."""
+    status = entry.get("status")
+    return isinstance(status, str) and status.strip().lower() == DRAFT_STATUS.lower()
+
+
 _UNSAFE_TEXT = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff]")
 
 
@@ -429,7 +438,7 @@ def add_word(
                     entry[key] = validated[key]
 
         add_flags([*entries, entry], known=known)
-        playable = bool(
+        playable = not is_draft(entry) and bool(
             word_items.build_items(entry, 2, pool=entries) or word_items.build_items(entry, 3, pool=entries)
         )
         summary = {"flags": entry["flags"], "playableInMyWords": playable}

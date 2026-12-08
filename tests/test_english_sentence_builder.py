@@ -283,6 +283,17 @@ def test_skip_is_honoured_everywhere_including_my_words_and_gap_report(monkeypat
     assert "sentence_skipped" in cli_report["words"][wid]["reasons"]["2"]
 
 
+def test_draft_words_are_not_served_by_sentence_builder_or_the_gap_report(capsys):
+    sample = entry("basket", "I carried the basket outside.", useFor="A woven container for carrying goods")
+    vb.save_bank({"entries": [{**sample, "status": "Draft"}]})
+    assert ask("start") == {"kind": "done", "reason": "no_words"}
+    vb.save_bank({"entries": [{**sample, "status": "New word"}]})  # finished in Notion and synced
+    assert ask("start", today=next_day(), session="after-sync")["kind"] == "write"
+    vb.save_bank({"entries": [{**sample, "status": "Draft"}]})
+    assert wi.main(["gap"]) == 0
+    assert json.loads(capsys.readouterr().out)["words"] == {}
+
+
 def test_started_word_is_ineligible_even_if_it_has_no_attempts():
     sample = entry("basket", "I carried the basket outside.")
     vb.save_bank({"entries": [sample]})

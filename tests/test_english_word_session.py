@@ -102,6 +102,33 @@ def test_fresh_plan_offers_at_most_two_new_words_and_nothing_due(bank):
     assert not out["nothing"]
 
 
+def test_draft_words_are_never_offered_and_other_statuses_are_unaffected():
+    entries = [make_entry(i, w, p) for i, (w, p) in enumerate(WORDS)]
+    statuses = ["Draft", " draft ", "Learning", "New word", "Pending review", None]
+    for entry, status in zip(entries, statuses):
+        entry["status"] = status
+    write_bank(entries)
+    offered = {x["wordId"] for x in sess.plan(DAY1)["new"]}
+    assert offered == {wid(entries[2]), wid(entries[3])}  # drafts at 0 and 1 are skipped, order is kept
+    for draft in entries[:2]:
+        assert wid(draft) not in offered
+        with pytest.raises(sess.BridgeError, match="unknown_word"):
+            sess.meet(DAY1, wid(draft), SESSION, "meet-key-draft-aaaa")
+    assert sess.summary(DAY1)["inBank"] == len(entries) - 2
+    # Once the learner finishes it in Notion and the bank is synced, the word becomes normal.
+    entries[0]["status"] = "New word"
+    write_bank(entries)
+    assert wid(entries[0]) in {x["wordId"] for x in sess.plan(DAY1)["new"]}
+
+
+def test_a_bank_of_only_drafts_is_an_empty_bank():
+    entries = [make_entry(i, w, p) for i, (w, p) in enumerate(WORDS[:3])]
+    for entry in entries:
+        entry["status"] = "Draft"
+    write_bank(entries)
+    assert sess.plan(DAY1)["state"] == "empty_bank"
+
+
 def test_nothing_due_and_no_new_words_is_an_empty_state():
     write_bank([make_entry(i, w, p) for i, (w, p) in enumerate(WORDS[:2])])
     ids = meet_two([])

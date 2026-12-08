@@ -39,7 +39,7 @@ def _entries() -> dict[str, dict[str, str]]:
     return {
         ws.opaque_word_id(entry["id"]): {key: entry.get(key) or "" for key in ("id", "word", "sentence", "useFor")}
         for entry in entries
-        if entry.get("id") and entry.get("word")
+        if entry.get("id") and entry.get("word") and not vocab_bank.is_draft(entry)
     }
 
 
