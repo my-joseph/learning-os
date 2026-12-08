@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "chapterCode": "ENG-T01-C01",
+  "skillChannel": "writing",
+  "items": [
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "class chat",
+      "instruction": "Type the missing word.",
+      "prompt": "Mina names her country of origin in the class chat.",
+      "explanation": "Use from before a country to say where you are from.",
+      "template": "Hi! I'm ____ Brazil.",
+      "accepted": [
+        "from"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "place-without-from",
+      "wrongAnswerTraps": {
+        "in": "home-vs-origin"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "language-exchange app",
+      "instruction": "Type the missing word.",
+      "prompt": "Complete the sentence with a nationality word.",
+      "explanation": "A nationality adjective takes no from and starts with a capital letter.",
+      "template": "Luca is from Italy, so he is ____.",
+      "accepted": [
+        "Italian"
+      ],
+      "caseSensitive": true,
+      "defaultTrapTag": "from-plus-nationality",
+      "wrongAnswerTraps": {
+        "italian": "lowercase-proper",
+        "from Italian": "from-plus-nationality"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "hostel sign-in board",
+      "instruction": "Type the missing word.",
+      "prompt": "Nadia's teacher was born in Kenya. Complete the note about the teacher's origin.",
+      "explanation": "Use from before a place for origin; in tells where someone is now.",
+      "template": "My teacher is ____ Kenya.",
+      "accepted": [
+        "from"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "place-without-from",
+      "wrongAnswerTraps": {
+        "in": "home-vs-origin"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "class chat",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Mina tells her class which country she is from.",
+      "explanation": "Use from before the country name.",
+      "tokens": [
+        "Hi,",
+        "I'm",
+        "from",
+        "Brazil."
+      ],
+      "acceptedOrders": [
+        [
+          "Hi,",
+          "I'm",
+          "from",
+          "Brazil."
+        ]
+      ],
+      "defaultTrapTag": "place-without-from"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "hostel sign-in board",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Two friends add their home country to the sign-in board.",
+      "explanation": "Both names come first, then are from and the country; either name can come first.",
+      "tokens": [
+        "Pedro",
+        "and",
+        "Maria",
+        "are",
+        "from",
+        "Spain."
+      ],
+      "acceptedOrders": [
+        [
+          "Pedro",
+          "and",
+          "Maria",
+          "are",
+          "from",
+          "Spain."
+        ],
+        [
+          "Maria",
+          "and",
+          "Pedro",
+          "are",
+          "from",
+          "Spain."
+        ]
+      ],
+      "defaultTrapTag": "place-without-from"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "language-exchange app",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say what nationality Ana is.",
+      "explanation": "Nationality adjectives follow is and need no from.",
+      "tokens": [
+        "Ana",
+        "is",
+        "Chilean,",
+        "not",
+        "Peruvian."
+      ],
+      "acceptedOrders": [
+        [
+          "Ana",
+          "is",
+          "Chilean,",
+          "not",
+          "Peruvian."
+        ]
+      ],
+      "defaultTrapTag": "from-plus-nationality"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class chat",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Introduce yourself to a new class chat. Say your country or city and your nationality.",
+      "explanation": "Use from before a place and no from before a nationality adjective; capitalise both.",
+      "rubric": [
+        "I used from before my country or city.",
+        "I wrote my nationality without from.",
+        "I started every country, city and nationality word with a capital letter."
+      ],
+      "exampleAnswer": "Hi! I'm Sam. I'm from Canada, and I'm Canadian."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "language-exchange app",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write a short profile of a friend for a language-exchange app (invent the details). Say the friend's country and the friend's nationality.",
+      "explanation": "The place takes from, the nationality does not, and a third person uses he's or she's.",
+      "rubric": [
+        "I used from before the friend's country or city.",
+        "I wrote the nationality word without from.",
+        "I used is or 's with he or she, not I'm."
+      ],
+      "exampleAnswer": "This is Omar. He's from Egypt, and he's Egyptian."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "hostel sign-in board",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write a hostel sign-in note. Give your name, your home city and one more city where you stay now.",
+      "explanation": "From shows origin; in shows where you are now.",
+      "rubric": [
+        "I used from only for my home city.",
+        "I did not use from for the city where I stay now.",
+        "I started names and cities with capital letters."
+      ],
+      "exampleAnswer": "Name: Kim. I'm from Seoul. Now I'm in Berlin."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "sports club desk",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "A staff member asks for the member's phone number.",
+      "explanation": "Start with What's your, name the information, and end with a question mark.",
+      "tokens": [
+        "What's",
+        "your",
+        "phone",
+        "number?"
+      ],
+      "acceptedOrders": [
+        [
+          "What's",
+          "your",
+          "phone",
+          "number?"
+        ]
+      ],
+      "defaultTrapTag": "question-missing-mark"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "library card",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "The librarian asks for the card owner's family name.",
+      "explanation": "Start with What's your, name the information, and end with a question mark.",
+      "tokens": [
+        "What's",
+        "your",
+        "family",
+        "name?"
+      ],
+      "acceptedOrders": [
+        [
+          "What's",
+          "your",
+          "family",
+          "name?"
+        ]
+      ],
+      "defaultTrapTag": "question-missing-mark"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "clinic reception",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "A patient answers with a full sentence.",
+      "explanation": "A full reply starts with It's, with an apostrophe.",
+      "tokens": [
+        "It's",
+        "my",
+        "clinic",
+        "card",
+        "number."
+      ],
+      "acceptedOrders": [
+        [
+          "It's",
+          "my",
+          "clinic",
+          "card",
+          "number."
+        ]
+      ],
+      "defaultTrapTag": "bare-value-when-sentence-requested"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "sports club desk",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue at a sports club desk. The staff member asks for two details and you answer with full sentences.",
+      "explanation": "Questions start with What's your and end with ?; full answers start with It's.",
+      "rubric": [
+        "Each question starts with What's your and ends with a question mark.",
+        "Each answer is a full sentence that starts with It's.",
+        "I wrote It's with an apostrophe.",
+        "I used invented details, not real contact information."
+      ],
+      "exampleAnswer": "Staff: What's your name?\nMember: It's Dana Rowe.\nStaff: What's your phone number?\nMember: It's 555 0100."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "library card",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue at a library desk. The librarian asks for two details for a new card and you answer with full sentences.",
+      "explanation": "Questions start with What's your and end with ?; full answers start with It's.",
+      "rubric": [
+        "Each question starts with What's your and ends with a question mark.",
+        "Each answer is a full sentence that starts with It's.",
+        "I wrote It's with an apostrophe.",
+        "I used invented details, not real contact information."
+      ],
+      "exampleAnswer": "Librarian: What's your family name?\nReader: It's Brooks.\nLibrarian: What's your address?\nReader: It's 12 Green Road."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "clinic reception",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue at a clinic reception desk. The receptionist asks for two details and you answer with full sentences.",
+      "explanation": "Questions start with What's your and end with ?; full answers start with It's.",
+      "rubric": [
+        "Each question starts with What's your and ends with a question mark.",
+        "Each answer is a full sentence that starts with It's.",
+        "I wrote It's with an apostrophe.",
+        "I used invented details, not real contact information."
+      ],
+      "exampleAnswer": "Receptionist: What's your date of birth?\nPatient: It's 4 May 1990.\nReceptionist: What's your phone number?\nPatient: It's 555 0142."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "new-job introduction",
+      "instruction": "Type the missing word.",
+      "prompt": "Sam introduces herself on the first day at work.",
+      "explanation": "Engineer starts with a vowel sound, so use an.",
+      "template": "I'm ____ engineer.",
+      "accepted": [
+        "an"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "missing-article",
+      "wrongAnswerTraps": {
+        "a": "a-before-vowel-sound"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "club sign-up form",
+      "instruction": "Type the missing word.",
+      "prompt": "Ravi writes his job on the club form.",
+      "explanation": "Chef starts with a consonant sound, so use a.",
+      "template": "I'm ____ chef.",
+      "accepted": [
+        "a"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "missing-article",
+      "wrongAnswerTraps": {
+        "an": "an-before-consonant-sound"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "art-class profile",
+      "instruction": "Type the missing word.",
+      "prompt": "Lena adds her job to her class profile.",
+      "explanation": "Artist starts with a vowel sound, so use an.",
+      "template": "I'm ____ artist.",
+      "accepted": [
+        "an"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "missing-article",
+      "wrongAnswerTraps": {
+        "a": "a-before-vowel-sound"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "online game profile",
+      "instruction": "Type the missing word.",
+      "prompt": "Omar fills in his job on his game profile.",
+      "explanation": "Teacher starts with a consonant sound, so use a.",
+      "template": "I'm ____ teacher.",
+      "accepted": [
+        "a"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "missing-article",
+      "wrongAnswerTraps": {
+        "an": "an-before-consonant-sound"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "new-job introduction",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "Sam's first-day note has no capital letter and no end mark.",
+      "explanation": "Start with a capital I and end the sentence with a period.",
+      "sourceText": "i'm an engineer",
+      "accepted": [
+        "I'm an engineer."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "club sign-up form",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "Omar's form entry needs capital letters and an end period.",
+      "explanation": "Capitalise the first word, I and the name, and end with a period.",
+      "sourceText": "hi, i'm omar. i'm a chef",
+      "accepted": [
+        "Hi, I'm Omar. I'm a chef."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "online game profile",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "Lena's profile line needs capital letters for the person and the city, and an end period.",
+      "explanation": "Capitalise I and the city name, and end with a period.",
+      "sourceText": "i'm a teacher in london",
+      "accepted": [
+        "I'm a teacher in London."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "new-job introduction",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Introduce yourself at a new job. Give your name and your job.",
+      "explanation": "Use a before a consonant sound and an before a vowel sound; never before a name.",
+      "rubric": [
+        "I used a or an before my job.",
+        "I chose a or an by the first sound of the next word.",
+        "I started I and my name with capital letters and ended with a period."
+      ],
+      "exampleAnswer": "Hello! I'm Mia. I'm an accountant."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "club sign-up form",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write a short form entry about a friend (invent the details): the friend's name and job.",
+      "explanation": "Use a before a consonant sound and an before a vowel sound; never before a name.",
+      "rubric": [
+        "I used a or an before the job word.",
+        "I used a before a consonant sound and an before a vowel sound.",
+        "I did not use a or an before the name."
+      ],
+      "exampleAnswer": "Name: Joe Park. He's a pilot."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "art-class profile",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write two sentences for an art-class profile: your job and a friend's job.",
+      "explanation": "Use a before a consonant sound and an before a vowel sound; never before a name.",
+      "rubric": [
+        "I used a or an before both job words.",
+        "I checked the first sound of each job word.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "I'm a nurse. My friend Jo is an electrician."
+    }
+  ]
+}

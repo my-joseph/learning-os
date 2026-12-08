@@ -1,10 +1,15 @@
-"""Text-free session store and JSON bridge for English unified practice reading (Step 4b-1).
+"""Text-free session store and JSON bridge for English unified practice reading and writing (Steps 4b-1, 4b-2).
 
 Local and gitignored: ``progress/_english/unified_sessions.json``. No model calls and
 no network use. Never writes ``word_stages.json`` or ``sentences.json``.
 
 CLI (one JSON object on stdin, one JSON object on stdout, no tracebacks):
     python -m english_engine.unified_session
+
+Contract for callers (Studio, step 4c): the date is always the server's own local clock. The CLI
+rejects any request carrying a ``today`` key, so a browser value can never reach it. Guided writing
+items (``writing-guided-mini-paragraph``, ``writing-guided-dialogue``) accept only
+``{cmd, sessionId, itemId, checks: [bool]}``; the learner's text stays in the browser and is never sent.
 """
 
 from __future__ import annotations
@@ -32,16 +37,21 @@ _STORE_KEYS = frozenset({"version", "sessions", "recentItemIds"})
 _SESSION_KEYS = frozenset({"sessionId", "unitCode", "skillChannel", "date", "seed", "itemIds", "cursor", "answered"})
 _ANSWERED_REQ_KEYS = frozenset({"attemptId", "outcome"})
 _ANSWERED_ALL_KEYS = frozenset({"attemptId", "outcome", "trapTag"})
+_ANSWERED_OUTCOMES = (*unified_results.GRADED_OUTCOMES, "self_checked")
+BRIDGE_CHANNELS = ("reading", "writing")
 _SEED_RE = re.compile(r"\A[A-Za-z0-9_-]{1,64}\Z")
 _UNIT_CODE_RE = re.compile(r"\AENG-T[0-9]{2}-C[0-9]{2}-U[0-9]{2}\Z")
 
 _ALLOWED_CMD_KEYS: dict[str, frozenset[str]] = {
-    "units": frozenset({"cmd", "today"}),
-    "start": frozenset({"cmd", "unitCode", "skillChannel", "today", "fresh"}),
-    "item": frozenset({"cmd", "sessionId", "today"}),
-    "answer": frozenset({"cmd", "sessionId", "itemId", "answer", "today"}),
-    "summary": frozenset({"cmd", "sessionId", "today"}),
+    "units": frozenset({"cmd"}),
+    "start": frozenset({"cmd", "unitCode", "skillChannel", "fresh"}),
+    "start_combined": frozenset({"cmd", "unitCode", "fresh"}),
+    "item": frozenset({"cmd", "sessionId"}),
+    "answer": frozenset({"cmd", "sessionId", "itemId", "answer", "checks"}),
+    "summary": frozenset({"cmd", "sessionId"}),
+    "combined_summary": frozenset({"cmd", "readingSessionId", "writingSessionId"}),
 }
+_MISSING: Any = object()
 
 _CORRUPT = "unified sessions store is corrupt or not the current shape; it was not changed. Fix or remove it by hand"
 _OVERSIZED = "unified sessions store exceeds the maximum allowed size; it was not changed"
@@ -101,8 +111,8 @@ def _validate_answered_entry(item_id: str, session_id: str, entry: Any) -> None:
     if attempt_id != unified_results.make_attempt_id(session_id, item_id):
         raise ValueError("answered attemptId does not match sessionId and itemId")
     outcome = entry["outcome"]
-    if not isinstance(outcome, str) or outcome not in unified_results.GRADED_OUTCOMES:
-        raise ValueError("answered outcome must be correct or incorrect")
+    if not isinstance(outcome, str) or outcome not in _ANSWERED_OUTCOMES:
+        raise ValueError("answered outcome must be correct, incorrect or self_checked")
     if "trapTag" in entry:
         if outcome != "incorrect" or not unified_results._is_slug(entry["trapTag"]):
             raise ValueError("answered trapTag is invalid")
@@ -235,6 +245,7 @@ def _session_summary(session: dict[str, Any]) -> dict[str, Any]:
     answered = session["answered"]
     correct = sum(1 for rec in answered.values() if rec["outcome"] == "correct")
     incorrect = sum(1 for rec in answered.values() if rec["outcome"] == "incorrect")
+    self_checked = sum(1 for rec in answered.values() if rec["outcome"] == "self_checked")
     traps: dict[str, int] = {}
     for rec in answered.values():
         tag = rec.get("trapTag")
@@ -248,6 +259,7 @@ def _session_summary(session: dict[str, Any]) -> dict[str, Any]:
         "answeredItems": len(answered),
         "correctCount": correct,
         "incorrectCount": incorrect,
+        "selfCheckedCount": self_checked,
         "done": session["cursor"] >= total,
         "trapCounts": {k: traps[k] for k in sorted(traps)},
     }
@@ -263,123 +275,120 @@ def _find_session(store: dict[str, Any], session_id: str) -> dict[str, Any]:
 def _load_bank_context() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]], list[dict[str, Any]]]:
     archetypes = unified_items.load_chapter_archetypes()
     known_formats = archetype_vault.load_known_formats()
-    items = unified_items.load_reading_bank(archetypes_by_key=archetypes, known_formats=known_formats)
+    items = unified_items.load_reading_bank(
+        archetypes_by_key=archetypes, known_formats=known_formats
+    ) + unified_items.load_writing_bank(archetypes_by_key=archetypes, known_formats=known_formats)
     return archetypes, known_formats, items
 
 
 def units(*, today: str | None = None) -> dict[str, Any]:
-    """List available reading units with active-today session counts (zero keys or answers)."""
+    """List available units with their selectable channels and active-today sessions (zero keys or answers)."""
     day = _resolve_today(today)
     archetypes, _known_formats, items = _load_bank_context()
     store = load_session_store()
 
     by_unit: dict[str, dict[str, str]] = {}
+    channels_by_unit: dict[str, set[str]] = {}
     for item in items:
         ucode = item["unitCode"]
         akey = item["archetypeKey"]
-        arch = archetypes[akey]
-        by_unit.setdefault(ucode, {})[akey] = arch["name"]
+        by_unit.setdefault(ucode, {})[akey] = archetypes[akey]["name"]
+        channels_by_unit.setdefault(ucode, set()).add(item["skillChannel"])
 
     unit_rows: list[dict[str, Any]] = []
     for ucode in sorted(by_unit):
         arch_rows = [{"archetypeKey": akey, "name": by_unit[ucode][akey]} for akey in sorted(by_unit[ucode])]
-        active = store["sessions"].get(f"{ucode}:reading")
-        if active is not None and active["date"] == day:
-            total = len(active["itemIds"])
-            active_summary: dict[str, Any] | None = {
-                "totalItems": total,
-                "answeredItems": len(active["answered"]),
-                "cursor": active["cursor"],
-                "done": active["cursor"] >= total,
-            }
-        else:
-            active_summary = None
+        selectable = [c for c in BRIDGE_CHANNELS if c in channels_by_unit[ucode]]
+        active_by_channel: dict[str, dict[str, Any] | None] = {}
+        for channel in selectable:
+            active = store["sessions"].get(f"{ucode}:{channel}")
+            if active is not None and active["date"] == day:
+                total = len(active["itemIds"])
+                active_by_channel[channel] = {
+                    "totalItems": total,
+                    "answeredItems": len(active["answered"]),
+                    "cursor": active["cursor"],
+                    "done": active["cursor"] >= total,
+                }
+            else:
+                active_by_channel[channel] = None
         unit_rows.append(
             {
                 "unitCode": ucode,
                 "archetypes": arch_rows,
-                "selectableChannels": ["reading"],
-                "activeSession": active_summary,
+                "selectableChannels": selectable,
+                "combinedReadingWriting": "reading" in selectable and "writing" in selectable,
+                "activeSession": active_by_channel.get("reading"),
+                "activeSessions": active_by_channel,
             }
         )
     return {"today": day, "units": unit_rows}
 
 
-def start(
-    unit_code: Any,
-    skill_channel: Any,
-    *,
-    today: str | None = None,
-    fresh: Any = False,
-) -> dict[str, Any]:
-    """Start or resume today's reading session for ``(unit_code, skill_channel)``."""
-    day = _resolve_today(today)
-    if type(fresh) is not bool:
+def _check_start_channel(skill_channel: Any, known_formats: dict[str, dict[str, str]]) -> str:
+    if not isinstance(skill_channel, str):
         raise BridgeError("bad_request")
-    if not isinstance(unit_code, str) or not isinstance(skill_channel, str):
-        raise BridgeError("bad_request")
-
-    archetypes, known_formats, items = _load_bank_context()
     try:
         skill_channels.require_selectable_channel(skill_channel, known_formats)
     except ValueError:
         if skill_channel in skill_channels.CHANNELS:
             raise BridgeError("channel_unavailable") from None
         raise BridgeError("bad_request") from None
-
-    if skill_channel != "reading":
+    if skill_channel not in BRIDGE_CHANNELS:
         raise BridgeError("channel_not_ready")
+    return skill_channel
 
-    unit_items = [it for it in items if it["unitCode"] == unit_code]
-    if not unit_items:
-        raise BridgeError("unknown_unit")
 
-    items_by_id = {it["itemId"]: it for it in unit_items}
-    sessions_path = unified_results._assert_in_english_dir(session_store_path())
+def _open_session(
+    store: dict[str, Any],
+    unit_code: str,
+    skill_channel: str,
+    *,
+    day: str,
+    items: list[dict[str, Any]],
+) -> tuple[dict[str, Any], bool, bool]:
+    """Resume today's unfinished session or create a new one in ``store`` (caller saves). Returns (session, resumed, created).
 
-    with progress_files.locked():
-        unified_results.sweep_stale_temps(sessions_path.parent)
-        store = load_session_store(sessions_path)
-        skey = f"{unit_code}:{skill_channel}"
-        existing = store["sessions"].get(skey)
-        can_resume = (
-            not fresh
-            and existing is not None
-            and existing["date"] == day
-            and existing["cursor"] < len(existing["itemIds"])
-        )
-        if can_resume:
-            session = existing
-            resumed = True
-        else:
-            existing_ids = {s["sessionId"] for s in store["sessions"].values()}
-            while True:
-                sid = ws.opaque_id("session", secrets.token_hex(16))
-                if sid not in existing_ids:
-                    break
-            seed = secrets.token_hex(16)
-            selected = unified_items.select_reading_items(
-                unit_code,
-                seed=seed,
-                recent_item_ids=store["recentItemIds"],
-                items=items,
-            )
-            selected_ids = [it["itemId"] for it in selected]
-            session = {
-                "sessionId": sid,
-                "unitCode": unit_code,
-                "skillChannel": skill_channel,
-                "date": day,
-                "seed": seed,
-                "itemIds": selected_ids,
-                "cursor": 0,
-                "answered": {},
-            }
-            store["sessions"][skey] = session
-            store["recentItemIds"] = (store["recentItemIds"] + selected_ids)[-MAX_RECENT_ITEM_IDS:]
-            _save_session_store_unlocked(store, sessions_path)
-            resumed = False
+    An unfinished same-day session is always resumed, so a timed-out answer retried later still finds its
+    session. A finished or older session is replaced by a new one.
+    """
+    channel_items = [it for it in items if it["unitCode"] == unit_code and it["skillChannel"] == skill_channel]
+    if not channel_items:
+        raise BridgeError("channel_not_ready" if any(it["unitCode"] == unit_code for it in items) else "unknown_unit")
+    skey = f"{unit_code}:{skill_channel}"
+    existing = store["sessions"].get(skey)
+    if existing is not None and existing["date"] == day and existing["cursor"] < len(existing["itemIds"]):
+        return existing, True, False
+    existing_ids = {s["sessionId"] for s in store["sessions"].values()}
+    while True:
+        sid = ws.opaque_id("session", secrets.token_hex(16))
+        if sid not in existing_ids:
+            break
+    seed = secrets.token_hex(16)
+    selected = unified_items.select_items(
+        unit_code,
+        seed=seed,
+        recent_item_ids=store["recentItemIds"],
+        count=unified_items.SESSION_TARGET_ITEMS,
+        items=channel_items,
+    )
+    selected_ids = [it["itemId"] for it in selected]
+    session = {
+        "sessionId": sid,
+        "unitCode": unit_code,
+        "skillChannel": skill_channel,
+        "date": day,
+        "seed": seed,
+        "itemIds": selected_ids,
+        "cursor": 0,
+        "answered": {},
+    }
+    store["sessions"][skey] = session
+    store["recentItemIds"] = (store["recentItemIds"] + selected_ids)[-MAX_RECENT_ITEM_IDS:]
+    return session, False, True
 
+
+def _start_payload(session: dict[str, Any], resumed: bool, items_by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
     cursor = session["cursor"]
     total = len(session["itemIds"])
     done = cursor >= total
@@ -390,7 +399,6 @@ def start(
         if target_id not in items_by_id:
             raise BridgeError("stale_item")
         public = unified_items.public_item(items_by_id[target_id], seed=session["seed"])
-
     return {
         "sessionId": session["sessionId"],
         "unitCode": session["unitCode"],
@@ -401,6 +409,82 @@ def start(
         "cursor": cursor,
         "done": done,
         "item": public,
+    }
+
+
+def start(
+    unit_code: Any,
+    skill_channel: Any,
+    *,
+    today: str | None = None,
+    fresh: Any = False,
+) -> dict[str, Any]:
+    """Start or resume today's reading or writing session for ``(unit_code, skill_channel)``.
+
+    ``fresh`` is validated but never discards an unfinished same-day session: that one is always
+    resumed, so a retried answer after a timeout still finds its session. A finished session is
+    replaced by a new one whether or not ``fresh`` is set.
+    """
+    day = _resolve_today(today)
+    if type(fresh) is not bool:
+        raise BridgeError("bad_request")
+    if not isinstance(unit_code, str):
+        raise BridgeError("bad_request")
+
+    _archetypes, known_formats, items = _load_bank_context()
+    channel = _check_start_channel(skill_channel, known_formats)
+    items_by_id = {it["itemId"]: it for it in items if it["unitCode"] == unit_code}
+    sessions_path = unified_results._assert_in_english_dir(session_store_path())
+
+    with progress_files.locked():
+        unified_results.sweep_stale_temps(sessions_path.parent)
+        store = load_session_store(sessions_path)
+        session, resumed, created = _open_session(store, unit_code, channel, day=day, items=items)
+        if created:
+            _save_session_store_unlocked(store, sessions_path)
+    return _start_payload(session, resumed, items_by_id)
+
+
+def start_combined(unit_code: Any, *, today: str | None = None, fresh: Any = False) -> dict[str, Any]:
+    """Open a Reading and a Writing session for one unit: two independent sessionIds, scored separately."""
+    day = _resolve_today(today)
+    if type(fresh) is not bool or not isinstance(unit_code, str):
+        raise BridgeError("bad_request")
+    _archetypes, _known_formats, items = _load_bank_context()
+    items_by_id = {it["itemId"]: it for it in items if it["unitCode"] == unit_code}
+    sessions_path = unified_results._assert_in_english_dir(session_store_path())
+
+    with progress_files.locked():
+        unified_results.sweep_stale_temps(sessions_path.parent)
+        store = load_session_store(sessions_path)
+        opened = {ch: _open_session(store, unit_code, ch, day=day, items=items) for ch in BRIDGE_CHANNELS}
+        if any(created for _s, _r, created in opened.values()):
+            _save_session_store_unlocked(store, sessions_path)
+    return {
+        "unitCode": unit_code,
+        "order": list(BRIDGE_CHANNELS),
+        "sessions": {ch: _start_payload(sess, resumed, items_by_id) for ch, (sess, resumed, _c) in opened.items()},
+    }
+
+
+def combined_summary(reading_session_id: Any, writing_session_id: Any, *, today: str | None = None) -> dict[str, Any]:
+    """Report a Reading and a Writing session side by side. Nothing is added across the two."""
+    _resolve_today(today)
+    if not unified_results._is_id("session", reading_session_id) or not unified_results._is_id(
+        "session", writing_session_id
+    ):
+        raise BridgeError("bad_request")
+    store = load_session_store()
+    reading = _find_session(store, reading_session_id)
+    writing = _find_session(store, writing_session_id)
+    if reading["skillChannel"] != "reading" or writing["skillChannel"] != "writing":
+        raise BridgeError("bad_request")
+    if reading["unitCode"] != writing["unitCode"]:
+        raise BridgeError("bad_request")
+    return {
+        "unitCode": reading["unitCode"],
+        "reading": _session_summary(reading),
+        "writing": _session_summary(writing),
     }
 
 
@@ -466,11 +550,16 @@ def _next_item_payload(
 def answer(
     session_id: Any,
     item_id: Any,
-    answer_val: Any,
+    answer_val: Any = _MISSING,
     *,
+    checks: Any = _MISSING,
     today: str | None = None,
 ) -> dict[str, Any]:
-    """Grade one reading item answer and record it idempotently under a single shared lock."""
+    """Grade one item answer, or record a guided self-check, idempotently under a single shared lock.
+
+    Auto-graded items take ``answer_val`` only. Guided writing items take ``checks`` only (a list of
+    booleans, one per rubric check) and are recorded as ``self_checked``; any text is refused.
+    """
     day = _resolve_today(today)
     if not unified_results._is_id("session", session_id) or not unified_results._is_id("itemId", item_id):
         raise BridgeError("bad_request")
@@ -491,6 +580,17 @@ def answer(
         target_item = items_by_id.get(item_id)
         if target_item is None:
             raise BridgeError("stale_item")
+
+        guided = unified_items.is_guided(target_item)
+        if guided:
+            if checks is _MISSING or answer_val is not _MISSING:
+                raise BridgeError("bad_request")
+            try:
+                unified_items.validate_guided_checks(target_item, checks)
+            except ValueError:
+                raise BridgeError("bad_request") from None
+        elif answer_val is _MISSING or checks is not _MISSING:
+            raise BridgeError("bad_request")
 
         # Fast idempotent replay: item already recorded in session store.
         if item_id in session["answered"]:
@@ -559,17 +659,20 @@ def answer(
         if cursor >= len(session["itemIds"]) or session["itemIds"][cursor] != item_id:
             raise BridgeError("stale_item")
 
-        try:
-            graded = unified_items.grade_item(
-                target_item,
-                answer_val,
-                seed=session["seed"],
-                archetypes_by_key=archetypes,
-            )
-        except ValueError as exc:
-            if str(exc) == "empty_answer":
-                raise BridgeError("empty_answer") from None
-            raise BridgeError("bad_request") from None
+        if guided:
+            graded = unified_items.grade_guided(target_item, checks)
+        else:
+            try:
+                graded = unified_items.grade_item(
+                    target_item,
+                    answer_val,
+                    seed=session["seed"],
+                    archetypes_by_key=archetypes,
+                )
+            except ValueError as exc:
+                if str(exc) == "empty_answer":
+                    raise BridgeError("empty_answer") from None
+                raise BridgeError("bad_request") from None
 
         attempt_rec: dict[str, Any] = {
             "attemptId": expected_attempt_id,
@@ -647,8 +750,12 @@ def summary(*, session_id: Any = None, today: str | None = None) -> dict[str, An
     return {**results_report, "sessionSummary": session_summary}
 
 
-def dispatch(req: dict[str, Any]) -> dict[str, Any]:
-    """Validate and execute one JSON bridge request without leaking learner values."""
+def dispatch(req: dict[str, Any], *, today: str | None = None) -> dict[str, Any]:
+    """Validate and execute one JSON bridge request without leaking learner values.
+
+    ``today`` is a test seam for in-process callers only. The CLI never passes it, and a ``today`` key
+    inside ``req`` is rejected like any other unknown key, so the server clock is the only date source.
+    """
     if not isinstance(req, dict):
         return {"error": "bad_request"}
     cmd = req.get("cmd")
@@ -657,34 +764,39 @@ def dispatch(req: dict[str, Any]) -> dict[str, Any]:
         return {"error": "bad_request"}
 
     try:
-        today_arg = req["today"] if "today" in req else None
-        if "today" in req and not isinstance(today_arg, str):
-            raise BridgeError("bad_request")
-
         if cmd == "units":
-            return units(today=today_arg)
+            return units(today=today)
         if cmd == "start":
             if "unitCode" not in req or "skillChannel" not in req:
                 raise BridgeError("bad_request")
-            return start(
-                req["unitCode"],
-                req["skillChannel"],
-                today=today_arg,
-                fresh=req.get("fresh", False),
-            )
+            return start(req["unitCode"], req["skillChannel"], today=today, fresh=req.get("fresh", False))
+        if cmd == "start_combined":
+            if "unitCode" not in req:
+                raise BridgeError("bad_request")
+            return start_combined(req["unitCode"], today=today, fresh=req.get("fresh", False))
         if cmd == "item":
             if "sessionId" not in req:
                 raise BridgeError("bad_request")
-            return item(req["sessionId"], today=today_arg)
+            return item(req["sessionId"], today=today)
         if cmd == "answer":
-            if "sessionId" not in req or "itemId" not in req or "answer" not in req:
+            if "sessionId" not in req or "itemId" not in req:
                 raise BridgeError("bad_request")
-            return answer(req["sessionId"], req["itemId"], req["answer"], today=today_arg)
+            return answer(
+                req["sessionId"],
+                req["itemId"],
+                req["answer"] if "answer" in req else _MISSING,
+                checks=req["checks"] if "checks" in req else _MISSING,
+                today=today,
+            )
         if cmd == "summary":
             sid_arg = req["sessionId"] if "sessionId" in req else None
             if "sessionId" in req and sid_arg is None:
                 raise BridgeError("bad_request")
-            return summary(session_id=sid_arg, today=today_arg)
+            return summary(session_id=sid_arg, today=today)
+        if cmd == "combined_summary":
+            if "readingSessionId" not in req or "writingSessionId" not in req:
+                raise BridgeError("bad_request")
+            return combined_summary(req["readingSessionId"], req["writingSessionId"], today=today)
     except BridgeError as exc:
         return {"error": exc.code}
     except CorruptStoreError:
