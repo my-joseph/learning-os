@@ -123,7 +123,53 @@ def test_word_text_never_in_error_messages():
     with pytest.raises(ValueError) as err:
         propose(wm.new_store(), ctx_for([entry(1)]), reason="zorpsecret")
     errors.append(str(err.value))
+    for bad_date in ("zorpsecret", "2030-13-45", "2030-02-30 meaningsecret", 20300101, "20300101"):
+        with pytest.raises(ValueError) as err:
+            propose(wm.new_store(), ctx_for([entry(1)]), day=bad_date)
+        errors.append(str(err.value))
+        store, ctx = wm.new_store(), ctx_for([entry(1)])
+        propose(store, ctx)
+        with pytest.raises(ValueError) as err:
+            verdict(store, ctx, "accept", day=bad_date)
+        errors.append(str(err.value))
+        pair = good_pair()
+        pair["matchedAt"] = bad_date
+        with pytest.raises(ValueError) as err:
+            wm.validate_pair(pair)
+        errors.append(str(err.value))
+        assert "must be an ISO date" in errors[-1]
+    for bad_model in ("zorpsecret meaningsecret", "zorp/secret", 7):
+        store, ctx = wm.new_store(), ctx_for([entry(1)])
+        propose(store, ctx)
+        with pytest.raises(ValueError) as err:
+            verdict(store, ctx, "accept", reviewer=bad_model)
+        errors.append(str(err.value))
     assert all("zorpsecret" not in e and "meaningsecret" not in e for e in errors)
+
+
+# --- Reviewer model families ------------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "matcher,reviewer",
+    [
+        ("claude-sonnet-5-5", "anthropic:claude-sonnet-5-5"),
+        ("claude-sonnet-5-5", "claude-sonnet-5-5-20261201"),
+        ("anthropic:claude-sonnet-5-5-20261201", "CLAUDE-SONNET-5-5"),
+        ("gpt-x", "openai:gpt-x-2026-12-01"),
+    ],
+)
+def test_same_model_family_cannot_review(matcher, reviewer):
+    store, ctx = wm.new_store(), ctx_for([entry(1)])
+    propose(store, ctx, model=matcher)
+    with pytest.raises(ValueError, match="must differ"):
+        verdict(store, ctx, "accept", reviewer=reviewer)
+
+
+def test_different_models_can_review_and_family_helper():
+    assert wm.model_family("Anthropic:claude-x-20261201") == "claude-x"
+    assert wm.model_family("llama3:8b") == "llama3:8b"  # an unknown prefix is part of the name
+    store, ctx = wm.new_store(), ctx_for([entry(1)])
+    propose(store, ctx, model="anthropic:claude-sonnet-5-5-20261201")
+    verdict(store, ctx, "accept", reviewer="claude-opus-5-5")
 
 
 # --- Serving ------------------------------------------------------------------------------------------------------
@@ -179,6 +225,40 @@ def test_stale_replaced_by_new_accept():
     propose(store, changed, reason="contrast-pair", day="2030-03-01")
     verdict(store, changed, "accept", day="2030-03-02")
     assert served(store, changed)[0]["reasonCode"] == "contrast-pair"
+
+
+def test_checked_mark_at_new_hashes_ends_old_service():
+    store, ctx = wm.new_store(), ctx_for([entry(1)])
+    propose(store, ctx)
+    verdict(store, ctx, "accept")
+    changed = ctx_for([entry(1, meaningTh="synmeaning-new")])
+    assert len(served(store, changed)) == 1  # until the new verdict
+    for arch in ("syn-arch-a", "syn-arch-b"):
+        wm.mark_checked(store, wid(1), arch, changed)
+    assert served(store, changed) == []
+    assert wm.delta(store, changed) == []
+
+
+def test_decided_pair_on_another_slot_ends_old_service_of_the_archetype():
+    store, ctx = wm.new_store(), ctx_for([entry(1)])
+    propose(store, ctx, arch="syn-arch-b", slot="[tool]")
+    verdict(store, ctx, "accept", arch="syn-arch-b", slot="[tool]")
+    changed = ctx_for([entry(1, meaningTh="synmeaning-new")])
+    assert [m["slot"] for m in served(store, changed)] == ["[tool]"]
+    propose(store, changed, arch="syn-arch-b", slot="[act]", day="2030-03-01")
+    verdict(store, changed, "accept", arch="syn-arch-b", slot="[act]", day="2030-03-02")
+    assert [m["slot"] for m in served(store, changed)] == ["[act]"]
+
+
+def test_rejection_memory_is_per_slot():
+    store, ctx = wm.new_store(), ctx_for([entry(1)])
+    propose(store, ctx, arch="syn-arch-b", slot="[act]")
+    verdict(store, ctx, "reject", arch="syn-arch-b", slot="[act]")
+    with pytest.raises(ValueError, match="not proposed again"):
+        propose(store, ctx, arch="syn-arch-b", slot="[act]")
+    propose(store, ctx, arch="syn-arch-b", slot="[tool]")  # a different slot is a fresh question
+    verdict(store, ctx, "accept", arch="syn-arch-b", slot="[tool]")
+    assert [m["slot"] for m in served(store, ctx)] == ["[tool]"]
 
 
 def test_archetype_change_makes_only_that_archetype_stale():
@@ -266,15 +346,34 @@ def test_payload_has_only_word_pos_meaning():
     for item in req.payload.values():
         assert set(item) == {"word", "pos", "meaning"}
     wm.validate_payload(req.payload)
-    blob = json.dumps(req.payload)
-    for n in (1, 2):
-        for field in ("sentence", "useFor", "metIn", "originalLine", "note", "rawTitle", "source"):
-            assert f"syn{field.lower()}{n}" not in blob
-        assert f"synthetic-page-{n}" not in blob
-        assert wid(n) not in blob
-    assert "Done" not in blob and "2030-01-01" not in blob
+    assert_no_forbidden(req, [entry(1), entry(2)])
     assert set(req.request_ids.values()) == {wid(1), wid(2)}
-    assert not any(v in blob for v in req.request_ids.values())
+
+
+FORBIDDEN = ("sentence", "useFor", "metIn", "originalLine", "note", "rawTitle", "source", "id", "status", "created")
+
+
+def assert_no_forbidden(req, entries):
+    """Every forbidden field's REAL fixture value, the opaque id and the request-id map values are absent."""
+    blob = json.dumps(req.payload, ensure_ascii=False).casefold()
+    for e in entries:
+        for field in FORBIDDEN:
+            assert e[field] and str(e[field]).casefold() not in blob, field
+        assert wid(int(e["id"].rsplit("-", 1)[1])).casefold() not in blob
+    assert not any(v.casefold() in blob for v in req.request_ids.values())
+
+
+def test_forbidden_probe_is_not_vacuous_positive_control(monkeypatch):
+    entries = [entry(1)]
+    real = wm.model_fields
+    for field in FORBIDDEN:
+        monkeypatch.setattr(wm, "model_fields", lambda e, f=field: {**real(e), "leak": str(e[f])})
+        with pytest.raises(AssertionError):
+            assert_no_forbidden(wm.matcher_inputs(entries), entries)
+    monkeypatch.setattr(wm, "model_fields", real)
+    assert_no_forbidden(wm.matcher_inputs(entries), entries)
+    for field in FORBIDDEN:  # the probes really exist in the fixture
+        assert entry(1)[field]
 
 
 def test_payload_with_extra_field_fails():
@@ -284,6 +383,30 @@ def test_payload_with_extra_field_fails():
         wm.validate_payload(req.payload)
     with pytest.raises(ValueError, match="ordinals"):
         wm.validate_payload({wid(1): {"word": "a", "pos": [], "meaning": "b"}})
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"word": ["a"], "pos": [], "meaning": "b"},
+        {"word": {"x": "a"}, "pos": [], "meaning": "b"},
+        {"word": "a", "pos": "noun", "meaning": "b"},
+        {"word": "a", "pos": [["noun"]], "meaning": "b"},
+        {"word": "a", "pos": [{"k": "v"}], "meaning": "b"},
+        {"word": "a", "pos": [], "meaning": 5},
+        {"word": "a", "pos": [], "meaning": "   "},
+        {"word": "a" * 1000, "pos": [], "meaning": "b"},
+        {"word": "a", "pos": ["n"] * 50, "meaning": "b"},
+        {"word": "a", "pos": [], "meaning": "b" * 5000},
+    ],
+)
+def test_payload_types_and_limits_enforced(item):
+    with pytest.raises(ValueError):
+        wm.validate_payload({"r0": item})
+    for bad in ([], "x", None):
+        with pytest.raises(ValueError, match="object"):
+            wm.validate_payload(bad)
+    wm.validate_payload({"r0": {"word": "a", "pos": ["noun"], "meaning": "b"}})
 
 
 def test_draft_words_excluded_whatever_the_case_or_spacing():
@@ -346,9 +469,9 @@ def test_invalid_store_is_not_written(progress):
 
 def test_paths_outside_english_refused(progress):
     for target in (progress / "elsewhere.json", progress / "_english" / ".." / "x.json", progress.parent / "x.json"):
-        with pytest.raises(Exception):  # noqa: B017 - ValueError or the sandbox's own refusal; either must refuse
+        with pytest.raises(ValueError):
             wm.save_store(wm.new_store(), target)
-        with pytest.raises(Exception):  # noqa: B017
+        with pytest.raises(ValueError):
             wm.load_store(target)
     assert not (progress / "elsewhere.json").exists()
 
@@ -408,6 +531,27 @@ def test_coverage_counts_only(progress, capsys, monkeypatch):
     assert wm.load_store() == store  # a dry run changes nothing
 
 
+def test_cli_without_snapshot_exits_cleanly(progress, capsys, monkeypatch):
+    from english_engine import vocab_bank
+
+    def missing(*a, **k):
+        raise FileNotFoundError("/some/path/zorpsecret")
+
+    monkeypatch.setattr(vocab_bank, "load_bank", missing)
+    assert wm.main(["coverage"]) == 2
+    out = capsys.readouterr().out
+    assert "no vocabulary snapshot" in out and "zorpsecret" not in out
+    monkeypatch.setattr(vocab_bank, "load_bank", lambda *a, **k: (_ for _ in ()).throw(ValueError("zorpsecret")))
+    assert wm.main(["delta", "--dry-run"]) == 2
+    assert "zorpsecret" not in capsys.readouterr().out
+
+
+def test_dry_run_help_is_accurate(capsys):
+    with pytest.raises(SystemExit):
+        wm.main(["delta", "--help"])
+    assert "salt file is created on the first run" in " ".join(capsys.readouterr().out.split())
+
+
 def test_delta_requires_dry_run_and_corrupt_store_exits_cleanly(progress, capsys, monkeypatch):
     with pytest.raises(SystemExit):
         wm.main(["delta"])
@@ -423,7 +567,15 @@ def test_module_makes_no_network_or_model_call():
     import inspect
 
     src = inspect.getsource(wm)
-    for banned in ("import requests", "urllib", "http.client", "socket", "subprocess", "anthropic", "openai"):
+    for banned in (
+        "import requests",
+        "urllib",
+        "http.client",
+        "socket",
+        "subprocess",
+        "import anthropic",
+        "import openai",
+    ):
         assert banned not in src
 
 

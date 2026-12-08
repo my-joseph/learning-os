@@ -27,6 +27,7 @@ import re
 import secrets
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +52,11 @@ _SLOT = re.compile(r"^\[[A-Za-z0-9_-]{1,32}\]$")
 _MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 _PROMPT_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$")
 _REQUEST_KEY = re.compile(r"^r[0-9]+$")
+_ISO_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+_PROVIDER_PREFIXES = ("anthropic", "openai", "google", "vertex", "bedrock", "azure", "openrouter")
+_DATE_SUFFIX = re.compile(r"-(?:[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$")
+# Payload limits: the vocab_bank entry limits, doubled because normalising (casefold) can lengthen text.
+_MAX_WORD, _MAX_MEANING, _MAX_POS_ITEMS, _MAX_POS_LEN = 240, 600, 8, 40
 
 PAIR_KEYS = frozenset(
     {
@@ -120,6 +126,25 @@ def update_store(mutator, path: Path | None = None) -> dict[str, Any]:
 
 
 # --- Validation (validate_attempt style: exact keys, closed enums, no values in messages) ------------------------------
+def _iso_date(value: Any, name: str) -> None:
+    """Fixed-message date check: `date.fromisoformat` would put the input into its error."""
+    if not (isinstance(value, str) and _ISO_DATE.match(value)):
+        raise ValueError(f"{name} must be an ISO date")
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        raise ValueError(f"{name} must be an ISO date") from None
+
+
+def model_family(name: str) -> str:
+    """Model name without a known provider prefix (`anthropic:`) and a date suffix (`-YYYYMMDD`), casefolded."""
+    text = name.strip().casefold()
+    prefix, sep, rest = text.partition(":")
+    if sep and prefix in _PROVIDER_PREFIXES:
+        text = rest
+    return _DATE_SUFFIX.sub("", text)
+
+
 def _is_hash(value: Any) -> bool:
     return isinstance(value, str) and bool(_HASH.match(value))
 
@@ -147,7 +172,7 @@ def validate_pair(rec: dict[str, Any]) -> None:
     for key in ("inputHash", "archetypeHash"):
         if not _is_hash(rec[key]):
             raise ValueError(f"{key} must be a 64-char hex hash")
-    ws._parse_date(rec["matchedAt"])
+    _iso_date(rec["matchedAt"], "matchedAt")
     _validate_review(rec["review"], rec["model"])
 
 
@@ -170,9 +195,9 @@ def _validate_review(review: Any, matcher_model: str) -> None:
     reviewer = review["reviewerModel"]
     if not (isinstance(reviewer, str) and _MODEL.match(reviewer)):
         raise ValueError("reviewerModel has the wrong format")
-    if reviewer.casefold() == matcher_model.casefold():
+    if model_family(reviewer) == model_family(matcher_model):
         raise ValueError("the reviewer model must differ from the matcher model")
-    ws._parse_date(review["reviewedAt"])
+    _iso_date(review["reviewedAt"], "reviewedAt")
 
 
 def _validate_checked(mark: Any) -> None:
@@ -292,13 +317,24 @@ def matcher_inputs(snapshot: Any) -> MatcherRequest:
     return MatcherRequest(payload=payload, request_ids=request_ids)
 
 
-def validate_payload(payload: dict[str, Any]) -> None:
-    """Guard for the step-3 caller: refuse any payload that is not exactly {rN: {word, pos, meaning}}."""
+def validate_payload(payload: Any) -> None:
+    """Guard for the step-3 caller: refuse any payload that is not exactly {rN: {word, pos, meaning}} with
+    plain strings (word, meaning) and a short list of strings (pos). Messages never carry values."""
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object")
     for key, item in payload.items():
-        if not _REQUEST_KEY.match(str(key)):
+        if not (isinstance(key, str) and _REQUEST_KEY.match(key)):
             raise ValueError("payload keys must be request ordinals")
         if not isinstance(item, dict) or set(item) != {"word", "pos", "meaning"}:
             raise ValueError("payload items must have exactly word, pos and meaning")
+        for name, limit in (("word", _MAX_WORD), ("meaning", _MAX_MEANING)):
+            if not isinstance(item[name], str) or not item[name].strip() or len(item[name]) > limit:
+                raise ValueError(f"payload {name} must be a non-empty string within the limit")
+        pos = item["pos"]
+        if not isinstance(pos, list) or len(pos) > _MAX_POS_ITEMS:
+            raise ValueError("payload pos must be a short list of strings")
+        if not all(isinstance(p, str) and 0 < len(p) <= _MAX_POS_LEN for p in pos):
+            raise ValueError("payload pos must be a short list of strings")
 
 
 # --- Context: current hashes for the snapshot and the vault ---------------------------------------------------------
@@ -358,6 +394,16 @@ def delta(store: dict[str, Any], ctx: Context) -> list[tuple[str, str]]:
     return need
 
 
+def _prune_superseded(record: dict[str, Any], word_id: str, archetype_key: str, ctx: Context) -> None:
+    """Once the current hashes hold a verdict for an archetype, its older non-rejected pairs are gone
+    (rejections stay: they are the memory that stops a re-proposal)."""
+    record["pairs"] = [
+        p
+        for p in record["pairs"]
+        if p["archetypeKey"] != archetype_key or p["review"]["verdict"] == "reject" or _is_current(p, word_id, ctx)
+    ]
+
+
 def mark_checked(store: dict[str, Any], word_id: str, archetype_key: str, ctx: Context) -> None:
     """The matcher looked at this word x archetype and found no pair: remember it so it is not asked again."""
     if word_id not in ctx.words or archetype_key not in ctx.archetypes:
@@ -368,8 +414,9 @@ def mark_checked(store: dict[str, Any], word_id: str, archetype_key: str, ctx: C
         "archetypeHash": ctx.archetypes[archetype_key],
     }
     record = _word(store, word_id)
-    if mark not in record["checked"]:
-        record["checked"].append(mark)
+    record["checked"] = [m for m in record["checked"] if m["archetypeKey"] != archetype_key]
+    record["checked"].append(mark)
+    _prune_superseded(record, word_id, archetype_key, ctx)
 
 
 def propose(
@@ -405,8 +452,8 @@ def review(
     store: dict[str, Any], word_id: str, archetype_key: str, slot: str, verdict: str, reviewer_model: str,
     reviewed_at: str, ctx: Context,
 ) -> None:  # fmt: skip
-    """Record the verdict on the pending pair at the current hashes, then drop the older records it supersedes
-    (rejections are kept: they are the memory that stops a re-proposal)."""
+    """Record the verdict on the pending pair at the current hashes, then drop the archetype's older records it
+    supersedes (rejections are kept per input hash, archetype hash and slot: they stop a re-proposal)."""
     if verdict not in ("accept", "reject"):
         raise ValueError("verdict must be accept or reject")
     record = store["words"].get(word_id)
@@ -424,35 +471,43 @@ def review(
     candidate = {"verdict": verdict, "reviewerModel": reviewer_model, "reviewedAt": reviewed_at}
     _validate_review(candidate, target["model"])
     target["review"] = candidate
-    record["pairs"] = [
-        p for p in record["pairs"]
-        if p is target
-        or p["archetypeKey"] != archetype_key
-        or p["slot"] != slot
-        or p["review"]["verdict"] == "reject"
-    ]  # fmt: skip
+    _prune_superseded(record, word_id, archetype_key, ctx)
 
 
 # --- Serving --------------------------------------------------------------------------------------------------------
 def servable(word_id: str, store: dict[str, Any], ctx: Context) -> list[dict[str, str]]:
     """Accepted strong pairs only, at most MAX_SERVED_MATCHES_PER_WORD. No Draft or missing word serves anything.
-    For each archetype x slot the newest decided record at the current hashes decides; while only a pending one
-    exists at the current hashes (or none yet), the newest decided older record keeps serving."""
+    Per archetype: once the current hashes hold a verdict (a checked mark, or any decided pair on any slot), only
+    current records serve. Before that, the newest decided older record per slot keeps serving."""
     if word_id not in ctx.words:
         return []
-    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for pair in store["words"].get(word_id, {"pairs": []})["pairs"]:
-        if pair["archetypeKey"] not in ctx.archetypes or pair["slot"] not in ctx.slots[pair["archetypeKey"]]:
-            continue
-        if pair["review"]["verdict"] != "pending":
-            groups.setdefault((pair["archetypeKey"], pair["slot"]), []).append(pair)
+    record = store["words"].get(word_id, {"pairs": [], "checked": []})
+    by_archetype: dict[str, list[dict[str, Any]]] = {}
+    for pair in record["pairs"]:
+        known = pair["archetypeKey"] in ctx.archetypes and pair["slot"] in ctx.slots[pair["archetypeKey"]]
+        if known and pair["review"]["verdict"] != "pending":
+            by_archetype.setdefault(pair["archetypeKey"], []).append(pair)
     served: list[dict[str, str]] = []
-    for (key, slot), decided in sorted(groups.items()):
+    for key, decided in sorted(by_archetype.items()):
         current = [p for p in decided if _is_current(p, word_id, ctx)]
-        pool = current or decided
-        winner = max(pool, key=lambda p: (p["review"]["reviewedAt"], p["matchedAt"]))
-        if winner["review"]["verdict"] == "accept" and winner["fit"] == "strong":
-            served.append({"archetypeKey": key, "slot": slot, "reasonCode": winner["reasonCode"]})
+        marked = any(
+            m["archetypeKey"] == key
+            and m["inputHash"] == ctx.words[word_id]
+            and m["archetypeHash"] == ctx.archetypes[key]
+            for m in record["checked"]
+        )
+        pool = current if (current or marked) else decided
+        slots: dict[str, dict[str, Any]] = {}
+        for pair in pool:
+            best = slots.get(pair["slot"])
+            if best is None or (pair["review"]["reviewedAt"], pair["matchedAt"]) > (
+                best["review"]["reviewedAt"],
+                best["matchedAt"],
+            ):
+                slots[pair["slot"]] = pair
+        for slot, winner in sorted(slots.items()):
+            if winner["review"]["verdict"] == "accept" and winner["fit"] == "strong":
+                served.append({"archetypeKey": key, "slot": slot, "reasonCode": winner["reasonCode"]})
     return served[:MAX_SERVED_MATCHES_PER_WORD]
 
 
@@ -502,7 +557,12 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("coverage", help="counts of servable, pending, rejected and stale matches")
     diff = sub.add_parser("delta", help="counts of word x archetype pairs that need a (re)match")
-    diff.add_argument("--dry-run", action="store_true", required=True, help="print counts only; nothing is written")
+    diff.add_argument(
+        "--dry-run",
+        action="store_true",
+        required=True,
+        help="print counts only; the store is not changed (the salt file is created on the first run)",
+    )
     args = parser.parse_args(argv)
 
     from english_engine import vocab_bank
@@ -512,7 +572,19 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as err:
         print(f"error: {err}")
         return 2
-    ctx = build_context(vocab_bank.load_bank(), load_archetypes(), get_salt())
+    try:
+        snapshot = vocab_bank.load_bank()
+    except FileNotFoundError:
+        print("error: no vocabulary snapshot yet; run `python -m english_engine.vocab_bank sync` first")
+        return 2
+    except ValueError:
+        print("error: the vocabulary snapshot could not be read; it was not changed")
+        return 2
+    try:
+        ctx = build_context(snapshot, load_archetypes(), get_salt())
+    except ValueError as err:
+        print(f"error: {err}")
+        return 2
     report = coverage(store, ctx) if args.cmd == "coverage" else delta_counts(store, ctx)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
