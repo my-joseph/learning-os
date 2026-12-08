@@ -39,6 +39,8 @@ The seed vault [ENG-T01-C01.json](../english_engine/language_vault/ENG-T01-C01.j
 
 Reviewed synthetic example items live in [english_archetype_examples.json](../tests/fixtures/english_archetype_examples.json). They are test fixtures, not Studio items.
 
+Authored item banks for the reading and writing channels live in `english_engine/item_banks/` (`ENG-T01-C01-reading.json`, `ENG-T01-C01-writing.json`) and are covered by `--privacy-scan`. Each item binds to one archetype format and its `trapTag`s must exist in that archetype's `errorPatterns`. See [English unified practice](english_unified_practice.md).
+
 ## Gap report
 
 Run `python -m scripts.english_archetype_gap [--json]` to report:

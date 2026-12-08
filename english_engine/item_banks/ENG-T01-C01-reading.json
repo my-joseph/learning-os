@@ -144,8 +144,8 @@
       "responseType": "mc",
       "context": "language-exchange app",
       "instruction": "Read the message and judge the statement using only the text.",
-      "passage": "Hello! My name is Tariq. I'm Moroccan, and I work in Lisbon.",
-      "statement": "Tariq is Portuguese.",
+      "passage": "Hello! My name is Tariq. I'm from Rabat, and I work in Lisbon.",
+      "statement": "Tariq is from Lisbon.",
       "prompt": "Choose the option that best matches the text.",
       "options": [
         "Supported",
@@ -157,7 +157,7 @@
         "0": "home-vs-origin",
         "2": "overlooks-stated-detail"
       },
-      "explanation": "Tariq says he is Moroccan; working in Lisbon does not make him Portuguese."
+      "explanation": "Tariq says he is from Rabat; working in Lisbon tells where he works, not where he is from."
     },
     {
       "variantId": "v3",
@@ -492,16 +492,16 @@
       "instruction": "Choose the grammatically correct sentence.",
       "prompt": "Devon introduces himself on his first day at the studio. Which sentence is correct?",
       "options": [
-        "I'm a honest designer.",
-        "I'm an honest designer.",
-        "I'm honest designer."
+        "I'm a actor.",
+        "I'm an actor.",
+        "I'm actor."
       ],
       "answerIndex": 1,
       "distractorTraps": {
         "0": "a-before-vowel-sound",
         "2": "missing-article"
       },
-      "explanation": "The h in honest is silent, so the next spoken sound is a vowel sound; use an."
+      "explanation": "Actor starts with a vowel sound, so use an before the singular job noun."
     },
     {
       "variantId": "v3",
@@ -514,18 +514,18 @@
       "responseType": "mc",
       "context": "club sign-up form",
       "instruction": "Choose the grammatically correct sentence.",
-      "prompt": "Rami fills in his role on the club sign-up form. Which sentence is correct?",
+      "prompt": "Rami fills in his job on the club sign-up form. Which sentence is correct?",
       "options": [
-        "I'm an university tutor.",
-        "I'm university tutor.",
-        "I'm a university tutor."
+        "I'm an waiter.",
+        "I'm waiter.",
+        "I'm a waiter."
       ],
       "answerIndex": 2,
       "distractorTraps": {
         "0": "an-before-consonant-sound",
         "1": "missing-article"
       },
-      "explanation": "University starts with a consonant /j/ sound, so use a rather than an."
+      "explanation": "Waiter starts with a consonant sound /w/, so use a rather than an."
     },
     {
       "variantId": "v4",

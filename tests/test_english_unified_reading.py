@@ -10,12 +10,13 @@ import shutil
 import subprocess
 import sys
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from english_engine import archetype_vault as av
-from english_engine import progress_files, unified_items, unified_results, unified_session, vocab_bank
+from english_engine import progress_files, unified_items, unified_results, unified_session
 from english_engine import word_stages as ws
 
 DAY1 = "2030-04-01"
@@ -291,8 +292,8 @@ def test_error_messages_never_echo_learner_input():
             "sessionId": sid,
             "itemId": start_out["item"]["itemId"],
             "answer": {SENTINEL: "val"},
-            "today": DAY1,
-        }
+        },
+        today=DAY1,
     )
     assert resp == {"error": "bad_request"}
     assert SENTINEL not in json.dumps(resp)
@@ -429,9 +430,18 @@ def test_all_four_reading_formats_end_to_end_grading_and_feedback():
             "sessionId": u02_sess["sessionId"],
             "itemId": u02_cur["itemId"],
             "answer": blank_payload,
-            "today": DAY1,
-        }
+        },
+        today=DAY1,
     ) == {"error": "empty_answer"}
+
+
+def _finish_reading(start_out: dict, today: str = DAY1) -> None:
+    """Answer every item of a started reading session so a later fresh start may replace it."""
+    all_items = {it["itemId"]: it for it in unified_items.load_reading_bank()}
+    cur = start_out["item"]
+    while cur is not None:
+        ans = _solve_answer(all_items[cur["itemId"]], public_item_view=cur)
+        cur = unified_session.answer(start_out["sessionId"], cur["itemId"], ans, today=today)["nextItem"]
 
 
 # --- Freshness & session lifecycle ------------------------------------------------------------------------------------
@@ -445,6 +455,7 @@ def test_freshness_prefers_unseen_items_and_covers_all_bindings():
     assert set(s1_formats) == {"grammar-form-choice", "reading-statement-check"}
     assert len(set(s1_store["itemIds"])) == 4
 
+    _finish_reading(s1)
     s2 = unified_session.start("ENG-T01-C01-U01", "reading", today=DAY1, fresh=True)
     s2_store = unified_session.load_session_store()["sessions"]["ENG-T01-C01-U01:reading"]
     assert s2["sessionId"] != s1["sessionId"]
@@ -455,6 +466,7 @@ def test_freshness_prefers_unseen_items_and_covers_all_bindings():
     }
 
     # Session 3 wraps cleanly once all 8 have been seen, still covering both bindings
+    _finish_reading(s2)
     unified_session.start("ENG-T01-C01-U01", "reading", today=DAY1, fresh=True)
     s3_store = unified_session.load_session_store()["sessions"]["ENG-T01-C01-U01:reading"]
     assert len(s3_store["itemIds"]) == 4
@@ -520,7 +532,8 @@ def test_session_lifecycle_resume_expiry_fresh_and_stale_item():
 
     # recentItemIds stays capped at MAX_RECENT_ITEM_IDS across repeated fresh sessions
     for _ in range(20):
-        unified_session.start("ENG-T01-C01-U01", "reading", today=DAY1, fresh=True)
+        nxt = unified_session.start("ENG-T01-C01-U01", "reading", today=DAY1, fresh=True)
+        _finish_reading(nxt)
     assert len(unified_session.load_session_store()["recentItemIds"]) == unified_session.MAX_RECENT_ITEM_IDS
 
 
@@ -621,15 +634,16 @@ def test_idempotency_late_commit_crash_recovery_and_no_nested_lock(monkeypatch):
     assert len(unified_results.load_store()["attempts"]) == 2
 
 
-# --- Isolation, channel guards, known_bank_words & legacy files -------------------------------------------------------
+# --- Isolation, channel guards & legacy files -------------------------------------------------------
 def test_channel_guards_allowlist_and_isolation_from_legacy_stores():
     for ch in ("listening", "speaking"):
         assert unified_session.dispatch({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": ch}) == {
             "error": "channel_unavailable"
         }
-    assert unified_session.dispatch({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "writing"}) == {
-        "error": "channel_not_ready"
-    }
+    # writing is selectable since 4b-2; a unit with no items in a channel is channel_not_ready
+    assert "error" not in unified_session.dispatch(
+        {"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "writing"}, today=DAY1
+    )
     assert unified_session.dispatch({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "vocab"}) == {
         "error": "bad_request"
     }
@@ -680,132 +694,6 @@ def test_channel_guards_allowlist_and_isolation_from_legacy_stores():
     assert chk.returncode == 0
 
 
-def test_known_bank_words_filters_by_stage_and_draft_and_writes_nothing():
-    assert unified_items.known_bank_words() == []
-
-    entries = [
-        {
-            "id": "p0",
-            "word": "zorbant",
-            "pos": ["noun"],
-            "meaningTh": "t0",
-            "sentence": "S0",
-            "metIn": "M0",
-            "originalLine": "O0",
-            "status": "New word",
-        },
-        {
-            "id": "p1",
-            "word": "glimbar",
-            "pos": ["verb"],
-            "meaningTh": "t1",
-            "sentence": "S1",
-            "metIn": "M1",
-            "originalLine": "O1",
-            "status": "Learning",
-        },
-        {
-            "id": "p2",
-            "word": "venzilo",
-            "pos": ["adjective"],
-            "meaningTh": "t2",
-            "sentence": "S2",
-            "metIn": "M2",
-            "originalLine": "O2",
-            "status": "Learning",
-        },
-        {
-            "id": "p3",
-            "word": "okdrun",
-            "pos": ["noun"],
-            "meaningTh": "t3",
-            "sentence": "S3",
-            "metIn": "M3",
-            "originalLine": "O3",
-            "status": "Learning",
-        },
-        {
-            "id": "p4",
-            "word": "tramby",
-            "pos": ["verb"],
-            "meaningTh": "t4",
-            "sentence": "S4",
-            "metIn": "M4",
-            "originalLine": "O4",
-            "status": "Draft",
-        },
-    ]
-    vocab_bank.save_bank({"entries": entries})
-
-    store = ws.new_store()
-
-    def _att(wid: str, idx: int, kind: str, day: str) -> dict:
-        return {
-            "attemptId": ws.opaque_id("attemptId", f"{wid}:{idx}"),
-            "wordId": wid,
-            "itemId": ws.opaque_id("itemId", f"{wid}:{idx}"),
-            "promptId": ws.opaque_id("promptId", f"{wid}:{idx}"),
-            "session": ws.opaque_id("session", f"s:{idx}"),
-            "kind": kind,
-            "result": ws.RESULT_CORRECT,
-            "help": False,
-            "date": day,
-        }
-
-    # p0 -> absent from store (stage 0)
-    # p1 -> stage 1 (meet only)
-    w1 = ws.opaque_word_id("p1")
-    assert ws.introduce_word(store, w1, "2030-01-01") == "introduced"
-    assert ws.record_attempt(store, _att(w1, 1, ws.KIND_MEET, "2030-01-01")) == "recorded"
-
-    # p2 -> stage 2 (3 grasp items across 2 days/sessions)
-    w2 = ws.opaque_word_id("p2")
-    assert ws.introduce_word(store, w2, "2030-01-01") == "introduced"
-    for idx, day in enumerate(["2030-01-02", "2030-01-02", "2030-01-03"], start=1):
-        assert ws.record_attempt(store, _att(w2, idx, ws.KIND_GRASP, day)) == "recorded"
-
-    # p3 -> stage 3 (grasp + 2 recall across 2 days)
-    w3 = ws.opaque_word_id("p3")
-    assert ws.introduce_word(store, w3, "2030-01-02") == "introduced"
-    for idx, (kind, day) in enumerate(
-        [
-            (ws.KIND_GRASP, "2030-01-02"),
-            (ws.KIND_GRASP, "2030-01-02"),
-            (ws.KIND_GRASP, "2030-01-03"),
-            (ws.KIND_RECALL, "2030-01-04"),
-            (ws.KIND_RECALL, "2030-01-05"),
-        ],
-        start=1,
-    ):
-        assert ws.record_attempt(store, _att(w3, idx, kind, day)) == "recorded"
-
-    # p4 -> stage 3 evidence, BUT marked Draft
-    w4 = ws.opaque_word_id("p4")
-    assert ws.introduce_word(store, w4, "2030-01-02") == "introduced"
-    for idx, (kind, day) in enumerate(
-        [
-            (ws.KIND_GRASP, "2030-01-02"),
-            (ws.KIND_GRASP, "2030-01-02"),
-            (ws.KIND_GRASP, "2030-01-03"),
-            (ws.KIND_RECALL, "2030-01-04"),
-            (ws.KIND_RECALL, "2030-01-05"),
-        ],
-        start=1,
-    ):
-        assert ws.record_attempt(store, _att(w4, idx, kind, day)) == "recorded"
-
-    ws.save_store(store)
-    before_stages = ws.store_path().read_text(encoding="utf-8")
-    before_bank = vocab_bank.bank_path().read_text(encoding="utf-8")
-
-    known = unified_items.known_bank_words()
-    assert [row["word"] for row in known] == ["okdrun"]
-    assert known[0]["stage"] >= unified_items.KNOWN_WORD_MIN_STAGE
-    assert set(known[0]) == {"wordId", "word", "pos", "meaningTh", "stage"}
-    assert ws.store_path().read_text(encoding="utf-8") == before_stages
-    assert vocab_bank.bank_path().read_text(encoding="utf-8") == before_bank
-
-
 # --- Corrupt/oversized store & containment ----------------------------------------------------------------------------
 def test_corrupt_oversized_and_symlink_session_store_rejected_without_overwriting(tmp_path, monkeypatch):
     path = unified_session.session_store_path()
@@ -820,9 +708,9 @@ def test_corrupt_oversized_and_symlink_session_store_rejected_without_overwritin
         path.write_text(bad_text, encoding="utf-8")
         with pytest.raises(ValueError, match="not changed"):
             unified_session.load_session_store()
-        assert unified_session.dispatch({"cmd": "units", "today": DAY1}) == {"error": "corrupt_store"}
+        assert unified_session.dispatch({"cmd": "units"}, today=DAY1) == {"error": "corrupt_store"}
         assert unified_session.dispatch(
-            {"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "reading", "today": DAY1}
+            {"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "reading"}, today=DAY1
         ) == {"error": "corrupt_store"}
         assert path.read_text(encoding="utf-8") == bad_text
 
@@ -892,16 +780,14 @@ def test_subprocess_cli_bridge(tmp_path):
 
     # units -> 0
     expected_units = {it["unitCode"] for it in unified_items.load_reading_bank()}
-    res_units = call_cli(json.dumps({"cmd": "units", "today": DAY1}))
+    res_units = call_cli(json.dumps({"cmd": "units"}))
     assert res_units.returncode == 0
     assert res_units.stderr == ""
     units_data = json.loads(res_units.stdout)
     assert {u["unitCode"] for u in units_data["units"]} == expected_units
 
     # start -> 0
-    res_start = call_cli(
-        json.dumps({"cmd": "start", "unitCode": "ENG-T01-C01-U04", "skillChannel": "reading", "today": DAY1})
-    )
+    res_start = call_cli(json.dumps({"cmd": "start", "unitCode": "ENG-T01-C01-U04", "skillChannel": "reading"}))
     assert res_start.returncode == 0
     assert res_start.stderr == ""
     start_data = json.loads(res_start.stdout)
@@ -909,7 +795,7 @@ def test_subprocess_cli_bridge(tmp_path):
     item1 = start_data["item"]
 
     # item -> 0
-    res_item = call_cli(json.dumps({"cmd": "item", "sessionId": sid, "today": DAY1}))
+    res_item = call_cli(json.dumps({"cmd": "item", "sessionId": sid}))
     assert res_item.returncode == 0
     assert res_item.stderr == ""
     assert json.loads(res_item.stdout)["item"]["itemId"] == item1["itemId"]
@@ -917,16 +803,14 @@ def test_subprocess_cli_bridge(tmp_path):
     # answer -> 0
     all_items = {it["itemId"]: it for it in unified_items.load_reading_bank()}
     ans1 = _solve_answer(all_items[item1["itemId"]], public_item_view=item1)
-    res_ans = call_cli(
-        json.dumps({"cmd": "answer", "sessionId": sid, "itemId": item1["itemId"], "answer": ans1, "today": DAY1})
-    )
+    res_ans = call_cli(json.dumps({"cmd": "answer", "sessionId": sid, "itemId": item1["itemId"], "answer": ans1}))
     assert res_ans.returncode == 0
     assert res_ans.stderr == ""
     ans_data = json.loads(res_ans.stdout)
     assert ans_data["outcome"] == "correct"
 
     # summary -> 0
-    res_sum = call_cli(json.dumps({"cmd": "summary", "sessionId": sid, "today": DAY1}))
+    res_sum = call_cli(json.dumps({"cmd": "summary", "sessionId": sid}))
     assert res_sum.returncode == 0
     assert res_sum.stderr == ""
     sum_data = json.loads(res_sum.stdout)
@@ -940,28 +824,30 @@ def test_subprocess_cli_bridge(tmp_path):
         "",
         json.dumps({"cmd": "units", "extra": 1}),
         json.dumps({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "reading", "fresh": "yes"}),
+        json.dumps({"cmd": "item", "sessionId": sid, "today": DAY1}),
         json.dumps({"cmd": "item", "sessionId": sid, "today": 123}),
+        json.dumps({"cmd": "units", "today": date.today().isoformat()}),
     ):
         bad_res = call_cli(bad_in)
         assert bad_res.returncode == 2
         assert bad_res.stderr == ""
         assert json.loads(bad_res.stdout) == {"error": "bad_request"}
 
-    # unavailable channel -> exit 7; writing -> exit 8
+    # unavailable channel -> exit 7; writing is selectable
     listen_res = call_cli(json.dumps({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "listening"}))
     assert listen_res.returncode == 7
     assert listen_res.stderr == ""
     assert json.loads(listen_res.stdout) == {"error": "channel_unavailable"}
 
     write_res = call_cli(json.dumps({"cmd": "start", "unitCode": "ENG-T01-C01-U01", "skillChannel": "writing"}))
-    assert write_res.returncode == 8
+    assert write_res.returncode == 0
     assert write_res.stderr == ""
-    assert json.loads(write_res.stdout) == {"error": "channel_not_ready"}
+    assert json.loads(write_res.stdout)["skillChannel"] == "writing"
 
     # corrupt session store -> exit 9
     sess_file = Path(env["PROGRESS_DIR"]) / "_english" / "unified_sessions.json"
     sess_file.write_text("{corrupt", encoding="utf-8")
-    corrupt_res = call_cli(json.dumps({"cmd": "units", "today": DAY1}))
+    corrupt_res = call_cli(json.dumps({"cmd": "units"}))
     assert corrupt_res.returncode == 9
     assert corrupt_res.stderr == ""
     assert json.loads(corrupt_res.stdout) == {"error": "corrupt_store"}
