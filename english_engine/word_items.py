@@ -2,8 +2,9 @@
 
 Builds practice items per word and stage from the word's own local fields (`word`, `pos`, `sentence`, `useFor`,
 and `meaningTh` as a last-resort hint) plus the learner's other words as distractors. No model is called and no
-text leaves the machine. `originalLine` and `metIn` are never used in any prompt; stage 1 shows them only through
-`meet_card`, a local display that the caller renders on this computer.
+text leaves the machine (this is Option A item building; the planned word↔archetype matcher is governed by
+docs/english_unified_practice.md). `originalLine` and `metIn` are never used in any prompt; stage 1 shows them only
+through `meet_card`, a local display that the caller renders on this computer.
 
 Items carry opaque ids (`opaque_id`), their stage, type and an accepted set. `public_item` strips the answer key
 before an item is sent to any client. `check` grades an answer and `to_attempt_result` / `attempt_for` plug the result
