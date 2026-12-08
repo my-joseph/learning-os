@@ -673,20 +673,46 @@ export function useDrill({
   // snapshot while in flight; if the request fails the in-memory time is written back.
   const timerInFlightRef = useRef<Set<string>>(new Set());
   const inFlightAttemptRef = useRef<Map<string, { sentDurationMs: number; resetDuringFlight: boolean }>>(new Map());
-  const setTimerInFlight = useCallback((probId: string, inFlight: boolean) => {
-    if (inFlight) timerInFlightRef.current.add(probId);
-    else timerInFlightRef.current.delete(probId);
-    saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now(), Array.from(timerInFlightRef.current));
+  const getInFlightResetOffsets = useCallback((): Record<string, number> => {
+    const offsets: Record<string, number> = {};
+    inFlightAttemptRef.current.forEach((entry, probId) => {
+      if (entry.resetDuringFlight && entry.sentDurationMs > 0) {
+        offsets[probId] = entry.sentDurationMs;
+      }
+    });
+    return offsets;
   }, []);
+
+  const persistTimerSnapshot = useCallback(
+    (state: TelemetryTimerState, now: number = Date.now()) => {
+      saveTimerSnapshot(
+        timerDrillIdRef.current,
+        state,
+        now,
+        Array.from(timerInFlightRef.current),
+        getInFlightResetOffsets()
+      );
+    },
+    [getInFlightResetOffsets]
+  );
+
+  const setTimerInFlight = useCallback(
+    (probId: string, inFlight: boolean) => {
+      if (inFlight) timerInFlightRef.current.add(probId);
+      else timerInFlightRef.current.delete(probId);
+      persistTimerSnapshot(timerStateRef.current, Date.now());
+    },
+    [persistTimerSnapshot]
+  );
 
   const commitTimerState = useCallback(
     (next: TelemetryTimerState, now: number = Date.now()) => {
       timerStateRef.current = next;
       setTimerState(next);
       setTimerNow(now);
-      saveTimerSnapshot(timerDrillIdRef.current, next, now, Array.from(timerInFlightRef.current));
+      persistTimerSnapshot(next, now);
     },
-    []
+    [persistTimerSnapshot]
   );
 
   const activeProbId =
@@ -721,14 +747,14 @@ export function useDrill({
       commitTimerState(setVisibility(timerStateRef.current, isVisible, now), now);
     };
     // A refresh or close: store the attempt time so far (visible time only) for the reload to resume.
-    const handlePageHide = () => saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, Date.now(), Array.from(timerInFlightRef.current));
+    const handlePageHide = () => persistTimerSnapshot(timerStateRef.current, Date.now());
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", handlePageHide);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
     };
-  }, [commitTimerState]);
+  }, [commitTimerState, persistTimerSnapshot]);
 
   const isTimerRunning =
     Boolean(currentDrill) &&
@@ -750,11 +776,11 @@ export function useDrill({
       if (wholeSec !== lastWholeSec) {
         lastWholeSec = wholeSec;
         setTimerNow(now);
-        saveTimerSnapshot(timerDrillIdRef.current, timerStateRef.current, now, Array.from(timerInFlightRef.current));
+        persistTimerSnapshot(timerStateRef.current, now);
       }
     }, 250);
     return () => window.clearInterval(id);
-  }, [isTimerRunning, activeProbId]);
+  }, [isTimerRunning, activeProbId, persistTimerSnapshot]);
 
   const pausedBeforeVariantRef = useRef<boolean | null>(null);
   const handleToggleTimerPause = useCallback(() => {
@@ -983,8 +1009,8 @@ export function useDrill({
           normalizedDoc.problems.map((p) => p.id),
           lockedIds
         );
-        if (initialProbId && lockedIds.includes(initialProbId)) {
-          loadedTimer = stopProblemTimer(loadedTimer, initialProbId);
+        for (const lockedId of lockedIds) {
+          loadedTimer = stopProblemTimer(loadedTimer, lockedId);
         }
         commitTimerState(loadedTimer, now);
         setCurrentDrill(normalizedDoc);
@@ -1141,6 +1167,10 @@ export function useDrill({
           console.error("[check-answer] raw error:", rawResult.message);
         }
 
+        if (inFlightEntry && inFlightAttemptRef.current.get(probId) === inFlightEntry) {
+          inFlightAttemptRef.current.delete(probId);
+        }
+        timerInFlightRef.current.delete(probId);
         commitTimerState(applied.nextTimerState, now);
         if (applied.partsToReveal.length > 0) {
           void saveAndReveal(nextDoc, probId, applied.partsToReveal);

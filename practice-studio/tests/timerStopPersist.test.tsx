@@ -289,12 +289,12 @@ describe("question clock: stops after correct, resumes after refresh", () => {
     const timer = createTelemetryTimerState("Q01", true, false, fakeNow);
     const ts = new Date(fakeNow + 5000).toISOString();
     const right = computeCheckAnswerTransition(
-      makeDoc(), "Q01", "1/2", { verdict: "correct", message: "ok", ts }, timer, fakeNow + 5000
+      makeDoc(), "Q01", "1/2", { verdict: "correct", message: "ok", ts, components: [], diagnostics: [] }, timer, fakeNow + 5000
     )!;
     assert.equal(right.nextTimerState.problems.Q01.stopped, true);
     assert.equal(getAttemptRawElapsedMs(right.nextTimerState, "Q01", fakeNow + 60_000), 0);
     const wrong = computeCheckAnswerTransition(
-      makeDoc(), "Q01", "9", { verdict: "incorrect", message: "no", ts }, timer, fakeNow + 5000
+      makeDoc(), "Q01", "9", { verdict: "incorrect", message: "no", ts, components: [], diagnostics: [] }, timer, fakeNow + 5000
     )!;
     assert.ok(!wrong.nextTimerState.problems.Q01.stopped);
     assert.equal(getAttemptRawElapsedMs(wrong.nextTimerState, "Q01", fakeNow + 8000), 3000);
@@ -460,5 +460,65 @@ describe("question clock: stops after correct, resumes after refresh", () => {
     assert.equal(display("Q02"), 3500, "Legacy snapshot loads unchanged");
     await act(async () => { live().handleResetQuestionTimer("Q01"); });
     assert.equal(display("Q01"), 4000, "Locked problem ignores resetQuestionTimer");
+  });
+
+  it("refresh BEFORE an in-flight check settles after reset keeps offset + sentDurationMs", async () => {
+    doc.problems[0].state.durationMs = 10_000;
+    const first = await mount();
+    advance(5000); // 10 s recorded + 5 s unsent
+
+    hold(
+      (u) => u.startsWith("/api/check-answer"),
+      () => json({ verdict: "incorrect", message: "No.", ts: new Date(fakeNow).toISOString() })
+    );
+    void first.live().handleCheckAnswer("Q01", "9");
+    await act(async () => { await Promise.resolve(); });
+
+    // Learner resets question timer while check is in flight, waits 3 s, then refreshes BEFORE settle
+    await act(async () => { first.live().handleResetQuestionTimer("Q01"); });
+    advance(3000);
+    assert.equal(first.display("Q01"), 3000, "Before refresh: clock shows 00:03");
+
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+
+    // Server recorded 15 s (10 s + 5 s) and no client settle followed
+    doc = makeDoc();
+    doc.problems[0].state.durationMs = 15_000;
+    doc.problems[0].state.attempts = [
+      { ts: "2026-12-05T10:05:00.000Z", input: "9", verdict: "incorrect", durationMs: 15_000 } as never,
+    ];
+    advance(1000);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 0, "After refresh: pre-reset 15 s stays offset (shows 00:00, not 00:15)");
+    advance(2000);
+    assert.equal(second.display("Q01"), 2000, "Counts on cleanly after refresh");
+  });
+
+  it("reset followed by a correct answer survives refresh at the locked post-reset time", async () => {
+    doc.problems[0].state.durationMs = 10_000;
+    const first = await mount();
+    await act(async () => { first.live().handleResetQuestionTimer("Q01"); });
+    assert.equal(first.display("Q01"), 0);
+
+    advance(3000);
+    assert.equal(first.display("Q01"), 3000);
+
+    await act(async () => { await first.live().handleCheckAnswer("Q01", "1/2"); });
+    assert.equal(first.display("Q01"), 3000, "Before refresh: locked clock shows 00:03");
+    advance(10_000);
+    assert.equal(first.display("Q01"), 3000, "Locked clock stays at 00:03 while open");
+
+    domWindow.dispatchEvent(new domWindow.Event("pagehide"));
+    await unmount();
+
+    // Reload locked problem with full 13 s recorded on disk
+    doc = makeDoc(["Q01"]);
+    doc.problems[0].state.durationMs = 13_000;
+    advance(5000);
+    const second = await mount();
+    assert.equal(second.display("Q01"), 3000, "After refresh: locked clock still shows 00:03, not 00:13");
+    advance(10_000);
+    assert.equal(second.display("Q01"), 3000, "After refresh: locked clock remains frozen");
   });
 });

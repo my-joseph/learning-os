@@ -309,29 +309,49 @@ export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
 /** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
 const MAX_RESTORED_MS = 24 * 3_600_000;
 
+/** Longest display offset a snapshot may restore: 1 year in ms. */
+export const MAX_RESTORED_OFFSET_MS = 31_536_000_000;
+
 function normalizePositiveMs(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function normalizeRestoredOffsetMs(value: unknown): number {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_RESTORED_OFFSET_MS
+    ? value
+    : 0;
+}
+
 /**
  * Capture the in-progress attempt time per problem (running time up to `now` included).
- * Stopped problems and empty entries are left out; time the page was closed is never part of it.
+ * Stopped and excluded (in-flight) problems keep their display offset while dropping attempt time
+ * and hints; empty entries are left out.
  */
 export function snapshotTimerState(
   state: TelemetryTimerState,
   now: number = Date.now(),
-  excludeIds: ReadonlyArray<string> = []
+  excludeIds: ReadonlyArray<string> = [],
+  extraOffsetsMs: Readonly<Record<string, number>> = {}
 ): TimerSnapshot {
   const problems: TimerSnapshot["problems"] = {};
   const excluded = new Set(excludeIds);
-  for (const [id, prob] of Object.entries(state.problems)) {
-    if (prob.stopped || excluded.has(id)) continue;
-    const accumulatedMs = Math.round(getAttemptRawElapsedMs(state, id, now));
-    const displayOffsetMs = Math.round(normalizePositiveMs(prob.displayOffsetMs));
-    if (accumulatedMs <= 0 && prob.hintsRevealed <= 0 && displayOffsetMs <= 0) continue;
+  const ids = Array.from(new Set([...Object.keys(state.problems), ...Object.keys(extraOffsetsMs)]));
+  for (const id of ids) {
+    const prob = state.problems[id];
+    const excludeAttempt = Boolean(prob?.stopped) || excluded.has(id);
+    const accumulatedMs =
+      excludeAttempt || !prob ? 0 : Math.round(getAttemptRawElapsedMs(state, id, now));
+    const hintsRevealed = excludeAttempt || !prob ? 0 : prob.hintsRevealed;
+    const displayOffsetMs = Math.round(
+      normalizePositiveMs(prob?.displayOffsetMs) + normalizePositiveMs(extraOffsetsMs[id])
+    );
+    if (accumulatedMs <= 0 && hintsRevealed <= 0 && displayOffsetMs <= 0) continue;
     problems[id] = {
       accumulatedMs,
-      hintsRevealed: prob.hintsRevealed,
+      hintsRevealed,
       ...(displayOffsetMs > 0 ? { displayOffsetMs } : {}),
     };
   }
@@ -339,9 +359,9 @@ export function snapshotTimerState(
 }
 
 /**
- * Apply a snapshot to a freshly created state. Unknown, stopped or excluded problems and invalid
- * numbers are ignored. The running clock of the active problem keeps its own start, so only the
- * stored attempt time is added.
+ * Apply a snapshot to a freshly created state. Unknown problems and invalid numbers are ignored;
+ * stopped or excluded problems keep only their display offset (dropping attempt time and hints).
+ * The running clock of the active problem keeps its own start, so only the stored attempt time is added.
  */
 export function restoreTimerSnapshot(
   state: TelemetryTimerState,
@@ -360,13 +380,14 @@ export function restoreTimerSnapshot(
   const excluded = new Set(excludeIds);
   const problems = { ...state.problems };
   for (const [id, saved] of Object.entries(snapshot.problems)) {
-    if (!valid.has(id) || excluded.has(id) || !saved || problems[id]?.stopped) continue;
+    if (!valid.has(id) || !saved) continue;
+    const excludeAttempt = excluded.has(id) || Boolean(problems[id]?.stopped);
     const ms = Number(saved.accumulatedMs);
     const hints = Number(saved.hintsRevealed);
-    const rawOffset = Number(saved.displayOffsetMs);
-    const accumulatedMs = Number.isFinite(ms) && ms > 0 ? Math.min(MAX_RESTORED_MS, ms) : 0;
-    const hintsRevealed = Number.isInteger(hints) && hints > 0 ? hints : 0;
-    const displayOffsetMs = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
+    const accumulatedMs =
+      !excludeAttempt && Number.isFinite(ms) && ms > 0 ? Math.min(MAX_RESTORED_MS, ms) : 0;
+    const hintsRevealed = !excludeAttempt && Number.isInteger(hints) && hints > 0 ? hints : 0;
+    const displayOffsetMs = normalizeRestoredOffsetMs(saved.displayOffsetMs);
     if (accumulatedMs === 0 && hintsRevealed === 0 && displayOffsetMs === 0) continue;
     const base = problems[id] || { accumulatedMs: 0, lastActiveStart: null, hintsRevealed: 0 };
     const nextOffset = normalizePositiveMs(base.displayOffsetMs) + displayOffsetMs;

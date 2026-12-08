@@ -27,13 +27,14 @@ export function saveTimerSnapshot(
   drillId: string | null,
   state: TelemetryTimerState,
   now: number = Date.now(),
-  excludeIds: ReadonlyArray<string> = []
+  excludeIds: ReadonlyArray<string> = [],
+  extraOffsetsMs: Readonly<Record<string, number>> = {}
 ): void {
   if (!drillId) return;
   try {
     const store = storage();
     if (!store) return;
-    const snapshot = snapshotTimerState(state, now, excludeIds);
+    const snapshot = snapshotTimerState(state, now, excludeIds, extraOffsetsMs);
     if (Object.keys(snapshot.problems).length === 0) store.removeItem(KEY_PREFIX + drillId);
     else store.setItem(KEY_PREFIX + drillId, JSON.stringify(snapshot));
   } catch {

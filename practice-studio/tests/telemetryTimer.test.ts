@@ -24,6 +24,7 @@ import {
   getDrillTotalMs,
   formatTimerClock,
   MAX_ATTEMPT_DURATION_MS,
+  MAX_RESTORED_OFFSET_MS,
 } from "../src/lib/telemetryTimer";
 
 function assert(condition: boolean, msg: string) {
@@ -516,6 +517,58 @@ runCase("snapshot/restore: persists displayOffsetMs, supports legacy v1, ignores
   assert(!badOffsets.problems.Q01?.displayOffsetMs && getAttemptRawElapsedMs(badOffsets, "Q01", reload) === 0, "Negative offset is ignored");
   assert(badOffsets.problems.Q02?.accumulatedMs === 1000 && !badOffsets.problems.Q02.displayOffsetMs, "NaN offset is ignored");
   assert(!badOffsets.problems.Q03, "Infinite offset is ignored");
+
+  // Cap at 1 year (MAX_RESTORED_OFFSET_MS) and reject numeric strings
+  const cappedOffsets = restoreTimerSnapshot(
+    createTelemetryTimerState("Q01", true, false, reload),
+    {
+      v: 1,
+      savedAt: reload,
+      problems: {
+        Q01: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: MAX_RESTORED_OFFSET_MS },
+        Q02: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: MAX_RESTORED_OFFSET_MS + 1 },
+        Q03: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: "5000" as unknown as number },
+      },
+    },
+    ["Q01", "Q02", "Q03"],
+    [],
+    reload
+  );
+  assert(cappedOffsets.problems.Q01?.displayOffsetMs === MAX_RESTORED_OFFSET_MS, "1-year boundary offset is accepted");
+  assert(!cappedOffsets.problems.Q02, "Offset above 1 year is ignored");
+  assert(!cappedOffsets.problems.Q03, "Numeric string offset is ignored");
+
+  // Stopped (locked) and excluded (in-flight) problems keep displayOffsetMs while excluding attempt time/hints
+  let lockedAndInFlight = createTelemetryTimerState("Q01", true, false, t0);
+  lockedAndInFlight = {
+    ...lockedAndInFlight,
+    problems: {
+      Q01: { accumulatedMs: 4000, lastActiveStart: null, hintsRevealed: 2, stopped: true, displayOffsetMs: 10_000 },
+      Q02: { accumulatedMs: 3000, lastActiveStart: null, hintsRevealed: 1, displayOffsetMs: 12_000 },
+    },
+  };
+  const separateSnap = snapshotTimerState(lockedAndInFlight, t0 + 1000, ["Q02"], { Q02: 5000 });
+  assert(separateSnap.problems.Q01?.accumulatedMs === 0 && separateSnap.problems.Q01?.hintsRevealed === 0, "Stopped problem excludes attempt time and hints");
+  assert(separateSnap.problems.Q01?.displayOffsetMs === 10_000, "Stopped problem keeps displayOffsetMs");
+  assert(separateSnap.problems.Q02?.accumulatedMs === 0 && separateSnap.problems.Q02?.hintsRevealed === 0, "In-flight problem excludes attempt time and hints");
+  assert(separateSnap.problems.Q02?.displayOffsetMs === 17_000, "In-flight reset stores offset + sentDurationMs");
+
+  const restoredLocked = restoreTimerSnapshot(
+    stopProblemTimer(createTelemetryTimerState("Q01", true, false, reload), "Q01"),
+    {
+      v: 1,
+      savedAt: reload,
+      problems: {
+        Q01: { accumulatedMs: 4000, hintsRevealed: 2, displayOffsetMs: 10_000 },
+      },
+    },
+    ["Q01"],
+    ["Q01"],
+    reload
+  );
+  assert(restoredLocked.problems.Q01?.stopped === true, "Locked problem stays stopped");
+  assert(restoredLocked.problems.Q01?.accumulatedMs === 0 && restoredLocked.problems.Q01?.hintsRevealed === 0, "Locked problem excludes attempt time and hints");
+  assert(restoredLocked.problems.Q01?.displayOffsetMs === 10_000, "Locked problem restores displayOffsetMs");
 });
 
 console.log(`\nAll ${passed} Telemetry Timer test cases PASSED.`);
