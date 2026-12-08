@@ -253,6 +253,11 @@
     "docs/sources.md",
     "docs/english_format_extraction.md"
   ],
+  "english_engine/word_matches.py": [
+    "docs/english_unified_practice.md",
+    "rules/01_arch.md",
+    "CLAUDE.md"
+  ],
   "english_engine/archetype_*": [
     "docs/english_archetypes.md",
     "docs/english_format_extraction.md",
