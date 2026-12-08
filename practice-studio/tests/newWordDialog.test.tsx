@@ -256,3 +256,41 @@ it("keeps the draft text and the form usable after a failed draft save", async (
     assert.equal(t.added.length, 0);
   } finally { await t.cleanup(); }
 });
+
+it("shows pilot or dry-run wording instead of draft wording when Notion was not written", async () => {
+  for (const [result, text] of [
+    [{ ...SUCCESS, notionSynced: false }, /Saved to the pilot snapshot\./],
+    [{ ...SUCCESS, notionSynced: false, localSynced: false }, /Dry run made no changes/],
+  ] as const) {
+    const t = await mount(() => reply(200, result));
+    try {
+      await t.click("New word");
+      await t.type("Word", "glimbar");
+      await t.click("Save as draft");
+      assert.match(t.dialog()?.textContent ?? "", text);
+      assert.doesNotMatch(t.dialog()?.textContent ?? "", /Saved as a draft|Finish it in Notion/);
+    } finally { await t.cleanup(); }
+  }
+});
+
+it("points to the Drafts view when a draft save outcome is unknown, and keeps both buttons disabled while saving", async () => {
+  let resolve!: (response: Response) => void;
+  let attempt = 0;
+  const t = await mount(() => (attempt++ ? reply(500, { error: "something_new" }) : new Promise<Response>((done) => { resolve = done; })));
+  try {
+    await t.click("New word");
+    await t.type("Word", "glimbar");
+    await t.click("Save as draft");
+    assert.equal(t.button("Saving draft...").disabled, true);
+    const saveWord = Array.from(t.dialog()!.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Save word");
+    assert.equal(saveWord?.disabled, true);
+    const draft = t.button("Saving draft...");
+    assert.equal(draft.textContent?.includes("Saving draft..."), true);
+    assert.ok(draft.querySelector('[class*="motion-reduce:animate-none"]'));
+    assert.ok(draft.querySelector(".grid .invisible"), "label and busy text share one cell, so the width does not change");
+    await act(async () => { resolve(reply(500, { error: "something_new" })); });
+    await t.click("Save as draft");
+    assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /Check Notion \(Drafts view\) before trying again/);
+    assert.doesNotMatch(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /My words or Notion/);
+  } finally { await t.cleanup(); }
+});

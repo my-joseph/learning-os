@@ -438,8 +438,9 @@ def add_word(
                     entry[key] = validated[key]
 
         add_flags([*entries, entry], known=known)
+        pool = [e for e in entries if not is_draft(e)]  # sessions never see drafts, so neither does this check
         playable = not is_draft(entry) and bool(
-            word_items.build_items(entry, 2, pool=entries) or word_items.build_items(entry, 3, pool=entries)
+            word_items.build_items(entry, 2, pool=pool) or word_items.build_items(entry, 3, pool=pool)
         )
         summary = {"flags": entry["flags"], "playableInMyWords": playable}
         if dry_run:

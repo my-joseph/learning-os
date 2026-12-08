@@ -127,6 +127,10 @@ def test_a_bank_of_only_drafts_is_an_empty_bank():
         entry["status"] = "Draft"
     write_bank(entries)
     assert sess.plan(DAY1)["state"] == "empty_bank"
+    assert sess.plan(DAY1)["onlyDrafts"] is True
+    assert sess.summary(DAY1) == {"state": "empty_bank", "today": DAY1, "onlyDrafts": True}
+    write_bank([])
+    assert "onlyDrafts" not in sess.plan(DAY1) and "onlyDrafts" not in sess.summary(DAY1)
 
 
 def test_nothing_due_and_no_new_words_is_an_empty_state():

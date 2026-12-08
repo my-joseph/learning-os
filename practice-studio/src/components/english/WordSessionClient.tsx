@@ -417,7 +417,9 @@ export function WordSessionClient() {
           <Button type="button" variant="outline" onClick={reloadPlan}>Check again</Button>
         </div>
       }>
-        <p>Add a word here, or import your existing vocabulary with <code>python -m english_engine.vocab_bank sync</code>.</p>
+        {plan.onlyDrafts
+          ? <p>Your words are drafts. Finish them in Notion (Drafts view), then they will show up here.</p>
+          : <p>Add a word here, or import your existing vocabulary with <code>python -m english_engine.vocab_bank sync</code>.</p>}
       </Notice>
     </Shell>;
   }
