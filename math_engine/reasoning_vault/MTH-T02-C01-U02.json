@@ -1,7 +1,7 @@
 {
   "unitCode": "MTH-T02-C01-U02",
   "topicTitle": "Quadratic Equations",
-  "description": "Reasoning vault for quadratic equations aligned with OpenStax Algebra and Trigonometry 2e §2.5: factoring and the zero product property, square root property (over R and C), completing the square, quadratic formula, discriminant classification, derivation flaw diagnosis, and constrained quadratic modeling. Thai source review (2026-11-21) produced one quadratic-inequality composition card carried to U04; no new in-scope equation archetype was uncovered.",
+  "description": "Reasoning vault for quadratic equations aligned with OpenStax Algebra and Trigonometry 2e §2.5: factoring and the zero product property, square root property (over R and C), completing the square, quadratic formula, L2 chained equation solving, reverse coefficient recovery from real and complex conjugate roots, method selection and structure recognition, discriminant classification and impossibility, derivation flaw diagnosis, constrained quadratic modeling, and Vieta-discriminant parameter synthesis.",
   "archetypes": [
     {
       "unitCode": "MTH-T02-C01-U02",
@@ -56,14 +56,18 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots."
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "sourceCards": [
+        "CORE-MTH-T02-C01-U02-b1-factor-common",
+        "CORE-MTH-T02-C01-U02-b1-monic-trinomial"
+      ]
     },
     {
       "unitCode": "MTH-T02-C01-U02",
       "archetypeKey": "t02-c01-u02-square-root-property",
       "level": 1,
       "name": "Solving Quadratic Equations via the Square Root Property",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5 — Solving Quadratics by the Square Root Property",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: mathematics-vision-project, tyler-wallace-algebra",
       "coreConcept": "Isolate the squared expression u^2 = k (where u = x - h) before taking square roots of both sides to get u = ±sqrt(k), yielding two real roots when k > 0 or complex conjugate roots when k < 0.",
       "mentalModel": "Squaring erases sign, so undoing a square must restore both positive and negative branches around the shift h.",
       "governingRelation": "a(x - h)^2 = c \\implies (x - h)^2 = \\frac{c}{a} \\implies x = h \\pm \\sqrt{\\frac{c}{a}}",
@@ -93,7 +97,7 @@
       "archetypeKey": "t02-c01-u02-factoring-nonmonic-rearrange",
       "level": 2,
       "name": "Rearranging and Factoring Non-Monic Quadratic Equations",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: smartmathpro",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: smartmathpro, mathematics-vision-project",
       "coreConcept": "Move all terms to one side so the right-hand side is strictly 0, remove any common numerical factor, and factor ax^2 + bx + c = 0 by AC-splitting/grouping before applying the Zero Product Property.",
       "mentalModel": "The Zero Product Property holds exclusively for 0; setting a product equal to any non-zero constant k gives infinitely many factor pairs.",
       "governingRelation": "ax^2 + bx + c = d \\implies ax^2 + bx + (c - d) = 0",
@@ -121,14 +125,17 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots."
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "sourceCards": [
+        "CORE-MTH-T02-C01-U02-b1-nonmonic-grouping"
+      ]
     },
     {
       "unitCode": "MTH-T02-C01-U02",
       "archetypeKey": "t02-c01-u02-completing-the-square",
       "level": 2,
       "name": "Solving Quadratic Equations by Completing the Square",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5 — Completing the Square",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: mathematics-vision-project, tyler-wallace-algebra",
       "coreConcept": "Move the constant term to the right, divide every term by the leading coefficient a when a != 1, add (b/(2a))^2 to both sides to form a perfect-square trinomial (x + b/(2a))^2, and apply the square root property.",
       "mentalModel": "Reshaping x^2 + px into a geometric square of side (x + p/2) requires adding the corner piece (p/2)^2 to both sides of the balance.",
       "governingRelation": "x^2 + px = q \\implies \\left(x + \\frac{p}{2}\\right)^2 = q + \\left(\\frac{p}{2}\\right)^2",
@@ -158,7 +165,7 @@
       "archetypeKey": "t02-c01-u02-quadratic-formula",
       "level": 2,
       "name": "Solving Quadratic Equations Using the Quadratic Formula",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: tyler-wallace-algebra",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: tyler-wallace-algebra, mathematics-vision-project",
       "coreConcept": "Put the equation into standard form ax^2 + bx + c = 0, read signed coefficients a, b, c carefully, and compute x = (-b ± sqrt(b^2 - 4ac)) / (2a), simplifying radicals and extracting i when the discriminant is negative.",
       "mentalModel": "The quadratic formula packages completing the square once and for all, separating the axis of symmetry (-b/(2a)) from the symmetric offset (±sqrt(Δ)/(2a)).",
       "governingRelation": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
@@ -187,6 +194,16 @@
           "trapTag": "t02-c01-u02-formula-not-general-trap",
           "description": "Treat the general formula as unusable when factoring or completing the square appears more convenient.",
           "trapFormula": "\\text{quadratic formula marked unavailable}"
+        },
+        {
+          "trapTag": "t02-c01-u02-unshifted-constant-sign-in-formula-trap",
+          "description": "Substitute the constant term directly from the opposite side without flipping its sign when moving to standard form.",
+          "trapFormula": "ax^2 + bx = c \\implies c_{\\text{used}} = +c \\text{ instead of } -c"
+        },
+        {
+          "trapTag": "t02-c01-u02-discriminant-added-product-term-trap",
+          "description": "Add rather than subtract four times the outer-coefficient product inside the radical.",
+          "trapFormula": "\\Delta_{\\text{err}} = b^2 + 4ac"
         }
       ],
       "versatileDomains": [],
@@ -199,7 +216,7 @@
       "archetypeKey": "t02-c01-u02-discriminant-classification",
       "level": 2,
       "name": "Root Classification and Threshold Analysis via the Discriminant",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: nzqa-ncea, mathsgenie, thai-exams",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: nzqa-ncea, mathsgenie, thai-exams, rathcenter",
       "coreConcept": "Evaluate Δ = b^2 - 4ac on standard form ax^2 + bx + c = 0 to determine whether the equation has two distinct real solutions (Δ > 0), one repeated real solution (Δ = 0), or two non-real complex conjugate solutions (Δ < 0), and solve for unknown coefficient thresholds.",
       "mentalModel": "The discriminant sits inside the square root and determines whether the symmetric offset from the vertex -b/(2a) is real positive, zero, or purely imaginary.",
       "governingRelation": "\\Delta = b^2 - 4ac \\;\\begin{cases} > 0 & \\text{two distinct real roots} \\\\ = 0 & \\text{one repeated real root} \\\\ < 0 & \\text{two complex conjugate roots} \\end{cases}",
@@ -228,6 +245,11 @@
           "trapTag": "t02-c01-u02-repeated-root-counted-distinct-trap",
           "description": "Describe a repeated solution as two distinct values rather than one value with multiplicity two.",
           "trapFormula": "\\Delta=0 \\implies 2 \\text{ distinct roots}"
+        },
+        {
+          "trapTag": "t02-c01-u02-discriminant-impossibility-misstated-trap",
+          "description": "Compute a negative discriminant for a real-parameter quadratic without concluding that no real parameter value satisfies the condition.",
+          "trapFormula": "\\Delta < 0 \\text{ without concluding no real parameter exists}"
         }
       ],
       "versatileDomains": [],
@@ -321,7 +343,7 @@
       "archetypeKey": "t02-c01-u02-discriminant-vieta-parameter-synthesis",
       "level": 4,
       "name": "Parameter Synthesis from Discriminant Feasibility and Root Relations",
-      "source": "OpenStax Algebra and Trigonometry 2e §2.5 (beyond-the-book synthesis extension)",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: smartmathpro, nzqa-ncea",
       "coreConcept": "Determine an unknown coefficient parameter in a quadratic equation by coupling a root-structure relation (such as repeated root Δ = 0, difference/sum/product of roots via Vieta's formulas, or a given ratio of roots) with the discriminant feasibility condition and rejecting parameter branches that violate realness or positivity.",
       "mentalModel": "Root conditions produce a quadratic (or algebraic) constraint on the parameter itself; every candidate parameter must be checked back against Δ and any side conditions.",
       "governingRelation": "r_1 + r_2 = -\\frac{b}{a},\\quad r_1 r_2 = \\frac{c}{a},\\quad \\Delta = b^2 - 4ac",
@@ -340,6 +362,21 @@
           "trapTag": "t02-c01-u02-forgot-square-negative-b-trap",
           "description": "Writing -b^2 instead of +b^2 in the discriminant constraint for the parameter.",
           "trapFormula": "-b^2 - 4ac"
+        },
+        {
+          "trapTag": "cx-vieta-sign",
+          "description": "Forgetting the leading minus sign in the sum-of-roots relation r_1 + r_2 = -b/a.",
+          "trapFormula": "r_1 + r_2 = b/a"
+        },
+        {
+          "trapTag": "cx-size-squared-vs-square",
+          "description": "Computing the square of a complex root z^2 instead of its modulus squared |z|^2 = z \\bar{z} = c/a when evaluating symmetric expressions.",
+          "trapFormula": "z^2 \\text{ instead of } |z|^2 = z\\bar{z}"
+        },
+        {
+          "trapTag": "t02-c01-u02-discriminant-impossibility-misstated-trap",
+          "description": "Obtaining a negative discriminant on the derived real-parameter quadratic without concluding that no real parameter satisfies the coupled condition.",
+          "trapFormula": "\\Delta_k < 0 \\text{ left unresolved}"
         }
       ],
       "versatileDomains": [
@@ -348,6 +385,175 @@
       ],
       "usedContexts": [],
       "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots."
+    },
+    {
+      "unitCode": "MTH-T02-C01-U02",
+      "archetypeKey": "t02-c01-u02-complete-square-and-extract-roots-chain",
+      "level": 2,
+      "name": "Chained Completing the Square and Square-Root Extraction",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: mathematics-vision-project",
+      "operations": [
+        "complete-the-square",
+        "square-root-property"
+      ],
+      "coreConcept": "Take a quadratic equation with an isolated constant term (or shifted binomial), add the completing constant (b/(2a))^2 symmetrically to both sides to form a perfect square, then apply the square-root property and simplify both real or complex conjugate roots.",
+      "mentalModel": "Execute a two-stage pipeline: first balance the equation into a single squared binomial (x + h)^2 = k, then undo the square with both signed branches before isolating x.",
+      "governingRelation": "x^2 + bx = c \\implies \\left(x + \\frac{b}{2}\\right)^2 = c + \\frac{b^2}{4} \\implies x = -\\frac{b}{2} \\pm \\sqrt{c + \\frac{b^2}{4}}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "t02-c01-u02-added-square-to-one-side-only-trap",
+          "description": "Add the completing constant to the quadratic side without adding the same value to the constant side.",
+          "trapFormula": "\\left(x + \\frac{b}{2}\\right)^2 = c"
+        },
+        {
+          "trapTag": "t02-c01-u02-omitted-negative-square-root-trap",
+          "description": "Keep only the positive radical branch when undoing the completed square.",
+          "trapFormula": "x = -\\frac{b}{2} + \\sqrt{k} \\text{ only}"
+        },
+        {
+          "trapTag": "t02-c01-u02-forgot-half-before-squaring-trap",
+          "description": "Add b^2 instead of (b/2)^2 when completing the square on x^2 + bx.",
+          "trapFormula": "c + b^2 \\text{ instead of } c + (b/2)^2"
+        },
+        {
+          "trapTag": "t02-c01-u02-dropped-imaginary-unit-negative-radicand-trap",
+          "description": "Drop the imaginary unit i when the right-hand side after completing the square is negative.",
+          "trapFormula": "x = -h \\pm \\sqrt{|k|} \\text{ instead of } -h \\pm i\\sqrt{|k|}"
+        }
+      ],
+      "versatileDomains": [],
+      "usedContexts": [],
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "levelNote": "Strict L2 chain archetype combining completing the square and the square-root property on a given quadratic equation with an obvious procedure (no case rejection or method selection).",
+      "sourceCards": [
+        "CORE-MTH-T02-C01-U02-MTH-T02-C01-U02-b1-20261208T061239Z-03"
+      ]
+    },
+    {
+      "unitCode": "MTH-T02-C01-U02",
+      "archetypeKey": "t02-c01-u02-rearrange-and-quadratic-formula-chain",
+      "level": 2,
+      "name": "Chained Standard-Form Rearrangement and Quadratic Formula",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: mathematics-vision-project, tyler-wallace-algebra",
+      "operations": [
+        "standard-form",
+        "quadratic-formula"
+      ],
+      "coreConcept": "Rearrange a non-standard quadratic equation (with terms split across both sides or an unexpanded product) into standard form ax^2 + bx + c = 0 with accurate signs, then evaluate the quadratic formula and simplify the resulting radical or complex fraction.",
+      "mentalModel": "First normalize the equation so zero stands alone on one side and every signed coefficient a, b, c is explicit; only then feed those coefficients into the quadratic formula.",
+      "governingRelation": "ax^2 + bx = d \\implies ax^2 + bx - d = 0 \\implies x = \\frac{-b \\pm \\sqrt{b^2 + 4ad}}{2a}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "t02-c01-u02-unshifted-constant-sign-in-formula-trap",
+          "description": "Substitute the constant term directly from the opposite side without flipping its sign when moving to standard form.",
+          "trapFormula": "ax^2 + bx = d \\implies c = +d \\text{ instead of } -d"
+        },
+        {
+          "trapTag": "t02-c01-u02-discriminant-added-product-term-trap",
+          "description": "Add rather than subtract four times the outer-coefficient product inside the radical.",
+          "trapFormula": "\\Delta_{\\text{err}} = b^2 + 4ac"
+        },
+        {
+          "trapTag": "t02-c01-u02-quadratic-formula-sign-of-b-trap",
+          "description": "Write +b instead of -b in the numerator of the quadratic formula.",
+          "trapFormula": "x = \\frac{b \\pm \\sqrt{\\Delta}}{2a}"
+        },
+        {
+          "trapTag": "t02-c01-u02-quadratic-formula-denominator-2-trap",
+          "description": "Divide the numerator by 2 instead of 2a when the leading coefficient a != 1.",
+          "trapFormula": "x = \\frac{-b \\pm \\sqrt{\\Delta}}{2}"
+        }
+      ],
+      "versatileDomains": [],
+      "usedContexts": [],
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "levelNote": "Strict L2 chain archetype combining standard-form rearrangement with quadratic formula evaluation on a given equation where integer factoring does not apply.",
+      "sourceCards": [
+        "CORE-MTH-T02-C01-U02-MTH-T02-C01-U02-b1-20261208T061239Z-04"
+      ]
+    },
+    {
+      "unitCode": "MTH-T02-C01-U02",
+      "archetypeKey": "t02-c01-u02-reverse-coefficient-recovery-from-roots",
+      "level": 2,
+      "name": "Reverse Recovery of Real Quadratic Coefficients from Given Roots",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: smartmathpro",
+      "coreConcept": "Construct a quadratic equation ax^2 + bx + c = 0 with real coefficients from given roots — either two real roots or a single non-real root p + qi paired with its complex conjugate p - qi — by expanding a(x - r_1)(x - r_2) = 0 or applying Vieta's sum and product relations.",
+      "mentalModel": "Roots determine a monic quadratic uniquely via x^2 - (r_1 + r_2)x + r_1 r_2 = 0; for real coefficients, any non-real root automatically brings its conjugate partner.",
+      "governingRelation": "x^2 - (r_1 + r_2)x + r_1 r_2 = 0,\\quad (x - (p + qi))(x - (p - qi)) = x^2 - 2px + (p^2 + q^2) = 0",
+      "cognitiveTraps": [
+        {
+          "trapTag": "cx-conjugate-root-forgot",
+          "description": "Use the given non-real root twice instead of pairing it with its complex conjugate when recovering a real-coefficient quadratic.",
+          "trapFormula": "(x - (p + qi))^2 = 0"
+        },
+        {
+          "trapTag": "cx-vieta-sign",
+          "description": "Write + (r_1 + r_2)x instead of - (r_1 + r_2)x for the linear term of the reconstructed quadratic.",
+          "trapFormula": "x^2 + (r_1 + r_2)x + r_1 r_2 = 0"
+        },
+        {
+          "trapTag": "t02-c01-u02-conjugate-product-sign-trap",
+          "description": "Evaluate (p + qi)(p - qi) as p^2 - q^2 instead of p^2 + q^2 when finding the constant term from complex conjugate roots.",
+          "trapFormula": "c = p^2 - q^2 \\text{ instead of } p^2 + q^2"
+        }
+      ],
+      "versatileDomains": [],
+      "usedContexts": [],
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "levelNote": "L2 for reconstructing a monic real-coefficient quadratic from two given real roots or one given non-real complex root via conjugate pairing. L3 when coupled with a scaling constraint or an unknown-coefficient evaluation.",
+      "sourceCards": [
+        "MTH-T02-C01-U01-SMP-10"
+      ]
+    },
+    {
+      "unitCode": "MTH-T02-C01-U02",
+      "archetypeKey": "t02-c01-u02-method-selection-structure-recognition",
+      "level": 3,
+      "name": "Method Selection and Algebraic Structure Recognition for Quadratics",
+      "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: mathematics-vision-project, smartmathpro, mathsgenie, tyler-wallace-algebra",
+      "coreConcept": "Inspect a quadratic equation's structural pattern (difference of squares, repeated perfect-square factor, missing linear term, monic with even linear term, or non-factorable trinomial) to choose and justify the general criterion for the most efficient valid solution method among factoring, square-root property, completing the square, and the quadratic formula.",
+      "mentalModel": "Each quadratic method exploits a specific structural cue, while the quadratic formula and completing the square are universal fallbacks whenever integer factors fail.",
+      "governingRelation": "\\text{structure}(ax^2 + bx + c = 0) \\mapsto \\{\\text{square-root},\\ \\text{factor},\\ \\text{complete-square},\\ \\text{formula}\\}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "t02-c01-u02-factor-method-assumed-trap",
+          "description": "Claim integer factoring works universally regardless of whether the discriminant is a perfect square.",
+          "trapFormula": "\\text{integer factors assumed to exist}"
+        },
+        {
+          "trapTag": "t02-c01-u02-completing-square-odd-nonmonic-friction-trap",
+          "description": "Overlook how a non-unit leading coefficient or odd middle coefficient introduces fractions during completing the square.",
+          "trapFormula": "ax^2 + bx + c = 0 \\text{ with } a \\ne 1 \\text{ or odd } b"
+        },
+        {
+          "trapTag": "t02-c01-u02-formula-not-general-trap",
+          "description": "Treat the general quadratic formula as invalid or unusable when factoring or completing the square looks simpler.",
+          "trapFormula": "\\text{quadratic formula marked unavailable}"
+        },
+        {
+          "trapTag": "t02-c01-u02-difference-of-squares-middle-term-trap",
+          "description": "Insert a spurious middle term when recognizing or verifying a difference-of-squares factorization.",
+          "trapFormula": "x^2 - p^2 = x^2 - 2px + p^2"
+        },
+        {
+          "trapTag": "t02-c01-u02-repeated-factor-sign-check-trap",
+          "description": "Select the sign of a repeated linear factor from the constant term without checking the sign of the middle coefficient.",
+          "trapFormula": "(x + p)^2 \\text{ with mismatched middle sign}"
+        },
+        {
+          "trapTag": "t02-c01-u02-repeated-root-counted-distinct-trap",
+          "description": "Report two distinct solutions for a perfect-square quadratic instead of one coincident root.",
+          "trapFormula": "(x - r)^2 = 0 \\implies 2 \\text{ distinct roots}"
+        }
+      ],
+      "versatileDomains": [],
+      "usedContexts": [],
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "levelNote": "L3 for choosing and justifying among taught quadratic solution methods based on equation structure or verifying special factorizations (difference of squares, repeated linear factor).",
+      "sourceCards": [
+        "CORE-MTH-T02-C01-U02-MTH-T02-C01-U02-b1-20261208T061239Z-05"
+      ]
     }
   ]
 }
