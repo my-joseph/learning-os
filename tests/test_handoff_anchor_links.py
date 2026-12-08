@@ -24,12 +24,21 @@ def _tracked_files() -> list[Path]:
 def _outside_fences(text: str) -> str:
     """Drop fenced ``` blocks: sample headings, ids and links inside them are not real anchors or pointers."""
     kept: list[str] = []
-    fenced = False
+    fence = ""  # the opening fence while inside a block; it closes on the same char, at least as long
     for line in text.splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        elif not fenced:
-            kept.append(line)
+        marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)$", line)
+        if not fence:
+            if marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
+                fence = marker.group(1)
+            else:
+                kept.append(line)
+        elif (
+            marker
+            and marker.group(1)[0] == fence[0]
+            and len(marker.group(1)) >= len(fence)
+            and not marker.group(2).strip()
+        ):
+            fence = ""
     return "\n".join(kept)
 
 
@@ -69,3 +78,15 @@ def test_fenced_blocks_are_not_anchors_or_links() -> None:
     assert {"real-heading", "real-id"} <= ids
     assert "fake-heading" not in ids and "fake-id" not in ids
     assert IN_FILE_LINK.findall(_outside_fences(text)) == ["real-heading"]
+
+
+def test_tilde_and_longer_fences_close_only_on_a_matching_fence() -> None:
+    text = (
+        "# Real\n"
+        "````md\n```\n# In longer fence\n```\n[bad](#a)\n````\n"
+        "~~~\n# In tilde fence\n```\n[bad](#b)\n~~~\n"
+        "[ok](#real)\n"
+    )
+    ids = _anchor_ids(text)
+    assert ids == {"real"}
+    assert IN_FILE_LINK.findall(_outside_fences(text)) == ["real"]

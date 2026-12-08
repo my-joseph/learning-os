@@ -424,3 +424,18 @@ def test_raised_nested_error_anchors_class_name_and_e_prefix():
     assert not nsi.raised_nested_error("x", f"Error: SandboxUnavailableError: {s}")
     assert not nsi.raised_nested_error("x", f"Error: {s}")
     assert not nsi.raised_nested_error("x", f"  E   SandboxUnavailableError: {s}")
+    assert not nsi.raised_nested_error("x", f"E{s}")
+
+
+def test_raised_nested_error_matches_real_pytest_padding_and_fixture_setup_messages():
+    from scripts import nested_sandbox_ids as nsi
+
+    s = nsi.SENTENCE
+    raised = f"code_engine.sandbox.SandboxUnavailableError: {s}"
+    for pad in (3, 7, 15):  # --tb=short/auto, --tb=long, nested frames of --tb=long
+        assert nsi.raised_nested_error("x", f"E{' ' * pad}{raised}")
+    assert nsi.raised_nested_error(f'failed on setup with "{raised}"', "")
+    assert nsi.raised_nested_error(f'failed on teardown with "{raised}"', "")
+    assert not nsi.raised_nested_error(f'failed on setup with "RuntimeError from {raised}"', "")
+    assert not nsi.raised_nested_error("x", f"E       RuntimeError from {raised}")
+    assert not nsi.raised_nested_error("x", f"E       MySandboxUnavailableError: {s}")

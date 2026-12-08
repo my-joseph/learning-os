@@ -21,12 +21,16 @@ import xml.etree.ElementTree as ET
 SENTENCE = "macOS Seatbelt (/usr/bin/sandbox-exec) is unavailable; refusing unconfined PRG execution."
 # The exception itself: optional dotted module path, the exact class name, then the sentence, from the start of the text.
 RAISED_RE = re.compile(rf"(?:[A-Za-z_][\w]*\.)*SandboxUnavailableError: {re.escape(SENTENCE)}")
-E_LINE_RE = re.compile(r"E {3}")  # pytest's traceback marker: `E` plus three spaces
+# A fixture error reports the exception as `failed on setup with "<exception>"` in the JUnit message.
+MESSAGE_RE = re.compile(rf'(?:failed on (?:setup|teardown) with ")?{RAISED_RE.pattern}')
+E_LINE_RE = re.compile(
+    r"E\s+"
+)  # pytest's traceback marker: `E` plus padding (3 spaces with --tb=short, 7+ with --tb=long)
 
 
 def raised_nested_error(message: str, text: str) -> bool:
-    """True when the exception itself is SandboxUnavailableError(<sentence>): the JUnit `message` or an `E   ` line."""
-    if RAISED_RE.match(message.strip()):
+    """True when the exception itself is SandboxUnavailableError(<sentence>): the JUnit `message` or an `E` line."""
+    if MESSAGE_RE.match(message.strip()):
         return True
     for line in text.splitlines():
         marker = E_LINE_RE.match(line)

@@ -52,26 +52,7 @@ case "$PROMPT_FILE" in /*) ;; *) PROMPT_FILE="$(cd "$(dirname "$PROMPT_FILE")" &
 case "$LOG" in /*) ;; *) LOG="$(cd "$(dirname "$LOG")" && pwd)/$(basename "$LOG")" ;; esac
 # Neon first; GPT Luna (Codex pool) is the quota fallback. Hydrogen and Carbon share Neon's agy pool, so they are
 # useless as fallbacks for Neon. Argon is retired. gpt-* models run through the Codex CLI, everything else through agy.
-# A worker must never start another worker (nested dispatch burns quota and escapes review).
-if [ "${LEARNINGOS_ROLE:-}" = "worker" ]; then
-  echo "run-worker.sh: refusing to start a worker from inside a worker (LEARNINGOS_ROLE=worker)" >&2
-  exit 64
-fi
-export LEARNINGOS_ROLE=worker
-# Resolve the real agent CLIs now, then put shims first on PATH so the worker itself cannot
-# start nested agents (it would otherwise call `agy`/`codex`/`claude` directly).
-AGY_BIN=${AGY_BIN:-$(command -v agy || echo agy)}
-SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lo-worker-shims.XXXXXX")
-for _cli in agy codex claude; do
-  printf '#!/bin/sh\necho "%s is blocked inside a LearningOS worker (LEARNINGOS_ROLE=worker): workers never dispatch other agents" >&2\nexit 64\n' "$_cli" >"$SHIM_DIR/$_cli"
-  chmod +x "$SHIM_DIR/$_cli"
-done
-# Code default only; the current routing (incl. any temporary override) is in docs/agent_handoff.md#current-model-routing
-MODELS=${MODELS:-"gemini-4-neon-high gpt-6.2-sol gpt-6-luna"}
-CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
-CODEX_EFFORT=${CODEX_EFFORT:-high}
-MAX_SECS=${MAX_SECS:-7200}
-IDLE_AFTER_PR=${IDLE_AFTER_PR:-300}
+# Validate the timing settings before anything is created, so a bad value leaves nothing behind.
 POLL=${POLL:-20}
 AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
 for _name in POLL AUTH_FAST_SECS; do
@@ -83,6 +64,27 @@ for _name in POLL AUTH_FAST_SECS; do
       ;;
   esac
 done
+# A worker must never start another worker (nested dispatch burns quota and escapes review).
+if [ "${LEARNINGOS_ROLE:-}" = "worker" ]; then
+  echo "run-worker.sh: refusing to start a worker from inside a worker (LEARNINGOS_ROLE=worker)" >&2
+  exit 64
+fi
+export LEARNINGOS_ROLE=worker
+# Resolve the real agent CLIs now, then put shims first on PATH so the worker itself cannot
+# start nested agents (it would otherwise call `agy`/`codex`/`claude` directly).
+AGY_BIN=${AGY_BIN:-$(command -v agy || echo agy)}
+SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lo-worker-shims.XXXXXX")
+trap 'rm -rf "$SHIM_DIR"' EXIT # only this run's own directory; replaced below once the WIP snapshot trap exists
+for _cli in agy codex claude; do
+  printf '#!/bin/sh\necho "%s is blocked inside a LearningOS worker (LEARNINGOS_ROLE=worker): workers never dispatch other agents" >&2\nexit 64\n' "$_cli" >"$SHIM_DIR/$_cli"
+  chmod +x "$SHIM_DIR/$_cli"
+done
+# Code default only; the current routing (incl. any temporary override) is in docs/agent_handoff.md#current-model-routing
+MODELS=${MODELS:-"gemini-4-neon-high gpt-6.2-sol gpt-6-luna"}
+CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
+CODEX_EFFORT=${CODEX_EFFORT:-high}
+MAX_SECS=${MAX_SECS:-7200}
+IDLE_AFTER_PR=${IDLE_AFTER_PR:-300}
 DONE_FILE=${DONE_FILE:-}
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 
@@ -178,7 +180,7 @@ on_signal() { # <exit-code>
   stop_worktree_servers
   exit "$1"
 }
-trap wip_snapshot EXIT
+trap 'wip_snapshot; rm -rf "$SHIM_DIR"' EXIT
 trap 'on_signal 130' INT
 trap 'on_signal 143' TERM
 trap 'on_signal 129' HUP
