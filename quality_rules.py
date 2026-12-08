@@ -392,7 +392,8 @@ def hint_has_token(hint: str, token: str) -> bool:
     """True when `token` appears in `hint` as a whole token, ignoring case. The one boundary rule for both G1 checks.
 
     Not a whole token (so not a leak): inside a longer word or number, after `.` (`0.5`), directly after `^` or `_`
-    (`x^2`, `a_2`, `x^-1`), or inside a braced exponent or subscript (`x^{2}`, `x^{-1}`, `a_{i,2}`). Every other
+    (`x^2`, `a_2`, `x^-1`), or inside a braced exponent or subscript that is only the answer, its negative or an index
+    list (`x^{2}`, `x^{-1}`, `a_{i,2}`). Every other
     position leaks, including braces that wrap the answer (`\\boxed{N}`, `\\text{N}`, `{N}`, `\\{N\\}`, `\\sqrt{N}`),
     `$N$`, `(N)` and a trailing period."""
     if not token or not hint:
@@ -401,7 +402,19 @@ def hint_has_token(hint: str, token: str) -> bool:
         r"(?<![0-9a-zA-Z_.^])(?<![\^_]-)(?<![\^_]\{)" + re.escape(token) + r"(?![0-9a-zA-Z_])", re.IGNORECASE
     )
     scripts = [m.span() for m in _SCRIPT_GROUP_RE.finditer(hint)]
-    return any(not any(a + 2 <= m.start() and m.end() <= b - 1 for a, b in scripts) for m in rx.finditer(hint))
+    wanted = token.strip().lower()
+    for m in rx.finditer(hint):
+        group = next((span for span in scripts if span[0] + 2 <= m.start() and m.end() <= span[1] - 1), None)
+        if group is None:
+            return True
+        content = hint[group[0] + 2 : group[1] - 1]
+        stripped = content.strip().lower()
+        # Skipped only when the group is just the answer (`x^{2}`), its negative (`x^{-2}`) or a bare index list
+        # (`a_{i,2}`); an operator expression holding it (`x_{n+2}`, `x^{ n + 2 }`) still leaks.
+        if stripped in (wanted, "-" + wanted) or re.fullmatch(r"[a-z0-9,\s]+", stripped):
+            continue
+        return True
+    return False
 
 
 def check_gate_anti_leak(

@@ -136,6 +136,9 @@ LEAKS = [
     ("-1", "Check x^{-1} and y=-1"),
     ("1", "Check x^{-1} and then 1"),
     ("X", "Use x here"),
+    ("2", "Look at x_{n+2} first"),
+    ("2", "Look at x^{ n + 2 } first"),
+    ("2", "Look at x_{2n+2}"),
 ]
 PASSES = [
     ("2", "Compare $x^2$ first"),
@@ -147,6 +150,11 @@ PASSES = [
     ("1", "Compare $x^{-1}$ first"),
     ("1", "Compare $x^-1$ first"),
     ("-1", "Compare $x^{-1}$ first"),
+    ("2", "Compare $x^{-2}$ first"),
+    ("2", "Compare $x^-2$ first"),
+    ("2", "Index a_{i,2} here"),
+    ("2", "Scale by $10^{-2}$"),
+    ("2", "Compare $x^{ 2 }$ first"),
 ]
 
 
