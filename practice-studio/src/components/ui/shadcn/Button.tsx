@@ -96,6 +96,7 @@ const iconButtonVariants = cva(
         paletteKey: `rounded-lg border border-border bg-surface-raised dark:bg-surface-selected/70 dark:border-surface-hover-strong/70 shadow-ui-sm text-foreground-answer dark:text-foreground hover:bg-surface-hover dark:hover:bg-surface-selected hover:border-border-control dark:hover:border-foreground-faint select-none ${palettePress}`,
         tabAdd: "text-muted data-[error=true]:text-warning",
         timer: "text-muted hover:text-foreground",
+        timerQuiet: "text-muted opacity-quiet hover:text-foreground hover:opacity-visible focus-visible:text-foreground focus-visible:opacity-visible",
         timerPaused: warningTone.text,
       },
       hitArea: {
@@ -105,7 +106,7 @@ const iconButtonVariants = cva(
         sidebarAction: "mr-space-0_5 size-touch rounded-full transition-colors hover:text-foreground focus:outline-none before:absolute before:inset-space-2 before:rounded-full before:transition-colors hover:before:bg-surface-hover-strong/70 dark:hover:before:bg-surface-hover-strong/60 focus-visible:before:ring-2 focus-visible:before:ring-inset focus-visible:before:ring-muted lg:size-control-xs lg:before:inset-space-0 lg:before:hidden lg:focus-visible:before:block [&>svg]:relative",
         answer: `max-sm:size-touch transition-colors ${keyboardRing} disabled:pointer-events-auto disabled:opacity-subtle`,
         tabAdd: "max-sm:size-touch transition-colors enabled:hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-disabled aria-disabled:hover:bg-transparent motion-reduce:transition-none",
-        timer: "shrink transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:focus-visible:ring-accent/60",
+        timer: "shrink transition motion-reduce:transition-none hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:focus-visible:ring-accent/60",
       },
     },
     compoundVariants: [

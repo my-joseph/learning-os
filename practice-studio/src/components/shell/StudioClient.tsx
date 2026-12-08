@@ -40,6 +40,7 @@ import {
 } from "@/lib/routes";
 import { readLastDrillId, writeLastDrillId } from "@/lib/lastDrillStorage";
 import { getDrillTotalMs, getProblemDisplayMs } from "@/lib/telemetryTimer";
+import { isLockedAfterCorrect } from "@/lib/scoring";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { plainTitle } from "@/lib/titleText";
 import { getProblemCycles, sendPracticeAction } from "@/lib/practiceActions";
@@ -134,6 +135,7 @@ export const StudioClient: React.FC<StudioClientProps> = ({
     timerState,
     timerNow,
     handleToggleTimerPause,
+    handleResetQuestionTimer,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,
@@ -438,6 +440,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
               timerNow
             );
             const totalTimerMs = getDrillTotalMs(currentDrill.problems, timerState, timerNow);
+            const onResetQuestionTimer = isLockedAfterCorrect(prob.state)
+              ? undefined
+              : () => handleResetQuestionTimer(prob.id);
 
             const reviewContext = isMissedReviewLink ? (
               <div role="note" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-4 py-3">
@@ -500,6 +505,7 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                   totalTimerMs={totalTimerMs}
                   isTimerPaused={timerState.paused}
                   onToggleTimerPause={handleToggleTimerPause}
+                  onResetTimer={onResetQuestionTimer}
                   />
                 </>
               );
@@ -542,6 +548,7 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 totalTimerMs={totalTimerMs}
                 isTimerPaused={timerState.paused}
                 onToggleTimerPause={handleToggleTimerPause}
+                onResetTimer={onResetQuestionTimer}
                 />
               </>
             );

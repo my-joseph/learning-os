@@ -3,7 +3,7 @@
 import { Numeral } from "@/components/ui/Numeral";
 import React from "react";
 import { AnimatePresence, m } from "motion/react";
-import { AlarmClock, Clock, Pause, Play } from "lucide-react";
+import { AlarmClock, Clock, Pause, Play, TimerReset } from "lucide-react";
 import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
 import { IconButton } from "@/components/ui/shadcn/Button";
 import { timerTone, warningTone } from "@/lib/statusTone";
@@ -23,14 +23,17 @@ export interface QuestionTimerProps {
   isPaused?: boolean;
   /** Toggle pause/resume for the session timer. */
   onTogglePause?: () => void;
+  /** Reset this question's visible timer back to 00:00 (omitted when locked or unsupported). */
+  onResetTimer?: () => void;
 }
 
-/** Quiet meta-line timer: this question's time + pause toggle; the drill/lab total floats on hover/focus of the clock. */
+/** Quiet meta-line timer: this question's time + pause toggle + optional reset; the drill/lab total floats on hover/focus of the clock. */
 export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   questionMs,
   totalMs,
   isPaused = false,
   onTogglePause,
+  onResetTimer,
 }) => {
   const questionClock = formatTimerClock(questionMs);
   const totalClock = formatTimerClock(totalMs);
@@ -82,26 +85,44 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
         <Numeral variant="lg" className="leading-none">{questionClock}</Numeral>
       </span>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <IconButton
-            hitArea="timer"
-            size="timer"
-            tone={isPaused ? "timerPaused" : "timer"}
-            onClick={onTogglePause}
-            aria-label={pauseActionLabel}
-            aria-pressed={isPaused}
-            className="-my-space-2_5 -mr-space-2_5 sm:my-0 sm:mr-0"
-          >
-            {isPaused ? (
-              <Play className="size-space-3" aria-hidden="true" />
-            ) : (
-              <Pause className="size-space-3" aria-hidden="true" />
-            )}
-          </IconButton>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">{pauseTooltipLabel}</TooltipContent>
-      </Tooltip>
+      <span className="inline-flex items-center gap-space-0 sm:gap-space-0_5 -my-space-2_5 -mr-space-2_5 sm:my-0 sm:mr-0">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <IconButton
+              hitArea="timer"
+              size="timer"
+              tone={isPaused ? "timerPaused" : "timer"}
+              onClick={onTogglePause}
+              aria-label={pauseActionLabel}
+              aria-pressed={isPaused}
+            >
+              {isPaused ? (
+                <Play className="size-space-3" aria-hidden="true" />
+              ) : (
+                <Pause className="size-space-3" aria-hidden="true" />
+              )}
+            </IconButton>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{pauseTooltipLabel}</TooltipContent>
+        </Tooltip>
+
+        {onResetTimer && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                hitArea="timer"
+                size="timer"
+                tone="timerQuiet"
+                onClick={onResetTimer}
+                aria-label="Reset question timer"
+              >
+                <TimerReset className="size-space-3" aria-hidden="true" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Reset this question&apos;s timer</TooltipContent>
+          </Tooltip>
+        )}
+      </span>
     </div>
   );
 };

@@ -106,6 +106,7 @@ export interface CodeDashboardProps {
   totalTimerMs?: number;
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
+  onResetTimer?: () => void;
   openInDrillHref?: string;
   reviewSupplement?: React.ReactNode;
   isReviewSession?: boolean;
@@ -172,6 +173,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   totalTimerMs,
   isTimerPaused = false,
   onToggleTimerPause,
+  onResetTimer,
   openInDrillHref,
   reviewSupplement,
   isReviewSession = false,
@@ -618,6 +620,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
               totalMs={totalTimerMs ?? (questionTimerMs ?? (problem.state?.durationMs || 0))}
               isPaused={isTimerPaused}
               onTogglePause={onToggleTimerPause}
+              onResetTimer={isLockedAfterCorrect(problem.state) ? undefined : onResetTimer}
             />
           </div>
 

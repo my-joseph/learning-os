@@ -11,6 +11,8 @@ import {
   resumeTimer,
   consumeAttempt,
   resetProblemTimer,
+  resetQuestionTimer,
+  addDisplayOffset,
   stopProblemTimer,
   setProblemLocked,
   snapshotTimerState,
@@ -22,6 +24,7 @@ import {
   getDrillTotalMs,
   formatTimerClock,
   MAX_ATTEMPT_DURATION_MS,
+  MAX_RESTORED_OFFSET_MS,
 } from "../src/lib/telemetryTimer";
 
 function assert(condition: boolean, msg: string) {
@@ -395,6 +398,177 @@ runCase("snapshot/restore: resumes elapsed time, skips locked and unknown proble
 
   const stoppedSnap = snapshotTimerState(stopProblemTimer(state, "Q03"), t0 + 9000);
   assert(!stoppedSnap.problems.Q03, "A stopped problem is never stored");
+});
+
+// Case 15: resetQuestionTimer resets visible clock without deleting recorded time or hints
+runCase("resetQuestionTimer: running, paused, hidden, stopped, hints kept, display offset & clamp", () => {
+  const t0 = 1_000_000;
+  // Running active problem with 15s attempt + 2 hints + 30s previously recorded
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  state = {
+    ...state,
+    problems: {
+      ...state.problems,
+      Q01: { ...state.problems.Q01, hintsRevealed: 2 },
+    },
+  };
+  const t1 = t0 + 15_000;
+  assert(getProblemDisplayMs(30_000, state, "Q01", t1) === 45_000, "Before reset: 30s + 15s = 45s");
+
+  state = resetQuestionTimer(state, "Q01", 30_000, t1);
+  assert(state.problems.Q01.accumulatedMs === 0, "Unsent attempt time discarded");
+  assert(state.problems.Q01.lastActiveStart === t1, "Running clock keeps running from reset timestamp");
+  assert(state.problems.Q01.hintsRevealed === 2, "hintsRevealed preserved");
+  assert(state.problems.Q01.displayOffsetMs === 30_000, "displayOffsetMs records baseline");
+  assert(getProblemDisplayMs(30_000, state, "Q01", t1) === 0, "Display immediately shows 00:00");
+  assert(getProblemDisplayMs(30_000, state, "Q01", t1 + 4000) === 4000, "Counts up from 00:00");
+
+  // Drill total reflects the reset
+  const total = getDrillTotalMs(
+    [
+      { id: "Q01", state: { durationMs: 30_000 } },
+      { id: "Q02", state: { durationMs: 12_000 } },
+    ],
+    state,
+    t1 + 4000
+  );
+  assert(total === 16_000, `Drill total includes post-reset Q01 (4s) + Q02 (12s), got ${total}`);
+
+  // Clamp at 0 when displayOffsetMs exceeds recordedDurationMs
+  assert(getProblemDisplayMs(10_000, state, "Q01", t1) === 0, "Display clamps recorded - offset at 0");
+  assert(getProblemDisplayMs(10_000, state, "Q01", t1 + 2500) === 2500, "Clamped baseline + running attempt");
+
+  // Paused state stays paused at 0
+  let paused = pauseTimer(state, t1 + 4000);
+  paused = resetQuestionTimer(paused, "Q01", 30_000, t1 + 5000);
+  assert(paused.paused === true, "Paused flag preserved");
+  assert(paused.problems.Q01.lastActiveStart === null, "Paused problem has null lastActiveStart");
+  assert(getProblemDisplayMs(30_000, paused, "Q01", t1 + 20_000) === 0, "Paused stays at 00:00");
+
+  // Hidden tab stays hidden (not counting) until visible again
+  let hidden = setVisibility(state, false, t1 + 4000);
+  hidden = resetQuestionTimer(hidden, "Q01", 30_000, t1 + 5000);
+  assert(hidden.problems.Q01.lastActiveStart === null, "Hidden tab has null lastActiveStart");
+  assert(getProblemDisplayMs(30_000, hidden, "Q01", t1 + 15_000) === 0, "Hidden stays at 00:00");
+  hidden = setVisibility(hidden, true, t1 + 15_000);
+  assert(getProblemDisplayMs(30_000, hidden, "Q01", t1 + 18_000) === 3000, "Visible again counts from 0");
+
+  // Stopped (locked) problem stays stopped
+  const stopped = stopProblemTimer(state, "Q01");
+  const resetStopped = resetQuestionTimer(stopped, "Q01", 30_000, t1 + 6000);
+  assert(resetStopped.problems.Q01.stopped === true, "Stopped flag preserved");
+  assert(resetStopped.problems.Q01.lastActiveStart === null, "Stopped problem never restarts");
+  assert(getProblemDisplayMs(30_000, resetStopped, "Q01", t1 + 20_000) === 0, "Stopped display stays 0");
+
+  // Next consumeAttempt sends only post-reset time
+  const nextCheck = consumeAttempt(state, "Q01", t1 + 7000);
+  assert(nextCheck.durationMs === 7000, `Next check sends only post-reset 7000 ms, got ${nextCheck.durationMs}`);
+
+  // Full problem reset clears displayOffsetMs
+  const fullReset = resetProblemTimer(state, "Q01", t1 + 8000);
+  assert(!fullReset.problems.Q01.displayOffsetMs, "resetProblemTimer clears displayOffsetMs");
+
+  // addDisplayOffset shifts baseline without disturbing running attempt
+  const shifted = addDisplayOffset(state, "Q01", 5000);
+  assert(shifted.problems.Q01.displayOffsetMs === 35_000, "addDisplayOffset adds to baseline");
+  assert(getProblemDisplayMs(35_000, shifted, "Q01", t1 + 4000) === 4000, "Running time unaffected");
+});
+
+// Case 16: snapshot round-trip with displayOffsetMs, legacy v1 snapshots, and invalid offsets
+runCase("snapshot/restore: persists displayOffsetMs, supports legacy v1, ignores invalid offsets", () => {
+  const t0 = 1_000_000;
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  state = pauseTimer(state, t0); // paused so accumulatedMs is 0
+  state = resetQuestionTimer(state, "Q01", 25_000, t0);
+
+  // Even with accumulatedMs === 0, a positive displayOffsetMs must survive snapshot/restore
+  const snap = snapshotTimerState(state, t0 + 1000);
+  assert(snap.problems.Q01?.displayOffsetMs === 25_000, "Snapshot stores displayOffsetMs even at 00:00");
+
+  const reload = t0 + 60_000;
+  const fresh = createTelemetryTimerState("Q01", true, false, reload);
+  const restored = restoreTimerSnapshot(fresh, snap, ["Q01"], [], reload);
+  assert(restored.problems.Q01.displayOffsetMs === 25_000, "Restores displayOffsetMs");
+  assert(getProblemDisplayMs(25_000, restored, "Q01", reload + 3000) === 3000, "Clock resumes from 00:00 + 3s");
+
+  // Legacy v1 snapshot without displayOffsetMs loads unchanged
+  const legacySnap = { v: 1 as const, savedAt: t0, problems: { Q01: { accumulatedMs: 4200, hintsRevealed: 1 } } };
+  const fromLegacy = restoreTimerSnapshot(createTelemetryTimerState("Q01", true, false, reload), legacySnap, ["Q01"], [], reload);
+  assert(fromLegacy.problems.Q01.accumulatedMs === 4200, "Legacy snapshot restores accumulatedMs");
+  assert(fromLegacy.problems.Q01.hintsRevealed === 1, "Legacy snapshot restores hintsRevealed");
+  assert(fromLegacy.problems.Q01.displayOffsetMs === undefined, "Legacy snapshot leaves displayOffsetMs unset");
+
+  // Invalid / negative offsets are ignored
+  const badOffsets = restoreTimerSnapshot(
+    createTelemetryTimerState("Q01", true, false, reload),
+    {
+      v: 1,
+      savedAt: reload,
+      problems: {
+        Q01: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: -500 },
+        Q02: { accumulatedMs: 1000, hintsRevealed: 0, displayOffsetMs: Number.NaN },
+        Q03: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: Number.POSITIVE_INFINITY },
+      },
+    },
+    ["Q01", "Q02", "Q03"],
+    [],
+    reload
+  );
+  assert(!badOffsets.problems.Q01?.displayOffsetMs && getAttemptRawElapsedMs(badOffsets, "Q01", reload) === 0, "Negative offset is ignored");
+  assert(badOffsets.problems.Q02?.accumulatedMs === 1000 && !badOffsets.problems.Q02.displayOffsetMs, "NaN offset is ignored");
+  assert(!badOffsets.problems.Q03, "Infinite offset is ignored");
+
+  // Cap at 1 year (MAX_RESTORED_OFFSET_MS) and reject numeric strings
+  const cappedOffsets = restoreTimerSnapshot(
+    createTelemetryTimerState("Q01", true, false, reload),
+    {
+      v: 1,
+      savedAt: reload,
+      problems: {
+        Q01: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: MAX_RESTORED_OFFSET_MS },
+        Q02: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: MAX_RESTORED_OFFSET_MS + 1 },
+        Q03: { accumulatedMs: 0, hintsRevealed: 0, displayOffsetMs: "5000" as unknown as number },
+      },
+    },
+    ["Q01", "Q02", "Q03"],
+    [],
+    reload
+  );
+  assert(cappedOffsets.problems.Q01?.displayOffsetMs === MAX_RESTORED_OFFSET_MS, "1-year boundary offset is accepted");
+  assert(!cappedOffsets.problems.Q02, "Offset above 1 year is ignored");
+  assert(!cappedOffsets.problems.Q03, "Numeric string offset is ignored");
+
+  // Stopped (locked) and excluded (in-flight) problems keep displayOffsetMs while excluding attempt time/hints
+  let lockedAndInFlight = createTelemetryTimerState("Q01", true, false, t0);
+  lockedAndInFlight = {
+    ...lockedAndInFlight,
+    problems: {
+      Q01: { accumulatedMs: 4000, lastActiveStart: null, hintsRevealed: 2, stopped: true, displayOffsetMs: 10_000 },
+      Q02: { accumulatedMs: 3000, lastActiveStart: null, hintsRevealed: 1, displayOffsetMs: 12_000 },
+    },
+  };
+  const separateSnap = snapshotTimerState(lockedAndInFlight, t0 + 1000, ["Q02"], { Q02: 5000 });
+  assert(separateSnap.problems.Q01?.accumulatedMs === 0 && separateSnap.problems.Q01?.hintsRevealed === 0, "Stopped problem excludes attempt time and hints");
+  assert(separateSnap.problems.Q01?.displayOffsetMs === 10_000, "Stopped problem keeps displayOffsetMs");
+  assert(separateSnap.problems.Q02?.accumulatedMs === 0 && separateSnap.problems.Q02?.hintsRevealed === 0, "In-flight problem excludes attempt time and hints");
+  assert(separateSnap.problems.Q02?.displayOffsetMs === 17_000, "In-flight reset stores offset + sentDurationMs");
+
+  const restoredLocked = restoreTimerSnapshot(
+    stopProblemTimer(createTelemetryTimerState("Q01", true, false, reload), "Q01"),
+    {
+      v: 1,
+      savedAt: reload,
+      problems: {
+        Q01: { accumulatedMs: 4000, hintsRevealed: 2, displayOffsetMs: 10_000 },
+      },
+    },
+    ["Q01"],
+    ["Q01"],
+    reload
+  );
+  assert(restoredLocked.problems.Q01?.stopped === true, "Locked problem stays stopped");
+  assert(restoredLocked.problems.Q01?.accumulatedMs === 0 && restoredLocked.problems.Q01?.hintsRevealed === 0, "Locked problem excludes attempt time and hints");
+  assert(restoredLocked.problems.Q01?.displayOffsetMs === 10_000, "Locked problem restores displayOffsetMs");
 });
 
 console.log(`\nAll ${passed} Telemetry Timer test cases PASSED.`);
