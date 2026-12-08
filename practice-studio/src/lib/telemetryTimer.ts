@@ -20,6 +20,8 @@ export interface ProblemTimerState {
   hintsRevealed: number;
   /** True once the problem is locked after a correct answer: the clock never starts until Reset. */
   stopped?: boolean;
+  /** Recorded durationMs baseline at the time of a question-timer reset, subtracted from display only. */
+  displayOffsetMs?: number;
 }
 
 export interface TelemetryTimerState {
@@ -298,7 +300,7 @@ export interface TimerSnapshot {
   v: 1;
   /** Epoch ms of the last save. A snapshot without it, or older than the age limit, restores nothing. */
   savedAt?: number;
-  problems: Record<string, { accumulatedMs: number; hintsRevealed: number }>;
+  problems: Record<string, { accumulatedMs: number; hintsRevealed: number; displayOffsetMs?: number }>;
 }
 
 /** Default age limit for a restored snapshot: 1 hour since the last save. */
@@ -306,6 +308,10 @@ export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
 
 /** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
 const MAX_RESTORED_MS = 24 * 3_600_000;
+
+function normalizePositiveMs(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
 
 /**
  * Capture the in-progress attempt time per problem (running time up to `now` included).
@@ -321,8 +327,13 @@ export function snapshotTimerState(
   for (const [id, prob] of Object.entries(state.problems)) {
     if (prob.stopped || excluded.has(id)) continue;
     const accumulatedMs = Math.round(getAttemptRawElapsedMs(state, id, now));
-    if (accumulatedMs <= 0 && prob.hintsRevealed <= 0) continue;
-    problems[id] = { accumulatedMs, hintsRevealed: prob.hintsRevealed };
+    const displayOffsetMs = Math.round(normalizePositiveMs(prob.displayOffsetMs));
+    if (accumulatedMs <= 0 && prob.hintsRevealed <= 0 && displayOffsetMs <= 0) continue;
+    problems[id] = {
+      accumulatedMs,
+      hintsRevealed: prob.hintsRevealed,
+      ...(displayOffsetMs > 0 ? { displayOffsetMs } : {}),
+    };
   }
   return { v: 1, savedAt: now, problems };
 }
@@ -352,17 +363,82 @@ export function restoreTimerSnapshot(
     if (!valid.has(id) || excluded.has(id) || !saved || problems[id]?.stopped) continue;
     const ms = Number(saved.accumulatedMs);
     const hints = Number(saved.hintsRevealed);
+    const rawOffset = Number(saved.displayOffsetMs);
     const accumulatedMs = Number.isFinite(ms) && ms > 0 ? Math.min(MAX_RESTORED_MS, ms) : 0;
     const hintsRevealed = Number.isInteger(hints) && hints > 0 ? hints : 0;
-    if (accumulatedMs === 0 && hintsRevealed === 0) continue;
+    const displayOffsetMs = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
+    if (accumulatedMs === 0 && hintsRevealed === 0 && displayOffsetMs === 0) continue;
     const base = problems[id] || { accumulatedMs: 0, lastActiveStart: null, hintsRevealed: 0 };
+    const nextOffset = normalizePositiveMs(base.displayOffsetMs) + displayOffsetMs;
     problems[id] = {
       ...base,
       accumulatedMs: base.accumulatedMs + accumulatedMs,
       hintsRevealed: base.hintsRevealed + hintsRevealed,
+      ...(nextOffset > 0 ? { displayOffsetMs: nextOffset } : {}),
     };
   }
   return { ...state, problems };
+}
+
+/**
+ * Reset only this question's visible clock to 00:00 while preserving recorded progress, hints,
+ * pause state, and stopped lock state. Unsent attempt time is discarded and previously recorded
+ * durationMs becomes the display offset so the clock counts up from 00:00.
+ */
+export function resetQuestionTimer(
+  state: TelemetryTimerState,
+  problemId: string,
+  recordedDurationMs: number | undefined | null = 0,
+  now: number = Date.now()
+): TelemetryTimerState {
+  const prev = state.problems[problemId];
+  const isRunning =
+    state.activeProblemId === problemId &&
+    state.isDocumentVisible &&
+    !state.paused &&
+    !prev?.stopped;
+  const offset = normalizePositiveMs(recordedDurationMs);
+  return {
+    ...state,
+    problems: {
+      ...state.problems,
+      [problemId]: {
+        accumulatedMs: 0,
+        lastActiveStart: isRunning ? now : null,
+        hintsRevealed: prev?.hintsRevealed ?? 0,
+        ...(prev?.stopped ? { stopped: true } : {}),
+        ...(offset > 0 ? { displayOffsetMs: offset } : {}),
+      },
+    },
+  };
+}
+
+/**
+ * Shift a problem's display baseline without disturbing its running attempt clock.
+ * Keeps post-reset display at 00:00 + post-reset time when an earlier in-flight check settles.
+ */
+export function addDisplayOffset(
+  state: TelemetryTimerState,
+  problemId: string,
+  deltaMs: number
+): TelemetryTimerState {
+  const delta = normalizePositiveMs(deltaMs);
+  if (delta <= 0) return state;
+  const prev = state.problems[problemId] || {
+    accumulatedMs: 0,
+    lastActiveStart: null,
+    hintsRevealed: 0,
+  };
+  return {
+    ...state,
+    problems: {
+      ...state.problems,
+      [problemId]: {
+        ...prev,
+        displayOffsetMs: normalizePositiveMs(prev.displayOffsetMs) + delta,
+      },
+    },
+  };
 }
 
 /**
@@ -433,11 +509,9 @@ export function getProblemDisplayMs(
   problemId: string,
   now: number = Date.now()
 ): number {
-  const recorded =
-    typeof recordedDurationMs === "number" && Number.isFinite(recordedDurationMs) && recordedDurationMs > 0
-      ? recordedDurationMs
-      : 0;
-  return recorded + getAttemptRawElapsedMs(state, problemId, now);
+  const recorded = normalizePositiveMs(recordedDurationMs);
+  const offset = normalizePositiveMs(state.problems[problemId]?.displayOffsetMs);
+  return Math.max(0, recorded - offset) + getAttemptRawElapsedMs(state, problemId, now);
 }
 
 /**
