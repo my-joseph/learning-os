@@ -384,3 +384,37 @@ def test_default_poll_logs_no_auth_window_warning(worker_env: dict[str, Path | s
     Path(worker_env["pr_open"]).touch()
     invoke(worker_env, "nonquota", models="model1")
     assert "WARNING: POLL" not in _log(worker_env)
+
+
+@pytest.mark.parametrize("name", ["POLL", "AUTH_FAST_SECS"])
+@pytest.mark.parametrize("bad", ["abc", "0", "-5", "1.5", "007", "5 6"])
+def test_non_positive_integer_timing_value_exits_2_with_one_message(
+    worker_env: dict[str, Path | str], name: str, bad: str
+) -> None:
+    result = invoke(worker_env, "nonquota", models="model1", extra_env={name: bad})
+    assert result.returncode == 2
+    assert result.stderr.strip().splitlines() == [f"run-worker: {name} must be a positive integer (got '{bad}')"]
+    assert not (Path(worker_env["tmp"]) / "worker.log").exists() or "BLOCKED" not in _log(worker_env)
+
+
+def test_valid_integer_timing_values_are_accepted(worker_env: dict[str, Path | str]) -> None:
+    Path(worker_env["pr_open"]).touch()
+    result = invoke(worker_env, "nonquota", models="model1", extra_env={"POLL": "1", "AUTH_FAST_SECS": "90"})
+    assert result.returncode == 1
+    log = _log(worker_env)
+    assert "start model=model1" in log and "failed rc=1 (not a quota error)" in log
+    assert "WARNING: POLL" not in log  # POLL 1 < AUTH_FAST_SECS 90
+
+
+def test_bad_timing_value_creates_no_shim_dir_and_a_run_removes_its_own(
+    worker_env: dict[str, Path | str], tmp_path: Path
+) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    other = scratch / "lo-worker-shims.other-run"
+    other.mkdir()
+    bad = invoke(worker_env, "nonquota", models="model1", extra_env={"POLL": "x", "TMPDIR": str(scratch)})
+    assert bad.returncode == 2 and sorted(p.name for p in scratch.iterdir()) == [other.name]
+    Path(worker_env["pr_open"]).touch()
+    invoke(worker_env, "nonquota", models="model1", extra_env={"TMPDIR": str(scratch)})
+    assert sorted(p.name for p in scratch.iterdir() if p.name.startswith("lo-worker-shims.")) == [other.name]

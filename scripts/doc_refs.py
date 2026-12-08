@@ -741,22 +741,27 @@ def rule_change_error(pr_body: str) -> str | None:
     lines = [line for line in _visible_markdown_lines(pr_body, top_level_only=True).values() if line.strip()]
     declarations = [index for index, line in enumerate(lines) if line.startswith("Rule change:")]
     if len(declarations) != 1:
-        return _RULE_CHANGE_FIELDS
+        return f"found {len(declarations)} 'Rule change:' declarations, expected exactly 1. {_RULE_CHANGE_FIELDS}"
     index = declarations[0]
     value = lines[index].removeprefix("Rule change:").strip()
     if value == "none":
         return None
     changes = value.split(";") if value.count("→") > 1 else [value]
-    transitions = [change.split("→") for change in changes]
+    for change in changes:
+        parts = change.split("→")
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            return (
+                f"Rule change segment {change.strip()!r} needs exactly one '→' with a non-empty old and new side. "
+                f"{_RULE_CHANGE_FIELDS}"
+            )
     details = lines[index + 1 : index + 3]
-    if (
-        all(len(parts) == 2 and all(part.strip() for part in parts) for parts in transitions)
-        and len(details) == 2
-        and re.fullmatch(r"Places updated:[ \t]*\S.*", details[0])
-        and re.fullmatch(r"Told:[ \t]*\S.*", details[1])
+    for label, pattern, detail in (
+        ("Places updated:", r"Places updated:[ \t]*\S.*", details[0] if details else ""),
+        ("Told:", r"Told:[ \t]*\S.*", details[1] if len(details) > 1 else ""),
     ):
-        return None
-    return _RULE_CHANGE_FIELDS
+        if not re.fullmatch(pattern, detail):
+            return f"missing or empty '{label}' line directly after the Rule change line. {_RULE_CHANGE_FIELDS}"
+    return None
 
 
 def _load_rule_facts(root: Path) -> dict[str, RuleFact]:
