@@ -3,183 +3,228 @@
   "formats": {
     "grammar-choice-transcription-gap": {
       "responseType": "gap-fill",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "grammar-form-choice": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "grammar-open-text-cloze-a2": {
       "responseType": "gap-fill",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "writing"
     },
     "grammar-question-reply-match": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "grammar-sentence-half-match": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "grammar-token-order": {
       "responseType": "ordering",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "writing"
     },
     "grammar-typed-gap": {
       "responseType": "gap-fill",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "writing"
     },
     "grammar-utterance-classification": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-choose-then-supply-replacement": {
       "responseType": "structured-fields",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-claim-and-proof": {
       "responseType": "structured-fields",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "reading"
     },
     "reading-detail-answer-bank-copy": {
       "responseType": "exact-copy",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-detail-gap": {
       "responseType": "gap-fill",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-detail-grid": {
       "responseType": "structured-fields",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-detail-mc": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-detail-multiselect": {
       "responseType": "multi-select",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-dialogue-order": {
       "responseType": "ordering",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-dialogue-reply-mc": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-event-order": {
       "responseType": "ordering",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-find-rule-examples": {
       "responseType": "structured-fields",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "reading-main-idea-mc": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-match-values-to-form-fields": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-speaker-role-classification": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-statement-check": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-text-visual-match": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-timetable-pairing": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-topic-evidence-sort": {
       "responseType": "multi-select",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "reading-visual-detail-gap": {
       "responseType": "gap-fill",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "reading"
     },
     "vocab-context-bank-gap": {
       "responseType": "gap-fill",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-cue-word-entry": {
       "responseType": "typed-word",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-definition-bank-entry": {
       "responseType": "typed-word",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-definition-pairing": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-field-question-match": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-meaning-category-sort": {
       "responseType": "structured-fields",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-meaning-in-context-mc": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "vocab-picture-word-match": {
       "responseType": "matching",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "writing-edit-mechanics": {
       "responseType": "short-writing",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "writing"
     },
     "writing-guided-dialogue": {
       "responseType": "short-writing",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "writing"
     },
     "writing-guided-mini-paragraph": {
       "responseType": "short-writing",
-      "checkMode": "self-check"
+      "checkMode": "self-check",
+      "skillChannel": "writing"
     },
     "writing-mark-word-boundaries": {
       "responseType": "short-writing",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "writing"
     },
     "writing-picture-description": {
       "responseType": "short-writing",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "writing"
     },
     "writing-picture-sentence-with-cues": {
       "responseType": "short-writing",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "writing"
     },
     "writing-picture-sequence-a2": {
       "responseType": "short-writing",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "writing"
     },
     "writing-select-letter-conventions": {
       "responseType": "mc",
-      "checkMode": "auto-exact"
+      "checkMode": "auto-exact",
+      "skillChannel": "reading"
     },
     "writing-transfer-record-to-form": {
       "responseType": "structured-fields",
-      "checkMode": "auto-accepted-alternatives"
+      "checkMode": "auto-accepted-alternatives",
+      "skillChannel": "writing"
     },
     "writing-use-word-in-sentence": {
       "responseType": "short-writing",
-      "checkMode": "human-advisory"
+      "checkMode": "human-advisory",
+      "skillChannel": "writing"
     }
   }
 }

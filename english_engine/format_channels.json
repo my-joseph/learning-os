@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Explicit formatId to skillChannel judgement. Judged by what the learner does, never by responseType or id prefix. legacySkill is the deprecated v1 card field, removed in phase 1b.",
+  "channels": {
+    "grammar-choice-transcription-gap": {
+      "skillChannel": "reading",
+      "legacySkill": "grammar",
+      "reason": "Learner picks the correct form from given options; typing it afterwards only copies the choice."
+    },
+    "grammar-form-choice": {
+      "skillChannel": "reading",
+      "legacySkill": "grammar",
+      "reason": "Learner reads a sentence and selects one option; recognition, nothing is composed."
+    },
+    "grammar-open-text-cloze-a2": {
+      "skillChannel": "writing",
+      "legacySkill": "grammar",
+      "reason": "Learner supplies each missing word from their own knowledge; typed production."
+    },
+    "grammar-question-reply-match": {
+      "skillChannel": "reading",
+      "legacySkill": "grammar",
+      "reason": "Learner reads questions and replies and pairs them; recognition."
+    },
+    "grammar-sentence-half-match": {
+      "skillChannel": "reading",
+      "legacySkill": "grammar",
+      "reason": "Learner reads sentence halves and pairs them; recognition."
+    },
+    "grammar-token-order": {
+      "skillChannel": "writing",
+      "legacySkill": "grammar",
+      "reason": "Learner builds a sentence or question from tiles; constructing word order is production."
+    },
+    "grammar-typed-gap": {
+      "skillChannel": "writing",
+      "legacySkill": "grammar",
+      "reason": "Learner types the missing form with no options shown; typed production."
+    },
+    "grammar-utterance-classification": {
+      "skillChannel": "reading",
+      "legacySkill": "grammar",
+      "reason": "Learner reads an utterance and chooses its type; recognition."
+    },
+    "reading-choose-then-supply-replacement": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a scene and dialogue and chooses a reply; the follow-up detail is read from the scene, not composed."
+    },
+    "reading-claim-and-proof": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner judges a claim against a text and points to the supporting place."
+    },
+    "reading-detail-answer-bank-copy": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner finds a detail in a text and copies the matching bank entry."
+    },
+    "reading-detail-gap": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner completes an answer with information read from the text."
+    },
+    "reading-detail-grid": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads texts and transfers the details into a grid."
+    },
+    "reading-detail-mc": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and chooses the option that answers a detail question."
+    },
+    "reading-detail-multiselect": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and selects every option that fits."
+    },
+    "reading-dialogue-order": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner orders dialogue lines by reading their sense; the lines are given."
+    },
+    "reading-dialogue-reply-mc": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a dialogue and chooses the fitting reply."
+    },
+    "reading-event-order": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner orders events by reading a text; the events are given."
+    },
+    "reading-find-rule-examples": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner finds examples of a rule in a given model text."
+    },
+    "reading-main-idea-mc": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and chooses its main idea."
+    },
+    "reading-match-values-to-form-fields": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner pairs given values with given form labels; recognition."
+    },
+    "reading-speaker-role-classification": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and chooses the speaker's role."
+    },
+    "reading-statement-check": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and judges a statement against it."
+    },
+    "reading-text-visual-match": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a text and pairs it with a picture."
+    },
+    "reading-timetable-pairing": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads a timetable and pairs entries."
+    },
+    "reading-topic-evidence-sort": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner reads items and selects those that belong to a topic."
+    },
+    "reading-visual-detail-gap": {
+      "skillChannel": "reading",
+      "legacySkill": "reading",
+      "reason": "Learner takes a missing detail from a picture; the answer is read, not composed."
+    },
+    "vocab-context-bank-gap": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner reads the context and picks the fitting word from a bank."
+    },
+    "vocab-cue-word-entry": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner enters a label chosen from a word bank for a cue; the word is supplied, not composed."
+    },
+    "vocab-definition-bank-entry": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner reads a definition and enters the described word from a bank."
+    },
+    "vocab-definition-pairing": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner reads definitions and pairs them with words; recognition."
+    },
+    "vocab-field-question-match": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner reads questions and pairs them with form fields; recognition."
+    },
+    "vocab-meaning-category-sort": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner sorts given words into meaning groups; recognition."
+    },
+    "vocab-meaning-in-context-mc": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner reads a context and chooses the meaning; recognition."
+    },
+    "vocab-picture-word-match": {
+      "skillChannel": "reading",
+      "legacySkill": "vocab",
+      "reason": "Learner pairs pictures with words; recognition."
+    },
+    "writing-edit-mechanics": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner rewrites a line with spelling, capital and punctuation fixes; typed production."
+    },
+    "writing-guided-dialogue": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes dialogue lines from guidance; free production."
+    },
+    "writing-guided-mini-paragraph": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes a short paragraph from guidance; free production."
+    },
+    "writing-mark-word-boundaries": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner marks where words begin in a run of characters; text-mechanics production."
+    },
+    "writing-picture-description": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes a description of a picture; free production."
+    },
+    "writing-picture-sentence-with-cues": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes a sentence from a picture and cues; free production."
+    },
+    "writing-picture-sequence-a2": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes about a picture sequence; free production."
+    },
+    "writing-select-letter-conventions": {
+      "skillChannel": "reading",
+      "legacySkill": "writing",
+      "reason": "Learner only selects fitting wording from options for an audience; recognition, not typed text."
+    },
+    "writing-transfer-record-to-form": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner types details from a record into form fields; form completion is writing."
+    },
+    "writing-use-word-in-sentence": {
+      "skillChannel": "writing",
+      "legacySkill": "writing",
+      "reason": "Learner writes their own sentence using a given word; free production."
+    }
+  }
+}

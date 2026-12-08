@@ -8,21 +8,23 @@ The English synthesis chain mirrors math: **source -> format card -> archetype -
 
 ## Schema and validation
 
-The [archetype schema](../english_engine/archetype_schema.json) governs language-vault files (`schemaVersion: 1`). Every archetype is source-free, carries its own `version`, and includes:
+The [archetype schema](../english_engine/archetype_schema.json) governs language-vault files (`schemaVersion: 2`). Every archetype is source-free, carries its own `version`, and includes:
 
-- `archetypeKey`, `name`, `unitCode`, `scope` (`unit` or `cross-unit`), `kind` (`language-point` or `composite-pack`), `status` (`draft`, `reviewed`, or `retired`), and `skill`.
+- `archetypeKey`, `name`, `unitCode`, `scope` (`unit` or `cross-unit`), `kind` (`language-point` or `composite-pack`), `status` (`draft`, `reviewed`, or `retired`). The archetype-level `skill` is now an optional deprecated alias; content lives on each format binding.
 - `level`: `targetBand` plus `evidence` (`observed` or `judged` with `reason`). CEFR is not a numeric difficulty ladder, so there is no item-vs-archetype level rule.
 - `languagePoint`, `pattern`, `decisionSteps` (2–4 steps), and `errorPatterns[]` (`trapTag`, `description`, `wrongForm`, `feedback`).
-- `formats[]`: bound `formatId`s with `role` (`recognise`, `produce`, or `use`). Roles describe response demands, not a fixed difficulty order.
+- `formats[]`: bound `formatId`s with `role` (`recognise`, `produce`, or `use`) and a required `content` (`grammar` or `vocabulary`) saying what that binding tests. Content is per binding because the vocabulary pack binds a grammar-named format. The channel (how it is tested) is not stored here: it comes from the format's `skillChannel` in the [channel table](../english_engine/format_channels.json). Roles describe response demands, not a fixed difficulty order.
 - `contexts[]`, `usedContexts[]` (generic editorial categories only, never learner history), `vocabSlots[]` (public linguistic constraints only), `acceptance`, `sourceCards[]`, and `source`.
 
 The [validator module](../english_engine/archetype_vault.py) checks:
 
+0. Version: a vault whose `schemaVersion` is not 2 fails with a message naming the fix (add `content` to every binding). It is not migrated on load, because the content of each binding is a judgement no rule can derive. If an archetype keeps the `skill` alias (`grammar` or `vocab`), every binding's `content` must agree with it.
 1. Structural schema, unique `archetypeKey`, unique `trapTag` per archetype, and `scope`/`unitCode` consistency.
-2. Format existence against the committed [known format IDs](../english_engine/known_format_ids.json) (45 format IDs from the v1 snapshot). Because CI has no gitignored `sources/_cores/` catalogue, CI validates against this committed list; local runs can also pass `ENG-formats-v1.jsonl` to cross-check contracts.
+2. Format existence against the committed [known format IDs](../english_engine/known_format_ids.json) (45 format IDs from the v1 snapshot). The snapshot also carries each format's `skillChannel`; loading it fails unless it covers exactly the same 45 formats as the channel table and agrees with it. Because CI has no gitignored `sources/_cores/` catalogue, CI validates against this committed list; local runs can also pass `ENG-formats-v1.jsonl` to cross-check contracts.
 3. Reviewed example items: choice items carry an `options` list; the `answerKey` appears in it exactly once, options are unique, and every non-key option has one `distractors` entry whose `trapTag` maps to an `errorPatterns` entry with feedback. Trap tiles map the same way. Typed items define accepted alternatives and a neutral fallback.
-4. Privacy: tracked files must hold no private vocabulary-bank data. CI has no bank, so the scan is local-only: `python -m english_engine.archetype_vault --privacy-scan` compares tracked vault, fixture and doc files against `progress/_english/vocab.json`, prints counts only (never words), fails on a verbatim bank sentence or Thai meaning of 8+ characters, reports bank-word overlap as information because public words may legitimately appear, and prints SKIPPED when the bank is absent.
-5. Lifecycle: `select_active_archetypes` excludes `retired` archetypes so they are never silently selected.
+4. Privacy: tracked files must hold no private vocabulary-bank data. CI has no bank, so the scan is local-only: `python -m english_engine.archetype_vault --privacy-scan` compares tracked vault, channel-table, fixture and doc files against `progress/_english/vocab.json`, prints counts only (never words), fails on a verbatim bank sentence or Thai meaning of 8+ characters, reports bank-word overlap as information because public words may legitimately appear, and prints SKIPPED when the bank is absent.
+5. Scan coverage: every file under `english_engine/language_vault/` and every `tests/fixtures/english_*` file or folder must be in the scan list (`tracked_archetype_files`); a test fails when one is not.
+6. Lifecycle: `select_active_archetypes` excludes `retired` archetypes so they are never silently selected.
 
 **Deferred:** English archetype quarantine and version migration are not defined yet and are not claimed to exist.
 

@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "chapterCode": "ENG-T01-C01",
   "archetypes": [
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "version": 1,
       "archetypeKey": "c01-a-an-job",
       "name": "Use a or an before a singular job",
@@ -59,18 +59,22 @@
       "formats": [
         {
           "formatId": "grammar-form-choice",
+          "content": "grammar",
           "role": "recognise"
         },
         {
           "formatId": "grammar-typed-gap",
+          "content": "grammar",
           "role": "produce"
         },
         {
           "formatId": "writing-edit-mechanics",
+          "content": "grammar",
           "role": "use"
         },
         {
           "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
           "role": "use"
         }
       ],
@@ -110,7 +114,7 @@
       "source": "ENG-T01-C01-U04 course map — Jobs and indefinite articles (a/an)"
     },
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "version": 1,
       "archetypeKey": "c01-from-vs-nationality",
       "name": "Distinguish from + place and nationality adjective",
@@ -172,22 +176,27 @@
       "formats": [
         {
           "formatId": "grammar-form-choice",
+          "content": "grammar",
           "role": "recognise"
         },
         {
           "formatId": "reading-statement-check",
+          "content": "grammar",
           "role": "recognise"
         },
         {
           "formatId": "grammar-typed-gap",
+          "content": "grammar",
           "role": "produce"
         },
         {
           "formatId": "grammar-token-order",
+          "content": "grammar",
           "role": "produce"
         },
         {
           "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
           "role": "use"
         }
       ],
@@ -232,7 +241,7 @@
       "source": "ENG-T01-C01-U01 course map — Countries, cities, and nationalities"
     },
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "version": 1,
       "archetypeKey": "c01-whats-its",
       "name": "Ask What's your and reply with It's",
@@ -282,18 +291,22 @@
       "formats": [
         {
           "formatId": "grammar-question-reply-match",
+          "content": "grammar",
           "role": "recognise"
         },
         {
           "formatId": "grammar-token-order",
+          "content": "grammar",
           "role": "produce"
         },
         {
           "formatId": "writing-transfer-record-to-form",
+          "content": "grammar",
           "role": "use"
         },
         {
           "formatId": "writing-guided-dialogue",
+          "content": "grammar",
           "role": "use"
         }
       ],
@@ -331,7 +344,7 @@
       "source": "ENG-T01-C01-U02 course map — Asking for and giving personal details"
     },
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "version": 1,
       "archetypeKey": "vocab-word-pack",
       "name": "Four-part vocabulary pack (composite template)",
@@ -381,6 +394,7 @@
       "formats": [
         {
           "formatId": "vocab-meaning-in-context-mc",
+          "content": "vocabulary",
           "role": "recognise",
           "part": 1,
           "purpose": "Meaning recognition from target word",
@@ -390,6 +404,7 @@
         },
         {
           "formatId": "grammar-form-choice",
+          "content": "vocabulary",
           "role": "recognise",
           "part": 2,
           "purpose": "Look-alike word discrimination from meaning cue",
@@ -399,6 +414,7 @@
         },
         {
           "formatId": "vocab-cue-word-entry",
+          "content": "vocabulary",
           "role": "produce",
           "part": 3,
           "purpose": "Typed spelling retrieval (hide prior options or label as supported spelling)",
@@ -408,6 +424,7 @@
         },
         {
           "formatId": "vocab-context-bank-gap",
+          "content": "vocabulary",
           "role": "use",
           "part": 4,
           "purpose": "Contextual gap-fill with disambiguating word bank",

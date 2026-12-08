@@ -27,7 +27,7 @@ Unified drill results go to a separate per-archetype × skillChannel record with
 
 ## Build order (all planned, each step its own PR)
 0. This decision and rule text (docs only).
-1. Schema split: add `skillChannel` and keep `skill` as an alias (1a), then remove `skill` (1b).
+1. Schema split: add `skillChannel` and keep `skill` as an alias (1a, built: format cards v2, `formats[].content`, channel table; see [format extraction](english_format_extraction.md)), then remove `skill` (1b, planned after the local catalogues are migrated).
 2. Word-match record: schema, validator, store and count-only coverage report (no model call).
 3. Matcher and reviewer step (needs step 0).
 4. Lesson-led builder for reading and writing (no matcher needed).

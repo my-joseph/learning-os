@@ -11,6 +11,7 @@ from english_engine.format_cards import (
     originality_requires_review,
     validate_catalogue_invariants,
 )
+from english_engine.skill_channels import normalise_card
 from scripts.source_find import _discover_source_pdfs, find_sources
 
 
@@ -41,6 +42,17 @@ def pilot_card(bands=("A1",)):
     }
 
 
+SYNTHETIC_IDS = ["synthetic-format", *(f"synthetic-format-{index}" for index in range(8))]
+CHANNELS = {
+    fid: {"skillChannel": "reading", "legacySkill": "reading", "reason": "Synthetic row."} for fid in SYNTHETIC_IDS
+}
+
+
+def v2(legacy, **kwargs):
+    """Pilot card -> foundation v1 card -> schema v2 card, against a synthetic channel table."""
+    return normalise_card(migrate_pilot_card(legacy, **kwargs), CHANNELS)
+
+
 @pytest.fixture
 def validator():
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -50,11 +62,11 @@ def validator():
 
 def test_schema_and_provenance(validator):
     legacy = pilot_card()
-    migrated = migrate_pilot_card(legacy)
+    migrated = v2(legacy)
     validator.validate(migrated)
     assert migrated["formatId"] == legacy["formatId"]
     assert all(migrated["sourceRefs"][0][key] == value for key, value in legacy["sourceRefs"][0].items())
-    assert migrated["sourceRefs"][0]["sectionId"] == migrate_pilot_card(legacy)["sourceRefs"][0]["sectionId"]
+    assert migrated["sourceRefs"][0]["sectionId"] == v2(legacy)["sourceRefs"][0]["sectionId"]
     assert migrated["sourceRefs"][0]["levelEvidence"]["status"] == "unverified"
 
 
@@ -66,7 +78,7 @@ def test_schema_and_provenance(validator):
         (lambda card: card.update(sourceRefs=[]), False),
         (lambda card: card.update(judgedLevels=[{"level": "A1"}]), False),
         (lambda card: card.update(responseType="scalar"), False),
-        (lambda card: card.update(schemaVersion=2), False),
+        (lambda card: card.update(schemaVersion=1), False),
         (lambda card: card["check"].update(mode="human-advisory"), False),
         (lambda card: card["sourceRefs"][0].update(url="file:///tmp/assets.pdf"), False),
         (lambda card: card["sourceRefs"][0].update(url="https://example.invalid/?token=fixture"), False),
@@ -77,7 +89,7 @@ def test_schema_and_provenance(validator):
     ],
 )
 def test_schema_boundaries(validator, mutation, expected):
-    card = migrate_pilot_card(pilot_card())
+    card = v2(pilot_card())
     mutation(card)
     assert validator.is_valid(card) is expected
 
@@ -87,7 +99,7 @@ def test_eight_unverified_a1_migration_cases(validator, index):
     # Match the measured seven unlabelled-only / one mixed A2 distribution.
     legacy = pilot_card(("unlabelled",) if index < 7 else ("unlabelled", "A2"))
     legacy["formatId"] = f"synthetic-format-{index}"
-    result = migrate_pilot_card(legacy)
+    result = v2(legacy)
     validator.validate(result)
     assert "A1" not in result["observedLevels"]
     assert result["judgedLevels"][0]["status"] == "unverified"
@@ -97,24 +109,24 @@ def test_eight_unverified_a1_migration_cases(validator, index):
 
 
 def test_cross_level_observations_share_identity(validator):
-    low = migrate_pilot_card(pilot_card(("A1",)))
-    high = migrate_pilot_card(pilot_card(("B2",)))
+    low = v2(pilot_card(("A1",)))
+    high = v2(pilot_card(("B2",)))
     for original in (low, high):
         ref = original["sourceRefs"][0]
         evidence = {(ref["url"], ref["locator"], ref["sourceBand"]): ref["levelEvidence"]}
-        verified = migrate_pilot_card(pilot_card((ref["sourceBand"],)), verified_evidence=evidence)
+        verified = v2(pilot_card((ref["sourceBand"],)), verified_evidence=evidence)
         original.update(verified)
     high["judgedLevels"] = []
-    result = merge_format_observations(low, high)
+    result = merge_format_observations(low, high, channels=CHANNELS)
     validator.validate(result)
     assert result["formatId"] == low["formatId"]
     assert result["observedLevels"] == ["A1", "B2"]
     assert len(result["sourceRefs"]) == 2
-    assert merge_format_observations(result, high) == result
+    assert merge_format_observations(result, high, channels=CHANNELS) == result
     wrong = deepcopy(high)
     wrong["responseType"] = "ordering"
     with pytest.raises(ValueError, match="contract mismatch"):
-        merge_format_observations(result, wrong)
+        merge_format_observations(result, wrong, channels=CHANNELS)
     result["observedLevels"] = ["A1", "A2", "B2"]
     with pytest.raises(ValueError, match="verified source evidence"):
         validate_catalogue_invariants(result)
