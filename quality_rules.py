@@ -354,6 +354,56 @@ def _run_js_snippet(snippet: str, timeout_sec: int = 5) -> tuple[bool, str, str]
             os.remove(tmp_path)
 
 
+HINT_FIELDS = ("inputHint", "checkpointHint", "placeholder")
+_SCRIPT_GROUP_RE = re.compile(r"[\^_]\{[^{}]*\}")  # a braced exponent or subscript: x^{-1}, a_{i,2}
+
+
+def answer_targets(prob: dict[str, Any]) -> list[tuple[str, str]]:
+    """(kind, text) answer strings a hint must not contain; shared by both G1 hint checks.
+
+    A choice answer is its correct option's own text; its letter or id is never a target (an article in prose is not a
+    leak). Every other type uses `answerSpec.value`, `answerPlain`, `answerDisplay` and each `answerSpec.accepted`."""
+    spec = prob.get("answerSpec") or {}
+    out: list[tuple[str, str]] = []
+    if spec.get("type") == "choice":
+        correct = str(spec.get("correct") or prob.get("answerPlain") or "").strip()
+        opt = next(
+            (o for o in spec.get("options") or [] if isinstance(o, dict) and str(o.get("id", "")).strip() == correct),
+            None,
+        )
+        for key in ("latex", "display", "label", "text", "value"):
+            if opt and isinstance(opt.get(key), str):
+                out.append(("correct option text", opt[key].strip()))
+        return [(k, t) for k, t in out if t]
+    for kind, val in (
+        ("answerSpec.value", spec.get("value")),
+        ("answerPlain", prob.get("answerPlain")),
+        ("answerDisplay", prob.get("answerDisplay")),
+    ):
+        if val is not None:
+            out.append((kind, str(val).strip()))
+    accepted = spec.get("accepted")
+    if isinstance(accepted, (list, tuple)):
+        out += [("answerSpec.accepted", str(a).strip()) for a in accepted if a is not None]
+    return [(k, t) for k, t in out if t and t != "choice"]
+
+
+def hint_has_token(hint: str, token: str) -> bool:
+    """True when `token` appears in `hint` as a whole token, ignoring case. The one boundary rule for both G1 checks.
+
+    Not a whole token (so not a leak): inside a longer word or number, after `.` (`0.5`), directly after `^` or `_`
+    (`x^2`, `a_2`, `x^-1`), or inside a braced exponent or subscript (`x^{2}`, `x^{-1}`, `a_{i,2}`). Every other
+    position leaks, including braces that wrap the answer (`\\boxed{N}`, `\\text{N}`, `{N}`, `\\{N\\}`, `\\sqrt{N}`),
+    `$N$`, `(N)` and a trailing period."""
+    if not token or not hint:
+        return False
+    rx = re.compile(
+        r"(?<![0-9a-zA-Z_.^])(?<![\^_]-)(?<![\^_]\{)" + re.escape(token) + r"(?![0-9a-zA-Z_])", re.IGNORECASE
+    )
+    scripts = [m.span() for m in _SCRIPT_GROUP_RE.finditer(hint)]
+    return any(not any(a + 2 <= m.start() and m.end() <= b - 1 for a, b in scripts) for m in rx.finditer(hint))
+
+
 def check_gate_anti_leak(
     prob: dict[str, Any],
     is_code: bool = False,
@@ -371,7 +421,7 @@ def check_gate_anti_leak(
     ans_plain = str(prob.get("answerPlain") or "").strip()
 
     visible_hints: list[tuple[str, str]] = []
-    for f in ("inputHint", "checkpointHint", "placeholder"):
+    for f in HINT_FIELDS:
         val = prob.get(f) or spec.get(f)
         if isinstance(val, str) and val.strip():
             visible_hints.append((f, val.strip()))
@@ -398,17 +448,19 @@ def check_gate_anti_leak(
     for fname, hint in visible_hints:
         hint_lower = hint.lower()
 
-        # 1. Direct answerPlain leak
-        if ans_norm and len(ans_norm) >= 1:
-            # For choice questions, answerPlain is an option ID ('1', '2', '3', 'A', 'B');
-            # do not flag standalone math digits or letters in hint expressions as answer leaks
-            if spec.get("type") == "choice" and len(ans_norm) <= 2:
-                pass
-            elif re.search(r"(?<![0-9a-zA-Z_.^{])" + re.escape(ans_norm) + r"(?![0-9a-zA-Z_}])", hint_lower):
+        # 1. Direct answer leak (answerPlain, answerSpec.value, answerDisplay, accepted)
+        # For choice questions, answerPlain is an option ID ('1', '2', '3', 'A', 'B');
+        # do not flag standalone math digits or letters in hint expressions as answer leaks
+        if spec.get("type") == "choice":
+            direct = [ans_plain] if ans_norm and len(ans_norm) > 2 else []
+        else:
+            direct = [text for _, text in dict.fromkeys(answer_targets(prob))]
+        for target in direct:
+            if hint_has_token(hint, target):
                 raise QualityError(
                     "G1",
                     pid,
-                    f"คำใบ้รั่ว (Anti-Leak): พบเฉลย '{ans_plain}' ในฟิลด์ '{fname}' ({hint[:80]})",
+                    f"คำใบ้รั่ว (Anti-Leak): พบเฉลย '{target}' ในฟิลด์ '{fname}' ({hint[:80]})",
                 )
 
         # 1b. Choice question: hint must never reveal correct option label or value
@@ -427,7 +479,7 @@ def check_gate_anti_leak(
                     forbidden_targets.append(f"option {correct_id}".lower())
 
                 for target in forbidden_targets:
-                    if re.search(r"(?<![0-9a-zA-Z_.^{])" + re.escape(target) + r"(?![0-9a-zA-Z_}])", hint_lower):
+                    if hint_has_token(hint, target):
                         raise QualityError(
                             "G1",
                             pid,
@@ -478,7 +530,7 @@ def check_gate_anti_leak(
                 and not is_trivial_num
                 and c not in ("-1", "1", "0", "2", "-2", "x", "y", "z", "i", "j", "k")
             ):
-                if re.search(r"(?<![0-9a-zA-Z_.^{])" + re.escape(c) + r"(?![0-9a-zA-Z_}])", hint_lower):
+                if hint_has_token(hint, c):
                     raise QualityError(
                         "G1",
                         pid,
