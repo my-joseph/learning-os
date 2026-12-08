@@ -1,4 +1,15 @@
 export const REVEAL_TIMEOUT_MS = 8_000;
+/** Hard ceiling for one assist reveal (queue wait + action + save + fetch + recovery). */
+export const REVEAL_TOTAL_TIMEOUT_MS = 25_000;
+let totalTimeoutOverrideMs: number | null = null;
+/** The ceiling in force (the constant unless a test shortened it). */
+export function getRevealTotalTimeoutMs(): number {
+  return totalTimeoutOverrideMs ?? REVEAL_TOTAL_TIMEOUT_MS;
+}
+/** Test hook: shorten the ceiling so a held request can be checked without a 25 s wait. Pass null to restore. */
+export function setRevealTotalTimeoutMsForTests(ms: number | null): void {
+  totalTimeoutOverrideMs = ms;
+}
 
 export type RevealLogReason =
   | "timeout"
@@ -153,4 +164,19 @@ export async function fetchRevealJson<T = Record<string, unknown>>(
       externalSignal.removeEventListener("abort", onExternalAbort);
     }
   }
+}
+
+/**
+ * Resolve with `fallback` if `work` has not settled within `ms`. The work itself is not cancelled;
+ * a rejection passes through. Used so a spinner can never wait on a call that has no deadline of
+ * its own (a save queue, a state recovery).
+ */
+export function withDeadline<T, F>(work: Promise<T>, ms: number, fallback: F): Promise<T | F> {
+  let handle: ReturnType<typeof setTimeout> | null = null;
+  const deadline = new Promise<F>((resolve) => {
+    handle = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([work, deadline]).finally(() => {
+    if (handle !== null) clearTimeout(handle);
+  });
 }

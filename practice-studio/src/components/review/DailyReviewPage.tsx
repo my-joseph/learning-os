@@ -4,7 +4,7 @@ import { Heading } from "@/components/ui/Heading";
 import { Numeral } from "@/components/ui/Numeral";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { readSavedPracticeDrill, sendPracticeActionDetailed } from "@/lib/practiceActions";
-import { fetchRevealJson, needsPracticeRecovery } from "@/lib/revealClient";
+import { fetchRevealJson, needsPracticeRecovery, getRevealTotalTimeoutMs, withDeadline } from "@/lib/revealClient";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -1217,8 +1217,11 @@ export const DailyReviewPage: React.FC = () => {
     const fallback = part === "display"
       ? "Couldn't load equation set-up. Try again."
       : "Couldn't load steps. Try again.";
-    try {
+    // Set once the ceiling has fired and the status was released; a late run must not write status.
+    let settled = false;
+    const run = async () => {
       const doc = await ensureReviewCycle(item, part === "steps" || automatic);
+      if (settled) return;
       const cycle = doc?.problems.find((p) => p.id === qid)?.state.cycleStartedAt;
       if (!doc || !cycle || getReviewCycle(key, qid) !== cycle) {
         if (getReviewCycle(key, qid) === initialCycle) error = fallback;
@@ -1240,7 +1243,7 @@ export const DailyReviewPage: React.FC = () => {
           drillId, qid, { action: part === "display" ? "setup" : "steps" }, cycle
         );
         if (needsPracticeRecovery(outcome)) await recoverReviewState(item, cycle);
-        if (getReviewCycle(key, qid) !== cycle) return;
+        if (settled || getReviewCycle(key, qid) !== cycle) return;
         if (!outcome.ok) {
           error = outcome.error || fallback;
           return;
@@ -1252,11 +1255,19 @@ export const DailyReviewPage: React.FC = () => {
         }
       }
       if (transition.partsToReveal.length) {
+        if (settled) return;
         error = await fetchAndMergeReveal(item, part, cycle);
       }
+    };
+    try {
+      // Hard ceiling over cycle setup, the practice action, recovery and the fetch, so the
+      // control always ends in shown content or an error with Retry.
+      const outcome = await withDeadline(run().then(() => "done" as const), getRevealTotalTimeoutMs(), "late" as const);
+      if (outcome === "late") error = fallback;
     } catch {
       error = fallback;
     } finally {
+      settled = true;
       setReviewRevealPart(statusKey, { loading: false, error });
     }
   }, [ensureReviewCycle, fetchAndMergeReveal, getReviewCycle, recoverReviewState, setDrillsByKey, setReviewRevealPart]);
