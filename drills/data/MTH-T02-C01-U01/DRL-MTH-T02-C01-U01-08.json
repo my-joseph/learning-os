@@ -765,7 +765,7 @@
       "answerDisplay": "-1 + 3i",
       "inputHint": "Enter the answer as a + bi",
       "commonTrapTag": "t02-c01-u01-imaginary-unit-squared-in-sum-trap",
-      "trapDerivation": "(6 - 9 + 2) - (-4 - 3 + 10)",
+      "trapDerivation": "(6 - 9 + 2) + (-4 - 3 + 10)*I**2",
       "trapValue": "-4",
       "verify": {
         "source": "(6 - 4*I) + (-9 - 3*I) + (2 + 10*I)",
@@ -2286,7 +2286,8 @@
       },
       "trapGivens": [
         5,
-        12
+        12,
+        3
       ],
       "answerSpec": {
         "type": "complex",
@@ -2297,11 +2298,11 @@
       "answerDisplay": "5 - 2i",
       "inputHint": "Enter the answer as a + bi",
       "commonTrapTag": "t02-c01-u01-conjugate-combined-as-like-term-trap",
-      "trapDerivation": "5 - 12*I",
-      "trapValue": "5 - 12*I",
+      "trapDerivation": "5 - (12/3)*I",
+      "trapValue": "5 - 4*I",
       "verify": {
-        "source": "5 - 2*I",
-        "trapValue": "5 - 12*I"
+        "source": "5 - (12/(2*3))*I",
+        "trapValue": "5 - 4*I"
       },
       "checkpointHint": "Write the unknown in terms of its real and imaginary parts; its conjugate keeps the real part and flips the imaginary part.",
       "verificationLevel": "partial",
@@ -2722,7 +2723,7 @@
       "trapDerivation": "1*4",
       "trapValue": "4",
       "verify": {
-        "source": "2*4",
+        "source": "2*pi/(pi*im(1 + I)/(4*re(1 + I)))",
         "trapValue": "4"
       },
       "checkpointHint": "Reduce the base to a simpler number first, then list which powers of the imaginary unit are positive real.",
@@ -2783,6 +2784,15 @@
           "eq": [
             "(1 + I)**5",
             "(2*I)**2*(1 + I)"
+          ]
+        },
+        {
+          "group": "Rule out smaller exponents",
+          "latex": "2i",
+          "explain": "For $n = 2$ the value is the squared base itself, which has no real part, so $n = 2$ fails",
+          "eq": [
+            "(1 + I)**2",
+            "2*I"
           ]
         },
         {
@@ -2907,7 +2917,7 @@
         "G2": {
           "passed": true,
           "level": 2,
-          "stepCount": 17,
+          "stepCount": 18,
           "hasTrapOrFlaw": true,
           "skill": null,
           "stepRange": [
@@ -2924,7 +2934,7 @@
         },
         "G6": {
           "passed": true,
-          "fieldsChecked": 41
+          "fieldsChecked": 43
         },
         "antiLeak": {
           "passed": true,
@@ -3495,7 +3505,7 @@
   "topicCode": "MTH-T02",
   "chapterCode": "MTH-T02-C01",
   "schemaVersion": "2.0-math",
-  "createdAt": "2026-12-08 15:50:16",
+  "createdAt": "2026-12-08 15:58:14",
   "config": {
     "questionCount": 18,
     "difficulty": "ALL",
