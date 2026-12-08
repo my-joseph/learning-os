@@ -44,11 +44,14 @@ export const MathQuestionBody: React.FC<MathQuestionBodyProps> = ({
         {header}
 
         <div
-          className={`text-base leading-relaxed text-foreground min-w-0 ${pausedFadeClass(paused)}`}
-          data-paused-fade={paused ? "true" : undefined}
+          className={`text-base leading-relaxed text-foreground min-w-0 ${
+            lineChoiceData ? "" : pausedFadeClass(paused)
+          }`}
+          data-paused-fade={paused && !lineChoiceData ? "true" : undefined}
         >
           {lineChoiceData ? (
             <LineChoicePrompt
+              paused={paused}
               parsed={lineChoiceData}
               selectedValue={selectedValue}
               onSelect={onSelectChoice}

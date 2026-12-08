@@ -6,6 +6,11 @@
 export const PAUSED_FADE_CLASS = "opacity-subtle";
 const FADE_MOTION = "transition-opacity duration-panel ease-standard motion-reduce:transition-none";
 
+/** Fade only an open question: a clock stopped by a correct answer or Skip (`done`) never fades. */
+export function shouldFadeQuestion(paused: boolean, done: boolean): boolean {
+  return paused && !done;
+}
+
 export function pausedFadeClass(paused: boolean | undefined): string {
   return paused ? `${FADE_MOTION} ${PAUSED_FADE_CLASS}` : FADE_MOTION;
 }

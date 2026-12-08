@@ -75,7 +75,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/shadcn/Collapsible";
 import type { SkipOptions } from "@/hooks/types";
-import { pausedFadeClass } from "@/lib/pausedFade";
+import { pausedFadeClass, shouldFadeQuestion } from "@/lib/pausedFade";
 
 export interface CodeDashboardProps {
   problem: Problem;
@@ -479,7 +479,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
 
   const answerLocked = !isKata && isLockedAfterCorrect(problem.state);
   // Paused clock on an open question: the brief fades; the timer row and Pause/Resume stay full strength.
-  const questionPaused = isTimerPaused && !isLockedAfterCorrect(problem.state);
+  const questionPaused = shouldFadeQuestion(isTimerPaused, isLockedAfterCorrect(problem.state));
 
   const triggerWebCheck = async () => {
     if (answerLocked || !problem.state.userInput.trim() || isChecking) return;

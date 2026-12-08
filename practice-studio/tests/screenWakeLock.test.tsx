@@ -38,6 +38,20 @@ class FakeSentinel {
 }
 
 let requests: FakeSentinel[] = [];
+let deferred: Array<() => void> = [];
+let holdRequests = false;
+let listenerBalance = 0;
+const realAdd = win.addEventListener.bind(win);
+const realRemove = win.removeEventListener.bind(win);
+const INPUT = new Set(["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart"]);
+win.addEventListener = ((type: string, ...rest: unknown[]) => {
+  if (INPUT.has(type)) listenerBalance += 1;
+  return (realAdd as (...a: unknown[]) => void)(type, ...rest);
+}) as typeof win.addEventListener;
+win.removeEventListener = ((type: string, ...rest: unknown[]) => {
+  if (INPUT.has(type)) listenerBalance -= 1;
+  return (realRemove as (...a: unknown[]) => void)(type, ...rest);
+}) as typeof win.removeEventListener;
 let rejectNext = false;
 function installApi() {
   navigatorStub.wakeLock = {
@@ -46,6 +60,7 @@ function installApi() {
       if (rejectNext) throw new DOMException("denied", "NotAllowedError");
       const s = new FakeSentinel();
       requests.push(s);
+      if (holdRequests) await new Promise<void>((resolve) => deferred.push(resolve));
       return s;
     },
   };
@@ -66,6 +81,9 @@ let root: Root;
 beforeEach(async () => {
   ({ createRoot } = await import("react-dom/client"));
   requests = [];
+  deferred = [];
+  holdRequests = false;
+  listenerBalance = 0;
   rejectNext = false;
   setVisibility("visible");
   installApi();
@@ -158,5 +176,49 @@ describe("useScreenWakeLock", () => {
     await flush();
     assert.equal(requests.length, 0);
     await render(false);
+  });
+
+  it("a request that resolves after deactivation holds nothing", async () => {
+    holdRequests = true;
+    await render(true);
+    await flush();
+    assert.equal(requests.length, 1);
+    await render(false);
+    await act(async () => { deferred.forEach((resolve) => resolve()); });
+    await flush();
+    assert.equal(held(), 0, "late sentinel is released");
+    assert.equal(listenerBalance, 0);
+  });
+
+  it("rapid on/off toggles end with no sentinel and no leaked listeners", async () => {
+    holdRequests = true;
+    for (let i = 0; i < 4; i += 1) {
+      await render(true);
+      await render(false);
+    }
+    await act(async () => { deferred.forEach((resolve) => resolve()); });
+    await flush();
+    assert.equal(held(), 0);
+    assert.equal(listenerBalance, 0);
+    holdRequests = false;
+    await render(true);
+    await flush();
+    assert.equal(held(), 1, "a fresh activation still works");
+    await render(false);
+    await flush();
+    assert.equal(held(), 0);
+    assert.equal(listenerBalance, 0);
+  });
+
+  it("unmount while a request is pending releases it when it lands", async () => {
+    holdRequests = true;
+    await render(true);
+    await flush();
+    await act(async () => root.unmount());
+    await act(async () => { deferred.forEach((resolve) => resolve()); });
+    await flush();
+    assert.equal(held(), 0);
+    assert.equal(listenerBalance, 0);
+    root = createRoot(win.document.getElementById("root")!);
   });
 });

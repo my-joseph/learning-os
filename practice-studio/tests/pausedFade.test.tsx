@@ -5,7 +5,10 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CodeDashboard } from "../src/components/code/CodeDashboard";
 import { MathWorkspace } from "../src/components/math/MathWorkspace";
-import { PAUSED_FADE_CLASS, pausedFadeClass } from "../src/lib/pausedFade";
+import { MathItemView } from "../src/components/math/MathItemView";
+import { MathQuestionBody } from "../src/components/math/MathQuestionBody";
+import { parseLineChoicePrompt } from "../src/lib/lineChoicePrompt";
+import { PAUSED_FADE_CLASS, pausedFadeClass, shouldFadeQuestion } from "../src/lib/pausedFade";
 import type { Problem } from "../src/types/drill";
 
 // A paused question clock fades the question text only. The timer row, Pause/Resume and the answer input
@@ -119,4 +122,74 @@ test("Code question: paused fades the brief, running does not, controls stay ful
 test("Code question locked after a correct answer does not fade", () => {
   const locked = { ...codeProb, state: { ...codeProb.state, ...lockedState } };
   assert.equal(faded(code(true, locked)).length, 0);
+});
+
+const linePrompt = [
+  "A student solved the equation:",
+  "Line 1: $x + 2 = 5$",
+  "Line 2: $x = 4$",
+  "Which line is the first one that is wrong?",
+].join("\n");
+const lineChoice = parseLineChoicePrompt(linePrompt, [
+  { id: "1", label: "Line 1" },
+  { id: "2", label: "Line 2" },
+])!;
+
+const lineBody = (paused: boolean) =>
+  renderToStaticMarkup(
+    <MathQuestionBody
+      prompt={linePrompt}
+      lineChoiceData={lineChoice}
+      selectedValue=""
+      onSelectChoice={noop}
+      choiceLocked={false}
+      checkingOptionId={null}
+      choiceResultStatus={null}
+      paused={paused}
+    />
+  );
+
+test("Line-choice question: only the intro and outro fade; the selectable lines stay full strength", () => {
+  assert.equal(faded(lineBody(false)).length, 0);
+  const doc = new JSDOM(lineBody(true)).window.document;
+  const fadedTexts = Array.from(doc.querySelectorAll("[data-paused-fade]")).map((n) => n.textContent ?? "");
+  assert.equal(fadedTexts.length, 2);
+  assert.ok(fadedTexts.some((t) => /A student solved/.test(t)));
+  assert.ok(fadedTexts.some((t) => /first one that is wrong/.test(t)));
+  const group = doc.querySelector('[role="radiogroup"]');
+  assert.ok(group);
+  assert.equal(group.closest("[data-paused-fade]"), null);
+  const buttons = Array.from(group.querySelectorAll("button"));
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) {
+    assert.equal(b.closest("[data-paused-fade]"), null);
+    assert.equal(b.hasAttribute("disabled"), false);
+  }
+  assert.doesNotMatch(group.outerHTML, /opacity-subtle(?!\s|")/, "no fade class on the lines");
+});
+
+test("Similar wiring: an open paused Similar question fades, a done one does not", () => {
+  assert.equal(shouldFadeQuestion(true, false), true);
+  assert.equal(shouldFadeQuestion(true, true), false, "solved or skipped Similar question");
+  assert.equal(shouldFadeQuestion(false, false), false);
+  assert.equal(shouldFadeQuestion(false, true), false);
+
+  const view = (questionPaused: boolean) =>
+    renderToStaticMarkup(
+      <MathItemView
+        problem={mathProb}
+        header={<div aria-label="similar header">Similar 1/3</div>}
+        mistakeTags={[]}
+        isVariant={true}
+        questionPaused={questionPaused}
+        onInputChange={noop}
+        onCheckAnswer={noop}
+        onReset={noop}
+      />
+    );
+  assert.equal(faded(view(false)).length, 0);
+  const doc = new JSDOM(view(true)).window.document;
+  assert.ok(faded(view(true)).length >= 1);
+  assert.match(doc.querySelector("[data-paused-fade]")!.textContent ?? "", /Solve/);
+  assert.equal(doc.querySelector('[aria-label="similar header"]')!.closest("[data-paused-fade]"), null);
 });

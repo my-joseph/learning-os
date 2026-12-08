@@ -3,6 +3,7 @@
 import React from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { FormattedText } from "./FormattedText";
+import { pausedFadeClass } from "@/lib/pausedFade";
 import { ChoiceResultStatus } from "@/lib/answerFeedback";
 import { statusTone } from "@/lib/statusTone";
 import { ParsedLineChoicePrompt, parseLineChoicePrompt } from "@/lib/lineChoicePrompt";
@@ -17,6 +18,8 @@ interface LineChoicePromptProps {
   disabled?: boolean;
   checkingOptionId?: string | null;
   resultStatus?: ChoiceResultStatus;
+  /** Question clock paused: only the intro and outro text fade; the selectable lines stay full strength. */
+  paused?: boolean;
 }
 
 export const LineChoicePrompt: React.FC<LineChoicePromptProps> = ({
@@ -26,13 +29,14 @@ export const LineChoicePrompt: React.FC<LineChoicePromptProps> = ({
   disabled = false,
   checkingOptionId = null,
   resultStatus = null,
+  paused = false,
 }) => {
   const activeSelected = checkingOptionId ?? selectedValue;
 
   return (
     <div className="space-y-3">
       {parsed.intro && (
-        <div>
+        <div className={pausedFadeClass(paused)} data-paused-fade={paused ? "true" : undefined}>
           <FormattedText text={parsed.intro} />
         </div>
       )}
@@ -124,7 +128,7 @@ export const LineChoicePrompt: React.FC<LineChoicePromptProps> = ({
       </div>
 
       {parsed.outro && (
-        <div>
+        <div className={pausedFadeClass(paused)} data-paused-fade={paused ? "true" : undefined}>
           <FormattedText text={parsed.outro} />
         </div>
       )}
