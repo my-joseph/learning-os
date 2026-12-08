@@ -16,7 +16,14 @@ import re
 
 from math_engine.answer_check import _intervals_equal, check_answer, is_equal, is_omission_trap, parse_interval, to_expr
 from math_engine.latex_guard import find_bare_words
-from quality_rules import QualityError, check_gate_g3_set, verify_quality_gates
+from quality_rules import (
+    HINT_FIELDS,
+    QualityError,
+    answer_targets,
+    check_gate_g3_set,
+    hint_has_token,
+    verify_quality_gates,
+)
 
 BANNED = [
     (re.compile(r"\*\*"), "Markdown bold (**)"),
@@ -47,43 +54,11 @@ def _has_number(value, numbers: set[float]) -> bool:
     return any(abs(target - n) < 1e-9 for n in numbers)
 
 
-HINT_FIELDS = ("inputHint", "checkpointHint", "placeholder")
-
-
-def _answer_targets(p: dict) -> list[tuple[str, str]]:
-    """(kind, text) answer strings a hint must not contain. A choice answer is its correct option's own text;
-    its letter or id is never matched (an article in prose is not a leak)."""
-    spec = p.get("answerSpec") or {}
-    out: list[tuple[str, str]] = []
-    if spec.get("type") == "choice":
-        correct = str(spec.get("correct") or p.get("answerPlain") or "").strip()
-        opt = next(
-            (o for o in spec.get("options") or [] if isinstance(o, dict) and str(o.get("id", "")).strip() == correct),
-            None,
-        )
-        for key in ("latex", "display", "label", "text", "value"):
-            if opt and isinstance(opt.get(key), str):
-                out.append(("correct option text", opt[key].strip()))
-        return [(k, t) for k, t in out if t]
-    for kind, val in (
-        ("answerSpec.value", spec.get("value")),
-        ("answerPlain", p.get("answerPlain")),
-        ("answerDisplay", p.get("answerDisplay")),
-    ):
-        if val is not None:
-            out.append((kind, str(val).strip()))
-    accepted = spec.get("accepted")
-    if isinstance(accepted, (list, tuple)):
-        out += [("answerSpec.accepted", str(a).strip()) for a in accepted if a is not None]
-    return [(k, t) for k, t in out if t and t != "choice"]
-
-
 def hint_leaks(p: dict) -> list[tuple[str, dict]]:
     """[(field, {"kind", "hint"})] for each hint field (`HINT_FIELDS`) that contains an answer as a whole token.
-    There is no allowlist: 1, i, -1, -i and oo leak like any other answer. An answer is a whole token unless
-    it sits inside a larger one: after a letter, digit, `_`, `.` or `^`, or in a script brace (`x^{2}`, `a_{2}`), or
-    before a letter, digit or `_`. So `x^2`, `x^{-1}`, `a_2`, `0.5` pass; `\\boxed{2}`, `{2}`, `\\text{2}`, `$2$` leak."""
-    targets = _answer_targets(p)
+    There is no allowlist: 1, i, -1, -i and oo leak like any other answer. Targets and token boundaries are the shared
+    `quality_rules.answer_targets` and `quality_rules.hint_has_token`, the same ones `check_gate_anti_leak` uses."""
+    targets = answer_targets(p)
     spec = p.get("answerSpec") or {}
     found: list[tuple[str, dict]] = []
     for field in HINT_FIELDS:
@@ -91,7 +66,7 @@ def hint_leaks(p: dict) -> list[tuple[str, dict]]:
         if not isinstance(hint, str) or not hint.strip():
             continue
         for kind, text in dict.fromkeys(targets):
-            if re.search(r"(?<![0-9a-zA-Z_.^])(?<![\^_]\{)" + re.escape(text) + r"(?![0-9a-zA-Z_])", hint):
+            if hint_has_token(hint, text):
                 found.append((field, {"kind": kind, "hint": hint}))
                 break
     return found
