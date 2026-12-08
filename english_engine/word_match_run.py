@@ -15,7 +15,7 @@ How it works:
    stores nothing for that word and is counted. One retry; then the word counts as failed this run and is NOT
    marked checked, so the next run asks again.
 3. Pairs are stored with `propose`; a word x archetype with no pair gets `mark_checked`.
-4. A reviewer of a different model family (default `REVIEWER_MODEL`) sees the same 3 fields plus the pair and
+4. A reviewer of a different model (default `REVIEWER_MODEL`) sees the same 3 fields plus the pair and
    answers accept or reject per pair. The verdict is stored with `review`.
 
 No output, log or error carries word text, a payload or a model reply: counts only. All model access goes through
