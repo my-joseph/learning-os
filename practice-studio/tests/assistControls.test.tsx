@@ -224,6 +224,7 @@ describe("Studio assist controls root causes & hardening", () => {
       root = null;
     }
     globalThis.fetch = originalFetch;
+    (await import("../src/lib/revealClient")).setRevealTotalTimeoutMsForTests(null);
   });
 
   after(() => {
@@ -615,6 +616,99 @@ describe("Studio assist controls root causes & hardening", () => {
     await flushTicks(60);
     assert.doesNotMatch(container.textContent || "", /Loading steps/, "spinner must end within the deadline");
     assert.match(container.textContent || "", /Divide by 4\./, "steps are shown once the held save times out");
+  });
+
+  it("4c. A Show steps action that answers after the ceiling cannot bring the spinner back or block Retry (aad5fd)", async () => {
+    const { MotionProvider } = await import("../src/components/motion/MotionProvider");
+    const { MathWorkspace } = await import("../src/components/math/MathWorkspace");
+    const { useDrill } = await import("../src/hooks/useDrill");
+    const doc = makeDrillDoc([
+      makeProblem("Q01", {
+        state: {
+          userInput: "1/3", score: 0, divergedStep: null, mistakes: [],
+          lastCheck: { verdict: "incorrect", message: "Not quite.", components: [], diagnostics: [] },
+          attempts: [{ input: "1/3", ts: "2026-12-05T10:01:00.000Z", verdict: "incorrect" }],
+          cycleStartedAt: "2026-12-05T10:00:00.000Z",
+        },
+      }),
+    ]);
+    const { setRevealTotalTimeoutMsForTests } = await import("../src/lib/revealClient");
+    setRevealTotalTimeoutMsForTests(300);
+    let stepGets = 0;
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || "GET").toUpperCase();
+      if (url.startsWith("/api/drill")) return new Response(JSON.stringify(doc), { status: 200 });
+      if (url.startsWith("/api/reveal") && method === "POST") {
+        await gate;
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (url.includes("part=steps")) {
+        stepGets += 1;
+        return new Response(JSON.stringify({
+          steps: [{ latex: "\\frac{1}{2}", explain: "Divide by 4." }],
+          answerDisplay: "\\frac{1}{2}", answerPlain: "1/2",
+        }), { status: 200 });
+      }
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    function Harness() {
+      const [, setStatus] = React.useState<{ text: string; type: "pass" | "warn" | "fail" } | null>(null);
+      
+      const drill = useDrill({ triggerAutoSave: () => {}, saveNow: async () => true, setStatus });
+      React.useEffect(() => { void drill.loadDrill(doc.drillId, "Q01"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+      if (!drill.currentDrill) return null;
+      const prob = drill.currentDrill.problems[drill.currentProblemIndex];
+      return (
+        <MotionProvider>
+          <MathWorkspace
+            problem={prob} drillId={drill.currentDrill.drillId} index={0}
+            totalQuestions={1} mistakeTags={[]}
+            onInputChange={(v) => drill.handleInputChange(prob.id, v)}
+            onCheckAnswer={(v) => drill.handleCheckAnswer(prob.id, v)}
+            onMarkDivergedStep={(st) => drill.handleMarkDivergedStep(prob.id, st)}
+            onSetScore={(sc) => drill.handleSetScore(prob.id, sc)}
+            onToggleMistakeTag={(t) => drill.handleToggleMistakeTag(prob.id, t)}
+            onMistakeNoteChange={(n) => drill.handleMistakeNoteChange(prob.id, n)}
+            onResetProblem={() => drill.handleResetProblem(prob.id)}
+            onHintRevealed={() => drill.handleHintRevealed(prob.id)}
+            onSetupRevealed={() => drill.handleSetupRevealed(prob.id)}
+            onSolutionRevealed={() => drill.handleSolutionRevealed(prob.id)}
+            loadingSteps={drill.isStepsLoading?.(prob.id)}
+            stepsError={drill.getRevealError?.(prob.id, "steps")}
+            onRetrySteps={() => drill.retryReveal?.(prob.id, "steps")}
+          />
+        </MotionProvider>
+      );
+    }
+    const container = document.getElementById("root")!;
+    root = await mountRoot(container);
+    await act(async () => { root!.render(<Harness />); });
+    await flushTicks(60);
+    const stepsBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("Show steps"));
+    assert.ok(stepsBtn);
+    await act(async () => { stepsBtn.click(); });
+    await flushTicks(20);
+    assert.match(container.textContent || "", /Loading steps/, "spinner shows while the action is held");
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    await flushTicks(20);
+    assert.doesNotMatch(container.textContent || "", /Loading steps/, "spinner ends at the ceiling");
+    assert.ok(
+      Array.from(container.querySelectorAll("button")).some((x) => x.textContent?.trim() === "Retry"),
+      "an error with Retry is shown"
+    );
+    // The held action now answers late: the finished reveal must not write status or fetch steps.
+    open();
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    await flushTicks(40);
+    assert.doesNotMatch(container.textContent || "", /Loading steps/, "no spinner returns after the control settled");
+    assert.equal(stepGets, 0, "the late run does not start a steps fetch");
+    assert.ok(
+      Array.from(container.querySelectorAll("button")).some((x) => x.textContent?.trim() === "Retry"),
+      "Retry is still available"
+    );
   });
 
   it("5. Similar variant Hint / Setup / Steps show error + Retry on failed /api/reveal and do not leak loading across tabs", async () => {
