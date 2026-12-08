@@ -53,13 +53,6 @@
       "Q03": "7bb80fb7d48c19f17ed4d20a0970a2777fd5fcc4da29d20c126ec68a698969e2",
       "Q04": "33f0720653102ab6de792eb1b72f5214ca3ad4966b9d2fa52013ad24afdc5d2f"
     },
-    "DRL-MTH-T02-C01-U02-01": {
-      "Q03": "c59963a159cb1495786d2787065bf66d81bbcc00eaa339f3c455521208afb595",
-      "Q04": "3a4610b4c3d661976936929b04b890cd63819808fc9a2f540c4187dc0083aad4",
-      "Q06": "93c4ad8e8ffb9c6a0142f16b6d64b61132561748fa77b3215ecdefd64bb97152",
-      "Q07": "6a3f741086d7b9fc57eeb44e0c473b25a64811bdbafa3e731f357f919e66906b",
-      "Q08": "b12eda9c62de9b635b20f5abe7a4f627b3fee7261b401f1f3087dbbb7d86bc3d"
-    },
     "DRL-MTH-T02-C01-U03-01": {
       "Q05": "fdbc65cb8553a8ebf9eb025099521f5be70dcd122163f618acc5c6d478aaa123",
       "Q06": "48a6a9c79bd37328e57bd57ebc119c26c28de467e460c3e26c4c088adcc10fdc",
@@ -214,22 +207,6 @@
       "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-03": "cb622eb34c10d9fe94bfa49d36527c8718f4a643e5e9fd58aef1131fef5ce59c",
       "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-01": "6497f9254f9709f1cd2c12f9fc5a93d86a9be2b7e7bfceb5d7ecff34c92ecc36",
       "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-02": "001584884c9a55f8f6c17982564070a664946b8e85345862c2764605f88f1c42"
-    },
-    "MTH-T02-C01-U02": {
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-01": "a813c7d209ee96f505d94890886be9d1522f61c4e2f1e82489993dd7e5c949cf",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-02": "e817606b08e7278055d45100a73f5c15995129504e1a4b297f3273746d7907d4",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01": "274203a7bcb66b8d2b845baa6684812411f62d5b00b8792ba22f7c32d2a9aa17",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02": "03bfe1f3300eed6bcf90a225164cb99c206faff8ea9e907c3af6f1e44557a7ab",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03": "3872923ef7bc3203df9f38162116dfba1f1c482f5cd71165d5f9e8190923e991",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01": "364c9f69b052948ce067fa27679539f638e45764890268f55e9fc37f2c702a53",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02": "8a5a1d5d3dbe598148990ac0e31e755cd8d6aa46a5a505d22b7a710a33928781",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03": "84193e79a13c7cbb110d76b73698c03fde61ed031425fe24b602111af8bb6990",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-01": "ed85b9da1dc66327723f379a900bb9c081e83bee613736f6378c70c6b7ef4f59",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-02": "ef177e9e8d83983d48708edf2a7f1fc1ef4483f977351c482b33fc34be23efb5",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-03": "0d9c5d599d4cdc5aad3b23f26fec52b1465c1d51608280c1d50aace24843a691",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-01": "94d591cc0448e29b44b4523d33972f4ebf21f002e265d7e9c30b0e8010d7013a",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-02": "e9c0fb8e9de731ddf9bdeb144b53492158d7388f2dec1778045995857937b9fa",
-      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-03": "9038c8893fb2ee2984caae8d08512a2f74e767a30c9087be3edde08d9412db42"
     },
     "MTH-T02-C01-U03": {
       "VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-01": "f1e44d00a384ea0e5fbe95a350f3e5d23372ffdf63e2fb956bd5445ac8c6b545",
