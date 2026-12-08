@@ -2,3 +2,6 @@
 sympy==1.14.0
 mpmath==1.3.0
 numpy==2.5.4
+
+# Schema validation used at runtime by the English engine (archetype vault, unified practice bridge)
+jsonschema>=4.18

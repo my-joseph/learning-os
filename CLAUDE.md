@@ -14,7 +14,7 @@
 - Rule edits: change `rules/*.md` and commit. Rules are local-only; they are **not** synced to Notion (old Notion rule pages are stale; never read rules from Notion).
 
 ## Tech Stack
-- Python 3.14 (stdlib `urllib` for Notion REST; `sympy`, `numpy` for math engine). Deps: `requirements.txt` (runtime), `requirements-dev.txt` (+pytest, ruff). CI runs Python 3.12.
+- Python 3.14 (stdlib `urllib` for Notion REST; `sympy`, `numpy` for math engine). Deps: `requirements.txt` (runtime: sympy, mpmath, numpy, jsonschema), `requirements-dev.txt` (adds pytest, pytest-xdist, ruff, pypdf). CI runs Python 3.12.
 - Node 24 / npm 11. `practice-studio/`: Next.js 14.2.35, React 18, TypeScript (strict), Tailwind 3, KaTeX, three.js.
 - Labs: TypeScript run via `node --experimental-strip-types` (no build step).
 
