@@ -14,10 +14,13 @@ One blueprint builds every English item: **archetype → format → item**. Ther
 
 ## Model-input rule (decided 2026-12-08)
 This governs the planned word↔archetype matcher (a cloud model) and its cross-model reviewer. It does not apply to Option A item building, which stays local.
-- The matcher and its reviewer may receive **only `word`, `pos` and `meaning`**, and only for words that are not Draft.
-- **Never sent:** `sentence`, `useFor`, `metIn`, `originalLine`, and Draft words.
+- The matcher and its reviewer may receive **only `word`, `pos` and `meaning`**, and only for words that are not Draft. Here `meaning` = snapshot `meaningTh` (Notion "Meaning" column).
+- **Never sent:** `sentence`, `useFor`, `metIn`, `originalLine`, and Draft words. Every other snapshot field (including `note`/Description, `rawTitle`, `source`, `id`, `status`, `created`) is not sent either.
+- No word id is sent either; the local side keeps the mapping from the request to the opaque word id. Only the 3 fields leave the machine.
+- Draft means status `Draft`, case-insensitive after trim, exactly as `vocab_bank.is_draft` (#493). A Draft word must be dropped before the input list is built.
 - Sending `sentence` or `useFor` later needs a new learner decision and a new Rule change.
-- Both the matcher and the reviewer count as text leaving the machine. A Draft word must be dropped before the input list is built.
+- Any other model step (for example the stage-4 usage-check AI step or the Option B independent solve in [English word fluency](english_word_fluency.md)) needs its own learner decision and Rule change; this rule does not extend to it.
+- Both the matcher and the reviewer count as text leaving the machine.
 
 ## Results record (decided 2026-12-08)
 Unified drill results go to a separate per-archetype × skillChannel record with opaque ids and no text. In v1 they do **not** feed `word_stages`; counting them toward stages would be its own decision and PR.
