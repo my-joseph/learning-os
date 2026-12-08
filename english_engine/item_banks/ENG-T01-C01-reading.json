@@ -1,0 +1,557 @@
+{
+  "schemaVersion": 1,
+  "chapterCode": "ENG-T01-C01",
+  "skillChannel": "reading",
+  "items": [
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Mina greets her classmates and wants to state her country of origin. Which sentence is correct?",
+      "options": [
+        "I'm from Brazil.",
+        "I'm Brazil.",
+        "I'm from brazil.",
+        "I'm in Brazil."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "place-without-from",
+        "2": "lowercase-proper",
+        "3": "home-vs-origin"
+      },
+      "explanation": "Use from before a country name, and capitalize proper place names such as Brazil."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "language-exchange app",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Tomas wants to state his nationality on a language-exchange profile. Which sentence is correct?",
+      "options": [
+        "I'm from Mexican.",
+        "I'm Mexican.",
+        "I'm mexican.",
+        "I'm Mexico."
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "from-plus-nationality",
+        "2": "lowercase-proper",
+        "3": "place-without-from"
+      },
+      "explanation": "Use a capitalized nationality adjective without from: I'm Mexican."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "hostel sign-in board",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Hana writes on a hostel sign-in board to say which city she comes from. Which sentence is correct?",
+      "options": [
+        "I'm Osaka.",
+        "I'm from osaka.",
+        "I'm from Osaka.",
+        "I'm in Osaka."
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "place-without-from",
+        "1": "lowercase-proper",
+        "3": "home-vs-origin"
+      },
+      "explanation": "Use from before a city name to state origin, and capitalize Osaka."
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Lukas posts in the class chat to share his nationality. Which sentence is correct?",
+      "options": [
+        "I'm from Polish.",
+        "I'm Poland.",
+        "I'm polish.",
+        "I'm Polish."
+      ],
+      "answerIndex": 3,
+      "distractorTraps": {
+        "0": "from-plus-nationality",
+        "1": "place-without-from",
+        "2": "lowercase-proper"
+      },
+      "explanation": "Nationality adjectives do not take from and always start with a capital letter."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "passage": "Hi everyone! I'm Sofia. I'm from Lima, and I live in Madrid now.",
+      "statement": "Sofia lives in Madrid.",
+      "prompt": "Choose the option that best matches the text.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      },
+      "explanation": "The message explicitly states that Sofia lives in Madrid now."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "language-exchange app",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "passage": "Hello! My name is Tariq. I'm Moroccan, and I work in Lisbon.",
+      "statement": "Tariq is Portuguese.",
+      "prompt": "Choose the option that best matches the text.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "home-vs-origin",
+        "2": "overlooks-stated-detail"
+      },
+      "explanation": "Tariq says he is Moroccan; working in Lisbon does not make him Portuguese."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "hostel sign-in board",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "passage": "Guest note: I'm Mei. I live in Toronto and I am visiting Prague this week.",
+      "statement": "Mei is Canadian.",
+      "prompt": "Choose the option that best matches the text.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "home-vs-origin",
+        "1": "infers-unstated-fact"
+      },
+      "explanation": "Living in Toronto tells where Mei resides, not her nationality or where she is from."
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U01",
+      "archetypeKey": "c01-from-vs-nationality",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "passage": "Hey class! I'm Mateo. I'm from Chile, and I study in Seoul.",
+      "statement": "Mateo speaks Korean at home.",
+      "prompt": "Choose the option that best matches the text.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "infers-unstated-fact",
+        "1": "infers-unstated-fact"
+      },
+      "explanation": "The message says Mateo is from Chile and studies in Seoul, but mentions nothing about home language."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "sports club desk",
+      "instruction": "Match each question on the left to its reply on the right.",
+      "prompt": "Sports club registration: pair each question with the reply that gives the requested detail.",
+      "left": [
+        "What's your first name?",
+        "What's your member number?",
+        "What's your email address?"
+      ],
+      "right": [
+        "It's SC-402.",
+        "It's nina.park@example.test.",
+        "It's Nina."
+      ],
+      "answerPairs": [2, 0, 1],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Match each What's your question to the type of detail it asks for: name, member code, and email."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "library card",
+      "instruction": "Match each question on the left to its reply on the right.",
+      "prompt": "Library card desk: pair each question with its matching answer.",
+      "left": [
+        "What's your last name?",
+        "What's your card code?",
+        "What's your phone number?"
+      ],
+      "right": [
+        "It's 555-0134.",
+        "It's Duarte.",
+        "It's LIB-219."
+      ],
+      "answerPairs": [1, 2, 0],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Match surname (Duarte), library card code (LIB-219), and phone number (555-0134)."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "clinic reception",
+      "instruction": "Match each question on the left to its reply on the right.",
+      "prompt": "Clinic check-in: match every desk question with its matching reply.",
+      "left": [
+        "What's your room number?",
+        "What's your last name?",
+        "What's your appointment time?",
+        "What's your phone number?"
+      ],
+      "right": [
+        "It's 10:30.",
+        "It's 555-0176.",
+        "It's Room 14B.",
+        "It's Mensah."
+      ],
+      "answerPairs": [2, 3, 0, 1],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Check the label in each question: room (14B), last name (Mensah), time (10:30), and phone (555-0176)."
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "sports club desk",
+      "instruction": "Match each question on the left to its reply on the right.",
+      "prompt": "Sports club locker sign-up: pair each question with the correct reply.",
+      "left": [
+        "What's your locker number?",
+        "What's your team name?",
+        "What's your coach's email?"
+      ],
+      "right": [
+        "It's Blue Comets.",
+        "It's coach.omar@example.test.",
+        "It's Locker 27."
+      ],
+      "answerPairs": [2, 0, 1],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Match locker number (Locker 27), team name (Blue Comets), and email (coach.omar@example.test)."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-transfer-record-to-form",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "reading",
+      "responseType": "structured-fields",
+      "context": "sports club desk",
+      "instruction": "Copy the exact values from the text into the matching form fields.",
+      "prompt": "Transfer the member details from the record below into the form.",
+      "sourceText": "Sports Club Record — First name: Nadia. Last name: Kovac. Member code: SC-308.",
+      "fields": [
+        {
+          "key": "firstName",
+          "label": "First name",
+          "accepted": ["Nadia"],
+          "caseSensitive": true
+        },
+        {
+          "key": "lastName",
+          "label": "Last name",
+          "accepted": ["Kovac"],
+          "caseSensitive": true
+        },
+        {
+          "key": "memberCode",
+          "label": "Member code",
+          "accepted": ["SC-308"],
+          "caseSensitive": false
+        }
+      ],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Use the explicit labels: First name is Nadia, Last name is Kovac, and Member code is SC-308."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-transfer-record-to-form",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "reading",
+      "responseType": "structured-fields",
+      "context": "library card",
+      "instruction": "Copy the exact values from the text into the matching form fields.",
+      "prompt": "Fill in the library card form using the labelled record below.",
+      "sourceText": "Library Card Application — Last name: Sato. First name: Ren. Phone number: 555-0192.",
+      "fields": [
+        {
+          "key": "firstName",
+          "label": "First name",
+          "accepted": ["Ren"],
+          "caseSensitive": true
+        },
+        {
+          "key": "lastName",
+          "label": "Last name",
+          "accepted": ["Sato"],
+          "caseSensitive": true
+        },
+        {
+          "key": "phone",
+          "label": "Phone number",
+          "accepted": ["555-0192"],
+          "caseSensitive": false
+        }
+      ],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Notice the source lists Last name before First name: First name is Ren and Last name is Sato."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-transfer-record-to-form",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "reading",
+      "responseType": "structured-fields",
+      "context": "clinic reception",
+      "instruction": "Copy the exact values from the text into the matching form fields.",
+      "prompt": "Complete the reception form from the clinic slip below.",
+      "sourceText": "Clinic Reception Slip — Visitor surname: Patel. Email: r.patel@example.test. Room: 204.",
+      "fields": [
+        {
+          "key": "surname",
+          "label": "Surname",
+          "accepted": ["Patel"],
+          "caseSensitive": true
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "accepted": ["r.patel@example.test"],
+          "caseSensitive": false
+        },
+        {
+          "key": "room",
+          "label": "Room",
+          "accepted": ["204", "Room 204"],
+          "caseSensitive": false
+        }
+      ],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Surname is Patel, Email is r.patel@example.test, and Room is 204."
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U02",
+      "archetypeKey": "c01-whats-its",
+      "formatId": "writing-transfer-record-to-form",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "reading",
+      "responseType": "structured-fields",
+      "context": "library card",
+      "instruction": "Copy the exact values from the text into the matching form fields.",
+      "prompt": "Transfer the booking details into the study-room form.",
+      "sourceText": "Study Room Pass — Booking ID: RM-55. Contact email: eli.boyd@example.test.",
+      "fields": [
+        {
+          "key": "bookingId",
+          "label": "Booking ID",
+          "accepted": ["RM-55"],
+          "caseSensitive": false
+        },
+        {
+          "key": "email",
+          "label": "Contact email",
+          "accepted": ["eli.boyd@example.test"],
+          "caseSensitive": false
+        }
+      ],
+      "defaultTrapTag": "field-mismatch",
+      "explanation": "Match Booking ID to RM-55 and Contact email to eli.boyd@example.test."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "art-class profile",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Farah introduces her job on the art-class profile board. Which sentence is correct?",
+      "options": [
+        "I'm a painter.",
+        "I'm an painter.",
+        "I'm painter."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "an-before-consonant-sound",
+        "2": "missing-article"
+      },
+      "explanation": "Painter starts with a consonant sound /p/, so use a before the singular job noun."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "new-job introduction",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Devon introduces himself on his first day at the studio. Which sentence is correct?",
+      "options": [
+        "I'm a honest designer.",
+        "I'm an honest designer.",
+        "I'm honest designer."
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "a-before-vowel-sound",
+        "2": "missing-article"
+      },
+      "explanation": "The h in honest is silent, so the next spoken sound is a vowel sound; use an."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "club sign-up form",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Rami fills in his role on the club sign-up form. Which sentence is correct?",
+      "options": [
+        "I'm an university tutor.",
+        "I'm university tutor.",
+        "I'm a university tutor."
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "an-before-consonant-sound",
+        "1": "missing-article"
+      },
+      "explanation": "University starts with a consonant /j/ sound, so use a rather than an."
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C01-U04",
+      "archetypeKey": "c01-a-an-job",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "online game profile",
+      "instruction": "Choose the grammatically correct option.",
+      "prompt": "Tessa writes her name and her job on her online game profile. Which option is correct?",
+      "options": [
+        "I'm a Tessa. I'm an artist.",
+        "I'm Tessa. I'm artist.",
+        "I'm Tessa. I'm a artist.",
+        "I'm Tessa. I'm an artist."
+      ],
+      "answerIndex": 3,
+      "distractorTraps": {
+        "0": "article-with-name",
+        "1": "missing-article",
+        "2": "a-before-vowel-sound"
+      },
+      "explanation": "Do not put an article before a person's name, and use an before the vowel sound in artist."
+    }
+  ]
+}
