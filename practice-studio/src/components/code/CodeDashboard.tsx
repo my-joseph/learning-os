@@ -75,6 +75,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/shadcn/Collapsible";
 import type { SkipOptions } from "@/hooks/types";
+import { pausedFadeClass, shouldFadeQuestion } from "@/lib/pausedFade";
 
 export interface CodeDashboardProps {
   problem: Problem;
@@ -477,6 +478,8 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   };
 
   const answerLocked = !isKata && isLockedAfterCorrect(problem.state);
+  // Paused clock on an open question: the brief fades; the timer row and Pause/Resume stay full strength.
+  const questionPaused = shouldFadeQuestion(isTimerPaused, isLockedAfterCorrect(problem.state));
 
   const triggerWebCheck = async () => {
     if (answerLocked || !problem.state.userInput.trim() || isChecking) return;
@@ -624,13 +627,20 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
             />
           </div>
 
-          <div className="text-base leading-relaxed text-foreground min-w-0">
+          <div
+            className={`text-base leading-relaxed text-foreground min-w-0 ${pausedFadeClass(questionPaused)}`}
+            data-paused-fade={questionPaused ? "true" : undefined}
+          >
             <FormattedText text={problem.prompt} block />
           </div>
         </div>
 
         {problem.examples && problem.examples.length > 0 && (
-          <section aria-label="Examples" className="space-y-3">
+          <section
+            aria-label="Examples"
+            className={`space-y-3 ${pausedFadeClass(questionPaused)}`}
+            data-paused-fade={questionPaused ? "true" : undefined}
+          >
             <div className="space-y-3">
               {problem.examples.map((ex, exIdx) => (
                 <div key={exIdx} className="space-y-1.5">
@@ -655,7 +665,11 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
         )}
 
         {problem.constraints && problem.constraints.length > 0 && (
-          <section aria-label="Constraints" className="space-y-1.5">
+          <section
+            aria-label="Constraints"
+            className={`space-y-1.5 ${pausedFadeClass(questionPaused)}`}
+            data-paused-fade={questionPaused ? "true" : undefined}
+          >
             <h3 className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
               Constraints
             </h3>

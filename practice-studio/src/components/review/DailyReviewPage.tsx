@@ -31,6 +31,7 @@ import {
   normalizeLoadedDrillDoc,
 } from "@/hooks/useDrill";
 import { useTheme } from "@/hooks/useTheme";
+import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -907,6 +908,8 @@ export const DailyReviewPage: React.FC = () => {
     timerState.activeProblemId !== null &&
     timerState.isDocumentVisible &&
     !timerState.paused;
+
+  useScreenWakeLock(isTimerRunning);
 
   useEffect(() => {
     if (!isTimerRunning || !currentKey) return;

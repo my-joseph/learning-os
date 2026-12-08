@@ -24,6 +24,7 @@ import {
 } from "@/hooks/useSimilarTabs";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { hasSubstantiveAttempt } from "@/lib/reviewGuard";
+import { shouldFadeQuestion } from "@/lib/pausedFade";
 import { isLockedAfterCorrect, maxAllowedSelfScore, scoreProblem } from "@/lib/scoring";
 import {
   deriveRealTabStatus,
@@ -597,6 +598,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                         drillTitle={drillTitle}
                         mistakeTags={mistakeTags}
                         isVariant={true}
+                        questionPaused={shouldFadeQuestion(isSimilarPaused, similarIsDone)}
                         useSessionInputMode={isReviewSession}
                         skipLabel="Skip"
                         autoRevealOnSkip={!isReviewSession}
@@ -657,6 +659,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                       isLastQuestion={isReviewSession ? false : isLastQuestion}
                       isReviewSession={isReviewSession}
                       isCorrectOnRetry={isCorrectOnRetry}
+                      questionPaused={shouldFadeQuestion(isTimerPaused, isLockedAfterCorrect(problem.state))}
                       reviewScheduleNote={isReviewSession ? reviewScheduleNote : null}
                       skipLabel={isReviewSession ? "Skip · due tomorrow" : "Skip"}
                       autoRevealOnSkip={!isReviewSession}

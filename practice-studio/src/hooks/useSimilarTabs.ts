@@ -16,6 +16,7 @@ import {
 } from "@/lib/scoring";
 import { applyDivergedStep, toggleMistakeTag } from "@/lib/applyCheckResult";
 import type { SkipOptions } from "@/hooks/types";
+import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import {
   cycleOriginalAttempts,
   deriveRealTabStatus,
@@ -1365,6 +1366,8 @@ export function useSimilarTabs({
     Boolean(activeSimilarProblem) &&
     !isSimilarPaused &&
     !activeDone;
+
+  useScreenWakeLock(shouldTickSimilar);
 
   useEffect(() => {
     if (!shouldTickSimilar) {
