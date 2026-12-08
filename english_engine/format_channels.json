@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Explicit formatId to skillChannel judgement. Judged by what the learner does, never by responseType or id prefix. legacySkill is the deprecated v1 card field, removed in phase 1b.",
+  "purpose": "Explicit formatId to skillChannel judgement. The channel is what the learner does: choosing, pairing, sorting, marking given positions, or copying from a supplied source is reading; producing typed or composed text is writing. A format id prefix such as writing- never decides it, and neither does responseType. legacySkill is the deprecated v1 card field, removed in phase 1b.",
   "channels": {
     "grammar-choice-transcription-gap": {
       "skillChannel": "reading",
@@ -193,9 +193,9 @@
       "reason": "Learner writes a short paragraph from guidance; free production."
     },
     "writing-mark-word-boundaries": {
-      "skillChannel": "writing",
+      "skillChannel": "reading",
       "legacySkill": "writing",
-      "reason": "Learner marks where words begin in a run of characters; text-mechanics production."
+      "reason": "Learner only selects the gap positions in a given run of characters and types no text; recognition, same action as choosing an option."
     },
     "writing-picture-description": {
       "skillChannel": "writing",
@@ -218,9 +218,9 @@
       "reason": "Learner only selects fitting wording from options for an audience; recognition, not typed text."
     },
     "writing-transfer-record-to-form": {
-      "skillChannel": "writing",
+      "skillChannel": "reading",
       "legacySkill": "writing",
-      "reason": "Learner types details from a record into form fields; form completion is writing."
+      "reason": "Learner copies given details from a supplied record into labelled fields; copying from a supplied source is reading, same action as reading-detail-grid."
     },
     "writing-use-word-in-sentence": {
       "skillChannel": "writing",

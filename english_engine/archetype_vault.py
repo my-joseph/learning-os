@@ -28,7 +28,7 @@ def load_known_formats(
     """Load committed format IDs and optionally cross-check against a local JSONL catalogue."""
     data = json.loads(formats_path.read_text(encoding="utf-8"))
     formats: dict[str, dict[str, str]] = dict(data["formats"])
-    if formats_path == KNOWN_FORMATS_PATH:
+    if formats_path.resolve() == KNOWN_FORMATS_PATH.resolve():
         check_channel_table_consistency(formats, load_channel_table())
     if catalogue_path is not None and catalogue_path.exists():
         for line in catalogue_path.read_text(encoding="utf-8").splitlines():

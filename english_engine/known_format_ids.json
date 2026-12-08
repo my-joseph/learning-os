@@ -194,7 +194,7 @@
     "writing-mark-word-boundaries": {
       "responseType": "short-writing",
       "checkMode": "auto-exact",
-      "skillChannel": "writing"
+      "skillChannel": "reading"
     },
     "writing-picture-description": {
       "responseType": "short-writing",
@@ -219,7 +219,7 @@
     "writing-transfer-record-to-form": {
       "responseType": "structured-fields",
       "checkMode": "auto-accepted-alternatives",
-      "skillChannel": "writing"
+      "skillChannel": "reading"
     },
     "writing-use-word-in-sentence": {
       "responseType": "short-writing",

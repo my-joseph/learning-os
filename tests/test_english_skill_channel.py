@@ -46,7 +46,7 @@ def test_table_covers_exactly_the_45_snapshot_formats_with_one_channel_each():
     assert set(TABLE) == set(KNOWN)
     assert all(row["skillChannel"] in CHANNELS and row["reason"].strip() for row in TABLE.values())
     counts = channel_card_counts({fid: {"skillChannel": row["skillChannel"]} for fid, row in TABLE.items()})
-    assert counts == {"listening": 0, "speaking": 0, "reading": 33, "writing": 12}
+    assert counts == {"listening": 0, "speaking": 0, "reading": 35, "writing": 10}
 
 
 def test_snapshot_skill_channel_agrees_with_table_and_loads():
@@ -60,7 +60,24 @@ def test_table_is_judged_not_derived_from_prefix_or_response_type():
     assert TABLE["grammar-typed-gap"]["skillChannel"] == "writing"
     assert TABLE["grammar-form-choice"]["skillChannel"] == "reading"
     assert TABLE["writing-select-letter-conventions"]["skillChannel"] == "reading"
+    # A writing- prefix does not decide the channel: marking given positions and copying from a record are reading.
+    assert TABLE["writing-mark-word-boundaries"]["skillChannel"] == "reading"
+    assert TABLE["writing-transfer-record-to-form"]["skillChannel"] == "reading"
     assert {TABLE[f]["skillChannel"] for f in KNOWN if KNOWN[f]["responseType"] == "gap-fill"} == {"reading", "writing"}
+
+
+def test_consistency_check_runs_for_any_spelling_of_the_committed_snapshot_path(monkeypatch):
+    # A relative or un-normalised spelling of the committed path still gets the table gate.
+    folder = av.KNOWN_FORMATS_PATH.parent
+    monkeypatch.chdir(folder)
+    assert av.load_known_formats(Path("known_format_ids.json")) == av.load_known_formats()
+    spelled = folder / ".." / folder.name / "known_format_ids.json"
+    assert spelled != av.KNOWN_FORMATS_PATH
+    monkeypatch.setattr(av, "load_channel_table", lambda: {})
+    with pytest.raises(ValueError, match="missing from the channel table"):
+        av.load_known_formats(spelled)
+    with pytest.raises(ValueError, match="missing from the channel table"):
+        av.load_known_formats(Path("known_format_ids.json"))
 
 
 def test_extra_table_row_is_an_error():
