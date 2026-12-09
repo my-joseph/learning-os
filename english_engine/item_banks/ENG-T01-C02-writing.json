@@ -395,7 +395,8 @@
       "template": "They're ____ funny.",
       "accepted": [
         "very",
-        "really"
+        "really",
+        "so"
       ],
       "caseSensitive": false,
       "defaultTrapTag": "adverb-after-adjective",
@@ -719,12 +720,13 @@
       "responseType": "gap-fill",
       "context": "class photo",
       "instruction": "Type the missing words.",
-      "prompt": "Pia is very near you in the photo, at your side. Type the place words.",
+      "prompt": "Pia is at your side in the photo. Type the place words.",
       "explanation": "Next to means very near, at the side.",
       "template": "Pia is ____ me.",
       "accepted": [
         "next to",
-        "beside"
+        "beside",
+        "near"
       ],
       "caseSensitive": false,
       "defaultTrapTag": "place-word-confusion",
@@ -916,7 +918,7 @@
           "friendly."
         ]
       ],
-      "defaultTrapTag": "and-missing-comma"
+      "defaultTrapTag": "sentence-word-order"
     },
     {
       "variantId": "v1",

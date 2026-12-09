@@ -109,7 +109,7 @@ def test_writing_bank_validates_and_covers_exactly_the_vault_writing_bindings():
     items = unified_items.load_writing_bank(archetypes_by_key=archetypes, known_formats=known)
     expected = set()
     for akey, arch in archetypes.items():
-        if arch.get("status") in ("retired", "draft") or arch.get("scope", "unit") == "cross-unit":
+        if arch.get("status") != "reviewed" or arch.get("scope", "unit") == "cross-unit":
             continue
         for fmt in arch.get("formats", []):
             if known[fmt["formatId"]]["skillChannel"] == "writing":
@@ -644,5 +644,8 @@ def test_legacy_4a_and_4b1_session_and_result_data_still_load():
     unified_session.save_session_store(sessions)
     assert unified_session.load_session_store()["sessions"] == {}
     assert unified_results.load_store()["attempts"] == []
-    assert unified_items.load_reading_bank()
+    reading = unified_items.load_reading_bank()
+    by_chapter = {ch: [it for it in reading if it["unitCode"].startswith(ch)] for ch in ("ENG-T01-C01", "ENG-T01-C02")}
+    assert all(by_chapter.values())
+    assert sum(len(v) for v in by_chapter.values()) == len(reading)
     assert unified_session.units(today=DAY1)["units"]

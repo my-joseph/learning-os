@@ -114,7 +114,7 @@ def test_draft_units_have_archetypes_but_no_items_and_are_not_listed():
     assert not listed & set(DRAFT_UNITS)
 
 
-def test_draft_archetype_cannot_supply_items():
+def test_only_reviewed_archetype_can_supply_items():
     archetypes = unified_items.load_chapter_archetypes()
     draft_key = next(k for k, a in archetypes.items() if a.get("status") == "draft")
     item = next(it for it in unified_items.load_reading_bank() if it["unitCode"] == f"{CH}-U01")
@@ -181,3 +181,76 @@ def test_scripted_session_runs_start_answer_summary(unit, channel):
 def test_fresh_next_day_serves_a_different_first_item_when_variants_allow(unit):
     first = unified_session.start(unit, "reading", today=DAY)["item"]["itemId"]
     assert first
+
+
+def _gap_item(unit: str, key: str, template_part: str) -> dict:
+    return next(
+        it
+        for it in unified_items.load_writing_bank()
+        if it["unitCode"] == unit and it["formatId"] == "grammar-typed-gap" and template_part in it["template"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("unit", "part", "answer", "wrong"),
+    [
+        (f"{CH}-U01", "Is your brother a driver?", "Yes, he is", "Yes, he's"),
+        (f"{CH}-U01", "Are Elena and Dev", "No, they aren't", "Yes, they are"),
+        (f"{CH}-U02", "Gita and Noor", "young", "youngs"),
+        ("ENG-T01-C01-U01", "so he is", "Italian", "Italy"),
+    ],
+)
+def test_typed_gap_ignores_one_trailing_terminal_mark(unit, part, answer, wrong):
+    item = _gap_item(unit, "", part)
+    for text in (answer, answer + "."):
+        assert unified_items.grade_item(item, text, seed="s")["outcome"] == "correct"
+    assert unified_items.grade_item(item, wrong + ".", seed="s")["outcome"] == "incorrect"
+
+
+def test_short_yes_contraction_is_still_flagged_with_or_without_the_stop():
+    item = _gap_item(f"{CH}-U01", "", "Is your brother a driver?")
+    for text in ("Yes, he's", "Yes, he's."):
+        out = unified_items.grade_item(item, text, seed="s")
+        assert out["outcome"] == "incorrect"
+        assert out["trapTag"] == "short-yes-contraction"
+
+
+def test_grammatical_alternatives_are_accepted():
+    very = _gap_item(f"{CH}-U02", "", "funny.")
+    near = _gap_item(f"{CH}-U04", "", "Pia is ____ me")
+    assert unified_items.grade_item(very, "so", seed="s")["outcome"] == "correct"
+    assert unified_items.grade_item(near, "near", seed="s")["outcome"] == "correct"
+
+
+def test_status_is_an_allowlist_checked_at_load(tmp_path):
+    import json
+    import shutil
+
+    for bad in ("Draft", "REVIEWED", None, "approved"):
+        shutil.rmtree(tmp_path, ignore_errors=True)
+        tmp_path.mkdir()
+        doc = json.loads((av.VAULT_DIR / f"{CH}.json").read_text(encoding="utf-8"))
+        if bad is None:
+            del doc["archetypes"][0]["status"]
+        else:
+            doc["archetypes"][0]["status"] = bad
+        (tmp_path / f"{CH}.json").write_text(json.dumps(doc), encoding="utf-8")
+        with pytest.raises(ValueError, match="status"):
+            unified_items.load_chapter_archetypes(tmp_path)
+
+
+def test_every_shipped_vault_file_passes_validate_vault():
+    import json
+
+    files = sorted(av.VAULT_DIR.glob("*.json"))
+    assert files
+    for path in files:
+        av.validate_vault(json.loads(path.read_text(encoding="utf-8")))
+
+
+def test_ordering_default_trap_is_a_word_order_tag():
+    archetypes = unified_items.load_chapter_archetypes()
+    for it in _c02_items():
+        if it["formatId"] == "grammar-token-order" and it["archetypeKey"] == "c02-photo-place-and":
+            assert it["defaultTrapTag"] != "and-missing-comma"
+            assert it["defaultTrapTag"] in {ep["trapTag"] for ep in archetypes[it["archetypeKey"]]["errorPatterns"]}

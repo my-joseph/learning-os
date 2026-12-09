@@ -466,6 +466,12 @@
           "feedback": "Use and to join two names or two facts."
         },
         {
+          "trapTag": "sentence-word-order",
+          "description": "Putting the words of a joined sentence in the wrong order.",
+          "wrongForm": "He's really a driver, and friendly he's.",
+          "feedback": "Keep each part in order: subject, be, then the rest, joined with a comma and and."
+        },
+        {
           "trapTag": "and-missing-comma",
           "description": "Leaving out the comma before and when it joins two sentences.",
           "wrongForm": "He's tall and he's kind.",
