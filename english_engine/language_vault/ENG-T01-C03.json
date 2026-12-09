@@ -1,0 +1,1364 @@
+{
+  "schemaVersion": 2,
+  "chapterCode": "ENG-T01-C03",
+  "archetypes": [
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-possessive-adjectives",
+      "name": "Choose the possessive adjective for the owner",
+      "unitCode": "ENG-T01-C03-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use my, your, his, her, our or their before a noun, choosing by the owner.",
+      "pattern": "[my | your | his | her | our | their] + [noun]",
+      "decisionSteps": [
+        "Find the owner in the text.",
+        "Choose the possessive adjective that matches the owner.",
+        "Put it before the noun; it stays the same for one or many things."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "subject-for-possessive",
+          "description": "Using a subject pronoun before a noun to show ownership.",
+          "wrongForm": "she/he/I + [noun]",
+          "feedback": "Use a possessive adjective before a noun."
+        },
+        {
+          "trapTag": "his-her-by-thing",
+          "description": "Choosing his or her by the thing instead of by the owner.",
+          "wrongForm": "his/her matched to the object",
+          "feedback": "Look at the owner: man or boy is his; woman or girl is her."
+        },
+        {
+          "trapTag": "plural-ending",
+          "description": "Adding s to the possessive adjective when the noun is plural.",
+          "wrongForm": "[possessive]+s + [plural noun]",
+          "feedback": "The possessive adjective does not change."
+        },
+        {
+          "trapTag": "after-noun",
+          "description": "Putting the possessive after the noun.",
+          "wrongForm": "[noun] + [possessive]",
+          "feedback": "The possessive adjective comes before the noun."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "new-flat message",
+        "shared-house description",
+        "moving-day list"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[noun]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "room or household object",
+          "constraints": {
+            "countability": "countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C03-U01 lecture page - possessive adjectives"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-its-vs-its",
+      "name": "Tell its from it's",
+      "unitCode": "ENG-T01-C03-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use its before a noun to show belonging and it's to mean it is.",
+      "pattern": "its + [noun] | it's + [adjective | noun group | place]",
+      "decisionSteps": [
+        "Try replacing the word with it is.",
+        "If it works, write it's with an apostrophe.",
+        "If a noun follows and it shows belonging, write its with no apostrophe."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "its-for-it-is",
+          "description": "Writing its with no apostrophe where it is is meant.",
+          "wrongForm": "its + [adjective]",
+          "feedback": "If you can say it is, write it's."
+        },
+        {
+          "trapTag": "its-with-apostrophe",
+          "description": "Writing it's before a noun to show belonging.",
+          "wrongForm": "it's + [noun]",
+          "feedback": "Belonging uses its with no apostrophe."
+        },
+        {
+          "trapTag": "its-before-place",
+          "description": "Using its before a place or adjective phrase.",
+          "wrongForm": "its + [place]",
+          "feedback": "Use it's (it is) before an adjective or place."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "new-flat message",
+        "shop-window description",
+        "pet description"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps.",
+        "punctuation": "Apostrophe required in it's."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C03-U01 lecture page - its and it's"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-possessive-apostrophe",
+      "name": "Add 's for one owner and s' after a plural -s",
+      "unitCode": "ENG-T01-C03-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Show belonging with 's for one owner and an apostrophe after the s for a plural owner that ends in s.",
+      "pattern": "[one owner]'s + [noun] | [plural owner ending in s]' + [noun]",
+      "decisionSteps": [
+        "Decide whether the owner is one person or more.",
+        "For one owner, add 's to the name or word.",
+        "For a plural word that ends in s, add only an apostrophe after the s."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "no-apostrophe",
+          "description": "Leaving out the apostrophe and s after one owner.",
+          "wrongForm": "[owner] + [noun]",
+          "feedback": "Add 's to show the noun belongs to one owner."
+        },
+        {
+          "trapTag": "plural-with-apostrophe-s",
+          "description": "Putting 's on a plural noun that already ends in s.",
+          "wrongForm": "[plural]'s + [noun]",
+          "feedback": "After a plural -s, add only the apostrophe."
+        },
+        {
+          "trapTag": "apostrophe-before-plural-s",
+          "description": "Putting the apostrophe before the s of a plural owner.",
+          "wrongForm": "[singular]'s for many owners",
+          "feedback": "For many owners, the apostrophe goes after the s."
+        },
+        {
+          "trapTag": "plural-s-only",
+          "description": "Writing a plural s without any apostrophe to show belonging.",
+          "wrongForm": "[plural] + [noun]",
+          "feedback": "Belonging needs the apostrophe."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "new-flat message",
+        "family-visit note",
+        "shared-house description"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[owner]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "name or family word",
+          "constraints": {
+            "countability": "countable",
+            "incompatibleNote": "Use regular plurals ending in s only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Capital letter on names.",
+        "punctuation": "Apostrophe position is checked exactly."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C03-U01 lecture page - possessive 's and s'"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-it-they-statements",
+      "name": "Say more about a thing with It is or They are",
+      "unitCode": "ENG-T01-C03-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use it for one thing and they for two or more, with the matching be form, and never leave the subject out.",
+      "pattern": "It's / It is + [adjective]. They're / They are + [adjective].",
+      "decisionSteps": [
+        "Count the things you mean.",
+        "Use It is for one and They are for two or more.",
+        "Keep the subject: an English sentence needs it or they."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "missing-subject",
+          "description": "Leaving out it or they at the start of a sentence.",
+          "wrongForm": "Is/Are + [adjective]",
+          "feedback": "An English sentence needs a subject: it or they."
+        },
+        {
+          "trapTag": "it-for-plural",
+          "description": "Using it for two or more things.",
+          "wrongForm": "It is/It's + [plural thing]",
+          "feedback": "More than one thing needs they."
+        },
+        {
+          "trapTag": "they-for-single",
+          "description": "Using they for one thing.",
+          "wrongForm": "They are + [single thing]",
+          "feedback": "One thing needs it."
+        },
+        {
+          "trapTag": "be-number-mismatch",
+          "description": "Using is with they or are with it.",
+          "wrongForm": "They is / It are",
+          "feedback": "It goes with is; they goes with are."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "second-hand sale chat",
+        "flat-viewing message",
+        "furniture-shop note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[adjective]",
+          "pos": "adjective",
+          "level": "A1",
+          "meaningClass": "size, age or quality",
+          "constraints": {
+            "incompatibleNote": "Keep adjectives simple and non-gradable-sensitive."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept It's and It is, They're and They are unless an item tests contraction form.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "reading-detail-mc",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C03-U02 lecture page - It is and They are"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-is-it-question",
+      "name": "Form Is it ...? and Are they ...? questions",
+      "unitCode": "ENG-T01-C03-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Make a yes/no question by putting is or are before it or they, and end it with a question mark.",
+      "pattern": "Is it + [adjective]? | Are they + [adjective]?",
+      "decisionSteps": [
+        "Match the be form to it or they.",
+        "Put is or are before the subject.",
+        "End with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "no-inversion",
+          "description": "Keeping the statement order with a question mark added.",
+          "wrongForm": "It is + [adjective]?",
+          "feedback": "Put is before it to make the question."
+        },
+        {
+          "trapTag": "do-support",
+          "description": "Using do to build a question with be.",
+          "wrongForm": "Do it + [adjective]?",
+          "feedback": "Questions with be use is or are, not do."
+        },
+        {
+          "trapTag": "question-number-mismatch",
+          "description": "Using is before they or are before it.",
+          "wrongForm": "Is they / Are it",
+          "feedback": "Match is to it and are to they."
+        },
+        {
+          "trapTag": "question-period",
+          "description": "Ending the question with a period.",
+          "wrongForm": "Is it + [adjective].",
+          "feedback": "A question ends with a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "second-hand sale chat",
+        "flat-viewing message",
+        "furniture-shop note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept isn't in negative variants only if an item tests it.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-token-order",
+        "grammar-form-choice",
+        "writing-edit-mechanics",
+        "grammar-question-reply-match"
+      ],
+      "source": "ENG-T01-C03-U02 lecture page - yes/no questions with it"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-short-answers-it",
+      "name": "Give a short answer with it is or isn't",
+      "unitCode": "ENG-T01-C03-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Answer a yes/no question about a thing with Yes or No plus it/they and is, isn't, are or aren't.",
+      "pattern": "Yes, + [it | they] + [is | are]. | No, + [it | they] + [isn't | aren't].",
+      "decisionSteps": [
+        "Match it or they to the thing asked about.",
+        "Use the long form after Yes (is or are).",
+        "Use isn't or aren't after No."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "short-yes-contraction",
+          "description": "Contracting the subject and be after Yes.",
+          "wrongForm": "Yes, + [contracted subject + be]",
+          "feedback": "A short yes answer uses the long form: is or are."
+        },
+        {
+          "trapTag": "answer-repeats-adjective",
+          "description": "Repeating the adjective in a short answer.",
+          "wrongForm": "Yes, it + [adjective]",
+          "feedback": "A short answer ends with is, isn't, are or aren't."
+        },
+        {
+          "trapTag": "answer-number-mismatch",
+          "description": "Using it for plural things or they for one thing.",
+          "wrongForm": "Yes, they is / Yes, it are",
+          "feedback": "Match the pronoun and be to the number."
+        },
+        {
+          "trapTag": "answer-polarity-mismatch",
+          "description": "Choosing Yes with isn't or No with is.",
+          "wrongForm": "Yes, + [negative be] | No, + [positive be]",
+          "feedback": "Yes goes with the positive form; No goes with the negative form."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "second-hand sale chat",
+        "flat-viewing message",
+        "furniture-shop note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept isn't and is not, aren't and are not.",
+        "case": "Case-insensitive for gaps.",
+        "punctuation": "Comma after Yes or No."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "reading-dialogue-reply-mc",
+        "grammar-typed-gap",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C03-U02 lecture page - short answers with it and they"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-would-you-like",
+      "name": "Offer something with Would you like ...?",
+      "unitCode": "ENG-T01-C03-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Make a polite offer with Would you like plus a or an plus one thing, or a choice with or.",
+      "pattern": "Would you like + a/an + [thing]? | [thing A], [thing B], or [thing C]?",
+      "decisionSteps": [
+        "Use Would you like as a whole phrase for an offer.",
+        "Add a or an plus one thing.",
+        "For a choice, list the options with or and end with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "do-for-would",
+          "description": "Using Do you like as an offer.",
+          "wrongForm": "Do you like + a + [thing]?",
+          "feedback": "An offer uses Would you like."
+        },
+        {
+          "trapTag": "missing-article-offer",
+          "description": "Leaving out a or an before the thing.",
+          "wrongForm": "Would you like + [singular thing]?",
+          "feedback": "Put a or an before one countable thing."
+        },
+        {
+          "trapTag": "would-missing",
+          "description": "Dropping would from the offer.",
+          "wrongForm": "You like + [thing]?",
+          "feedback": "Keep the whole phrase Would you like."
+        },
+        {
+          "trapTag": "offer-no-question-mark",
+          "description": "Ending the offer with a period.",
+          "wrongForm": "Would you like + a + [thing].",
+          "feedback": "An offer is a question: add a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "cafe counter",
+        "friend's flat",
+        "office kitchen"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[thing]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "drink or snack",
+          "constraints": {
+            "countability": "countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-token-order",
+        "grammar-typed-gap",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C03-U03 lecture page - offers with Would you like"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-reply-to-offer",
+      "name": "Reply to an offer politely",
+      "unitCode": "ENG-T01-C03-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Accept with Yes, please, decline with No, thank you or No, thanks, and say Here you are when you hand something over.",
+      "pattern": "Yes, please. | No, thank you. | [one choice], please. | Here you are. -> Thank you!",
+      "decisionSteps": [
+        "Decide whether to accept or decline.",
+        "Add please to accept and thank you or thanks to decline.",
+        "Choose one item for a choice question and say Here you are when giving."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "bare-yes-no",
+          "description": "Answering an offer with only Yes or No.",
+          "wrongForm": "Yes. | No.",
+          "feedback": "Add please to accept or thank you to decline."
+        },
+        {
+          "trapTag": "please-after-no",
+          "description": "Using please to decline.",
+          "wrongForm": "No, please.",
+          "feedback": "Decline with thank you or thanks."
+        },
+        {
+          "trapTag": "choice-all-options",
+          "description": "Naming every option when only one is wanted.",
+          "wrongForm": "[A], [B], and [C], please",
+          "feedback": "Pick one thing and add please."
+        },
+        {
+          "trapTag": "thanks-form",
+          "description": "Writing the thank-you phrase in an incorrect form.",
+          "wrongForm": "[thank] + [wrong extra word]",
+          "feedback": "Write thank you or thanks."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-order",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "cafe counter",
+        "friend's flat",
+        "office kitchen"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept thank you and thanks.",
+        "case": "Case-insensitive for gaps.",
+        "punctuation": "Comma after Yes or No."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "grammar-question-reply-match",
+        "reading-dialogue-order",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C03-U03 lecture page - replies to offers"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-ask-about-a-word",
+      "name": "Ask What's ...? about a new word and answer with It's",
+      "unitCode": "ENG-T01-C03-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Ask about an unfamiliar word with What's plus the word and answer with It's plus a short description.",
+      "pattern": "[word]? What's [word]? -> It's + [short description].",
+      "decisionSteps": [
+        "Say the new word, then ask What's plus the word.",
+        "Start the answer with It's.",
+        "End the question with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "answer-bare",
+          "description": "Answering with only a description and no It's.",
+          "wrongForm": "[description] only",
+          "feedback": "Begin the answer with It's."
+        },
+        {
+          "trapTag": "answer-its",
+          "description": "Writing Its with no apostrophe for It is.",
+          "wrongForm": "Its + [description]",
+          "feedback": "It's means It is; use the apostrophe."
+        },
+        {
+          "trapTag": "whats-question-mark",
+          "description": "Leaving the question mark off the question.",
+          "wrongForm": "What's + [word].",
+          "feedback": "Questions end with a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "cafe counter",
+        "friend's flat",
+        "cooking class"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[word]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "food or drink item",
+          "constraints": {
+            "countability": "countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept What's and What is, It's and It is.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "reading-dialogue-reply-mc",
+        "grammar-typed-gap",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C03-U03 lecture page - asking about a word"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-information-question-be",
+      "name": "Build a question with a question word and is or are",
+      "unitCode": "ENG-T01-C03-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Put the question word first, then is or are, then the subject.",
+      "pattern": "[Where | How much | Who | When | What | How old] + [is | are] + [subject]?",
+      "decisionSteps": [
+        "Choose the question word for the information needed.",
+        "Choose is for one and are for two or more or you.",
+        "Put be before the subject and end with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "subject-before-be",
+          "description": "Keeping the subject before be in the question.",
+          "wrongForm": "[Wh-word] + [subject] + [be]?",
+          "feedback": "Put is or are before the subject."
+        },
+        {
+          "trapTag": "be-number-mismatch",
+          "description": "Using is with a plural subject or are with a singular one.",
+          "wrongForm": "Who is the + [plural]? | Where are the + [singular]?",
+          "feedback": "is for one thing or person; are for two or more and with you."
+        },
+        {
+          "trapTag": "do-for-be",
+          "description": "Using do to build a question with be.",
+          "wrongForm": "Where do the + [noun] is?",
+          "feedback": "Questions with be use is or are, not do."
+        },
+        {
+          "trapTag": "missing-be",
+          "description": "Leaving the be verb out.",
+          "wrongForm": "[Wh-word] + [subject]?",
+          "feedback": "A question needs is or are after the question word."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "room-share advert",
+        "email to a house owner",
+        "student housing notice"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept Where's and Where is; keep are in full after a question word in writing.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-token-order",
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C03-U04 lecture page - information questions with be"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-question-word-meaning",
+      "name": "Match a question word to the information it asks for",
+      "unitCode": "ENG-T01-C03-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Know that where asks for a place, how much for a price, who for a person, when for a time, what for a thing and how old for an age.",
+      "pattern": "Where = place | How much = price | Who = person | When = time | What = thing | How old = age",
+      "decisionSteps": [
+        "Read the answer or the information needed.",
+        "Name its type: place, price, person, time, thing or age.",
+        "Choose the question word for that type."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "where-for-person",
+          "description": "Choosing where when the answer is a person.",
+          "wrongForm": "Where + [person answer]",
+          "feedback": "Where asks for a place; who asks for a person."
+        },
+        {
+          "trapTag": "who-for-time",
+          "description": "Choosing who when the answer is a time.",
+          "wrongForm": "Who + [time answer]",
+          "feedback": "Who asks for a person; when asks for a time."
+        },
+        {
+          "trapTag": "how-much-for-age",
+          "description": "Choosing how much when the answer is an age.",
+          "wrongForm": "How much + [age answer]",
+          "feedback": "How much asks for a price; how old asks for an age."
+        },
+        {
+          "trapTag": "what-for-place",
+          "description": "Choosing what when the answer is a place.",
+          "wrongForm": "What + [place answer]",
+          "feedback": "Use where to ask about a place."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-sentence-half-match",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "room-share advert",
+        "email to a house owner",
+        "student housing notice"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "grammar-form-choice",
+        "reading-dialogue-reply-mc",
+        "grammar-sentence-half-match"
+      ],
+      "source": "ENG-T01-C03-U04 lecture page - question words and what they ask for"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-question-marks-email",
+      "name": "End questions with ? and set out a short email",
+      "unitCode": "ENG-T01-C03-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Write one question per sentence with a question mark, a period after statements, and a greeting with a comma.",
+      "pattern": "Hi + [name], | I'm interested in + [thing]. | [Question]? | Thanks, + [name]",
+      "decisionSteps": [
+        "Check each sentence: question or statement.",
+        "End a question with ? and a statement with a period.",
+        "Put one question in one sentence and a comma after the greeting."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "question-period-end",
+          "description": "Ending a question with a period.",
+          "wrongForm": "[Wh-word] + [be] + [subject].",
+          "feedback": "Every question ends with a question mark."
+        },
+        {
+          "trapTag": "two-questions-one",
+          "description": "Joining two questions in one sentence.",
+          "wrongForm": "[Question 1], [question 2]?",
+          "feedback": "Write one question per sentence."
+        },
+        {
+          "trapTag": "greeting-no-comma",
+          "description": "Leaving out the comma after the greeting and name.",
+          "wrongForm": "Hi + [name] (no comma)",
+          "feedback": "Put a comma after the greeting name."
+        },
+        {
+          "trapTag": "statement-question-mark",
+          "description": "Ending a statement with a question mark.",
+          "wrongForm": "[Statement]?",
+          "feedback": "Only questions take a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-select-letter-conventions",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "email to a house owner",
+        "room-share advert reply",
+        "student housing notice"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Sentence-case required; greeting names capitalized.",
+        "punctuation": "Question marks and commas are checked exactly in editing items."
+      },
+      "sourceCards": [
+        "writing-edit-mechanics",
+        "writing-select-letter-conventions",
+        "writing-guided-mini-paragraph",
+        "reading-statement-check"
+      ],
+      "source": "ENG-T01-C03-U04 lecture page - question marks and email layout"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-suggest-what-about",
+      "name": "Make a suggestion with What about ...?",
+      "unitCode": "ENG-T01-C03-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Suggest a thing with What about plus this or the plus a noun, and end it with a question mark.",
+      "pattern": "What about + this/the + [noun]?",
+      "decisionSteps": [
+        "Point to one thing you suggest.",
+        "Use What about plus this or the plus the noun.",
+        "End with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "no-determiner",
+          "description": "Leaving out this or the before the noun.",
+          "wrongForm": "What about + [singular noun]?",
+          "feedback": "Add this or the before the noun."
+        },
+        {
+          "trapTag": "about-missing",
+          "description": "Dropping about from the phrase.",
+          "wrongForm": "What + this + [noun]?",
+          "feedback": "The phrase is What about."
+        },
+        {
+          "trapTag": "suggest-period",
+          "description": "Ending the suggestion with a period.",
+          "wrongForm": "What about + this + [noun].",
+          "feedback": "A suggestion here is a question; add ?"
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "furniture shop",
+        "flat-furnishing chat",
+        "market stall"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[noun]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "furniture",
+          "constraints": {
+            "countability": "singular-countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-token-order",
+        "reading-dialogue-reply-mc"
+      ],
+      "source": "ENG-T01-C03-U05 lecture page - suggestions with What about"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-agree-or-unsure",
+      "name": "Tell agreement from being unsure",
+      "unitCode": "ENG-T01-C03-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Read Good idea, Great and OK as agreement and Hmm as not sure, and use then to show a choice.",
+      "pattern": "Good idea. | Great. | OK. = agree; Hmm. = not sure; [thing], then. = our choice",
+      "decisionSteps": [
+        "Read the reply word.",
+        "Mark Good idea, Great and OK as yes.",
+        "Mark Hmm as not sure yet and then at the end as a final choice."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "hmm-as-yes",
+          "description": "Reading Hmm as agreement.",
+          "wrongForm": "Hmm. = agree",
+          "feedback": "Hmm means the speaker is not sure yet."
+        },
+        {
+          "trapTag": "then-start",
+          "description": "Putting then at the start instead of the end for the choice.",
+          "wrongForm": "Then, + [thing].",
+          "feedback": "Then goes at the end to show the choice."
+        },
+        {
+          "trapTag": "ok-as-no",
+          "description": "Reading OK as refusal.",
+          "wrongForm": "OK. = no",
+          "feedback": "OK means agreement here."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-order",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "furniture shop",
+        "flat-furnishing chat",
+        "market stall"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "reading-detail-mc",
+        "reading-dialogue-order"
+      ],
+      "source": "ENG-T01-C03-U05 lecture page - agreeing and not sure"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c03-price-words",
+      "name": "Choose between expensive, cheap and only for prices",
+      "unitCode": "ENG-T01-C03-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Tell expensive (high price), cheap (low price) and only (small amount) apart and answer How much with It's plus a price.",
+      "pattern": "How much is it? -> It's + [price]. expensive | cheap | only",
+      "decisionSteps": [
+        "Read the price or the speaker's attitude.",
+        "Use expensive for high, cheap for low and only for a small amount.",
+        "Answer a price question with It's plus the price."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "expensive-cheap-swap",
+          "description": "Swapping expensive and cheap.",
+          "wrongForm": "expensive for a low price | cheap for a high price",
+          "feedback": "expensive means a high price; cheap means a low price."
+        },
+        {
+          "trapTag": "price-bare",
+          "description": "Giving a price with no It's.",
+          "wrongForm": "[price] only",
+          "feedback": "Start the answer with It's."
+        },
+        {
+          "trapTag": "only-wrong-use",
+          "description": "Using only to mean a large amount.",
+          "wrongForm": "only + [large amount]",
+          "feedback": "only means a small amount."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "vocab-meaning-in-context-mc",
+          "content": "vocabulary",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "vocabulary",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "furniture shop",
+        "market stall",
+        "flat-furnishing chat"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[price]",
+          "pos": "noun phrase",
+          "level": "A1",
+          "meaningClass": "amount of money",
+          "constraints": {
+            "incompatibleNote": "Use made-up prices only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept It's and It is.",
+        "case": "Case-insensitive for gaps.",
+        "punctuation": "Currency symbol handled as written in the item."
+      },
+      "sourceCards": [
+        "vocab-meaning-in-context-mc",
+        "reading-detail-mc",
+        "grammar-typed-gap",
+        "reading-dialogue-reply-mc"
+      ],
+      "source": "ENG-T01-C03-U05 lecture page - price words"
+    }
+  ]
+}

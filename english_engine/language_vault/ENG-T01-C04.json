@@ -1,0 +1,1363 @@
+{
+  "schemaVersion": 2,
+  "chapterCode": "ENG-T01-C04",
+  "archetypes": [
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-simple-present-i-you-we",
+      "name": "Use the base verb after I, you and we",
+      "unitCode": "ENG-T01-C04-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "State facts and habits in the simple present with I, you or we plus the unchanged verb, with no be before it.",
+      "pattern": "I / you / we + [verb] + [object]",
+      "decisionSteps": [
+        "Check the subject is I, you or we.",
+        "Use the verb with no ending and no be.",
+        "Use be only with an adjective, a noun or a place."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "be-plus-verb",
+          "description": "Putting am, is or are before an action verb.",
+          "wrongForm": "I am/You are + [verb]",
+          "feedback": "An action verb does not need be."
+        },
+        {
+          "trapTag": "added-s",
+          "description": "Adding s to the verb after I, you or we.",
+          "wrongForm": "I/you/we + [verb]+s",
+          "feedback": "With I, you and we the verb does not change."
+        },
+        {
+          "trapTag": "verb-ing",
+          "description": "Using the -ing form for a habit.",
+          "wrongForm": "I/you/we + [verb]+ing",
+          "feedback": "For a habit, use the plain verb."
+        },
+        {
+          "trapTag": "verb-for-be",
+          "description": "Leaving be out before an adjective.",
+          "wrongForm": "It + [adjective] (no be)",
+          "feedback": "An adjective or noun needs be."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "gadget survey answer",
+        "tech-shop chat",
+        "friends' weekend message"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[verb]",
+          "pos": "verb",
+          "level": "A1",
+          "meaningClass": "have, use, love, like, listen or watch",
+          "constraints": {
+            "inflection": "Base form only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept I'm and I am where be is tested.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C04-U01 lecture page - simple present with I, you, we"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-dont-negative",
+      "name": "Make a negative with don't plus the base verb",
+      "unitCode": "ENG-T01-C04-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "After I, you or we, put don't before the base verb to say no.",
+      "pattern": "I / you / we + don't + [base verb]",
+      "decisionSteps": [
+        "Keep the subject I, you or we.",
+        "Put don't (do not) right after the subject.",
+        "Keep the verb with no ending."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "not-without-do",
+          "description": "Using not alone before a verb.",
+          "wrongForm": "I/you/we + not + [verb]",
+          "feedback": "Use don't (do not) before the verb."
+        },
+        {
+          "trapTag": "dont-plus-s",
+          "description": "Adding s to the verb after don't.",
+          "wrongForm": "don't + [verb]+s",
+          "feedback": "After don't, the verb keeps its base form."
+        },
+        {
+          "trapTag": "dont-no-apostrophe",
+          "description": "Writing don't with no apostrophe.",
+          "wrongForm": "dont + [verb]",
+          "feedback": "The contraction needs an apostrophe: don't."
+        },
+        {
+          "trapTag": "be-with-dont",
+          "description": "Putting am, is or are before don't.",
+          "wrongForm": "I am + don't + [verb]",
+          "feedback": "Do not add be before don't."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "gadget survey answer",
+        "tech-shop chat",
+        "friends' weekend message"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept don't and do not unless an item tests the contraction.",
+        "case": "Case-insensitive for gaps.",
+        "punctuation": "Apostrophe required in don't."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-token-order",
+        "grammar-typed-gap",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C04-U01 lecture page - negative with don't"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-love-like-dislike",
+      "name": "Choose love, like or don't like by strength of opinion",
+      "unitCode": "ENG-T01-C04-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Tell love (very much), like (good) and don't like (not good) apart and follow them with a thing.",
+      "pattern": "I love / like / don't like + [thing]",
+      "decisionSteps": [
+        "Read how strong the opinion is.",
+        "Choose love, like or don't like.",
+        "Follow the verb directly with the thing and no be."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "strength-swap",
+          "description": "Swapping love and like for the intended strength.",
+          "wrongForm": "like for very much | love for a mild opinion",
+          "feedback": "love means like very much; like means think it is good."
+        },
+        {
+          "trapTag": "be-with-like",
+          "description": "Putting be before love or like.",
+          "wrongForm": "I am + love/like + [thing]",
+          "feedback": "love and like are verbs; no be before them."
+        },
+        {
+          "trapTag": "opinion-opposite",
+          "description": "Choosing a positive verb for a negative opinion.",
+          "wrongForm": "love/like for a bad opinion",
+          "feedback": "A negative opinion needs don't like."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "vocab-meaning-in-context-mc",
+          "content": "vocabulary",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "vocabulary",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-use-word-in-sentence",
+          "content": "vocabulary",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "gadget survey answer",
+        "tech-shop chat",
+        "friends' weekend message"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[thing]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "everyday device or technology item",
+          "constraints": {
+            "countability": "countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept don't and do not unless an item tests the contraction.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "vocab-meaning-in-context-mc",
+        "reading-detail-mc",
+        "writing-use-word-in-sentence"
+      ],
+      "source": "ENG-T01-C04-U01 lecture page - love, like, don't like"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-do-you-questions",
+      "name": "Form Do you + verb? questions",
+      "unitCode": "ENG-T01-C04-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Ask a yes/no question about habits with Do plus you plus the base verb and a question mark.",
+      "pattern": "Do you + [base verb] + [object]?",
+      "decisionSteps": [
+        "Start with Do.",
+        "Put you after Do and keep the verb unchanged.",
+        "End with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "are-with-verb",
+          "description": "Starting an action-verb question with Are.",
+          "wrongForm": "Are you + [verb]?",
+          "feedback": "Use Do with an action verb."
+        },
+        {
+          "trapTag": "do-no-inversion",
+          "description": "Leaving out Do and keeping statement order.",
+          "wrongForm": "You + [verb]?",
+          "feedback": "Start the question with Do."
+        },
+        {
+          "trapTag": "verb-changed",
+          "description": "Adding s or ing to the verb after Do you.",
+          "wrongForm": "Do you + [verb]+s/ing?",
+          "feedback": "After Do you, the verb has no ending."
+        },
+        {
+          "trapTag": "do-question-period",
+          "description": "Ending the question with a period.",
+          "wrongForm": "Do you + [verb].",
+          "feedback": "A question ends with a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "phone-use survey",
+        "classroom pair questions",
+        "app-feedback form"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[verb]",
+          "pos": "verb",
+          "level": "A1",
+          "meaningClass": "everyday technology action",
+          "constraints": {
+            "inflection": "Base form only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-token-order",
+        "grammar-form-choice",
+        "writing-edit-mechanics",
+        "grammar-question-reply-match"
+      ],
+      "source": "ENG-T01-C04-U02 lecture page - Do you questions"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-do-short-answers",
+      "name": "Give a short answer with do or don't",
+      "unitCode": "ENG-T01-C04-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Answer Do you ...? with Yes or No plus I or we plus do or don't, and do not repeat the main verb.",
+      "pattern": "Yes, I/we do. | No, I/we don't.",
+      "decisionSteps": [
+        "Choose I if the question is to one person; choose we for you and others.",
+        "Use Yes plus do or No plus don't.",
+        "Leave the main verb out of the short answer."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "verb-repeated",
+          "description": "Repeating the main verb in a short answer.",
+          "wrongForm": "Yes, I + [verb]",
+          "feedback": "End a short answer with do or don't."
+        },
+        {
+          "trapTag": "pronoun-kept-you",
+          "description": "Answering with you instead of I or we.",
+          "wrongForm": "Yes, you do.",
+          "feedback": "Answer a question to you with I, or we for a group."
+        },
+        {
+          "trapTag": "wrong-aux",
+          "description": "Answering with be instead of do.",
+          "wrongForm": "Yes, I am / No, I'm not",
+          "feedback": "A Do question gets a do answer."
+        },
+        {
+          "trapTag": "polarity-mismatch",
+          "description": "Yes with don't or No with do.",
+          "wrongForm": "Yes, + don't | No, + do",
+          "feedback": "Yes goes with do; No goes with don't."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "phone-use survey",
+        "classroom pair questions",
+        "app-feedback form"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept don't and do not.",
+        "case": "Case-insensitive for gaps.",
+        "punctuation": "Comma after Yes or No."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "reading-dialogue-reply-mc",
+        "grammar-typed-gap",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C04-U02 lecture page - short answers with do"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-how-i-use-it",
+      "name": "Write how you use a thing in short sentences",
+      "unitCode": "ENG-T01-C04-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Name one thing, say what you do with it using a verb and an object, and add one thing you do not do.",
+      "pattern": "I use my + [thing] + [time phrase]. I + [verb] + [object] on it. I don't + [verb] + [object].",
+      "decisionSteps": [
+        "Name the thing with I use my.",
+        "Say what you do with it: verb, object, then on it.",
+        "Add one don't sentence and end every sentence with a period."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "on-it-missing",
+          "description": "Leaving out on it so the object is stranded.",
+          "wrongForm": "I + [verb] + [object] + it",
+          "feedback": "Say on it to show where you do the action."
+        },
+        {
+          "trapTag": "time-phrase-position",
+          "description": "Putting the time phrase between subject and verb.",
+          "wrongForm": "I + [time] + [verb]",
+          "feedback": "Put the time phrase at the end of the sentence."
+        },
+        {
+          "trapTag": "missing-period",
+          "description": "Leaving the final period off a sentence.",
+          "wrongForm": "[Sentence] with no period",
+          "feedback": "End every statement with a period."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-use-word-in-sentence",
+          "content": "vocabulary",
+          "role": "use"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "gadget survey answer",
+        "tech-shop chat",
+        "app-feedback form"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[thing]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "everyday device",
+          "constraints": {
+            "countability": "singular-countable"
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept don't and do not.",
+        "case": "Sentence-case required.",
+        "punctuation": "End period required in writing items."
+      },
+      "sourceCards": [
+        "writing-guided-mini-paragraph",
+        "writing-use-word-in-sentence",
+        "reading-detail-mc",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C04-U02 lecture page - writing about technology use"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-start-topic-ask-back",
+      "name": "Start a topic with So and ask back",
+      "unitCode": "ENG-T01-C04-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Open a new topic with So, plus a question and hand the turn back with What about you? or And you?",
+      "pattern": "So, + [question]? | [answer]. What about you? | [answer]. And you?",
+      "decisionSteps": [
+        "Use So, with a comma to open a topic.",
+        "Answer the question that was asked.",
+        "Return the same question with What about you? or And you?"
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "so-no-comma",
+          "description": "Writing So at the start with no comma.",
+          "wrongForm": "So + [question]",
+          "feedback": "Put a comma after So."
+        },
+        {
+          "trapTag": "no-ask-back",
+          "description": "Answering without handing the turn back.",
+          "wrongForm": "[answer] only",
+          "feedback": "Add And you? or What about you?"
+        },
+        {
+          "trapTag": "what-about-with-verb",
+          "description": "Following What about with a verb form.",
+          "wrongForm": "What about + [verb]+ing you?",
+          "feedback": "Use What about you? as a fixed phrase."
+        },
+        {
+          "trapTag": "wrong-pronoun-back",
+          "description": "Asking back with me instead of you.",
+          "wrongForm": "What about me? (asking the other person)",
+          "feedback": "To ask the other person, say you."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-order",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "friends' video-call chat",
+        "break-room small talk",
+        "language-exchange message"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Capital letter after a full stop.",
+        "punctuation": "Comma after So; question mark after questions."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "reading-dialogue-order",
+        "grammar-form-choice",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C04-U03 lecture page - starting a topic and asking back"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-active-responses",
+      "name": "Choose a short response that fits what the speaker said",
+      "unitCode": "ENG-T01-C04-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Pick Uh-huh, Oh really?, I see, Right! or Me too to match what the speaker has just said.",
+      "pattern": "Uh-huh. (go on) | Oh, really? (surprise) | I see. (understand) | Right! (agree) | Me too. (same)",
+      "decisionSteps": [
+        "Decide what the speaker did: gave news, a surprise, an opinion or a positive fact.",
+        "Match the response to the purpose.",
+        "Use Me too only after a positive sentence."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "me-too-after-negative",
+          "description": "Using Me too after a negative sentence.",
+          "wrongForm": "[negative sentence] -> Me too.",
+          "feedback": "Me too goes after a positive sentence."
+        },
+        {
+          "trapTag": "really-for-agree",
+          "description": "Using Oh, really? to agree.",
+          "wrongForm": "Oh, really? for agreement",
+          "feedback": "Oh, really? shows surprise; use Right! to agree."
+        },
+        {
+          "trapTag": "see-for-same",
+          "description": "Using I see to say the same.",
+          "wrongForm": "I see. for same feeling",
+          "feedback": "I see means I understand; use Me too for same."
+        },
+        {
+          "trapTag": "uhhuh-for-end",
+          "description": "Using Uh-huh to end the conversation.",
+          "wrongForm": "Uh-huh. as a closing",
+          "feedback": "Uh-huh means go on."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-order",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "friends' video-call chat",
+        "break-room small talk",
+        "language-exchange message"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable to fixed responses.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "grammar-question-reply-match",
+        "reading-dialogue-order",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C04-U03 lecture page - showing you are listening"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-a-an-adjective",
+      "name": "Choose a or an by the next word's sound",
+      "unitCode": "ENG-T01-C04-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use a before a consonant sound and an before a vowel sound, judging by the next word even when it is an adjective.",
+      "pattern": "a / an + [adjective] + [noun]",
+      "decisionSteps": [
+        "Find the next word after the article, even if it is an adjective.",
+        "Say its first sound.",
+        "Choose an for a vowel sound and a for a consonant sound."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "article-by-noun",
+          "description": "Choosing a or an by the noun when an adjective comes first.",
+          "wrongForm": "a/an chosen from [noun] not [adjective]",
+          "feedback": "Look at the next word, which may be an adjective."
+        },
+        {
+          "trapTag": "a-before-vowel",
+          "description": "Using a before a vowel sound.",
+          "wrongForm": "a + [vowel-sound word]",
+          "feedback": "Use an before a vowel sound."
+        },
+        {
+          "trapTag": "an-before-consonant",
+          "description": "Using an before a consonant sound.",
+          "wrongForm": "an + [consonant-sound word]",
+          "feedback": "Use a before a consonant sound."
+        },
+        {
+          "trapTag": "article-missing-review",
+          "description": "Leaving out a or an before a singular noun group.",
+          "wrongForm": "[adjective] + [singular noun]",
+          "feedback": "A singular countable noun needs a or an."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "product review",
+        "shop feedback form",
+        "app store comment"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[adjective]",
+          "pos": "adjective",
+          "level": "A1",
+          "meaningClass": "opinion or size word",
+          "constraints": {
+            "phoneticOnsetNote": "Check the first sound, not the letter."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C04-U04 lecture page - a and an with adjectives"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-adjective-before-noun",
+      "name": "Put the adjective before the noun and leave it unchanged",
+      "unitCode": "ENG-T01-C04-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Place an adjective before the noun it describes and keep it the same for one or many things.",
+      "pattern": "a/an + [adjective] + [noun] | [adjective] + [plural noun]",
+      "decisionSteps": [
+        "Find the noun to describe.",
+        "Put the adjective directly before it.",
+        "Keep the adjective the same for plural nouns."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "adjective-after-noun",
+          "description": "Putting the adjective after the noun.",
+          "wrongForm": "[noun] + [adjective]",
+          "feedback": "English puts the adjective before the noun."
+        },
+        {
+          "trapTag": "adjective-plural-s",
+          "description": "Adding s to the adjective before a plural noun.",
+          "wrongForm": "[adjective]+s + [plural noun]",
+          "feedback": "Adjectives do not take a plural s."
+        },
+        {
+          "trapTag": "adjective-no-be",
+          "description": "Using an adjective alone as a sentence with no be.",
+          "wrongForm": "[noun] + [adjective] (no be)",
+          "feedback": "After the noun, use is or are before the adjective."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "product review",
+        "shop feedback form",
+        "app store comment"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[adjective]",
+          "pos": "adjective",
+          "level": "A1",
+          "meaningClass": "opinion, price or size",
+          "constraints": {
+            "incompatibleNote": "Keep adjectives non-comparative."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-token-order",
+        "grammar-form-choice",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C04-U04 lecture page - adjectives before nouns"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-but-because",
+      "name": "Join ideas with but and because",
+      "unitCode": "ENG-T01-C04-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use but (with a comma before) for a contrast and because for a reason, usually with no comma before it.",
+      "pattern": "[Idea A], but + [idea B]. | [Idea A] because + [reason].",
+      "decisionSteps": [
+        "Decide whether the second idea is a contrast or a reason.",
+        "Contrast: put a comma, then but.",
+        "Reason: join with because and no comma."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "but-no-comma",
+          "description": "Leaving out the comma before but.",
+          "wrongForm": "[Idea A] but [idea B]",
+          "feedback": "Put a comma before but."
+        },
+        {
+          "trapTag": "because-as-contrast",
+          "description": "Using because to show a contrast.",
+          "wrongForm": "[good idea] because [bad idea]",
+          "feedback": "Because gives a reason; use but for contrast."
+        },
+        {
+          "trapTag": "but-as-reason",
+          "description": "Using but to give a reason.",
+          "wrongForm": "[opinion], but [reason]",
+          "feedback": "A reason uses because."
+        },
+        {
+          "trapTag": "because-comma",
+          "description": "Putting a comma before because.",
+          "wrongForm": "[Idea A], because [reason]",
+          "feedback": "Usually write because with no comma before it."
+        },
+        {
+          "trapTag": "because-fragment",
+          "description": "Writing because with a reason as a separate sentence.",
+          "wrongForm": "[Idea A]. Because [reason].",
+          "feedback": "Join the reason to the idea in one sentence."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-sentence-half-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "product review",
+        "shop feedback form",
+        "app store comment"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Sentence-case required.",
+        "punctuation": "Comma before but is checked exactly in editing items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-token-order",
+        "grammar-sentence-half-match",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C04-U04 lecture page - but and because"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-review-structure",
+      "name": "Read and build a short review in the right order",
+      "unitCode": "ENG-T01-C04-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Recognise the parts of a short review: title and stars, what it is, what you like and why, what you do not like, and your advice.",
+      "pattern": "Title + stars | It's a/an + [adjective] + [product]. | I like it because ... | ... but ... | I (don't) recommend it.",
+      "decisionSteps": [
+        "Find the title and star rating.",
+        "Find the reason for a like (because) and the contrast (but).",
+        "End with your advice about the product."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "opinion-no-reason",
+          "description": "Giving a like with no because reason.",
+          "wrongForm": "I like it. (no reason)",
+          "feedback": "Add because plus a reason."
+        },
+        {
+          "trapTag": "advice-missing",
+          "description": "Ending without a recommend or don't recommend sentence.",
+          "wrongForm": "[review] with no advice",
+          "feedback": "Finish with your advice."
+        },
+        {
+          "trapTag": "contrast-unmarked",
+          "description": "Putting a dislike with no but to mark the contrast.",
+          "wrongForm": "[like]. [dislike]. (no but)",
+          "feedback": "Mark the contrast with but."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "product review",
+        "shop feedback form",
+        "app store comment"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Sentence-case required.",
+        "punctuation": "End period required in writing items."
+      },
+      "sourceCards": [
+        "reading-detail-mc",
+        "reading-statement-check",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C04-U04 lecture page - structure of a short review"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-favorite-questions",
+      "name": "Ask What's or Who's your favorite ...?",
+      "unitCode": "ENG-T01-C04-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Ask What's your favorite for a thing and Who's your favorite for a person, ending with a question mark.",
+      "pattern": "What's your favorite + [thing]? | Who's your favorite + [person]?",
+      "decisionSteps": [
+        "Decide whether you ask about a thing or a person.",
+        "Use What's for a thing and Who's for a person.",
+        "Keep your favorite and end with a question mark."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "whats-for-person",
+          "description": "Using What's to ask about a person.",
+          "wrongForm": "What's your favorite + [person]?",
+          "feedback": "Ask about a person with Who's."
+        },
+        {
+          "trapTag": "whos-for-thing",
+          "description": "Using Who's to ask about a thing.",
+          "wrongForm": "Who's your favorite + [thing]?",
+          "feedback": "Ask about a thing with What's."
+        },
+        {
+          "trapTag": "whose-for-whos",
+          "description": "Writing Whose where Who's is meant.",
+          "wrongForm": "Whose your favorite + [person]?",
+          "feedback": "Who's means Who is; Whose asks about belonging."
+        },
+        {
+          "trapTag": "favorite-period",
+          "description": "Ending the question with a period.",
+          "wrongForm": "What's your favorite + [thing].",
+          "feedback": "A question ends with a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        }
+      ],
+      "contexts": [
+        "music-app chat",
+        "friends' playlist message",
+        "radio-show listener note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[thing or person]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "music type or performer role",
+          "constraints": {
+            "incompatibleNote": "Use generic roles only; never real musicians."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept What's and What is, Who's and Who is.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-question-reply-match",
+        "grammar-typed-gap",
+        "grammar-token-order"
+      ],
+      "source": "ENG-T01-C04-U05 lecture page - asking about favorites"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-likes-and-replies",
+      "name": "Match opinions about music with the right reply",
+      "unitCode": "ENG-T01-C04-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Combine love, like and don't like with Do you like ...? and And you? and reply with Me too or Oh, really?",
+      "pattern": "I love / like / don't like + [music]. Do you like + [music]? -> Yes, I do. | No, I don't. And you?",
+      "decisionSteps": [
+        "Read what each speaker loves, likes or does not like.",
+        "Match a Do you like question with a do or don't answer.",
+        "Choose Me too only for the same positive opinion."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "reply-opinion-mismatch",
+          "description": "Choosing a reply that does not match the opinion.",
+          "wrongForm": "Me too. after a negative opinion",
+          "feedback": "Match the reply to the opinion."
+        },
+        {
+          "trapTag": "answer-verb-repeat",
+          "description": "Repeating like in a short answer.",
+          "wrongForm": "Yes, I like.",
+          "feedback": "A short answer ends with do or don't."
+        },
+        {
+          "trapTag": "overlooks-stated-opinion",
+          "description": "Missing an opinion that the text states directly.",
+          "wrongForm": "supported / not stated chosen against the text",
+          "feedback": "Reread the chat: it states this opinion."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "music-app chat",
+        "friends' playlist message",
+        "radio-show listener note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "reading-statement-check",
+        "reading-dialogue-reply-mc",
+        "reading-detail-mc"
+      ],
+      "source": "ENG-T01-C04-U05 lecture page - music likes and replies"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c04-know-her-pronoun",
+      "name": "Use her after a verb and as a possessive",
+      "unitCode": "ENG-T01-C04-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use her after a verb to mean that woman (I don't know her) and her before a noun to mean belonging.",
+      "pattern": "I don't know + her. | her + [noun]",
+      "decisionSteps": [
+        "Check where her sits: after a verb or before a noun.",
+        "After a verb, her stands for the woman.",
+        "Before a noun, her shows belonging."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "she-after-verb",
+          "description": "Using she after a verb.",
+          "wrongForm": "I don't know + she",
+          "feedback": "After a verb, use her."
+        },
+        {
+          "trapTag": "her-as-subject",
+          "description": "Using her as a subject.",
+          "wrongForm": "Her + [verb] + [object]",
+          "feedback": "A subject needs she, not her."
+        },
+        {
+          "trapTag": "her-possessive-confusion",
+          "description": "Reading her before a noun as the object pronoun.",
+          "wrongForm": "her + [noun] read as 'that woman'",
+          "feedback": "Before a noun, her shows belonging."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "music-app chat",
+        "friends' playlist message",
+        "radio-show listener note"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "reading-dialogue-reply-mc"
+      ],
+      "source": "ENG-T01-C04-U05 lecture page - her after a verb and as a possessive"
+    }
+  ]
+}
