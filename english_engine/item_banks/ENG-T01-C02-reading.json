@@ -1,0 +1,669 @@
+{
+  "schemaVersion": 1,
+  "chapterCode": "ENG-T01-C02",
+  "skillChannel": "reading",
+  "items": [
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family photo chat",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Two boys in your photo are your brothers. Which sentence is correct?",
+      "explanation": "Two or more people take are, so they're (they are) is correct. Is is only for one person.",
+      "options": [
+        "They're my brothers.",
+        "They is my brothers.",
+        "She's my brothers."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "is-are-mismatch",
+        "2": "he-she-mismatch"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family message",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Your classmate asks, \"Is your sister a nurse?\" Your sister is a nurse. Which short answer is correct?",
+      "explanation": "A short yes answer ends with is or are, so write Yes, she is. A sister is a woman, so use she.",
+      "options": [
+        "Yes, she is.",
+        "Yes, she's.",
+        "Yes, he is.",
+        "Yes, she are."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "short-yes-contraction",
+        "2": "he-she-mismatch",
+        "3": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class family project",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "You want to ask if the two girls in the photo are from Peru. Which question is correct?",
+      "explanation": "For a yes/no question put Are before they. Two people need are, not is.",
+      "options": [
+        "Are they from Peru?",
+        "They are from Peru?",
+        "Is they from Peru?"
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "question-word-order",
+        "2": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family message",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "You write about your grandmother in a family message. Which sentence is correct?",
+      "explanation": "A grandmother is a woman, so use she. One person takes is, so she's (she is).",
+      "options": [
+        "She's a teacher.",
+        "He's a teacher.",
+        "She are a teacher."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "he-she-mismatch",
+        "2": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family photo chat",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The message says my father is an engineer, so the statement is directly supported.",
+      "passage": "Here is my family photo. My mother is a teacher, and my father is an engineer. My two sisters are next to my father.",
+      "statement": "The father is an engineer.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "new-friend chat",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "Elena answers No, she isn't, so the message says the sister is not in the photo.",
+      "passage": "Hugo: Is your sister in the photo? Elena: No, she isn't. My parents are in the photo.",
+      "statement": "The sister is in the photo.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family message",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The message says the brother is a nurse and kind. It never says whether he is tall.",
+      "passage": "Pia: Is your brother a nurse? Rafa: Yes, he is. He's very kind.",
+      "statement": "The brother is tall.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "infers-unstated-fact",
+        "1": "infers-unstated-fact"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "family photo chat",
+      "instruction": "Match each question on the left to its short answer on the right.",
+      "prompt": "Facts about a family photo: Amy is a nurse. Tim is not a teacher. Amy and Tim are from Peru. Pair each question with the correct short answer.",
+      "explanation": "Use the facts: Amy is a woman (she), Tim is a man (he), and two people take they.",
+      "left": [
+        "Is Amy a nurse?",
+        "Is Tim a teacher?",
+        "Are Amy and Tim from Peru?"
+      ],
+      "right": [
+        "Yes, she is.",
+        "No, he isn't.",
+        "Yes, they are."
+      ],
+      "answerPairs": [
+        0,
+        1,
+        2
+      ],
+      "defaultTrapTag": "reply-mismatch"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "family message",
+      "instruction": "Match each question on the left to its short answer on the right.",
+      "prompt": "Facts about a family photo: Hugo is a driver. Lara is a doctor. Elena and Dev are not in the photo. Pair each question with the correct short answer.",
+      "explanation": "Match he to Hugo, she to Lara and they to the two people; yes or no comes from the facts.",
+      "left": [
+        "Is Hugo a driver?",
+        "Is Lara a doctor?",
+        "Are Elena and Dev in the photo?"
+      ],
+      "right": [
+        "Yes, he is.",
+        "Yes, she is.",
+        "No, they aren't."
+      ],
+      "answerPairs": [
+        0,
+        1,
+        2
+      ],
+      "defaultTrapTag": "reply-mismatch"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-question-reply-match",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "matching",
+      "context": "class family project",
+      "instruction": "Match each question on the left to its short answer on the right.",
+      "prompt": "Facts about a class family project: Sven is a teacher. Yuki is not a teacher. Yuki and Nico are in the photo. Pair each question with the correct short answer.",
+      "explanation": "Check each person: Sven is he, Yuki is she, and Yuki and Nico together are they.",
+      "left": [
+        "Is Sven a teacher?",
+        "Is Yuki a teacher?",
+        "Are Yuki and Nico in the photo?"
+      ],
+      "right": [
+        "Yes, he is.",
+        "No, she isn't.",
+        "Yes, they are."
+      ],
+      "answerPairs": [
+        0,
+        1,
+        2
+      ],
+      "defaultTrapTag": "reply-mismatch"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "friend description",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Iris is kind. Which sentence about Iris is correct?",
+      "explanation": "An adjective that stands alone after is does not take a: She's kind.",
+      "options": [
+        "She's kind.",
+        "She's a kind.",
+        "She kind."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "a-before-adjective",
+        "2": "missing-be"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "You want to say that your brother is funny, and you want to make funny stronger. Which sentence is correct?",
+      "explanation": "Put very or really before the adjective, and do not use a before an adjective alone.",
+      "options": [
+        "He's very funny.",
+        "He's funny very.",
+        "He's a very funny."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "adverb-after-adjective",
+        "2": "a-before-adjective"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "school website profile",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Your two sisters are smart. Which sentence is correct?",
+      "explanation": "Adjectives do not change for two or more people, so smart has no -s.",
+      "options": [
+        "They're smart.",
+        "They're smarts.",
+        "They're a smart."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "adjective-plural-s",
+        "2": "a-before-adjective"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Nico is not loud. Which sentence is correct?",
+      "explanation": "One person takes isn't (is not). Do not leave out is, and do not use aren't with one person.",
+      "options": [
+        "He isn't loud.",
+        "He not loud.",
+        "He aren't loud."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "missing-be",
+        "2": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v5",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "club notice board",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "You are not shy. Which sentence is correct?",
+      "explanation": "With I, write I'm not. I amn't and I isn't do not exist.",
+      "options": [
+        "I'm not shy.",
+        "I amn't shy.",
+        "I isn't shy."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "negative-with-i",
+        "2": "negative-with-i"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "school website profile",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says She isn't loud, so the statement is directly supported.",
+      "passage": "My friend Gita is really kind. She isn't loud, and she's very smart.",
+      "statement": "Gita isn't loud.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class chat",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says they aren't shy, so the statement says the opposite of the text.",
+      "passage": "My brothers Hugo and Finn are young. They're friendly, and they aren't shy.",
+      "statement": "Hugo and Finn are shy.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "friend description",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says Noor is tall and funny. It never says whether she is young or old.",
+      "passage": "Noor is a friend from my class. She's tall, and she's very funny.",
+      "statement": "Noor is young.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "infers-unstated-fact",
+        "1": "infers-unstated-fact"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "holiday photo post",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Dev is at the left side of the photo. Which sentence is correct?",
+      "explanation": "Say on the left, and keep the. On the right is the other side.",
+      "options": [
+        "Dev is on the left.",
+        "Dev is on the right.",
+        "Dev is on left."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "place-word-confusion",
+        "2": "incomplete-place-phrase"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "class photo",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Hugo is very near you in the photo, at your side. Which sentence is correct?",
+      "explanation": "After a place word such as next to, use me, not I.",
+      "options": [
+        "Hugo is next to me.",
+        "Hugo is next to I.",
+        "Next to I is Hugo."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "subject-pronoun-after-place",
+        "2": "subject-pronoun-after-place"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "club photo caption",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Finn is in the middle of Iris and Dev in the photo. Which sentence is correct?",
+      "explanation": "Between needs two people joined by and, and it means in the middle.",
+      "options": [
+        "Finn is between Iris and Dev.",
+        "Finn is in front of Iris and Dev.",
+        "Finn is between Iris."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "place-word-confusion",
+        "2": "between-needs-two"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family photo",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "A dog is nearer to the camera than Nico. Which sentence about the dog is correct?",
+      "explanation": "In front of means nearer to the camera. Write the whole phrase, with in.",
+      "options": [
+        "The dog is in front of Nico.",
+        "The dog is between Nico.",
+        "The dog is front of Nico."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "between-needs-two",
+        "2": "incomplete-place-phrase"
+      }
+    },
+    {
+      "variantId": "v5",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-form-choice",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "holiday photo post",
+      "instruction": "Choose the grammatically correct sentence.",
+      "prompt": "Pia is at your side in the photo. You start the sentence with the place words. Which sentence is correct?",
+      "explanation": "Pia is one person, so use is, and use me after next to.",
+      "options": [
+        "Next to me is Pia.",
+        "Next to me are Pia.",
+        "Next to I is Pia."
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "is-are-mismatch",
+        "2": "subject-pronoun-after-place"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "holiday photo post",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says Next to me is Finn, so Finn is next to the writer.",
+      "passage": "Here is a photo of my friends at the park. I'm on the right. Next to me is Finn. He's very funny.",
+      "statement": "Finn is next to the writer.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 0,
+      "distractorTraps": {
+        "1": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "club photo caption",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says Iris is on the left, so the statement says the opposite.",
+      "passage": "My sisters Iris and Pia are at the beach. Iris is on the left, and Pia is on the right. A dog is in front of Pia.",
+      "statement": "Iris is on the right.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 1,
+      "distractorTraps": {
+        "0": "overlooks-stated-detail",
+        "2": "overlooks-stated-detail"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "reading-statement-check",
+      "content": "grammar",
+      "role": "recognise",
+      "skillChannel": "reading",
+      "responseType": "mc",
+      "context": "family photo",
+      "instruction": "Read the message and judge the statement using only the text.",
+      "prompt": "Choose the option that best matches the text.",
+      "explanation": "The text says where Hugo is and that he is tall. It never says what Hugo does.",
+      "passage": "This is a photo of my family. Between my mother and my father is my brother Hugo. He's very tall.",
+      "statement": "Hugo is a student.",
+      "options": [
+        "Supported",
+        "Contradicted",
+        "Not stated"
+      ],
+      "answerIndex": 2,
+      "distractorTraps": {
+        "0": "infers-unstated-fact",
+        "1": "infers-unstated-fact"
+      }
+    }
+  ]
+}

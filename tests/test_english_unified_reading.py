@@ -84,7 +84,7 @@ def test_real_reading_bank_validates_and_covers_all_chapter_reading_bindings():
 
     expected_bindings: set[tuple[str, str]] = set()
     for arch_key, arch in archetypes.items():
-        if arch.get("status") == "retired" or arch.get("scope", "unit") == "cross-unit":
+        if arch.get("status") != "reviewed" or arch.get("scope", "unit") == "cross-unit":
             continue
         for fmt in arch.get("formats", []):
             fid = fmt["formatId"]
@@ -169,7 +169,7 @@ def test_negative_bank_validation_rejects_broken_banks(tmp_path):
     # Retired archetype
     retired_archs = copy.deepcopy(archetypes)
     retired_archs["c01-a-an-job"]["status"] = "retired"
-    with pytest.raises(ValueError, match="retired"):
+    with pytest.raises(ValueError, match="reviewed archetype"):
         write_and_load(copy.deepcopy(real_doc), archs=retired_archs)
 
     # Fewer than MIN_VARIANTS_PER_BINDING variants

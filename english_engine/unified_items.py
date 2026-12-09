@@ -72,6 +72,9 @@ _FIELD_KEY_RE = re.compile(r"\A[A-Za-z][A-Za-z0-9_]{0,39}\Z")
 _UNSAFE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
+_ARCHETYPE_STATUSES = frozenset({"draft", "reviewed", "retired"})
+
+
 def _norm_ws(text: str) -> str:
     return " ".join(text.strip().split())
 
@@ -80,6 +83,14 @@ def _fold_answer(text: str, case_sensitive: bool) -> str:
     """Normalise whitespace and curly apostrophes; fold case unless the field is case-sensitive."""
     cleaned = _norm_ws(text.replace("\u2019", "'").replace("\u2018", "'"))
     return cleaned if case_sensitive else cleaned.casefold()
+
+
+def _fold_gap_answer(text: str, case_sensitive: bool) -> str:
+    """Gap-fill comparison: like ``_fold_answer``, ignoring one trailing terminal mark (. ? !)."""
+    folded = _fold_answer(text, case_sensitive)
+    if folded[-1:] in (".", "?", "!"):
+        folded = folded[:-1].rstrip()
+    return folded
 
 
 def _contains_token_or_phrase(haystack: str, needle: str) -> bool:
@@ -122,6 +133,8 @@ def load_chapter_archetypes(vault_dir: Path | None = None) -> dict[str, dict[str
                 raise ValueError("archetypeKey missing in language vault")
             if key in by_key:
                 raise ValueError("duplicate archetypeKey across language vaults")
+            if arch.get("status") not in _ARCHETYPE_STATUSES:
+                raise ValueError("archetype status must be one of draft, reviewed, retired")
             by_key[key] = arch
     return by_key
 
@@ -367,8 +380,8 @@ def _validate_item(
     arch = archetypes_by_key.get(arch_key)
     if not isinstance(arch, dict):
         raise ValueError("unknown archetypeKey")
-    if arch.get("status") == "retired":
-        raise ValueError("retired archetype cannot supply items")
+    if arch.get("status") != "reviewed":
+        raise ValueError("only a reviewed archetype can supply items")
     if unit_code != arch.get("unitCode"):
         raise ValueError("item unitCode does not match archetype unitCode")
 
@@ -478,7 +491,7 @@ def _load_one_bank_doc(
         validated.append(item)
 
     for arch_key, arch in archetypes_by_key.items():
-        if arch.get("status") == "retired":
+        if arch.get("status") != "reviewed":
             continue
         if arch.get("scope", "unit") == "cross-unit" or arch.get("unitCode") == "cross-unit":
             continue
@@ -891,13 +904,13 @@ def grade_item(
             trap_tag = item["defaultTrapTag"]
     elif rt == "gap-fill":
         text = _checked_text_answer(answer)
-        accepted = {_fold_answer(a, item["caseSensitive"]) for a in item["accepted"]}
-        if _fold_answer(text, item["caseSensitive"]) in accepted:
+        accepted = {_fold_gap_answer(a, item["caseSensitive"]) for a in item["accepted"]}
+        if _fold_gap_answer(text, item["caseSensitive"]) in accepted:
             outcome = "correct"
         else:
             outcome = "incorrect"
-            wrong = {_fold_answer(k, item["caseSensitive"]): v for k, v in item.get("wrongAnswerTraps", {}).items()}
-            trap_tag = wrong.get(_fold_answer(text, item["caseSensitive"]), item["defaultTrapTag"])
+            wrong = {_fold_gap_answer(k, item["caseSensitive"]): v for k, v in item.get("wrongAnswerTraps", {}).items()}
+            trap_tag = wrong.get(_fold_gap_answer(text, item["caseSensitive"]), item["defaultTrapTag"])
 
     elif rt == "ordering":
         tokens = item["tokens"]

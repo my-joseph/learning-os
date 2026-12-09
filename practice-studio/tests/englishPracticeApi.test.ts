@@ -58,7 +58,12 @@ it("lists units with no keys and sends no-store on GET", async () => {
   const text = await response.text();
   assertKeyFree(text);
   const { units } = JSON.parse(text);
-  assert.deepEqual(units.map((u: { unitCode: string }) => u.unitCode), ["ENG-T01-C01-U01", "ENG-T01-C01-U02", "ENG-T01-C01-U04"]);
+  assert.deepEqual(units.map((u: { unitCode: string }) => u.unitCode), [
+    "ENG-T01-C01-U01", "ENG-T01-C01-U02", "ENG-T01-C01-U04",
+    "ENG-T01-C02-U01", "ENG-T01-C02-U02", "ENG-T01-C02-U04",
+  ]);
+  const listed = units.map((u: { unitCode: string }) => u.unitCode);
+  assert.ok(!listed.includes("ENG-T01-C02-U03") && !listed.includes("ENG-T01-C02-U05"));
   assert.ok(units.every((u: { selectableChannels: string[] }) => u.selectableChannels.join() === "reading,writing"));
 });
 
