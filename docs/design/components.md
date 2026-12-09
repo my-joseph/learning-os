@@ -124,7 +124,7 @@ Use these shared controls when working on the Studio shell.
 
 | Role | Existing implementation | Options |
 | :--- | :--- | :--- |
-| Curriculum row and section header | `DrillSwitcher` in `components/shell/DrillSwitcher.tsx` | ListRow tree rows and SectionHeader disclosures for Programming Labs and Drills. |
+| Curriculum row and section header | `DrillSwitcher` in `components/shell/DrillSwitcher.tsx` | ListRow tree rows and SectionHeader disclosures for Programming Labs and Drills. The Topic → Chapter → Unit → Leaf rows come from one shared `CurriculumTreeGroups` in `components/shell/CurriculumTree.tsx`, used by Math, Programming and English. A unit with no questions yet (`empty: true` on its `unit-group` entry) shows greyed with "No questions yet" for screen readers; it is not clickable, not in the Tab order and skipped by the arrow keys. It uses the existing muted tokens, no new colour. |
 | Search row and search icon | `StudioSearchTrigger` in `components/shell/StudioSearchPalette.tsx` | Full-width ListRow in the sidebar and a compact toolbar icon. |
 | Search overlay and filter chip | `StudioSearchPalette` in `components/shell/StudioSearchPalette.tsx` | Dialog search preset, SegmentedChips, and CommandItem rows. |
 | Row menu | `DrillRowActions` in `components/shell/DrillRowActions.tsx` | RowMenu with sidebar and search placements. |

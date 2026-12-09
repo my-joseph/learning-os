@@ -7,10 +7,8 @@ import { Reveal } from "@/components/motion/Reveal";
 import {
   Check,
   ChevronDown,
-  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
-  Layers,
   Search,
   SlidersHorizontal,
   X,
@@ -23,23 +21,17 @@ import {
   collectAllTreeCodes,
   filterPickerItems,
   findFirstLeafNodeId,
-  getPickerStatusLabel,
   normalizeDrillPickerItems,
   normalizeLabPickerItems,
   resolveTreeKeyAction,
-  type PickerItem,
   type PickerStatus,
   type PickerTopicGroup,
   type TreeNavKey,
   type VisibleTreeRow,
 } from "@/lib/drillGrouping";
 import { isLabId, subjectOf, type Workspace } from "@/lib/routes";
-import { statusTone } from "@/lib/statusTone";
-import { ListRow } from "@/components/ui/ListRow";
 import { TreeHoverPreviewHost } from "@/components/ui/TreeHoverPreview";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Badge } from "@/components/ui/shadcn/Badge";
-import { plainTitle } from "@/lib/titleText";
 import { DrillFilter } from "@/hooks/types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/shadcn/Tabs";
 import {
@@ -49,6 +41,12 @@ import {
 } from "@/components/ui/shadcn/Popover";
 
 import { DrillRowActions } from "./DrillRowActions";
+import {
+  CurriculumTreeGroups,
+  StatusDot,
+  curriculumTitle,
+  statusDotClass,
+} from "./CurriculumTree";
 
 const noop = () => {};
 
@@ -135,56 +133,6 @@ interface DrillSwitcherProps {
   onResetDrill?: (drillId: string) => void;
   onDeleteDrill?: (drillId: string) => void;
 }
-
-function statusDotClass(status: PickerStatus): string {
-  switch (status) {
-    case "Graded":
-      return statusTone.correct.dot;
-    case "In Progress":
-      return "bg-accent";
-    case "Needs Retry":
-      return statusTone.wrong.dot;
-    default:
-      return statusTone.notTried.dot;
-  }
-}
-
-function StatusDot({ status }: { status: PickerStatus }) {
-  const label = getPickerStatusLabel(status);
-  return (
-    <span
-      className="inline-flex items-center justify-center size-space-3_5 shrink-0"
-      title={label}
-    >
-      <span
-        className={`size-space-2 rounded-full ${statusDotClass(status)}`}
-        aria-hidden="true"
-      />
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-}
-
-function CountPill({ count, isSidebar = false }: { count: number; isSidebar?: boolean }) {
-  return (
-    <Badge
-      variant="status"
-      className={`text-2xs font-sans tabular-nums text-muted ${
-        isSidebar ? "bg-transparent" : "bg-surface-hover"
-      } px-space-1_5 py-space-0_5 rounded-full shrink-0`}
-    >
-      {count}
-    </Badge>
-  );
-}
-
-function curriculumTitle(title: string, kind: string, ...codes: string[]) {
-  const label = plainTitle(title);
-  return label && !codes.includes(label) ? label : `Untitled ${kind}`;
-}
-
-const BRANCH_ROW_CLASS =
-  "group w-full flex items-center gap-space-1_5 px-space-1_5 py-space-1_5 rounded-md text-left transition-colors focus:outline-none hover:bg-surface-hover/80 dark:hover:bg-surface-hover/60 focus-visible:bg-surface-hover dark:focus-visible:bg-surface-hover/80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/70 dark:focus-visible:ring-indigo-400/70";
 
 const FILTER_OPTIONS: readonly { id: DrillFilter; label: string }[] = [
   { id: "ALL", label: "All" },
@@ -739,145 +687,6 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
     ),
   });
 
-  const renderBranchRow = (
-    kind: "topic" | "chapter" | "unit",
-    code: string,
-    title: string,
-    expanded: boolean,
-    scope: "drills" | "labs",
-    count?: number
-  ) => {
-    const depth = kind === "topic" ? 1 : kind === "chapter" ? 2 : 3;
-    const nodeId = `${scope === "labs" ? "lab:" : ""}${kind}:${code}`;
-    const label = curriculumTitle(title, kind, code);
-    const rowProps = {
-      role: "treeitem",
-      "aria-level": depth,
-      "aria-expanded": expanded,
-      "aria-selected": false,
-      onClick: () => {
-        setActiveNodeId(nodeId);
-        setBranchExpanded(kind, code, "toggle", scope);
-      },
-      ref: (el: HTMLElement | null) => registerNodeRef(nodeId, el),
-    };
-    const leading = (
-      <>
-        <ChevronRight
-          className={`size-space-3_5 shrink-0 text-foreground-faint transition-transform duration-color motion-reduce:transition-none dark:text-muted ${expanded ? "rotate-90" : ""}`}
-          aria-hidden="true"
-        />
-        {kind === "topic" && (
-          <Layers className="size-space-3_5 shrink-0 text-foreground-faint" aria-hidden="true" />
-        )}
-      </>
-    );
-    const trailing = count !== undefined && <CountPill count={count} isSidebar={isSidebar} />;
-
-    if (isSidebar) {
-      return (
-        <ListRow
-          {...rowProps}
-          variant="tree"
-          treeDepth={depth}
-          className={kind === "topic" ? "text-foreground" : undefined}
-          leading={leading}
-          label={label}
-          treeRow={{
-            ...sidebarRowDetails(nodeId, code, label),
-            surfaceProps: { "data-sidebar-row": kind },
-          }}
-        />
-      );
-    }
-
-    return (
-      <div className="group flex items-center gap-space-0_5">
-        <button {...rowProps} type="button" className={`${BRANCH_ROW_CLASS} flex-1`}>
-          {leading}
-          <span className={`text-xs font-normal truncate min-w-0 flex-1 ${kind === "topic" ? "text-foreground" : "text-foreground-control"}`}>
-            {label}
-          </span>
-          {trailing}
-        </button>
-      </div>
-    );
-  };
-
-  const renderLeafRow = (
-    item: PickerItem,
-    label: string,
-    level: 1 | 3 | 4,
-    nodeId: string
-  ) => {
-    const isCurrent = item.id === selectedDrillId;
-    const isSearchTarget = sections.isSearching && activeNodeId === nodeId;
-    const title = curriculumTitle(item.title, item.kind, item.id, item.unitCode);
-    const rowLabel = label === item.title ? title : plainTitle(label);
-    const fullTitle = rowLabel === title ? title : `${title} · ${rowLabel}`;
-    const rowProps = {
-      role: "treeitem",
-      "aria-level": level,
-      "aria-selected": isCurrent,
-      "aria-current": isCurrent ? "true" as const : undefined,
-      onClick: () => {
-        setActiveNodeId(nodeId);
-        handlePick(item.id);
-      },
-      ref: (el: HTMLElement | null) => {
-        registerNodeRef(nodeId, el);
-        if (isCurrent) currentTreeRef.current = el;
-      },
-    };
-    const leading = (
-      <>
-        <StatusDot status={item.practiceStatus} />
-      </>
-    );
-    if (isSidebar) {
-      return (
-        <ListRow
-          {...rowProps}
-          key={nodeId}
-          variant="tree"
-          treeDepth={level}
-          selected={isCurrent}
-          leading={leading}
-          label={rowLabel}
-          treeRow={{
-            ...sidebarRowDetails(nodeId, item.id, fullTitle, item.kind === "drill"),
-            highlighted: isSearchTarget,
-            surfaceProps: {
-              "data-sidebar-leaf": item.id,
-              "data-sidebar-row": `leaf-${level}`,
-            },
-          }}
-        />
-      );
-    }
-
-    return (
-      <div key={nodeId} className="group/leaf flex min-w-0 items-center gap-space-0_5">
-        <button
-          {...rowProps}
-          type="button"
-          className={`group flex w-full min-w-0 items-center gap-space-1_5 overflow-hidden rounded-md px-space-1_5 py-space-1_5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 ${
-            isCurrent
-              ? "bg-indigo-50 dark:bg-indigo-500/10 ring-1 ring-inset ring-indigo-500/50 dark:ring-accent/50"
-              : isSearchTarget
-                ? "bg-surface-hover dark:bg-surface-hover/80 ring-2 ring-inset ring-indigo-500/70 dark:ring-accent/70"
-                : "hover:bg-surface-hover/80 dark:hover:bg-surface-hover/60 focus-visible:bg-surface-hover dark:focus-visible:bg-surface-hover/80"
-          }`}
-        >
-          {leading}
-          <span className={`text-xs truncate min-w-0 flex-1 text-foreground-control ${isCurrent ? "font-medium" : "font-normal"}`}>
-            {rowLabel}
-          </span>
-        </button>
-      </div>
-    );
-  };
-
   const pickerBody = (
     <>
             {!isSidebar && (
@@ -1153,102 +962,32 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
                     const renderTopicGroups = (
                       groups: readonly PickerTopicGroup[],
                       scope: "drills" | "labs" = "drills"
-                    ) => {
-                      const isLabsScope = scope === "labs";
-                      const activeExpandedTopics = isLabsScope
-                        ? expandedLabTopics
-                        : expandedTopics;
-                      const activeExpandedChapters = isLabsScope
-                        ? expandedLabChapters
-                        : expandedChapters;
-                      const activeExpandedUnits = isLabsScope
-                        ? expandedLabUnits
-                        : expandedUnits;
-
-                      return groups.map((topic) => {
-                        const isTopicExpanded = activeExpandedTopics.has(topic.topicCode);
-
-                        return (
-                          <div key={topic.topicCode} className={`flex flex-col ${isSidebar ? "w-full" : "group"}`}>
-                            {renderBranchRow("topic", topic.topicCode, topic.topicTitle, isTopicExpanded, scope)}
-
-                            <Reveal show={isTopicExpanded}>
-                              <div
-                                role="group"
-                                className={`${isSidebar ? "w-full " : "ml-space-3 "}space-y-space-0_5 py-space-0_5`}
-                              >
-                                {topic.chapters.map((chapter) => {
-                                  const isChapterExpanded = activeExpandedChapters.has(
-                                    chapter.chapterCode
-                                  );
-
-                                  return (
-                                    <div key={chapter.chapterCode} className={`flex flex-col ${isSidebar ? "w-full" : "group"}`}>
-                                      {renderBranchRow("chapter", chapter.chapterCode, chapter.chapterTitle, isChapterExpanded, scope, chapter.itemCount)}
-
-                                      <Reveal show={isChapterExpanded}>
-                                        <div
-                                          role="group"
-                                          className={`${isSidebar ? "w-full " : "ml-space-3 "}space-y-space-0_5 py-space-0_5`}
-                                        >
-                                          {chapter.entries.map((entry) => {
-                                            if (entry.kind === "single") {
-                                              return renderLeafRow(
-                                                entry.item,
-                                                entry.item.title,
-                                                3,
-                                                `leaf:${entry.item.id}`
-                                              );
-                                            }
-
-                                            if (entry.inlineInChapter) {
-                                              return entry.items.map((setEntry) =>
-                                                renderLeafRow(
-                                                  setEntry.item,
-                                                  setEntry.setLabel,
-                                                  3,
-                                                  `leaf:${setEntry.item.id}`
-                                                )
-                                              );
-                                            }
-
-                                            const isUnitExpanded = activeExpandedUnits.has(
-                                              entry.unitCode
-                                            );
-
-                                            return (
-                                              <div key={entry.key} className={`flex flex-col ${isSidebar ? "w-full" : "group"}`}>
-                                                {renderBranchRow("unit", entry.unitCode, entry.unitTitle, isUnitExpanded, scope, entry.items.length)}
-
-                                                <Reveal show={isUnitExpanded}>
-                                                  <div
-                                                    role="group"
-                                                    className={`${isSidebar ? "w-full " : "ml-space-3 "}space-y-space-0_5 py-space-0_5`}
-                                                  >
-                                                    {entry.items.map((setEntry) =>
-                                                      renderLeafRow(
-                                                        setEntry.item,
-                                                        setEntry.setLabel,
-                                                        4,
-                                                        `leaf:${setEntry.item.id}`
-                                                      )
-                                                    )}
-                                                  </div>
-                                                </Reveal>
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      </Reveal>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </Reveal>
-                          </div>
-                        );
-                      });
-                    };
+                    ) => (
+                      <CurriculumTreeGroups
+                        groups={groups}
+                        scope={scope}
+                        isSidebar={isSidebar}
+                        selectedId={selectedDrillId}
+                        activeNodeId={activeNodeId}
+                        isSearching={sections.isSearching}
+                        expandedTopics={scope === "labs" ? expandedLabTopics : expandedTopics}
+                        expandedChapters={scope === "labs" ? expandedLabChapters : expandedChapters}
+                        expandedUnits={scope === "labs" ? expandedLabUnits : expandedUnits}
+                        onToggleBranch={(kind, code, branchScope, nodeId) => {
+                          setActiveNodeId(nodeId);
+                          setBranchExpanded(kind, code, "toggle", branchScope);
+                        }}
+                        onPickLeaf={(itemId, nodeId) => {
+                          setActiveNodeId(nodeId);
+                          handlePick(itemId);
+                        }}
+                        registerNodeRef={(nodeId, el, isCurrent) => {
+                          registerNodeRef(nodeId, el);
+                          if (isCurrent && el) currentTreeRef.current = el;
+                        }}
+                        getRowDetails={sidebarRowDetails}
+                      />
+                    );
 
                     if (!isUnifiedCodeSidebar) {
                       return renderTopicGroups(sections.topicGroups);

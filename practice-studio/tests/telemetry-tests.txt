@@ -70,3 +70,4 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 --test tests/screenWakeLock.test.tsx tests/pausedFade.test.tsx
 NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
 --test tests/englishPracticeClient.test.tsx
+--test tests/curriculumTree.test.tsx
