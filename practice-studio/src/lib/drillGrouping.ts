@@ -27,7 +27,7 @@ export type DrillSwitcherEntry =
 
 export interface PickerItem {
   kind: "drill" | "lab";
-  subject: "MATH" | "PRG";
+  subject: "MATH" | "PRG" | "ENG";
   id: string;
   title: string;
   unitTitle?: string;
@@ -66,6 +66,8 @@ export type PickerChapterEntry =
       inlineInChapter: boolean;
       containsCurrent: boolean;
       items: PickerSetEntry[];
+      /** Unit that exists in the curriculum but has no questions yet: shown greyed, never selectable. */
+      empty?: boolean;
     };
 
 export interface PickerChapterGroup {
@@ -852,7 +854,7 @@ export function collectAllTreeCodes(topicGroups: readonly PickerTopicGroup[]): {
     for (const chapter of topic.chapters) {
       chapterCodes.push(chapter.chapterCode);
       for (const entry of chapter.entries) {
-        if (entry.kind === "unit-group" && !entry.inlineInChapter) {
+        if (entry.kind === "unit-group" && !entry.inlineInChapter && !entry.empty) {
           unitCodes.push(entry.unitCode);
         }
       }
@@ -1035,6 +1037,9 @@ export function buildVisibleTreeRows(options: {
           );
           continue;
         }
+
+        // Empty units are display-only: no tree row, so arrow keys and Tab skip them.
+        if (entry.empty) continue;
 
         if (entry.inlineInChapter) {
           for (const setEntry of entry.items) {

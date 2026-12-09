@@ -89,8 +89,9 @@ English language-vault archetypes use the [archetype layer](english_archetypes.m
 - Keep behaviour identical (zero-leak, progress/reset flows, keyboard/focus, 44 px targets, reduced motion); existing Studio tests must pass; each UI PR includes before/after screenshots (desktop + phone width) for the learner.
 - Use the [design tokens](design/system.md) and [component catalog](design/components.md). Follow the learner's 2026-11-25 extend-before-create decision and get approval for new colours.
 
-### Design decisions (2026-11-24 → 2026-11-26)
+### Design decisions (2026-11-24 → 2026-12-09)
 
+- One shared curriculum tree (learner 2026-12-09): Math and Programming use `CurriculumTreeGroups` (`practice-studio/src/components/shell/CurriculumTree.tsx`), so the look, keyboard roles and the empty-unit state are the same in every subject that uses it. A unit with no questions yet is greyed (existing muted tokens) and cannot be clicked or focused. English will use this tree in the Studio 3-pane layout (decided 2026-12-09, built in the ENG shell PR, not in the app yet): pinned Practice, My words and Sentence Builder above the tree, the exercise in the centre, a reserved right panel, and an icon-only "+" for a new word next to the theme toggle (English only).
 - Extend before create: shared components with variants (size, tone, state); a learner tweak becomes a variant or token change. New roles start from shadcn/ui; custom code only when shadcn has nothing (say so in the PR).
 - State changes (hover, focus, selected) change colour/background only — never layout. Exception: the current sidebar tree row uses weight 500.
 - Typography roles: Geist for reading/UI and small numbers; Roboto Slab only for page titles and large numerals; Geist Mono for code and curriculum IDs. No curriculum ID above page titles; IDs live in the sidebar hover card and the row "…" menu.
