@@ -95,21 +95,27 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
 
   useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId]);
 
-  /** No complete target in the URL: find one, then move there (the page is keyed by its target, so it starts fresh). */
+  /**
+   * Find the target to open and open it. The units list says what has questions, so a URL that names a greyed or unknown
+   * unit and skill is never started (it could only fail): it moves to the last practised or first available target
+   * instead. That target is always enabled, so the page cannot redirect in a loop. The page is keyed by its target, so
+   * the new one starts fresh.
+   */
   async function resolveTarget() {
     setPhase("resolving");
     const reply = await post<{ units: UnitRow[] }>(null, timeoutMs);
     if (!reply.ok) return setPhase("units-error");
-    const target = resolvePracticeTarget(reply.data.units, { unit, channel }, readLastPractice());
+    const wanted = { unit, channel };
+    const target = resolvePracticeTarget(reply.data.units, wanted, readLastPractice());
     if (!target) return setPhase("none");
+    if (unit && channel && target.unit === unit && target.channel === channel) return void begin();
     router.replace(practiceHref(target.unit, target.channel));
   }
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    if (unit && channel) void begin();
-    else void resolveTarget();
+    void resolveTarget();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = phase === "starting" || phase === "submitting";

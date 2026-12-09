@@ -253,12 +253,13 @@ const BOTH = { selectableChannels: ["reading", "writing"], combinedReadingWritin
 
 it("opens the questions of the picked unit and skill directly: no unit list, no skill choice, only the matching start call", async () => {
   const calls = install((body) => {
+    if (!body) return Response.json({ units: [unitRow, { ...unitRow, unitCode: "ENG-T01-C02-U01" }] });
     if (body?.cmd === "start") return Response.json({ sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap });
     return Response.json({});
   });
   const ui = await mount(12_000, { unit: "ENG-T01-C02-U01", channel: "writing" });
   await ui.flush();
-  assert.deepEqual(calls.map((call) => call.body), [{ cmd: "start", unitCode: "ENG-T01-C02-U01", skillChannel: "writing" }], "one start call, no unit list");
+  assert.deepEqual(calls.map((call) => call.body), [null, { cmd: "start", unitCode: "ENG-T01-C02-U01", skillChannel: "writing" }], "availability check, then one start call");
   assert.equal(ui.el.querySelectorAll('input[type="radio"][name="unit"], input[name="channel"]').length, 0, "no unit or skill radios");
   assert.equal(ui.button("Start"), undefined);
   assert.ok(ui.el.querySelector("#typed-answer"), "the first question is on screen");
@@ -266,7 +267,7 @@ it("opens the questions of the picked unit and skill directly: no unit list, no 
 });
 
 it("Mixed starts the combined Reading then Writing session", async () => {
-  const calls = install((body) => body?.cmd === "start_combined"
+  const calls = install((body) => !body ? Response.json({ units: [unitRow] }) : body?.cmd === "start_combined"
     ? Response.json({ sessions: {
       reading: { sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) },
       writing: { sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap },
@@ -274,7 +275,7 @@ it("Mixed starts the combined Reading then Writing session", async () => {
     : Response.json({}));
   const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "mixed" });
   await ui.flush();
-  assert.deepEqual(calls.map((call) => call.body), [{ cmd: "start_combined", unitCode: "ENG-T01-C01-U01" }]);
+  assert.deepEqual(calls.map((call) => call.body), [null, { cmd: "start_combined", unitCode: "ENG-T01-C01-U01" }]);
 });
 
 it("with no usable target it moves to the last practised unit and skill, else the first one with items", async () => {
@@ -294,4 +295,28 @@ it("with no usable target it moves to the last practised unit and skill, else th
   ui = await mount(12_000, {});
   await ui.flush();
   assert.deepEqual(ui.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=writing"], "a last target that has no items any more is skipped");
+});
+
+it("a well-formed unit and skill that is greyed or unknown is never started: it moves to an available one, with no dead retry", async () => {
+  const list = units({ unitCode: "ENG-T01-C01-U01", ...BOTH }, { unitCode: "ENG-T01-C01-U04", selectableChannels: ["writing"], combinedReadingWriting: false });
+  for (const bad of [
+    { unit: "ENG-T01-C01-U03", channel: "reading" as const },
+    { unit: "ENG-T09-C09-U09", channel: "mixed" as const },
+    { unit: "ENG-T01-C01-U04", channel: "reading" as const },
+  ]) {
+    dom.window.localStorage.clear();
+    const calls = install((body) => (!body ? Response.json({ units: list }) : Response.json({})));
+    const ui = await mount(12_000, bad);
+    await ui.flush();
+    assert.deepEqual(calls.filter((c) => c.body).length, 0, "no start call for a target that cannot start");
+    assert.deepEqual(ui.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=reading"], JSON.stringify(bad));
+    assert.equal(ui.button("Try again"), undefined, "no retry that can never succeed");
+  }
+  // nothing available at all: a calm message, no redirect
+  install((body) => (!body ? Response.json({ units: [] }) : Response.json({})));
+  const ui = await mount(12_000, { unit: "ENG-T01-C01-U03", channel: "reading" });
+  await ui.flush();
+  assert.deepEqual(ui.replaced, []);
+  assert.match(ui.el.textContent ?? "", /No practice units are available yet/);
+  assert.equal(ui.button("Try again"), undefined);
 });

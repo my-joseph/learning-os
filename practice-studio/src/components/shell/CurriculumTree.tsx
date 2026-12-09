@@ -41,8 +41,16 @@ function statusDotClass(status: PickerStatus): string {
 
 export { statusDotClass };
 
-export function StatusDot({ status }: { status: PickerStatus }) {
+/** `decorative`: a row with no real progress state (English skills) shows the dot with no status words. */
+export function StatusDot({ status, decorative = false }: { status: PickerStatus; decorative?: boolean }) {
   const label = getPickerStatusLabel(status);
+  if (decorative) {
+    return (
+      <span className="inline-flex items-center justify-center size-space-3_5 shrink-0" aria-hidden="true">
+        <span className={`size-space-2 rounded-full ${statusDotClass(status)}`} />
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center justify-center size-space-3_5 shrink-0" title={label}>
       <span className={`size-space-2 rounded-full ${statusDotClass(status)}`} aria-hidden="true" />
@@ -244,7 +252,7 @@ export function CurriculumTreeGroups({
       onClick: () => onPickLeaf(item.id, nodeId),
       ref: (el: HTMLElement | null) => registerNodeRef(nodeId, el, isCurrent),
     };
-    const leading = <StatusDot status={item.practiceStatus} />;
+    const leading = <StatusDot status={item.practiceStatus} decorative={item.subject === "ENG"} />;
     if (isSidebar) {
       return (
         <ListRow

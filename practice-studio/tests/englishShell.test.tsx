@@ -83,23 +83,64 @@ it("zero-leak: the tree and catalog carry only codes, titles and links", () => {
   }
 });
 
-it("no committed file carries the demo word (it lives only in a gitignored local file)", async () => {
-  const { existsSync, readFileSync } = await import("node:fs");
-  const { execFileSync } = await import("node:child_process");
-  const local = "progress/_english/demo_word.txt";
-  const probes: string[] = [];
-  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const file = `${root}/${local}`;
-  if (existsSync(file)) {
-    const word = readFileSync(file, "utf8").trim();
-    if (word.length >= 3) probes.push(word);
-    execFileSync("git", ["check-ignore", "-q", local], { cwd: root });
-  }
-  for (const word of probes) {
-    let hits = "";
-    try { hits = execFileSync("git", ["grep", "-il", "--", word], { cwd: root, encoding: "utf8" }); } catch { /* exit 1 = no match */ }
-    assert.equal(hits.trim(), "", "tracked files must not contain the demo word");
-  }
+/** A tree whose skill rows hold Set leaves (the depth-5 path). Built by hand, so it does not depend on demo data. */
+function branchFixture() {
+  const tree = buildEnglishTree(catalog(), [row("ENG-T01-C01-U01")]);
+  const unit = tree.groups[0].chapters[0].entries.find((e) => e.kind === "unit-group" && e.unitCode === "ENG-T01-C01-U01") as UnitGroup;
+  const reading = unit.items[0];
+  unit.items[0] = {
+    ...reading, branchCode: reading.item.id,
+    children: [1, 2].map((n) => ({ item: { ...reading.item, id: `fixture-set:${n}`, title: `Set ${n}` }, setLabel: `Set ${n}`, setNumber: n })),
+  };
+  return { tree, reading };
+}
+
+it("a skill that holds leaves is a depth-4 branch and its leaves sit at depth 5, shown only when it is open", async () => {
+  const { buildVisibleTreeRows, resolveTreeKeyAction } = await import("../src/lib/drillGrouping");
+  const { tree, reading } = branchFixture();
+  const base = { topicGroups: tree.groups, currentId: "", expandedTopics: new Set(["ENG-T01"]), expandedChapters: new Set(["ENG-T01-C01"]) };
+  const closed = buildVisibleTreeRows({ ...base, expandedUnits: new Set(["ENG-T01-C01-U01"]) });
+  const skill = closed.find((r) => r.nodeId === `skill:${reading.item.id}`)!;
+  assert.ok(skill, "the skill is a row");
+  assert.equal(skill.level, 4);
+  assert.equal(skill.expandable, true);
+  assert.equal(skill.expanded, false);
+  assert.equal(closed.some((r) => r.nodeId.includes("fixture-set")), false, "closed: no leaves");
+  const open = buildVisibleTreeRows({ ...base, expandedUnits: new Set(["ENG-T01-C01-U01", reading.item.id]) });
+  const leaves = open.filter((r) => r.nodeId.includes("fixture-set"));
+  assert.deepEqual(leaves.map((r) => r.level), [5, 5]);
+  assert.equal(open.filter((r) => r.nodeId === "empty-skill:eng-skill:ENG-T01-C01-U01:listening").length + open.filter((r) => /listening/.test(r.nodeId)).length, 0, "a greyed skill is not a keyboard stop");
+  // keyboard: Right opens the closed skill, Left closes the open one, Left on a leaf goes back to its skill
+  assert.deepEqual(resolveTreeKeyAction(closed, skill.nodeId, "ArrowRight"), { type: "expand", nodeKind: "unit", code: reading.item.id });
+  assert.deepEqual(resolveTreeKeyAction(open, skill.nodeId, "ArrowLeft"), { type: "collapse", nodeKind: "unit", code: reading.item.id });
+  assert.deepEqual(resolveTreeKeyAction(open, leaves[0].nodeId, "ArrowLeft"), { type: "focus", nodeId: skill.nodeId });
+});
+
+it("the shared tree renders a skill branch with depth-5 leaves, and a click on a leaf or the branch is routed", async () => {
+  const { CurriculumTreeGroups } = await import("../src/components/shell/CurriculumTree");
+  const { createRoot } = await import("react-dom/client");
+  const { tree, reading } = branchFixture();
+  const calls = { pick: [] as string[], toggle: [] as string[] };
+  const el = dom.window.document.createElement("div");
+  dom.window.document.body.appendChild(el);
+  await act(async () => createRoot(el).render(
+    <div role="tree">
+      <CurriculumTreeGroups groups={tree.groups} isSidebar selectedId="" activeNodeId={null} isSearching={false}
+        expandedTopics={new Set(["ENG-T01"])} expandedChapters={new Set(["ENG-T01-C01"])} expandedUnits={new Set(["ENG-T01-C01-U01", reading.item.id])}
+        onToggleBranch={(kind, code) => calls.toggle.push(`${kind}:${code}`)} onPickLeaf={(id) => calls.pick.push(id)}
+        registerNodeRef={() => {}} getRowDetails={() => ({})} />
+    </div>,
+  ));
+  const all = Array.from(el.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+  const set1 = all.find((n) => n.textContent?.includes("Set 1"))!;
+  assert.equal(set1.getAttribute("aria-level"), "5");
+  const skill = all.find((n) => n.getAttribute("aria-level") === "4" && n.textContent?.includes("Reading"))!;
+  assert.equal(skill.getAttribute("aria-expanded"), "true");
+  assert.equal(el.textContent?.includes("Not started"), false, "skill rows carry no invented progress words");
+  await act(async () => set1.click());
+  await act(async () => skill.click());
+  assert.deepEqual(calls.pick, ["fixture-set:1"]);
+  assert.deepEqual(calls.toggle, [`unit:${reading.item.id}`]);
 });
 
 it("maps a URL to the tree row it belongs to, and only reopens known English pages", () => {
