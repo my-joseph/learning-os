@@ -13,7 +13,7 @@ One blueprint builds every English item: **archetype → format → item**. Ther
 - A drill is **one channel by default**. A combined drill runs each channel as its own session, scored separately. Reports show content and channel as two axes.
 
 ## Model-input rule (decided 2026-12-08)
-This governs the word↔archetype matcher (a cloud model) and its cross-model reviewer. It does not apply to Option A item building, which stays local.
+This governs the word↔archetype matcher (a cloud model) and its cross-model reviewer, plus the two planned steps (a) and (b) below. It does not apply to Option A item building, which stays local.
 - The matcher and its reviewer may receive **only `word`, `pos` and `meaning`**, and only for words that are not Draft. Here `meaning` = snapshot `meaningTh` (Notion "Meaning" column).
 - **Never sent:** `sentence`, `useFor`, `metIn`, `originalLine`, and Draft words. Every other snapshot field (including `note`/Description, `rawTitle`, `source`, `id`, `status`, `created`) is not sent either.
 - No word id is sent either; the local side keeps the mapping from the request to the opaque word id. Only the 3 fields leave the machine.
@@ -21,6 +21,11 @@ This governs the word↔archetype matcher (a cloud model) and its cross-model re
 - Sending `sentence` or `useFor` later needs a new learner decision and a new Rule change.
 - Any other model step (for example the stage-4 usage-check AI step or the Option B independent solve in [English word fluency](english_word_fluency.md)) needs its own learner decision and Rule change; this rule does not extend to it.
 - Both the matcher and the reviewer count as text leaving the machine.
+- **Two more model steps, each its own learner decision of 2026-12-09 (planned, nothing built):**
+  - **(a) Word-only proposal.** For a word the learner names that is not in the bank, the model gets the **word alone** and proposes `pos` and a Thai meaning plus a short English explanation. The learner confirms in chat; only then is the word added with `vocab_bank add` as a **non-Draft** word. Nothing is added before confirmation.
+  - **(b) Word-drill authoring and review.** The authoring model and the review model get `word`, `pos` and `meaning` only (the same 3 fields as the matcher), plus public archetype data.
+  - Draft words stay unsent. `sentence`, `useFor`, `metIn`, `originalLine` and `note` stay never sent; the #495 rule above is unchanged for them. A blind solve of a bank-derived item sees only text made of `word`, `pos`, `meaning` and model-written text.
+  - Rule change: these two steps are the only additions; any further model step still needs its own decision and Rule change.
 
 ## Word-match record (step 2, built)
 `english_engine/word_matches.py` stores which bank words fit which archetype slots in `progress/_english/word_matches.json` (gitignored, local). `word_matches.py` itself calls no model and uses no network; the matcher and reviewer (step 3) live in `word_match_run.py`.
@@ -44,12 +49,21 @@ This governs the word↔archetype matcher (a cloud model) and its cross-model re
 - **Tests:** a fake runner replaces the model; no network and no real model in tests or CI.
 
 ## Results record (step 4a, built)
-`english_engine/unified_results.py` stores unified drill results (learner decision of 2026-12-08) in `progress/_english/unified_results.json` (gitignored, local, text-free; no model call and no network). In v1 they do **not** feed `word_stages.json` or `sentences.json`; counting them toward stages would be its own decision and PR.
+`english_engine/unified_results.py` stores unified drill results (learner decision of 2026-12-08) in `progress/_english/unified_results.json` (gitignored, local, text-free; no model call and no network). Unit results do **not** feed `word_stages.json` or `sentences.json`. Planned (Ph8, not built, learner decision 2026-12-09): word-drill results move that word's My words stage; unit results still do not. `MAX_NEW_PER_DAY` is not used by drills. A planned review loop (Ph1) is a separate text-free store keyed by archetype × channel × `trapTag`, and the assisted outcome is a planned enum change (Ph6) to the `outcome` list below; the enum stays closed as written today.
 - **Opaque IDs and zero text:** keeps only opaque typed IDs (`a_`, `s_`, `i_`, `w_` + 16 hex), ISO `YYYY-MM-DD` dates, `unitCode`, `archetypeKey`, `formatId`, `content`, `skillChannel`, `role`, `outcome` (`correct`, `incorrect`, `form_checked`, `self_checked`), optional `trapTag` (slug, allowed only on `incorrect`), optional `checks` (4 strict booleans, required iff `form_checked`), and compacted integer counters. Public items use deterministic `make_public_item_id`, and bank-derived items use keyed HMAC `make_bank_item_id` with a local salt (at least 16 bytes). Error messages never echo input values.
 - **Idempotency and scoring purity:** `attemptId` is derived deterministically from `(sessionId, itemId)`, and `record_attempt` / `save_attempt` are idempotent per `(sessionId, itemId)` (first write wins). `form_checked` and `self_checked` never touch `gradedCorrect` or `gradedTotal`; `formPassed` counts only attempts where all 4 `checks` booleans are `True`.
 - **Load-time shape vs. write-time vault validation:** `validate_attempt_shape` and `validate_store` check shape, regexes, closed enums, strict types, and deterministic/unique `attemptId`s without reading the language vault or format registry, so retiring an archetype or renaming a trap never breaks an existing store. `validate_attempt_against_vault` runs at write time to check an active (`status != "retired"`) archetype, matching `unitCode`, bound `(formatId, role, content)`, `known_formats` `skillChannel`, selectable channels (refusing `listening`/`speaking` while 0 cards), and registered `trapTag`s.
 - **Compaction, size cap and containment:** attempts older than 90 days (`COMPACT_AFTER_DAYS`) and oldest excess rows above 2,000 (`MAX_RECENT_ATTEMPTS`) fold into `compacted` (`byAxis` and `byArchetypeChannel` with `trapCounts`), preserving recent idempotency keys. Stores over 2 MiB (`MAX_STORE_BYTES`) or with invalid JSON/shape raise `ValueError` without overwriting disk. Writes run under `progress_files.locked()`, sweep stale regular `tmp*` files, and replace atomically inside `progress/_english/` (symlinks and escaping paths refused).
 - **CLI (counts only, no text or IDs):** `python -m english_engine.unified_results summary [--json]` exits 0 on a missing or valid store and exits 2 with a clean text-free message on a corrupt or oversized store.
+
+## English word drills on request (planned, decided 2026-12-09)
+Everything in this section is planned, not built. Rule change: it adds the drill container, trigger and storage rules below.
+- **Trigger:** chat to LEAD only in v1. The Studio has no button, no queue and no model call.
+- **Binding:** word-drill items bind to `vocab-word-pack` or to a reviewed archetype taken from the word's `servable` matches. New error types go into the vault `errorPatterns` first, as generic public text.
+- **Storage:** unit drills (`DRL-ENG-T01-C02-U01-NN`) are committed. Word drills (`DRL-ENG-W-w_<16 hex>-NN`, the hex a hash of the Notion page id, never of the word) live only in a gitignored local English root under `progress/_english/`. They are permanent and repeatable (a new Set per request), and are retired (not served) when the word is deleted or set to Draft.
+- **Level label:** every item in a drill carries a level label; profiles may exceed A2.
+- **Backup (learner answer 2026-12-09, option C, planned):** **Build brief storage (learner answer 2026-12-09):** each word drill's build brief is stored in Notion, on that word's page in the learner's own Vocabulary database (a property or a short block). It is never committed to the repo and never kept only under `progress/`, so it survives loss of `progress/`. The brief holds the opaque drill id `DRL-ENG-W-w_<hex>-NN`, channels (reading/writing), level label, Set number, date and the settings needed to rebuild. It holds no word text beyond the existing Notion page, no items, no answers and no model output. A rebuild makes a new Set, not the old items. This is a new engine-to-Notion write path (`vocab_bank` only reads and adds words today); it is a rule now and the code comes in Ph7. Drill results stay local, with no Notion.
+- **Planned gate rows (not built):** hint-leak, worked-example-leak, and English originality through an English source index.
 
 ## Reading builder and session bridge (step 4b-1, built)
 Authored public A1–A2 reading items live in `english_engine/item_banks/ENG-T01-C01-reading.json` and `ENG-T01-C02-reading.json` (Chapter 2 covers U01, U02 and U04; U03 and U05 are `draft` archetypes with no items and are not listed) (kept outside `english_engine/language_vault/` and covered by `archetype_vault.tracked_archetype_files()` so `--privacy-scan` checks them against `vocab.json`, with zero personal bank sentences or meanings). No model is called and no network is used.
@@ -70,6 +84,18 @@ Authored public A1–A2 reading items live in `english_engine/item_banks/ENG-T01
 3. Matcher and reviewer step (needs step 0). **Built.** See [Matcher and reviewer](#matcher-and-reviewer-step-3-built).
 4. Lesson-led builder for reading and writing (no matcher needed): **4a results store built** (see [Results record](#results-record-step-4a-built)); **4b-1 reading bank, builder and session bridge built** (see [Reading builder and session bridge](#reading-builder-and-session-bridge-step-4b-1-built)); **4b-2 writing bank, guided self-check and combined Reading → Writing built** (see [Writing builder](#writing-builder-and-combined-reading--writing-step-4b-2-built)); **4c Practice Studio lesson page built** (see [Practice Studio page](#practice-studio-page-step-4c-built)).
 - **Coverage gate:** continue only if the coverage report shows enough accepted `strong` matches; otherwise author archetypes first.
+
+English drill-request phases (roadmap v2, all **planned**, none built; each its own PR):
+- Ph0: this rules PR (docs only).
+- Ph1: review loop, a separate text-free store keyed by archetype × channel × `trapTag`. Planned.
+- Ph2: drill container, IDs, tree and English list endpoint. Planned.
+- Ph3: thin ingest gates, including hint-leak and worked-example-leak. Planned.
+- Ph4: English source index (originality). Planned.
+- Ph5: unit-code drill `DRL-ENG-T01-C02-U01-NN`. Planned.
+- Ph6: item upgrades (find-and-fix, worked example, hint ladder, assisted outcome enum change, level labels). Planned.
+- Ph7: word drill by chat. Planned.
+- Ph8: word-stage coupling. Planned.
+- Ph9: promote draft archetypes. Planned.
 5. Word-led builder, behind a flag until reviewer verdicts exist.
 6. Listening channel (local voices only).
 7. Speaking channel (self-check, no audio stored).
