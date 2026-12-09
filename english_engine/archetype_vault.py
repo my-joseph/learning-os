@@ -120,6 +120,14 @@ def validate_vault(
                     raise ValueError(f"{key}: conditional format '{fmt['formatId']}' needs notApplicableReason")
 
 
+def is_reviewed(archetype: Any) -> bool:
+    """The one allowlist predicate: only an archetype whose status is exactly "reviewed" may be served or matched.
+
+    Draft, retired, missing, miscased and unknown statuses are all out.
+    """
+    return isinstance(archetype, dict) and archetype.get("status") == "reviewed"
+
+
 def select_active_archetypes(vault_data: dict[str, Any]) -> list[dict[str, Any]]:
     """Return only non-retired archetypes; retired objects are never silently selected."""
     return [arch for arch in vault_data["archetypes"] if arch["status"] != "retired"]
