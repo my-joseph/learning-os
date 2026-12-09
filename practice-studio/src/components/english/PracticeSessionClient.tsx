@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -265,9 +263,6 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
   return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-foreground-secondary">
-          <Link href="/english"><ArrowLeft className="size-4" aria-hidden="true" /> English</Link>
-        </Button>
         <Heading className="text-2xl sm:text-3xl">Practice</Heading>
       </header>
       {phase === "loading" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
@@ -337,7 +332,6 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
 
         {(phase === "summary" || phase === "gone" || phase === "item" || phase === "feedback" || phase === "lost" || phase === "submitting") && <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={unsettled} onClick={backToPicker}>{phase === "summary" || phase === "gone" ? "Choose another practice" : "Change practice"}</Button>
-          {phase === "summary" && <Button asChild variant="ghost"><Link href="/english">Back to English</Link></Button>}
         </div>}
       </Card>}
     </div>

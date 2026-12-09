@@ -15,6 +15,7 @@ import { useEnglishTreeData } from "@/hooks/useEnglishTree";
 import { useSubjectHrefs } from "@/hooks/useSubjectHrefs";
 import { useTheme } from "@/hooks/useTheme";
 import { ListRow } from "@/components/ui/ListRow";
+import { cn } from "@/lib/cn";
 import { TooltipProvider } from "@/components/ui/shadcn/Tooltip";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/shadcn/Drawer";
 import { CurriculumTreeGroups, type TreeBranchKind } from "@/components/shell/CurriculumTree";
@@ -115,7 +116,7 @@ function EnglishSidebarBody({ currentRowId, onNavigate }: { currentRowId: string
               selected={current}
               leading={<Icon className="size-space-3_5 shrink-0 text-foreground-faint" aria-hidden="true" />}
               label={row.label}
-              className="min-h-touch lg:min-h-control-sm"
+              className={cn("min-h-touch lg:min-h-control-sm", current && "bg-surface-selected/70 dark:bg-surface-selected/60")}
             >
               <Link href={row.href} aria-current={current ? "page" : undefined} data-sidebar-pinned={row.id} onClick={onNavigate} />
             </ListRow>

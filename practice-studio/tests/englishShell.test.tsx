@@ -219,3 +219,23 @@ it("Practice opens on the unit chosen in the sidebar", async () => {
   assert.match(checked[0].closest("label")?.textContent ?? "", /Unit 4/);
   await view.unmount();
 });
+
+it("no in-page English link targets the bare /english home (it redirects back to the last page)", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = "src/components/english/";
+  const bare = /(?:href|to)=(?:"\/english"|\{"\/english"\}|\{'\/english'\})/;
+  const offenders = readdirSync(dir)
+    .filter((f) => f.endsWith(".tsx") && f !== "EnglishHome.tsx")
+    .filter((f) => bare.test(readFileSync(dir + f, "utf8")));
+  assert.deepEqual(offenders, []);
+});
+
+it("the header + announces a saved word so an open My words page reloads its plan", async () => {
+  const { readFileSync } = await import("node:fs");
+  const dialog = readFileSync("src/components/english/NewWordDialog.tsx", "utf8");
+  const words = readFileSync("src/components/english/WordSessionClient.tsx", "utf8");
+  assert.match(dialog, /dispatchEvent\(new Event\(WORD_ADDED_EVENT\)\)/);
+  assert.match(words, /addEventListener\(WORD_ADDED_EVENT/);
+  assert.match(words, /removeEventListener\(WORD_ADDED_EVENT/);
+  assert.equal((words.match(/<NewWordButton variant="outline"/g) ?? []).length, 0, "no second New word button in the page header");
+});

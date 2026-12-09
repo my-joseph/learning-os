@@ -78,7 +78,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
   return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
-        <p className="font-mono text-xs text-foreground-secondary"><a href="/english" className="underline underline-offset-2">English</a> · Chapter 1 · Unit 4 · <a href="/english/words" className="underline underline-offset-2">My words</a></p>
+        <p className="font-mono text-xs text-foreground-secondary"><a href="/english/practice" className="underline underline-offset-2">English</a> · Chapter 1 · Unit 4 · <a href="/english/words" className="underline underline-offset-2">My words</a></p>
         <Heading className="text-2xl sm:text-3xl">{unit.title}</Heading>
         <p className="text-sm text-foreground-secondary">Your answers and writing stay on this page. A refresh clears them.</p>
       </header>
