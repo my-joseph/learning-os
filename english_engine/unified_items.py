@@ -290,11 +290,16 @@ def _validate_gap_fill_item(item: dict[str, Any], valid_traps: set[str]) -> None
     wrong = item.get("wrongAnswerTraps", {})
     if not isinstance(wrong, dict) or len(wrong) > 6:
         raise ValueError("wrongAnswerTraps must be a small object")
-    accepted_norm = {_fold_answer(a, item["caseSensitive"]) for a in accepted}
+    if any(not _fold_gap_answer(a, item["caseSensitive"]) for a in accepted):
+        raise ValueError("accepted values must not be only a terminal mark")
+    accepted_norm = {_fold_gap_answer(a, item["caseSensitive"]) for a in accepted}
     for text, tag in wrong.items():
         if not isinstance(text, str) or not _norm_ws(text):
             raise ValueError("wrongAnswerTraps keys must be non-empty strings")
-        if _fold_answer(text, item["caseSensitive"]) in accepted_norm:
+        folded_key = _fold_gap_answer(text, item["caseSensitive"])
+        if not folded_key:
+            raise ValueError("wrongAnswerTraps keys must not be only a terminal mark")
+        if folded_key in accepted_norm:
             raise ValueError("wrongAnswerTraps must not contain an accepted answer")
         _validate_trap_tag(tag, valid_traps, "wrongAnswerTraps trapTag")
     _reject_answer_leak(item, accepted)

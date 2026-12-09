@@ -254,3 +254,34 @@ def test_ordering_default_trap_is_a_word_order_tag():
         if it["formatId"] == "grammar-token-order" and it["archetypeKey"] == "c02-photo-place-and":
             assert it["defaultTrapTag"] != "and-missing-comma"
             assert it["defaultTrapTag"] in {ep["trapTag"] for ep in archetypes[it["archetypeKey"]]["errorPatterns"]}
+
+
+def _validate_gap(item: dict) -> None:
+    archetypes = unified_items.load_chapter_archetypes()
+    valid = {ep["trapTag"] for ep in archetypes[item["archetypeKey"]]["errorPatterns"]}
+    gap_only = {k: v for k, v in item.items() if k in unified_items._GAP_ITEM_KEYS}
+    unified_items._validate_gap_fill_item(gap_only, valid)
+
+
+def test_gap_validator_rejects_a_terminal_mark_only_accepted_value():
+    import copy
+
+    item = copy.deepcopy(_gap_item(f"{CH}-U01", "", "Is your brother a driver?"))
+    _validate_gap(item)
+    for mark in ("?", ".", " ! "):
+        bad = copy.deepcopy(item)
+        bad["accepted"] = [mark]
+        with pytest.raises(ValueError, match="terminal mark"):
+            _validate_gap(bad)
+
+
+def test_gap_validator_rejects_an_unreachable_wrong_answer_trap():
+    import copy
+
+    item = copy.deepcopy(_gap_item(f"{CH}-U01", "", "Is your brother a driver?"))
+    trap = next(iter(item["wrongAnswerTraps"].values()))
+    for key in (item["accepted"][0] + ".", item["accepted"][0] + "?", "."):
+        bad = copy.deepcopy(item)
+        bad["wrongAnswerTraps"][key] = trap
+        with pytest.raises(ValueError, match="wrongAnswerTraps"):
+            _validate_gap(bad)
