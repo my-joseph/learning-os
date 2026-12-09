@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, it } from "node:test";
+import { beforeEach, it } from "node:test";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import {
@@ -29,7 +29,7 @@ const groupsOf = (drills: DrillListItem[], currentId: string) =>
 /** ENG-shaped data: two units with questions and one without (greyed). Same structure as MTH and PRG. */
 function engGroups(): PickerTopicGroup[] {
   const item = (id: string, unit: string): PickerItem => ({
-    kind: "drill", subject: "ENG" as never, id, title: "Practice", setLabel: null, unitCode: unit, chapterCode: "ENG-T01-C01",
+    kind: "drill", subject: "ENG", id, title: "Practice", setLabel: null, unitCode: unit, chapterCode: "ENG-T01-C01",
     chapterTitle: "Introductions", topicCode: "ENG-T01", topicTitle: "Starting out", practiceStatus: "Ready", score: 0, maxScore: 0,
   } as PickerItem);
   const unit = (code: string, title: string, items: PickerItem[]) => ({

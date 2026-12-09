@@ -983,7 +983,7 @@ export const DrillSwitcher: React.FC<DrillSwitcherProps> = ({
                         }}
                         registerNodeRef={(nodeId, el, isCurrent) => {
                           registerNodeRef(nodeId, el);
-                          if (isCurrent && el) currentTreeRef.current = el;
+                          if (isCurrent) currentTreeRef.current = el;
                         }}
                         getRowDetails={sidebarRowDetails}
                       />

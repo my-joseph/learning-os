@@ -27,7 +27,7 @@ export type DrillSwitcherEntry =
 
 export interface PickerItem {
   kind: "drill" | "lab";
-  subject: "MATH" | "PRG";
+  subject: "MATH" | "PRG" | "ENG";
   id: string;
   title: string;
   unitTitle?: string;
