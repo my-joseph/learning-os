@@ -84,7 +84,7 @@ def test_real_reading_bank_validates_and_covers_all_chapter_reading_bindings():
 
     expected_bindings: set[tuple[str, str]] = set()
     for arch_key, arch in archetypes.items():
-        if arch.get("status") == "retired" or arch.get("scope", "unit") == "cross-unit":
+        if arch.get("status") in ("retired", "draft") or arch.get("scope", "unit") == "cross-unit":
             continue
         for fmt in arch.get("formats", []):
             fid = fmt["formatId"]

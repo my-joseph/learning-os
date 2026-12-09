@@ -369,6 +369,8 @@ def _validate_item(
         raise ValueError("unknown archetypeKey")
     if arch.get("status") == "retired":
         raise ValueError("retired archetype cannot supply items")
+    if arch.get("status") == "draft":
+        raise ValueError("draft archetype cannot supply items")
     if unit_code != arch.get("unitCode"):
         raise ValueError("item unitCode does not match archetype unitCode")
 
@@ -478,7 +480,7 @@ def _load_one_bank_doc(
         validated.append(item)
 
     for arch_key, arch in archetypes_by_key.items():
-        if arch.get("status") == "retired":
+        if arch.get("status") in ("retired", "draft"):
             continue
         if arch.get("scope", "unit") == "cross-unit" or arch.get("unitCode") == "cross-unit":
             continue

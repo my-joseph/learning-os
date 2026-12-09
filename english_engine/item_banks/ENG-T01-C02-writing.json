@@ -1,0 +1,1041 @@
+{
+  "schemaVersion": 1,
+  "chapterCode": "ENG-T01-C02",
+  "skillChannel": "writing",
+  "items": [
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "family message",
+      "instruction": "Type the short answer. Do not use a short form.",
+      "prompt": "Your brother is a driver. Answer the question with a short yes.",
+      "explanation": "A short yes answer ends with is: Yes, he is. Do not use he's here.",
+      "template": "Is your brother a driver? ____.",
+      "accepted": [
+        "Yes, he is",
+        "Yes he is"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "short-yes-contraction",
+      "wrongAnswerTraps": {
+        "Yes, he's": "short-yes-contraction",
+        "Yes he's": "short-yes-contraction",
+        "Yes, she is": "he-she-mismatch",
+        "Yes, he are": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "new-friend chat",
+      "instruction": "Type the short answer.",
+      "prompt": "Elena and Dev are from Brazil. Answer the question with a short no.",
+      "explanation": "Two people take are, so the short no answer is No, they aren't.",
+      "template": "Are Elena and Dev from Peru? ____.",
+      "accepted": [
+        "No, they aren't",
+        "No, they are not",
+        "No, they're not"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "reply-mismatch",
+      "wrongAnswerTraps": {
+        "No, they isn't": "is-are-mismatch",
+        "Yes, they are": "reply-mismatch"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "family photo chat",
+      "instruction": "Type the missing words.",
+      "prompt": "Rafa is a driver. Complete the sentence with the right pronoun and verb.",
+      "explanation": "Rafa is a man, so use he. One person takes is: He's (He is) a driver.",
+      "template": "This is my father, Rafa. ____ a driver.",
+      "accepted": [
+        "He's",
+        "He is"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "he-she-mismatch",
+      "wrongAnswerTraps": {
+        "She's": "he-she-mismatch",
+        "She is": "he-she-mismatch",
+        "He are": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "family photo chat",
+      "instruction": "Type the missing words.",
+      "prompt": "Hana and Pim are in the photo. Complete the second sentence.",
+      "explanation": "Two people take they and are: They're (They are) in the photo.",
+      "template": "Hana and Pim are my sisters. ____ in the photo.",
+      "accepted": [
+        "They're",
+        "They are"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "is-are-mismatch",
+      "wrongAnswerTraps": {
+        "They is": "is-are-mismatch",
+        "She's": "he-she-mismatch",
+        "He's": "he-she-mismatch"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "family photo chat",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Ask if the girl in the photo is your sister.",
+      "explanation": "A yes/no question starts with Is or Are: Is she your sister?",
+      "tokens": [
+        "Is",
+        "she",
+        "your",
+        "sister?"
+      ],
+      "acceptedOrders": [
+        [
+          "Is",
+          "she",
+          "your",
+          "sister?"
+        ]
+      ],
+      "defaultTrapTag": "question-word-order"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "family message",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Answer the question \"Is your mother a nurse?\" with a short yes.",
+      "explanation": "A short yes answer is Yes + she + is, with the long form.",
+      "tokens": [
+        "Yes,",
+        "she",
+        "is."
+      ],
+      "acceptedOrders": [
+        [
+          "Yes,",
+          "she",
+          "is."
+        ]
+      ],
+      "defaultTrapTag": "short-yes-contraction"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "class family project",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Ask if your parents are in the photo.",
+      "explanation": "Two or more people take Are, and Are goes before the people: Are your parents in the photo?",
+      "tokens": [
+        "Are",
+        "your",
+        "parents",
+        "in",
+        "the",
+        "photo?"
+      ],
+      "acceptedOrders": [
+        [
+          "Are",
+          "your",
+          "parents",
+          "in",
+          "the",
+          "photo?"
+        ]
+      ],
+      "defaultTrapTag": "question-word-order"
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "new-friend chat",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Write that your grandmother and grandfather are from Peru.",
+      "explanation": "Two people take are: My grandparents are from Peru.",
+      "tokens": [
+        "My",
+        "grandparents",
+        "are",
+        "from",
+        "Peru."
+      ],
+      "acceptedOrders": [
+        [
+          "My",
+          "grandparents",
+          "are",
+          "from",
+          "Peru."
+        ]
+      ],
+      "defaultTrapTag": "is-are-mismatch"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "family message",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write about one family member. Say who the person is and give two facts with is.",
+      "explanation": "Use is with one person and check he or she before you write.",
+      "rubric": [
+        "I said who the person is.",
+        "I used is or 's with one person.",
+        "I used he for a man or boy, or she for a woman or girl.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "This is my grandfather, Henrik. He's a driver. He's from Norway."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class family project",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write about two family members at the same time. Use are.",
+      "explanation": "Use are with two or more people; they replaces the two names.",
+      "rubric": [
+        "I used are or 're with two people.",
+        "I used they or the two names with are.",
+        "I used family words such as brothers, sisters or parents.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "My brothers are Kemal and Sven. They're nurses."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "family message",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write one yes/no question about a family member and answer it with a short answer.",
+      "explanation": "A question starts with Is or Are; a short yes answer ends with is or are.",
+      "rubric": [
+        "My question starts with Is or Are.",
+        "My question ends with a question mark.",
+        "My short yes answer ends with is or are, not he's or she's."
+      ],
+      "exampleAnswer": "Is your sister a nurse? Yes, she is."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "new-friend chat",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue. A classmate asks two yes/no questions about your family photo and you give short answers.",
+      "explanation": "Questions start with Is or Are; short answers use is, are, isn't or aren't.",
+      "rubric": [
+        "Each question starts with Is or Are and ends with a question mark.",
+        "Each answer starts with Yes or No and uses is, are, isn't or aren't.",
+        "In a short yes answer I wrote is or are, not he's or she's.",
+        "I used made-up people."
+      ],
+      "exampleAnswer": "Classmate: Is your father a driver?\nYou: Yes, he is.\nClassmate: Are your sisters in the photo?\nYou: No, they aren't."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "family message",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue between two friends. One friend asks about a brother and about two parents.",
+      "explanation": "Use Is for one person and Are for two or more people; answer with short answers.",
+      "rubric": [
+        "Each question starts with Is or Are and ends with a question mark.",
+        "I used Is for one person and Are for two or more.",
+        "Each answer starts with Yes or No and ends with is, are, isn't or aren't.",
+        "I used made-up people."
+      ],
+      "exampleAnswer": "Pia: Is your cousin a student?\nHugo: Yes, he is.\nPia: Are your parents in the photo?\nHugo: No, they aren't."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U01",
+      "archetypeKey": "c02-is-are-family",
+      "formatId": "writing-guided-dialogue",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class family project",
+      "instruction": "Write the lines of the dialogue, then check your work with the list.",
+      "prompt": "Write a 4-line dialogue. A teacher asks two yes/no questions about a classmate's family and the classmate answers.",
+      "explanation": "Check he, she or they in every answer.",
+      "rubric": [
+        "Each question starts with Is or Are and ends with a question mark.",
+        "I used he for a man or boy, she for a woman or girl and they for two or more.",
+        "Each answer is a short answer with is, are, isn't or aren't.",
+        "I used made-up people."
+      ],
+      "exampleAnswer": "Teacher: Is your mother a teacher?\nNoor: No, she isn't.\nTeacher: Are your brothers students?\nNoor: Yes, they are."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "class chat",
+      "instruction": "Type the missing words.",
+      "prompt": "Sven is not shy. Complete the sentence about Sven.",
+      "explanation": "One person takes isn't (is not): He isn't shy.",
+      "template": "Sven is my brother. ____ shy.",
+      "accepted": [
+        "He isn't",
+        "He is not",
+        "He's not"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "missing-be",
+      "wrongAnswerTraps": {
+        "He not": "missing-be",
+        "He aren't": "is-are-mismatch"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "friend description",
+      "instruction": "Type the missing word. Use a word from this unit.",
+      "prompt": "Iris and Pia are funny, and you want to make funny stronger.",
+      "explanation": "Put very or really before the adjective.",
+      "template": "They're ____ funny.",
+      "accepted": [
+        "very",
+        "really"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "adverb-after-adjective",
+      "wrongAnswerTraps": {
+        "a": "a-before-adjective"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "school website profile",
+      "instruction": "Type the missing adjective.",
+      "prompt": "Type the word that means the opposite of old.",
+      "explanation": "Young is the opposite of old, and adjectives do not take -s for two or more people.",
+      "template": "Gita and Noor are my sisters. They're ____.",
+      "accepted": [
+        "young"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "adjective-plural-s",
+      "wrongAnswerTraps": {
+        "youngs": "adjective-plural-s",
+        "a young": "a-before-adjective"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "club notice board",
+      "instruction": "Type the missing words.",
+      "prompt": "You are not shy. Complete the sentence.",
+      "explanation": "With I, write I'm not (I am not).",
+      "template": "____ shy.",
+      "accepted": [
+        "I'm not",
+        "I am not"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "negative-with-i",
+      "wrongAnswerTraps": {
+        "I amn't": "negative-with-i",
+        "I isn't": "negative-with-i",
+        "I not": "missing-be"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "friend description",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that your friend is kind, and make kind stronger.",
+      "explanation": "Put really before the adjective: really kind.",
+      "tokens": [
+        "My",
+        "friend",
+        "is",
+        "really",
+        "kind."
+      ],
+      "acceptedOrders": [
+        [
+          "My",
+          "friend",
+          "is",
+          "really",
+          "kind."
+        ]
+      ],
+      "defaultTrapTag": "adverb-after-adjective"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "class chat",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that the two boys in your class are not shy.",
+      "explanation": "Two people take aren't (are not): They aren't shy.",
+      "tokens": [
+        "They",
+        "aren't",
+        "shy."
+      ],
+      "acceptedOrders": [
+        [
+          "They",
+          "aren't",
+          "shy."
+        ]
+      ],
+      "defaultTrapTag": "is-are-mismatch"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "club notice board",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that you are not shy.",
+      "explanation": "With I, write I'm not.",
+      "tokens": [
+        "I'm",
+        "not",
+        "shy."
+      ],
+      "acceptedOrders": [
+        [
+          "I'm",
+          "not",
+          "shy."
+        ]
+      ],
+      "defaultTrapTag": "negative-with-i"
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "school website profile",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that your two friends are young, and make young stronger.",
+      "explanation": "very goes before the adjective: very young.",
+      "tokens": [
+        "They're",
+        "very",
+        "young."
+      ],
+      "acceptedOrders": [
+        [
+          "They're",
+          "very",
+          "young."
+        ]
+      ],
+      "defaultTrapTag": "adverb-after-adjective"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class chat",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "A classmate writes about a friend with no capital letter and no end mark.",
+      "explanation": "Start with a capital letter and end with a period.",
+      "sourceText": "they are very smart",
+      "accepted": [
+        "They are very smart."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "friend description",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "A note about two brothers has no capital letter, no apostrophe and no end mark.",
+      "explanation": "Start with a capital letter, write the apostrophe in aren't, and end with a period.",
+      "sourceText": "my brothers arent quiet",
+      "accepted": [
+        "My brothers aren't quiet."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "school website profile",
+      "instruction": "Retype the sentence with correct capital letters and punctuation.",
+      "prompt": "A profile line about a friend has no capitals and no end mark.",
+      "explanation": "Names and the first word start with a capital letter, and the sentence ends with a period.",
+      "sourceText": "iris is really kind",
+      "accepted": [
+        "Iris is really kind."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "school website profile",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Describe one friend. Use adjectives after is and make one adjective stronger.",
+      "explanation": "Put the adjective after is, with no a, and put very or really before it.",
+      "rubric": [
+        "I used is or 's before each adjective.",
+        "I wrote no a before an adjective that stands alone.",
+        "I put really or very before an adjective.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "My friend is Elena. She's really funny. She's tall."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class chat",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Describe two people. Use are or aren't and keep the adjectives the same.",
+      "explanation": "Use are/aren't with two people; adjectives never take -s.",
+      "rubric": [
+        "I used are or aren't with two people.",
+        "I wrote no -s on any adjective.",
+        "I used one sentence with aren't or isn't.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "My brothers are Hugo and Finn. They're young, and they're friendly. They aren't shy."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U02",
+      "archetypeKey": "c02-describe-people",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "club notice board",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write about yourself with I'm and I'm not. Make one adjective stronger.",
+      "explanation": "Use I'm for what is true and I'm not for what is not true; really/very go before the adjective.",
+      "rubric": [
+        "I used I'm for a true fact.",
+        "I used I'm not for something that is not true.",
+        "I put really or very before an adjective."
+      ],
+      "exampleAnswer": "I'm quiet. I'm not shy. I'm really friendly."
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "holiday photo post",
+      "instruction": "Type the missing words.",
+      "prompt": "Kemal is at the right side of the photo. Complete the sentence.",
+      "explanation": "Say on the right: on + the + right.",
+      "template": "Kemal is ____ right.",
+      "accepted": [
+        "on the"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "incomplete-place-phrase",
+      "wrongAnswerTraps": {
+        "on": "incomplete-place-phrase",
+        "in the": "place-word-confusion"
+      }
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "class photo",
+      "instruction": "Type the missing words.",
+      "prompt": "Pia is very near you in the photo, at your side. Type the place words.",
+      "explanation": "Next to means very near, at the side.",
+      "template": "Pia is ____ me.",
+      "accepted": [
+        "next to",
+        "beside"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "place-word-confusion",
+      "wrongAnswerTraps": {
+        "between": "between-needs-two",
+        "in front of": "place-word-confusion"
+      }
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "family photo",
+      "instruction": "Type the missing word.",
+      "prompt": "Finn is at your side. Write about yourself.",
+      "explanation": "After a place word use me, not I.",
+      "template": "Next to ____ is Finn.",
+      "accepted": [
+        "me"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "subject-pronoun-after-place",
+      "wrongAnswerTraps": {
+        "I": "subject-pronoun-after-place",
+        "my": "subject-pronoun-after-place"
+      }
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-typed-gap",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "gap-fill",
+      "context": "club photo caption",
+      "instruction": "Type the missing word.",
+      "prompt": "Finn is in the photo. Iris is in the photo. Write the word that joins their names.",
+      "explanation": "Use and to join two names.",
+      "template": "Finn ____ Iris are in the photo.",
+      "accepted": [
+        "and"
+      ],
+      "caseSensitive": false,
+      "defaultTrapTag": "joining-word-wrong",
+      "wrongAnswerTraps": {
+        "with": "joining-word-wrong"
+      }
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "class photo",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that Finn is at your side. Start with the place words.",
+      "explanation": "Next to me is Finn: the place words come first and one person takes is.",
+      "tokens": [
+        "Next",
+        "to",
+        "me",
+        "is",
+        "Finn."
+      ],
+      "acceptedOrders": [
+        [
+          "Next",
+          "to",
+          "me",
+          "is",
+          "Finn."
+        ]
+      ],
+      "defaultTrapTag": "subject-pronoun-after-place"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "holiday photo post",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that Dev stands at the left side of the photo.",
+      "explanation": "Say on the left, and keep the.",
+      "tokens": [
+        "Dev",
+        "is",
+        "on",
+        "the",
+        "left."
+      ],
+      "acceptedOrders": [
+        [
+          "Dev",
+          "is",
+          "on",
+          "the",
+          "left."
+        ]
+      ],
+      "defaultTrapTag": "incomplete-place-phrase"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "club photo caption",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Say that Pia is in the middle of Iris and Dev. Start with the place word.",
+      "explanation": "Between needs two names joined by and, then is with one person.",
+      "tokens": [
+        "Between",
+        "Iris",
+        "and",
+        "Dev",
+        "is",
+        "Pia."
+      ],
+      "acceptedOrders": [
+        [
+          "Between",
+          "Iris",
+          "and",
+          "Dev",
+          "is",
+          "Pia."
+        ],
+        [
+          "Between",
+          "Dev",
+          "and",
+          "Iris",
+          "is",
+          "Pia."
+        ]
+      ],
+      "defaultTrapTag": "between-needs-two"
+    },
+    {
+      "variantId": "v4",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "grammar-token-order",
+      "content": "grammar",
+      "role": "produce",
+      "skillChannel": "writing",
+      "responseType": "ordering",
+      "context": "family photo",
+      "instruction": "Put the words in order to make a correct sentence.",
+      "prompt": "Join two facts about Rafa: he is a driver, and he is friendly. Make friendly stronger.",
+      "explanation": "Join two sentences with a comma and and: He's a driver, and he's really friendly.",
+      "tokens": [
+        "He's",
+        "a",
+        "driver,",
+        "and",
+        "he's",
+        "really",
+        "friendly."
+      ],
+      "acceptedOrders": [
+        [
+          "He's",
+          "a",
+          "driver,",
+          "and",
+          "he's",
+          "really",
+          "friendly."
+        ]
+      ],
+      "defaultTrapTag": "and-missing-comma"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "holiday photo post",
+      "instruction": "Retype the sentence with capital letters, a comma before and, and the end punctuation.",
+      "prompt": "A photo caption joins two facts but has no capitals, no comma and no end mark.",
+      "explanation": "Start with a capital letter, put a comma before and, and end with a period.",
+      "sourceText": "he's a driver and he's friendly",
+      "accepted": [
+        "He's a driver, and he's friendly."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class photo",
+      "instruction": "Retype the sentence with capital letters, a comma before and, and the end punctuation.",
+      "prompt": "A caption about two friends has no capitals, no comma and no end mark.",
+      "explanation": "Names start with a capital letter. Put a comma before and when it joins two sentences, and end with a period.",
+      "sourceText": "iris is on the left and pia is on the right",
+      "accepted": [
+        "Iris is on the left, and Pia is on the right."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-edit-mechanics",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "club photo caption",
+      "instruction": "Retype the sentence with capital letters, a comma before and, and the end punctuation.",
+      "prompt": "A caption about a friend and you has no capitals, no comma and no end mark.",
+      "explanation": "Start with a capital letter, put a comma before and, and end with a period.",
+      "sourceText": "finn is next to me and he's very tall",
+      "accepted": [
+        "Finn is next to me, and he's very tall."
+      ],
+      "defaultTrapTag": "mechanics-capitalization-punctuation"
+    },
+    {
+      "variantId": "v1",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "holiday photo post",
+      "instruction": "Write 3 or 4 short sentences, then check your work with the list.",
+      "prompt": "Describe a made-up photo of three people. Say where each person is.",
+      "explanation": "Use on the left/right, next to me and between with two names joined by and.",
+      "rubric": [
+        "I used on the left or on the right, with the.",
+        "I wrote next to me, not next to I.",
+        "I used between with two names joined by and.",
+        "I used is for one person."
+      ],
+      "exampleAnswer": "Dev is on the left. Next to Dev is Finn. Between Finn and Iris is Pia."
+    },
+    {
+      "variantId": "v2",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "class photo",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write about two friends in a photo. Join two facts about each friend with and.",
+      "explanation": "Put a comma before and when it joins two sentences, and do not start the second part with a capital letter.",
+      "rubric": [
+        "I joined two facts with , and.",
+        "I wrote a comma before and.",
+        "I did not use a capital letter after and.",
+        "I started each sentence with a capital letter and ended it with a period."
+      ],
+      "exampleAnswer": "Hugo is tall, and he's really kind. Pia is on the right, and she's very funny."
+    },
+    {
+      "variantId": "v3",
+      "unitCode": "ENG-T01-C02-U04",
+      "archetypeKey": "c02-photo-place-and",
+      "formatId": "writing-guided-mini-paragraph",
+      "content": "grammar",
+      "role": "use",
+      "skillChannel": "writing",
+      "responseType": "short-writing",
+      "context": "family photo",
+      "instruction": "Write 2 or 3 short sentences, then check your work with the list.",
+      "prompt": "Write about a made-up photo with a dog. Say where the dog is.",
+      "explanation": "Use in front of for the dog and the place words for the people.",
+      "rubric": [
+        "I used in front of for the dog.",
+        "I used on the left or on the right, with the.",
+        "I wrote a comma before and if I used and between two sentences."
+      ],
+      "exampleAnswer": "The dog is in front of Nico. Nico is on the left, and he's very happy."
+    }
+  ]
+}

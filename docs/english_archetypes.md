@@ -35,11 +35,13 @@ The seed vault [ENG-T01-C01.json](../english_engine/language_vault/ENG-T01-C01.j
 - `c01-a-an-job` (`ENG-T01-C01-U04`): *a*/*an* before singular countable jobs based on the next spoken word's sound.
 - `c01-from-vs-nationality` (`ENG-T01-C01-U01`): `from` + country/city vs nationality adjective, keeping residence distinct from origin.
 - `c01-whats-its` (`ENG-T01-C01-U02`): `What's your ...?` / `It's ...` with explicit field labels.
+
+The Chapter 2 vault [ENG-T01-C02.json](../english_engine/language_vault/ENG-T01-C02.json) holds five archetypes, one per unit: `c02-is-are-family` (U01), `c02-describe-people` (U02), `c02-age-dates-numbers` (U03, `draft`), `c02-photo-place-and` (U04) and `c02-same-different` (U05, `draft`). A `draft` archetype is valid but supplies no items: the bank loader skips it in the minimum-variant check and rejects any item bound to it, so U03 and U05 are not listed in `/english/practice` until their banks are written and the status is changed to reviewed.
 - `vocab-word-pack` (`cross-unit`, `composite-pack`): four-part vocabulary template (`vocab-meaning-in-context-mc`, `grammar-form-choice`, `vocab-cue-word-entry`, `vocab-context-bank-gap`), where part 4 is `conditional` and enters `not-applicable` when no fitting context sentence exists.
 
 Reviewed synthetic example items live in [english_archetype_examples.json](../tests/fixtures/english_archetype_examples.json). They are test fixtures, not Studio items.
 
-Authored item banks for the reading and writing channels live in `english_engine/item_banks/` (`ENG-T01-C01-reading.json`, `ENG-T01-C01-writing.json`) and are covered by `--privacy-scan`. Each item binds to one archetype format and its `trapTag`s must exist in that archetype's `errorPatterns`. See [English unified practice](english_unified_practice.md).
+Authored item banks for the reading and writing channels live in `english_engine/item_banks/` (`ENG-T01-C01-reading.json`, `ENG-T01-C01-writing.json`, `ENG-T01-C02-reading.json`, `ENG-T01-C02-writing.json`) and are covered by `--privacy-scan`. Each item binds to one archetype format and its `trapTag`s must exist in that archetype's `errorPatterns`. See [English unified practice](english_unified_practice.md).
 
 ## Gap report
 

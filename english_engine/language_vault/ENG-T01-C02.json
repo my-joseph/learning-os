@@ -1,0 +1,682 @@
+{
+  "schemaVersion": 2,
+  "chapterCode": "ENG-T01-C02",
+  "archetypes": [
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c02-is-are-family",
+      "name": "Use is and are with family, yes/no questions and short answers",
+      "unitCode": "ENG-T01-C02-U01",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Written for LearningOS from the Chapter 2 unit page; A1 band judged against Chapters 1 and 2 only."
+      },
+      "languagePoint": "Use is for one person and are for two or more; ask with Is/Are first; end a short yes answer with is or are.",
+      "pattern": "[Person] is/are ... | Is/Are + [person] ...? | Yes, he is. / No, they aren't.",
+      "decisionSteps": [
+        "Count the people: one person takes is, two or more people take are.",
+        "Check the person before you write: he for a man or boy, she for a woman or girl.",
+        "For a question put Is or Are before the person; in a short yes answer use is or are, never he's or she's."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "is-are-mismatch",
+          "description": "Using is with two or more people, or are with one person.",
+          "wrongForm": "They is ... / He are ...",
+          "feedback": "Use is for one person and are for two or more people."
+        },
+        {
+          "trapTag": "short-yes-contraction",
+          "description": "Using a short form such as he's or she's in a short yes answer.",
+          "wrongForm": "Yes, he's. / Yes, she's.",
+          "feedback": "A short yes answer ends with is or are: Yes, he is."
+        },
+        {
+          "trapTag": "he-she-mismatch",
+          "description": "Choosing he for a woman or girl, or she for a man or boy.",
+          "wrongForm": "My mother ... He's a nurse.",
+          "feedback": "Check the person: he for a man or boy, she for a woman or girl."
+        },
+        {
+          "trapTag": "question-word-order",
+          "description": "Keeping statement word order in a yes/no question.",
+          "wrongForm": "They are from Peru?",
+          "feedback": "Put Is or Are before the person to ask a yes/no question."
+        },
+        {
+          "trapTag": "reply-mismatch",
+          "description": "Choosing a reply about a different person or number than the question.",
+          "wrongForm": "Is Tim a driver? - Yes, they are.",
+          "feedback": "Match the reply to the person in the question: he, she or they."
+        },
+        {
+          "trapTag": "overlooks-stated-detail",
+          "description": "Judging a statement not stated or supported when the text states a conflicting or matching detail.",
+          "wrongForm": "supported / not stated chosen against the stated detail",
+          "feedback": "Reread the text: it states this detail directly."
+        },
+        {
+          "trapTag": "infers-unstated-fact",
+          "description": "Judging a statement supported or contradicted when the text never mentions it.",
+          "wrongForm": "supported or contradicted chosen for an unmentioned fact",
+          "feedback": "The text never mentions this, so it is not stated."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "family photo chat",
+        "family message",
+        "class family project",
+        "new-friend chat"
+      ],
+      "usedContexts": [
+        "family photo chat",
+        "family message",
+        "class family project",
+        "new-friend chat"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[family word]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "family member",
+          "constraints": {
+            "countability": "countable",
+            "incompatibleNote": "Use made-up people only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept he's/he is and she's/she is as equivalent unless the item tests the short yes answer; Yes, he is must reject Yes, he's.",
+        "case": "Case-insensitive for typed gaps; names keep their capital letter in editing items.",
+        "punctuation": "Short answers in gap items do not need the final period; questions need a question mark when written in full."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-statement-check",
+        "grammar-question-reply-match",
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "writing-guided-mini-paragraph",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C02-U01 course map - Talk about your family (is/are, yes/no questions, short answers)"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c02-describe-people",
+      "name": "Describe people with adjectives, isn't/aren't and really/very",
+      "unitCode": "ENG-T01-C02-U02",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Written for LearningOS from the Chapter 2 unit page; A1 band judged against Chapters 1 and 2 only."
+      },
+      "languagePoint": "Put an adjective after is/are with no a; make a negative with isn't/aren't; put really or very before the adjective.",
+      "pattern": "[Person] is/are (really/very) + [adjective] | [Person] isn't/aren't + [adjective]",
+      "decisionSteps": [
+        "Use is for one person and are for two or more; the adjective never changes or takes -s.",
+        "Put the adjective straight after is/are, with no a before it.",
+        "Use isn't/aren't (or I'm not) for a negative; put really or very before the adjective, not after it."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "a-before-adjective",
+          "description": "Putting a before an adjective that stands alone after is/are.",
+          "wrongForm": "He's a tall.",
+          "feedback": "Do not use a before an adjective alone: He's tall."
+        },
+        {
+          "trapTag": "adverb-after-adjective",
+          "description": "Putting really or very after the adjective.",
+          "wrongForm": "He's funny very.",
+          "feedback": "Put really or very before the adjective: He's very funny."
+        },
+        {
+          "trapTag": "adjective-plural-s",
+          "description": "Adding -s to an adjective when the sentence is about two or more people.",
+          "wrongForm": "They're smarts.",
+          "feedback": "Adjectives do not change for two or more people: They're smart."
+        },
+        {
+          "trapTag": "missing-be",
+          "description": "Leaving out is/are before an adjective, or before not.",
+          "wrongForm": "She kind. / He not shy.",
+          "feedback": "Use is/are (or isn't/aren't) before the adjective."
+        },
+        {
+          "trapTag": "negative-with-i",
+          "description": "Making a negative with I as I amn't or I isn't.",
+          "wrongForm": "I amn't shy. / I isn't shy.",
+          "feedback": "With I, write I'm not."
+        },
+        {
+          "trapTag": "is-are-mismatch",
+          "description": "Using is with two or more people, or are with one person.",
+          "wrongForm": "They is ... / He are ...",
+          "feedback": "Use is for one person and are for two or more people."
+        },
+        {
+          "trapTag": "overlooks-stated-detail",
+          "description": "Judging a statement not stated or supported when the text states a conflicting or matching detail.",
+          "wrongForm": "supported / not stated chosen against the stated detail",
+          "feedback": "Reread the text: it states this detail directly."
+        },
+        {
+          "trapTag": "infers-unstated-fact",
+          "description": "Judging a statement supported or contradicted when the text never mentions it.",
+          "wrongForm": "supported or contradicted chosen for an unmentioned fact",
+          "feedback": "The text never mentions this, so it is not stated."
+        },
+        {
+          "trapTag": "mechanics-capitalization-punctuation",
+          "description": "Missing sentence-initial capital, name capital, comma before and, apostrophe, or end period in editing items.",
+          "wrongForm": "lowercase start, missing apostrophe or missing period",
+          "feedback": "Check capital letters for names and the first word, apostrophes in short forms, and the end period."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "school website profile",
+        "class chat",
+        "friend description",
+        "club notice board"
+      ],
+      "usedContexts": [
+        "school website profile",
+        "class chat",
+        "friend description",
+        "club notice board"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[adjective]",
+          "pos": "adjective",
+          "level": "A1",
+          "meaningClass": "personality or appearance",
+          "constraints": {
+            "incompatibleNote": "Use the Chapter 2 adjectives; no comparatives."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept isn't/is not and aren't/are not as equivalent; accept I'm not and I am not.",
+        "case": "Case-insensitive for typed gaps; sentence-case and name capitals required in editing items.",
+        "punctuation": "Apostrophe and end period required in editing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-statement-check",
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C02-U02 course map - Describe friends and family (adjectives, isn't/aren't, really/very)"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c02-age-dates-numbers",
+      "name": "Say ages, birthdays and numbers 11 to 100",
+      "unitCode": "ENG-T01-C02-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Written for LearningOS from the Chapter 2 unit page; A1 band judged against Chapters 1 and 2 only."
+      },
+      "languagePoint": "Say age with be and years, use on with a full date and in with a month, and write numbers 11-100 and ordinal dates.",
+      "pattern": "He's/I'm + [number] (years old) | It's on + [month day] | It's in + [month]",
+      "decisionSteps": [
+        "Use be for age (I'm 25), never have; years takes -s.",
+        "Use on with a full date and in with a month only.",
+        "Tell -teen (13-19) from -ty (20, 30 ...); write forty, a hyphen in twenty-one, and an ordinal such as 2nd."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "have-for-age",
+          "description": "Using have to say an age.",
+          "wrongForm": "He has 21 years.",
+          "feedback": "Use be for age: He's 21."
+        },
+        {
+          "trapTag": "missing-years-s",
+          "description": "Leaving the -s off years.",
+          "wrongForm": "I'm 25 year old.",
+          "feedback": "Use years with -s: I'm 25 years old."
+        },
+        {
+          "trapTag": "teen-ty-mix",
+          "description": "Mixing a -teen number with a -ty number.",
+          "wrongForm": "thirteen for 30 / thirty for 13",
+          "feedback": "-teen is 13-19 and -ty is 20, 30, 40 ...: thirteen is 13, thirty is 30."
+        },
+        {
+          "trapTag": "number-spelling-hyphen",
+          "description": "Spelling forty as fourty or leaving out the hyphen in a number such as twenty-one.",
+          "wrongForm": "fourty / twenty one",
+          "feedback": "Write forty, and put a hyphen in twenty-one."
+        },
+        {
+          "trapTag": "on-in-date",
+          "description": "Using in with a full date or on with a month only.",
+          "wrongForm": "It's in June 30th. / It's on October.",
+          "feedback": "Use on with a full date and in with a month only."
+        },
+        {
+          "trapTag": "ordinal-suffix",
+          "description": "Writing the wrong ending on an ordinal date.",
+          "wrongForm": "June 2th / June 3th",
+          "feedback": "Use 1st, 2nd, 3rd, then th; 11th, 12th and 13th also take th."
+        },
+        {
+          "trapTag": "mechanics-capitalization-punctuation",
+          "description": "Missing sentence-initial capital, name capital, comma before and, apostrophe, or end period in editing items.",
+          "wrongForm": "lowercase start, missing apostrophe or missing period",
+          "feedback": "Check capital letters for names and the first word, apostrophes in short forms, and the end period."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "birthday chat",
+        "class birthday list",
+        "family chat",
+        "birthday card"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[number]",
+          "pos": "numeral",
+          "level": "A1",
+          "meaningClass": "age or date",
+          "constraints": {
+            "incompatibleNote": "Use numbers 11-100 and made-up dates only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept he's/he is and I'm/I am as equivalent unless an item tests the form.",
+        "case": "Months start with a capital letter in editing items; case-insensitive in typed gaps.",
+        "punctuation": "Hyphen in compound numbers; exclamation mark on a birthday wish."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C02-U03 course map - Talk about ages and birthdays (draft, no item bank yet)"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c02-photo-place-and",
+      "name": "Say where people are in a photo and join facts with and",
+      "unitCode": "ENG-T01-C02-U04",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "reviewed",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Written for LearningOS from the Chapter 2 unit page; A1 band judged against Chapters 1 and 2 only."
+      },
+      "languagePoint": "Use on the left/right, next to, between and in front of for place; use me after a place word; join facts with , and.",
+      "pattern": "[Person] is on the left/right | Next to me is [person] | Between [A] and [B] is [C] | [Fact], and [fact].",
+      "decisionSteps": [
+        "Pick the place phrase that matches the position and write all of it: on the left, next to, between, in front of.",
+        "After a place word use me, not I; between needs two people joined by and.",
+        "When and joins two sentences, put a comma before and and no capital letter after it."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "incomplete-place-phrase",
+          "description": "Leaving a word out of a place phrase.",
+          "wrongForm": "on left / front of / next me",
+          "feedback": "Write the whole phrase and keep the: on the left, in front of, next to."
+        },
+        {
+          "trapTag": "place-word-confusion",
+          "description": "Choosing a place phrase for a different position.",
+          "wrongForm": "on the right for the left side",
+          "feedback": "Check the position in the photo, then pick the matching phrase."
+        },
+        {
+          "trapTag": "subject-pronoun-after-place",
+          "description": "Using I after a place word.",
+          "wrongForm": "next to I",
+          "feedback": "After a place word use me: next to me."
+        },
+        {
+          "trapTag": "between-needs-two",
+          "description": "Using between with one person.",
+          "wrongForm": "between Iris",
+          "feedback": "Between needs two people joined by and: between Iris and Dev."
+        },
+        {
+          "trapTag": "joining-word-wrong",
+          "description": "Using another word, or none, to join two names or two facts.",
+          "wrongForm": "Finn, Iris / Finn with Iris",
+          "feedback": "Use and to join two names or two facts."
+        },
+        {
+          "trapTag": "and-missing-comma",
+          "description": "Leaving out the comma before and when it joins two sentences.",
+          "wrongForm": "He's tall and he's kind.",
+          "feedback": "Put a comma before and when it joins two sentences."
+        },
+        {
+          "trapTag": "is-are-mismatch",
+          "description": "Using is with two or more people, or are with one person.",
+          "wrongForm": "They is ... / He are ...",
+          "feedback": "Use is for one person and are for two or more people."
+        },
+        {
+          "trapTag": "overlooks-stated-detail",
+          "description": "Judging a statement not stated or supported when the text states a conflicting or matching detail.",
+          "wrongForm": "supported / not stated chosen against the stated detail",
+          "feedback": "Reread the text: it states this detail directly."
+        },
+        {
+          "trapTag": "infers-unstated-fact",
+          "description": "Judging a statement supported or contradicted when the text never mentions it.",
+          "wrongForm": "supported or contradicted chosen for an unmentioned fact",
+          "feedback": "The text never mentions this, so it is not stated."
+        },
+        {
+          "trapTag": "mechanics-capitalization-punctuation",
+          "description": "Missing sentence-initial capital, name capital, comma before and, apostrophe, or end period in editing items.",
+          "wrongForm": "lowercase start, missing apostrophe or missing period",
+          "feedback": "Check capital letters for names and the first word, apostrophes in short forms, and the end period."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "holiday photo post",
+        "class photo",
+        "club photo caption",
+        "family photo"
+      ],
+      "usedContexts": [
+        "holiday photo post",
+        "class photo",
+        "club photo caption",
+        "family photo"
+      ],
+      "vocabSlots": [
+        {
+          "slot": "[place phrase]",
+          "pos": "prepositional phrase",
+          "level": "A1",
+          "meaningClass": "position in a photo",
+          "constraints": {
+            "incompatibleNote": "Use only the five Chapter 2 place phrases."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept I'm/I am and he's/he is as equivalent unless an item tests the form.",
+        "case": "Case-insensitive for typed gaps; names and the first word are capitalised in editing items.",
+        "punctuation": "Comma before and (joining sentences) and end period required in editing items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-statement-check",
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "writing-edit-mechanics",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C02-U04 course map - Write a post about friends in a photo (place words, and)"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c02-same-different",
+      "name": "Say what is the same and what is different with too, both and isn't/aren't",
+      "unitCode": "ENG-T01-C02-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "skill": "grammar",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Written for LearningOS from the Chapter 2 unit page; A1 band judged against Chapters 1 and 2 only."
+      },
+      "languagePoint": "Put too at the end after a comma, put both after we're, and use isn't/aren't plus the true fact for a difference.",
+      "pattern": "[Fact], too. | We're both ... | We're the same. | [Person] isn't/aren't ... [true fact].",
+      "decisionSteps": [
+        "Same: end the sentence with , too; two people together: we're both.",
+        "Different: use isn't (one person) or aren't (two or more), then give the true fact."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "too-position",
+          "description": "Putting too at the start or in the middle of the sentence.",
+          "wrongForm": "Too my brother is 19.",
+          "feedback": "Put too at the end after a comma: My brother is 19, too."
+        },
+        {
+          "trapTag": "both-position",
+          "description": "Putting both before we're.",
+          "wrongForm": "Both we're in English class.",
+          "feedback": "Put both after we're: We're both in English class."
+        },
+        {
+          "trapTag": "isnt-arent-mismatch",
+          "description": "Using isn't with two or more people, or aren't with one person.",
+          "wrongForm": "They isn't doctors. / He aren't a cook.",
+          "feedback": "Use isn't for one person and aren't for two or more people."
+        },
+        {
+          "trapTag": "same-different-confusion",
+          "description": "Calling a difference the same, or a match different.",
+          "wrongForm": "same for 19 and 20",
+          "feedback": "Compare the two facts: equal facts are the same, unequal facts are different."
+        },
+        {
+          "trapTag": "overlooks-stated-detail",
+          "description": "Judging a statement not stated or supported when the text states a conflicting or matching detail.",
+          "wrongForm": "supported / not stated chosen against the stated detail",
+          "feedback": "Reread the text: it states this detail directly."
+        },
+        {
+          "trapTag": "infers-unstated-fact",
+          "description": "Judging a statement supported or contradicted when the text never mentions it.",
+          "wrongForm": "supported or contradicted chosen for an unmentioned fact",
+          "feedback": "The text never mentions this, so it is not stated."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-statement-check",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-mini-paragraph",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "new classmates chat",
+        "friends compare families",
+        "club sign-up chat",
+        "online class chat"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[fact]",
+          "pos": "noun phrase",
+          "level": "A1",
+          "meaningClass": "family or friend detail",
+          "constraints": {
+            "incompatibleNote": "Use made-up people only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept isn't/is not, aren't/are not and we're/we are as equivalent unless an item tests the form.",
+        "case": "Case-insensitive for typed gaps.",
+        "punctuation": "Comma before too; end period in full sentences."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-statement-check",
+        "grammar-typed-gap",
+        "writing-guided-mini-paragraph"
+      ],
+      "source": "ENG-T01-C02-U05 course map - Compare information about friends and family (draft, no item bank yet)"
+    }
+  ]
+}

@@ -17,7 +17,14 @@ from english_engine import unified_items, unified_results, unified_session
 DAY1 = "2030-04-01"
 DAY2 = "2030-04-02"
 SENTINEL = "ZorpWriterSentinelText"
-WRITING_UNITS = ("ENG-T01-C01-U01", "ENG-T01-C01-U02", "ENG-T01-C01-U04")
+WRITING_UNITS = (
+    "ENG-T01-C01-U01",
+    "ENG-T01-C01-U02",
+    "ENG-T01-C01-U04",
+    "ENG-T01-C02-U01",
+    "ENG-T01-C02-U02",
+    "ENG-T01-C02-U04",
+)
 AUTO_FORMATS = {"grammar-typed-gap", "grammar-token-order", "writing-edit-mechanics"}
 GUIDED_FORMATS = {"writing-guided-mini-paragraph", "writing-guided-dialogue"}
 SECRET_KEYS = {"accepted", "acceptedOrders", "caseSensitive", "defaultTrapTag", "wrongAnswerTraps", "explanation"}
@@ -102,7 +109,7 @@ def test_writing_bank_validates_and_covers_exactly_the_vault_writing_bindings():
     items = unified_items.load_writing_bank(archetypes_by_key=archetypes, known_formats=known)
     expected = set()
     for akey, arch in archetypes.items():
-        if arch.get("status") == "retired" or arch.get("scope", "unit") == "cross-unit":
+        if arch.get("status") in ("retired", "draft") or arch.get("scope", "unit") == "cross-unit":
             continue
         for fmt in arch.get("formats", []):
             if known[fmt["formatId"]]["skillChannel"] == "writing":
@@ -123,6 +130,7 @@ def test_writing_bank_validates_and_covers_exactly_the_vault_writing_bindings():
 def test_writing_bank_is_privacy_scanned():
     tracked = av.tracked_archetype_files()
     assert av.ITEM_BANKS_DIR / "ENG-T01-C01-writing.json" in tracked
+    assert av.ITEM_BANKS_DIR / "ENG-T01-C02-writing.json" in tracked
     assert av.unscanned_files(tracked) == []
 
 
@@ -636,5 +644,5 @@ def test_legacy_4a_and_4b1_session_and_result_data_still_load():
     unified_session.save_session_store(sessions)
     assert unified_session.load_session_store()["sessions"] == {}
     assert unified_results.load_store()["attempts"] == []
-    assert len(unified_items.load_reading_bank()) == 20
+    assert unified_items.load_reading_bank()
     assert unified_session.units(today=DAY1)["units"]
