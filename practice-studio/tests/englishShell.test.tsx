@@ -69,6 +69,28 @@ it("a skill with no items is greyed, and Mixed needs both Reading and Writing", 
   assert.deepEqual(unitGroups(readingOnly)["ENG-T01-C01-U01"].items.map((i) => !!i.disabled), [false, true, true, true]);
 });
 
+it("a unit's Stage B writing drill is a leaf under its Writing skill, built from the catalog, and keeps Mixed as it was", () => {
+  const tree = buildEnglishTree(catalog(), WITH_QUESTIONS); // U04: writing items only, and a drill page
+  const u4 = unitGroups(tree)["ENG-T01-C01-U04"].items;
+  const writing = u4[1];
+  assert.equal(writing.setLabel, "Writing");
+  assert.deepEqual(writing.children?.map((c) => c.setLabel), ["Practice", "Write a profile"], "the drill title comes from the catalog");
+  assert.equal(tree.hrefById.get("eng-drill:ENG-T01-C01-U04"), "/english/ENG-T01-C01-U04");
+  assert.equal(tree.hrefById.get("eng-skill:ENG-T01-C01-U04:writing"), "/english/practice?unit=ENG-T01-C01-U04&channel=writing");
+  assert.equal(u4[3].disabled, true, "Mixed still needs both Reading and Writing bank items");
+  // a unit without the drill keeps a plain Writing leaf
+  assert.equal(unitGroups(tree)["ENG-T01-C01-U01"].items[1].children, undefined);
+  // the drill alone makes Writing available, even when the bank has no writing items
+  const bankless = buildEnglishTree(catalog(), [row("ENG-T01-C01-U04", [])]);
+  const w = unitGroups(bankless)["ENG-T01-C01-U04"].items;
+  assert.deepEqual(w[1].children?.map((c) => c.setLabel), ["Write a profile"]);
+  assert.deepEqual(w.map((i) => !!i.disabled), [true, false, true, true]);
+  const noRow = buildEnglishTree(catalog(), []);
+  assert.deepEqual(unitGroups(noRow)["ENG-T01-C01-U04"].items[1].children?.map((c) => c.setLabel), ["Write a profile"], "listed with no bank row at all");
+  assert.equal(englishRowIdForPath("/english/ENG-T01-C01-U04", null), "eng-drill:ENG-T01-C01-U04");
+  assert.equal(isEnglishHref("/english/ENG-T01-C01-U04"), true);
+});
+
 it("keeps the tree usable without the catalog and never shows a unit as empty by guessing", () => {
   const tree = buildEnglishTree(null, WITH_QUESTIONS);
   const units = tree.groups[0].chapters[0].entries.map((e) => (e as { unitCode: string }).unitCode);
@@ -244,6 +266,13 @@ it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page,
   assert.deepEqual(pushed, [], "Listening opens nothing");
   await act(async () => skills.find((n) => n.textContent?.endsWith("Mixed"))!.click());
   assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01&channel=mixed"]);
+  // Unit 4: open Writing, then the drill leaf opens the existing page in the centre
+  const writing = items().filter((n) => n.getAttribute("aria-level") === "4" && /Writing/.test(n.textContent ?? "") && n.getAttribute("aria-expanded") !== null).pop()!;
+  await act(async () => writing.click());
+  const drill = items().find((n) => n.getAttribute("aria-level") === "5" && /Write a profile/.test(n.textContent ?? ""))!;
+  assert.ok(drill, "the drill leaf renders under Writing");
+  await act(async () => drill.click());
+  assert.equal(pushed[pushed.length - 1], "/english/ENG-T01-C01-U04");
   await unmount();
 });
 

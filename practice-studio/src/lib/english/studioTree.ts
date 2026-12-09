@@ -25,11 +25,17 @@ export interface EnglishTree {
 export const skillRowId = (unit: string, skill: PracticeSkill) => `eng-skill:${unit}:${skill}`;
 export { practiceHref };
 
+/** Row id of a unit's Stage B writing drill (its page at `/english/<unit>`), shown under that unit's Writing skill. */
+export const drillRowId = (unit: string) => `eng-drill:${unit}`;
+const drillHref = (unit: string) => `/english/${unit}`;
+
 /** Which tree row (or pinned row) a URL belongs to. `unit` and `channel` are the `/english/practice` query values. */
 export function englishRowIdForPath(pathname: string, unit: string | null, channel: string | null = null): string {
   if (pathname === "/english") return "eng:practice";
   if (pathname === "/english/words") return "eng:words";
   if (pathname === "/english/sentences") return "eng:sentences";
+  const page = /^\/english\/(ENG-T\d{2}-C\d{2}-U\d{2})$/.exec(pathname);
+  if (page) return drillRowId(page[1]);
   if (pathname === "/english/practice") {
     if (!unit || !UNIT_CODE.test(unit)) return "eng:practice";
     return isChannelParam(channel) ? skillRowId(unit, channel) : "eng:practice";
@@ -50,6 +56,8 @@ const codeParts = (unit: string) => {
  */
 export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly UnitRow[], currentId = ""): EnglishTree {
   const hrefById = new Map<string, string>();
+  const drills = new Set(catalog?.pages ?? []);
+  const hasDrill = (unit: string) => drills.has(unit);
   const rowByUnit = new Map(units.map((row) => [row.unitCode, row] as const));
 
   type UnitInfo = { code: string; title: string };
@@ -78,6 +86,7 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
   }
   // A unit that has questions is always shown, even when the catalog does not list it.
   for (const unit of Array.from(rowByUnit.keys())) ensure(unit);
+  for (const unit of Array.from(drills)) ensure(unit);
 
   const leaf = (topic: TopicInfo, chapter: ChapterInfo, unit: UnitInfo, id: string, title: string, setLabel: string): PickerItem => ({
     kind: "drill", subject: "ENG", id, title, setLabel, unitCode: unit.code, chapterCode: chapter.code,
@@ -88,7 +97,8 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
   const groups: PickerTopicGroup[] = Array.from(topics.values()).sort((a, b) => a.code.localeCompare(b.code)).map((topic) => {
     const chapterGroups: PickerChapterGroup[] = Array.from(topic.chapters.values()).sort((a, b) => a.code.localeCompare(b.code)).map((chapter) => {
       const entries: PickerChapterEntry[] = Array.from(chapter.units.values()).sort((a, b) => a.code.localeCompare(b.code)).map((unit) => {
-        const row = rowByUnit.get(unit.code);
+        // A unit with a Stage B writing drill is listed even when the bank has no questions for it.
+        const row = rowByUnit.get(unit.code) ?? (hasDrill(unit.code) ? { unitCode: unit.code, archetypes: [], selectableChannels: [], combinedReadingWriting: false, activeSessions: {} } as UnitRow : undefined);
         if (!row) {
           return { kind: "unit-group", key: unit.code, unitCode: unit.code, unitTitle: unit.title, inlineInChapter: false, containsCurrent: false, items: [], empty: true };
         }
@@ -96,9 +106,20 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
           const id = skillRowId(unit.code, skill);
           const enabled = skillEnabled(row, skill);
           if (enabled && (CHANNEL_PARAMS as readonly string[]).includes(skill)) hrefById.set(id, practiceHref(unit.code, skill as PracticeChannelParam));
+          // A unit's Stage B writing drill (from the catalog `pages`, title from id_map) is a leaf under its Writing skill.
+          // It makes Writing available even when the bank has no writing items. Mixed still needs both bank skills.
+          if (skill === "writing" && hasDrill(unit.code)) {
+            const drillId = drillRowId(unit.code);
+            hrefById.set(drillId, drillHref(unit.code));
+            const children: PickerSetEntry[] = [];
+            if (enabled) children.push({ item: leaf(topic, chapter, unit, id, unit.title, "Practice"), setLabel: "Practice", setNumber: null });
+            children.push({ item: leaf(topic, chapter, unit, drillId, unit.title, unit.title), setLabel: unit.title, setNumber: null });
+            const branchId = `eng-skill-branch:${unit.code}:writing`;
+            return { item: leaf(topic, chapter, unit, branchId, unit.title, SKILL_LABEL[skill]), setLabel: SKILL_LABEL[skill], setNumber: null, branchCode: branchId, children };
+          }
           return { item: leaf(topic, chapter, unit, id, unit.title, SKILL_LABEL[skill]), setLabel: SKILL_LABEL[skill], setNumber: null, ...(enabled ? {} : { disabled: true }) };
         });
-        const containsCurrent = items.some((entry) => entry.item.id === currentId && !entry.disabled);
+        const containsCurrent = items.some((entry) => !entry.disabled && (entry.item.id === currentId || entry.children?.some((child) => child.item.id === currentId)));
         return { kind: "unit-group", key: unit.code, unitCode: unit.code, unitTitle: unit.title, inlineInChapter: false, containsCurrent, items };
       });
       const count = entries.reduce((n, entry) => n + (entry.kind === "unit-group" ? entry.items.filter((item) => !item.disabled).length : 1), 0);
