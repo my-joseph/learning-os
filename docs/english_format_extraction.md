@@ -71,6 +71,8 @@ Priority is a design recommendation, not an implementation order. The current En
 
 ## Personal vocabulary in future practice
 
+The word matcher sees only archetypes with status `reviewed` (`archetype_vault.is_reviewed`); drafts are never matched or sent to a model.
+
 Mix suitable words from the personal vocabulary bank with new words flexibly. Vary the selections to avoid repeating the same words. Choose words that fit the level, task and intended sense. `personalVocabEligible` identifies formats that can use a bank word naturally.
 
 Generate bank-derived practice locally and store it only under gitignored `progress/_english/`. Keep the bank, its words, derived prompts and items, and identifying metadata out of repository files, PRs, teammate messages, logs, telemetry and external model requests. Format-card practice from bank words stays deferred until explicitly authorized and local data handling is verified. The learner authorized the local [Sentence Builder](english_sentence_builder.md) (2026-12-05), which follows these data rules and is not a format-card item.
