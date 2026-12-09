@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useId, useRef, useCallback, useMemo } from "react";
-import { m } from "motion/react";
 import { DrillDocument, DrillListItem } from "@/types/drill";
 import type { SyncState } from "@/hooks/useProgressSync";
 import type { LabListItem } from "@/lib/labModel";
 import { PracticeStatusOverride, StatusMessage, ViewMode } from "@/hooks/types";
 import { useRecentMistakes, useSidePanelData } from "@/hooks/useSidePanelData";
 import { Workspace, isLabId } from "@/lib/routes";
-import { settle } from "@/lib/motion";
-import { cn } from "@/lib/cn";
 import { buildSearchEntries } from "@/lib/studioSearch";
 import { QuizPaginationBar } from "@/components/QuizPaginationBar";
 import { ToastStack } from "@/components/ui/ToastStack";
@@ -23,9 +20,7 @@ import { StudioHeader } from "./StudioHeader";
 import { StudioSidebar } from "./StudioSidebar";
 import { StudioSearchPalette, useStudioSearchShortcut } from "./StudioSearchPalette";
 import { StudioSidePanel } from "./StudioSidePanel";
-
-const SIDEBAR_OPEN_KEY = "practice-studio:sidebar-open";
-const RIGHT_PANEL_OPEN_KEY = "practice-studio:right-panel-open";
+import { StudioRightPanelFrame, useShellPanels } from "./StudioPanels";
 
 interface StudioShellProps {
   workspace: Workspace;
@@ -102,9 +97,14 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   onStatusChange,
   children,
 }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
-  const [rightSettledClosed, setRightSettledClosed] = useState(false);
+  const {
+    isSidebarOpen,
+    setSidebarOpen,
+    isRightPanelOpen,
+    toggleRightPanel,
+    rightSettledClosed,
+    setRightSettledClosed,
+  } = useShellPanels();
   const [isSideDrawerOpen, setIsSideDrawerOpen] = useState(false);
   const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -128,52 +128,6 @@ export const StudioShell: React.FC<StudioShellProps> = ({
   const sidebarDrawerPrevFocusRef = useRef<HTMLElement | null>(null);
   const drawerDescId = useId();
   const sidebarDrawerDescId = useId();
-
-  useEffect(() => {
-    try {
-      const savedSidebar = window.localStorage.getItem(SIDEBAR_OPEN_KEY);
-      if (savedSidebar === "false") {
-        setIsSidebarOpen(false);
-      }
-      const savedRight = window.localStorage.getItem(RIGHT_PANEL_OPEN_KEY);
-      if (savedRight === "false") {
-        setIsRightPanelOpen(false);
-        setRightSettledClosed(true);
-      }
-    } catch {
-      // ignore localStorage failures
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isRightPanelOpen) {
-      setRightSettledClosed(false);
-    }
-  }, [isRightPanelOpen]);
-
-  const setSidebarOpen = useCallback((updater: boolean | ((prev: boolean) => boolean)) => {
-    setIsSidebarOpen((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : updater;
-      try {
-        window.localStorage.setItem(SIDEBAR_OPEN_KEY, String(next));
-      } catch {
-        // ignore localStorage failures
-      }
-      return next;
-    });
-  }, []);
-
-  const toggleRightPanel = useCallback(() => {
-    setIsRightPanelOpen((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(RIGHT_PANEL_OPEN_KEY, String(next));
-      } catch {
-        // ignore localStorage failures
-      }
-      return next;
-    });
-  }, []);
 
   const handleClearStatus = useCallback(() => {
     onStatusChange(null);
@@ -289,27 +243,12 @@ export const StudioShell: React.FC<StudioShellProps> = ({
             </div>
           </div>
 
-          <m.aside
-            aria-label="Due today and What I get wrong"
-            aria-hidden={!isRightPanelOpen || undefined}
-            initial={false}
-            animate={{
-              width: isRightPanelOpen ? 276 : 0,
-              opacity: isRightPanelOpen ? 1 : 0,
-            }}
-            transition={settle}
-            onAnimationComplete={() => {
-              if (!isRightPanelOpen) setRightSettledClosed(true);
-            }}
-            className={cn(
-              "hidden lg:block shrink-0 overflow-hidden bg-white dark:bg-zinc-900 lg:sticky lg:top-0 lg:overflow-y-auto lg:overscroll-contain motion-reduce:transition-none",
-              isRightPanelOpen &&
-                "border-l border-zinc-200/80 dark:border-zinc-800/80",
-              !isRightPanelOpen && "pointer-events-none select-none",
-              rightSettledClosed && !isRightPanelOpen && "invisible"
-            )}
+          <StudioRightPanelFrame
+            label="Due today and What I get wrong"
+            isOpen={isRightPanelOpen}
+            settledClosed={rightSettledClosed}
+            onSettledClosed={() => setRightSettledClosed(true)}
           >
-            <div className="w-[276px] p-4">
               <StudioSidePanel
                 workspace={workspace}
                 currentUnitCode={currentDrill?.unitCode}
@@ -329,8 +268,7 @@ export const StudioShell: React.FC<StudioShellProps> = ({
                 embedded
                 onNavigate={() => setIsSideDrawerOpen(false)}
               />
-            </div>
-          </m.aside>
+          </StudioRightPanelFrame>
         </div>
       </div>
 

@@ -189,7 +189,7 @@ assert.match(toastStackSrc, /aria-live=/);
 assert.match(toastStackSrc, /sm:right-4/);
 assert.match(toastStackSrc, /left-2 right-2/);
 
-const studioShellSrc = readFileSync("src/components/shell/StudioShell.tsx", "utf8");
+const studioShellSrc = readFileSync("src/components/shell/StudioPanels.tsx", "utf8");
 assert.match(studioShellSrc, /lg:sticky/);
 assert.match(studioShellSrc, /lg:overflow-y-auto/);
 

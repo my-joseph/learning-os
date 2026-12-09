@@ -193,7 +193,7 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
     ? "Checked: contains the word"
     : card ? TITLES[card.kind] : "Practise with your words";
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <Button asChild variant="ghost" size="sm" className="-ml-3 text-foreground-secondary">

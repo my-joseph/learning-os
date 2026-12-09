@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { SubjectPicker } from "@/components/workspace/SubjectPicker";
+import { useEffect, useState } from "react";
 import { readLastDrillId } from "@/lib/lastDrillStorage";
 import { resolveDrillSubjectHrefs, type SubjectHrefContext } from "@/lib/subjects";
 
-/** Top bar on every /english page: the same subject picker as the Studio sidebar, with English as current. */
-export function EnglishSubjectBar() {
+/** Where the Math and Programming rows of the subject picker go (the learner's last drill), for pages outside the drill Studio. */
+export function useSubjectHrefs(): SubjectHrefContext {
   const [hrefs, setHrefs] = useState<SubjectHrefContext>({ mathHref: null, codeHref: null });
   useEffect(() => {
     let active = true;
@@ -26,9 +25,5 @@ export function EnglishSubjectBar() {
     })();
     return () => { active = false; };
   }, []);
-  return (
-    <nav aria-label="Subject" className="border-b border-border/80 bg-background px-space-3 py-space-1 text-foreground sm:px-space-4 dark:border-border">
-      <SubjectPicker current="english" mathHref={hrefs.mathHref} codeHref={hrefs.codeHref} />
-    </nav>
-  );
+  return hrefs;
 }

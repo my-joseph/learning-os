@@ -72,10 +72,10 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
       setResults(await response.json() as EnglishEvaluation);
     } catch { setCheckError(true); } finally { setChecking(false); }
   }
-  if (loadError) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
-  if (!unit) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><p role="status" className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
+  if (loadError) return <main className="text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
+  if (!unit) return <main className="text-foreground"><p role="status" className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <p className="font-mono text-xs text-foreground-secondary"><a href="/english" className="underline underline-offset-2">English</a> · Chapter 1 · Unit 4 · <a href="/english/words" className="underline underline-offset-2">My words</a></p>

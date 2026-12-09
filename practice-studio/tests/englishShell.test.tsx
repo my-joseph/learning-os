@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import { beforeEach, it } from "node:test";
+import { JSDOM } from "jsdom";
+import React, { act } from "react";
+import { buildEnglishCatalog } from "../src/lib/english/curriculum";
+import { buildEnglishTree, englishRowIdForPath, ENGLISH_PINNED } from "../src/lib/english/studioTree";
+import { isEnglishHref } from "../src/lib/english/lastOpened";
+import { collectAllTreeCodes } from "../src/lib/drillGrouping";
+
+const TITLES = new Map([
+  ["ENG-T01", "English A1 — Beginner"],
+  ["ENG-T01-C01", "I am …"], ["ENG-T01-C02", "Great people"],
+  ["ENG-T01-C01-U01", "Say where you're from"], ["ENG-T01-C01-U02", "Ask for and give personal information"],
+  ["ENG-T01-C01-U03", "Check into a hotel"], ["ENG-T01-C01-U04", "Write a profile"],
+  ["ENG-T01-C02-U01", "Talk about your family"],
+  ["ENG-T09-C01-U01", "A unit whose topic has no title"],
+]);
+const catalog = () => buildEnglishCatalog(TITLES, ["ENG-T01-C01-U04"]);
+const WITH_QUESTIONS = [{ unitCode: "ENG-T01-C01-U01" }, { unitCode: "ENG-T01-C01-U04" }];
+
+it("builds the catalog from existing titles only: no ids, nothing invented", () => {
+  const c = catalog();
+  assert.deepEqual(c.topics.map((t) => t.code), ["ENG-T01"]);
+  assert.deepEqual(c.topics[0].chapters.map((ch) => ch.units.length), [4, 1]);
+  assert.deepEqual(c.pages, ["ENG-T01-C01-U04"]);
+  assert.equal(JSON.stringify(c).includes("ENG-T09"), false, "a unit without topic and chapter titles is not listed");
+  assert.deepEqual(Object.keys(c).sort(), ["pages", "topics"]);
+});
+
+it("builds the ENG tree: units with questions open practice, the profile page is a child row, the rest are greyed", () => {
+  const tree = buildEnglishTree(catalog(), WITH_QUESTIONS);
+  const chapter = tree.groups[0].chapters[0];
+  const byUnit = Object.fromEntries(chapter.entries.map((e) => [(e as { unitCode: string }).unitCode, e as Extract<typeof e, { kind: "unit-group" }>]));
+  assert.equal(byUnit["ENG-T01-C01-U01"].inlineInChapter, true);
+  assert.equal(byUnit["ENG-T01-C01-U01"].items[0].setLabel, "Say where you're from");
+  assert.equal(byUnit["ENG-T01-C01-U02"].empty, true);
+  assert.equal(byUnit["ENG-T01-C01-U03"].empty, true);
+  assert.deepEqual(byUnit["ENG-T01-C01-U04"].items.map((i) => i.setLabel), ["Practice", "Write a profile"]);
+  assert.equal(byUnit["ENG-T01-C01-U04"].inlineInChapter, false);
+  assert.equal(tree.hrefById.get("eng-practice:ENG-T01-C01-U01"), "/english/practice?unit=ENG-T01-C01-U01");
+  assert.equal(tree.hrefById.get("eng-page:ENG-T01-C01-U04"), "/english/ENG-T01-C01-U04");
+  assert.equal(tree.hrefById.has("eng-practice:ENG-T01-C01-U02"), false, "a greyed unit opens nothing");
+  assert.deepEqual(collectAllTreeCodes(tree.groups).unitCodes, ["ENG-T01-C01-U04"]);
+});
+
+it("keeps the tree usable without the catalog and never shows a unit as empty by guessing", () => {
+  const tree = buildEnglishTree(null, WITH_QUESTIONS);
+  const units = tree.groups[0].chapters[0].entries.map((e) => (e as { unitCode: string }).unitCode);
+  assert.deepEqual(units, ["ENG-T01-C01-U01", "ENG-T01-C01-U04"]);
+  assert.equal(tree.groups[0].topicTitle, "ENG-T01");
+});
+
+it("zero-leak: the tree and catalog carry only codes, titles and links", () => {
+  const text = JSON.stringify([catalog(), buildEnglishTree(catalog(), WITH_QUESTIONS).groups]);
+  for (const name of ["answerIndex", "answerText", "answerPairs", "acceptedAnswers", "exampleAnswer", "explanation", "trapTag", "accepted", "42b3818f"]) {
+    assert.equal(text.includes(name), false, name);
+  }
+});
+
+it("maps a URL to the tree row it belongs to, and only reopens known English pages", () => {
+  assert.equal(englishRowIdForPath("/english", null), "eng:practice");
+  assert.equal(englishRowIdForPath("/english/practice", null), "eng:practice");
+  assert.equal(englishRowIdForPath("/english/practice", "ENG-T01-C01-U01"), "eng-practice:ENG-T01-C01-U01");
+  assert.equal(englishRowIdForPath("/english/practice", "nonsense"), "eng:practice");
+  assert.equal(englishRowIdForPath("/english/words", null), "eng:words");
+  assert.equal(englishRowIdForPath("/english/ENG-T01-C01-U04", null), "eng-page:ENG-T01-C01-U04");
+  assert.deepEqual(ENGLISH_PINNED.map((r) => r.href), ["/english/practice", "/english/words", "/english/sentences"]);
+  assert.equal(isEnglishHref("/english/practice?unit=ENG-T01-C01-U01"), true);
+  assert.equal(isEnglishHref("/english/words"), true);
+  for (const bad of ["https://evil.test/", "//evil.test", "/math/x", "/english/practice?unit=x", "/english/../x", null]) assert.equal(isEnglishHref(bad), false, String(bad));
+});
+
+// ---- Rendered shell ----
+let dom: JSDOM;
+beforeEach(() => {
+  dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost/english/practice", pretendToBeVisual: true });
+  Object.assign(globalThis, { window: dom.window, self: dom.window, IS_REACT_ACT_ENVIRONMENT: true });
+  for (const key of ["document", "navigator", "HTMLElement", "Element", "Node", "Event", "KeyboardEvent", "MouseEvent", "MutationObserver", "NodeFilter", "CustomEvent", "HTMLInputElement", "HTMLTextAreaElement", "SVGElement"] as const) {
+    Object.defineProperty(globalThis, key, { configurable: true, value: dom.window[key] });
+  }
+  for (const key of ["getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"] as const) {
+    Object.defineProperty(globalThis, key, { configurable: true, value: dom.window[key].bind(dom.window) });
+  }
+});
+
+async function mountShell(pathname = "/english/practice") {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    const u = String(url);
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+    if (u.startsWith("/api/english/practice")) return json({ today: "2026-12-09", units: WITH_QUESTIONS });
+    if (u.startsWith("/api/english/curriculum")) return json(catalog());
+    if (u.startsWith("/api/drills")) return json({ drills: [] });
+    return json({});
+  }) as unknown as typeof fetch;
+  const pushed: string[] = [];
+  const { createRoot } = await import("react-dom/client");
+  const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
+  const { PathnameContext, SearchParamsContext } = await import("next/dist/shared/lib/hooks-client-context.shared-runtime");
+  const { MotionProvider } = await import("../src/components/motion/MotionProvider");
+  const { EnglishShell } = await import("../src/components/english/EnglishShell");
+  const router = { push: (h: string) => { pushed.push(h); }, replace: () => {}, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
+  const el = dom.window.document.createElement("div");
+  dom.window.document.body.appendChild(el);
+  const root = createRoot(el);
+  await act(async () => root.render(
+    <AppRouterContext.Provider value={router as never}>
+      <PathnameContext.Provider value={pathname}>
+        <SearchParamsContext.Provider value={new URLSearchParams() as never}>
+          <MotionProvider><EnglishShell><p>centre content</p></EnglishShell></MotionProvider>
+        </SearchParamsContext.Provider>
+      </PathnameContext.Provider>
+    </AppRouterContext.Provider>,
+  ));
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  return { el, pushed, unmount: async () => { await act(async () => root.unmount()); globalThis.fetch = originalFetch; el.remove(); } };
+}
+const aside = (el: HTMLElement) => Array.from(el.querySelectorAll("aside")).find((a) => a.getAttribute("aria-label") === "Side panel");
+
+it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page, and a reserved empty right panel", async () => {
+  const { el, pushed, unmount } = await mountShell();
+  const pinned = Array.from(el.querySelectorAll("[data-sidebar-pinned]")).map((a) => a.textContent);
+  assert.deepEqual(pinned, ["Practice", "My words", "Sentence Builder"]);
+  assert.match(el.textContent ?? "", /centre content/);
+  assert.equal(aside(el)?.textContent, "", "right panel is empty");
+  const tree = el.querySelector('[role="tree"]')!;
+  assert.ok(tree.querySelector('[data-empty-unit="ENG-T01-C01-U02"]'), "unit without questions is greyed");
+  const wrapper = tree.querySelector<HTMLElement>('[data-empty-unit="ENG-T01-C01-U02"]')!;
+  const empty = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]')).find((n) => n.textContent?.includes("Ask for and give"))!;
+  assert.equal(empty.getAttribute("aria-disabled"), "true");
+  assert.equal(empty.getAttribute("tabindex"), "-1", "does not take Tab focus");
+  assert.equal((empty as HTMLButtonElement).disabled, true);
+  assert.match(empty.textContent ?? "", /No questions yet/);
+  await act(async () => { wrapper.click(); empty.click(); });
+  assert.deepEqual(pushed, [], "a greyed unit opens nothing");
+  const unit = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]')).find((n) => n.textContent?.includes("Say where you're from"))!;
+  await act(async () => unit.click());
+  assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01"]);
+  await unmount();
+});
+
+it("the header + is icon-only, labelled and opens the New word dialog", async () => {
+  const { el, unmount } = await mountShell();
+  const plus = el.querySelector<HTMLButtonElement>('header button[aria-label="New word"]')!;
+  assert.ok(plus, "+ button is in the header");
+  assert.equal(plus.textContent?.trim(), "", "icon only: no visible text");
+  assert.match(plus.className, /min-h-touch/);
+  assert.match(plus.className, /min-w-touch/);
+  assert.equal(dom.window.document.querySelector('[role="dialog"]'), null);
+  await act(async () => plus.click());
+  const dialog = dom.window.document.querySelector('[role="dialog"]');
+  assert.ok(dialog, "dialog opens");
+  assert.match(dialog!.textContent ?? "", /New word/);
+  await unmount();
+});
+
+it("the right-panel toggle persists across a reload", async () => {
+  dom.window.localStorage.clear();
+  let shell = await mountShell();
+  let toggle = shell.el.querySelector<HTMLButtonElement>('header button[aria-label="Side panel"]')!;
+  assert.equal(toggle.getAttribute("aria-pressed"), "true");
+  assert.equal(aside(shell.el)?.getAttribute("aria-hidden"), null);
+  await act(async () => toggle.click());
+  assert.equal(toggle.getAttribute("aria-pressed"), "false");
+  assert.equal(aside(shell.el)?.getAttribute("aria-hidden"), "true");
+  assert.equal(dom.window.localStorage.getItem("practice-studio:right-panel-open"), "false");
+  await shell.unmount();
+
+  shell = await mountShell();
+  toggle = shell.el.querySelector<HTMLButtonElement>('header button[aria-label="Side panel"]')!;
+  assert.equal(toggle.getAttribute("aria-pressed"), "false", "still closed after remount");
+  await act(async () => toggle.click());
+  assert.equal(dom.window.localStorage.getItem("practice-studio:right-panel-open"), "true");
+  await shell.unmount();
+});
+
+async function mountPlain(node: (ctx: { replaced: string[] }) => React.ReactElement, fetcher: (u: string) => unknown) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => new Response(JSON.stringify(fetcher(String(url))), { status: 200 })) as unknown as typeof fetch;
+  const replaced: string[] = [];
+  const { createRoot } = await import("react-dom/client");
+  const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
+  const router = { push: () => {}, replace: (h: string) => { replaced.push(h); }, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
+  const el = dom.window.document.createElement("div");
+  dom.window.document.body.appendChild(el);
+  const root = createRoot(el);
+  await act(async () => root.render(<AppRouterContext.Provider value={router as never}>{node({ replaced })}</AppRouterContext.Provider>));
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  return { el, replaced, unmount: async () => { await act(async () => root.unmount()); globalThis.fetch = originalFetch; el.remove(); } };
+}
+const unitRow = (unitCode: string) => ({ unitCode, archetypes: [{ archetypeKey: "k", name: `Name ${unitCode}` }], selectableChannels: ["reading", "writing"], combinedReadingWriting: true, activeSessions: {} });
+
+it("/english reopens the last English page, and shows Practice when there is none", async () => {
+  const { EnglishHome } = await import("../src/components/english/EnglishHome");
+  const api = (u: string) => (u.startsWith("/api/english/practice") ? { units: [unitRow("ENG-T01-C01-U01")] } : {});
+  dom.window.localStorage.clear();
+  let view = await mountPlain(() => <EnglishHome />, api);
+  assert.deepEqual(view.replaced, []);
+  assert.match(view.el.textContent ?? "", /Practice/, "no saved page: Practice is shown");
+  await view.unmount();
+
+  dom.window.localStorage.setItem("practice-studio:english-last", "/english/words");
+  view = await mountPlain(() => <EnglishHome />, api);
+  assert.deepEqual(view.replaced, ["/english/words"]);
+  await view.unmount();
+
+  dom.window.localStorage.setItem("practice-studio:english-last", "https://evil.test/");
+  view = await mountPlain(() => <EnglishHome />, api);
+  assert.deepEqual(view.replaced, [], "an unknown saved value is ignored");
+  await view.unmount();
+});
+
+it("Practice opens on the unit chosen in the sidebar", async () => {
+  const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
+  const api = (u: string) => (u.startsWith("/api/english/practice") ? { units: [unitRow("ENG-T01-C01-U01"), unitRow("ENG-T01-C01-U04")] } : {});
+  const view = await mountPlain(() => <PracticeSessionClient initialUnit="ENG-T01-C01-U04" />, api);
+  const checked = Array.from(view.el.querySelectorAll<HTMLInputElement>('input[name="unit"]')).filter((i) => i.checked);
+  assert.equal(checked.length, 1);
+  assert.match(checked[0].closest("label")?.textContent ?? "", /Unit 4/);
+  await view.unmount();
+});

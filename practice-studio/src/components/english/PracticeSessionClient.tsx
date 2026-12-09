@@ -78,10 +78,10 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
   </div>;
 }
 
-export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { timeoutMs?: number }) {
+export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initialUnit }: { timeoutMs?: number; initialUnit?: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [units, setUnits] = useState<UnitRow[]>([]);
-  const [unitCode, setUnitCode] = useState("");
+  const [unitCode, setUnitCode] = useState(initialUnit ?? "");
   const [mode, setMode] = useState<PracticeMode>("reading");
   const [run, setRun] = useState<Run | null>(null);
   const [answered, setAnswered] = useState<{ item: PublicItem; result: AnswerResult } | null>(null);
@@ -100,7 +100,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
     const reply = await post<{ units: UnitRow[] }>(null, timeoutMs);
     if (!reply.ok) return setPhase("units-error");
     setUnits(reply.data.units);
-    setUnitCode((current) => current || reply.data.units[0]?.unitCode || "");
+    setUnitCode((current) => (current && reply.data.units.some((row) => row.unitCode === current) ? current : reply.data.units[0]?.unitCode || ""));
     setPhase("pick");
   }
 
@@ -262,7 +262,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
       : run && channel && phase !== "pick" ? `${LABEL[channel]}: question ${Math.min(run.cursor + 1, run.total)} of ${run.total}`
         : "Reading and writing practice";
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <Button asChild variant="ghost" size="sm" className="-ml-3 text-foreground-secondary">

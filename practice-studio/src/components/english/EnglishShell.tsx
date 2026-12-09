@@ -1,0 +1,251 @@
+"use client";
+
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { BookOpen, Library, PenLine } from "lucide-react";
+import {
+  buildVisibleTreeRows,
+  resolveTreeKeyAction,
+  type TreeNavKey,
+} from "@/lib/drillGrouping";
+import { buildEnglishTree, ENGLISH_PINNED, englishRowIdForPath } from "@/lib/english/studioTree";
+import { isEnglishHref, saveLastEnglishHref } from "@/lib/english/lastOpened";
+import { useEnglishTreeData } from "@/hooks/useEnglishTree";
+import { useSubjectHrefs } from "@/hooks/useSubjectHrefs";
+import { useTheme } from "@/hooks/useTheme";
+import { ListRow } from "@/components/ui/ListRow";
+import { TooltipProvider } from "@/components/ui/shadcn/Tooltip";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/shadcn/Drawer";
+import { CurriculumTreeGroups, type TreeBranchKind } from "@/components/shell/CurriculumTree";
+import { StudioHeaderFrame, StudioRightPanelToggle, StudioSidebarOpeners } from "@/components/shell/StudioHeader";
+import { StudioRightPanelFrame, useShellPanels } from "@/components/shell/StudioPanels";
+import { StudioSidebarFrame } from "@/components/shell/StudioSidebar";
+import { NewWordIconButton } from "./NewWordDialog";
+
+const PINNED_ICONS = { "eng:practice": BookOpen, "eng:words": Library, "eng:sentences": PenLine } as const;
+const RIGHT_PANEL_LABEL = "Side panel";
+
+/** Sidebar body: pinned rows, then the Topic -> Chapter -> Unit tree (the same shared tree Math and Programming use). */
+function EnglishSidebarBody({ currentRowId, onNavigate }: { currentRowId: string; onNavigate: () => void }) {
+  const router = useRouter();
+  const data = useEnglishTreeData();
+  const tree = useMemo(() => buildEnglishTree(data.catalog, data.units, currentRowId), [data.catalog, data.units, currentRowId]);
+  const [expandedTopics, setExpandedTopics] = useState<Set<string>>(new Set());
+  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
+  const [expandedUnits, setExpandedUnits] = useState<Set<string>>(new Set());
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
+  const nodeRefs = useRef(new Map<string, HTMLElement>());
+
+  // Open the branches that hold the current page; with none current, open every topic and the chapters that have questions.
+  const openKey = `${tree.groups.length}|${currentRowId}`;
+  useEffect(() => {
+    const topics = new Set<string>();
+    const chapters = new Set<string>();
+    const unitsOpen = new Set<string>();
+    for (const topic of tree.groups) {
+      topics.add(topic.topicCode);
+      for (const chapter of topic.chapters) {
+        const hasContent = chapter.entries.some((entry) => entry.kind === "single" || !entry.empty);
+        if (chapter.containsCurrent || (!currentRowId.startsWith("eng-") && hasContent)) chapters.add(chapter.chapterCode);
+        for (const entry of chapter.entries) {
+          if (entry.kind === "unit-group" && !entry.empty && !entry.inlineInChapter) unitsOpen.add(entry.unitCode);
+        }
+      }
+    }
+    setExpandedTopics(topics);
+    setExpandedChapters(chapters);
+    setExpandedUnits(unitsOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey]);
+
+  const rows = useMemo(
+    () => buildVisibleTreeRows({ topicGroups: tree.groups, currentId: currentRowId, expandedTopics, expandedChapters, expandedUnits }),
+    [tree.groups, currentRowId, expandedTopics, expandedChapters, expandedUnits]
+  );
+
+  const toggle = (kind: TreeBranchKind, code: string, mode: "toggle" | "expand" | "collapse" = "toggle") => {
+    const update = (prev: Set<string>) => {
+      const next = new Set(prev);
+      const has = next.has(code);
+      if (mode === "expand" || (mode === "toggle" && !has)) next.add(code);
+      else next.delete(code);
+      return next;
+    };
+    (kind === "topic" ? setExpandedTopics : kind === "chapter" ? setExpandedChapters : setExpandedUnits)(update);
+  };
+
+  const open = (itemId: string) => {
+    const href = tree.hrefById.get(itemId);
+    if (!href) return;
+    onNavigate();
+    router.push(href);
+  };
+
+  const focusNode = (nodeId: string) => {
+    setActiveNodeId(nodeId);
+    const el = nodeRefs.current.get(nodeId);
+    el?.focus();
+    el?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.target instanceof HTMLElement && event.target.getAttribute("role") !== "treeitem") return;
+    if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Enter"].includes(event.key)) return;
+    const action = resolveTreeKeyAction(rows, activeNodeId, event.key as TreeNavKey);
+    if (action.type === "none") return;
+    event.preventDefault();
+    if (action.type === "focus") focusNode(action.nodeId);
+    else if (action.type === "select") open(action.itemId);
+    else toggle(action.nodeKind, action.code, action.type);
+  };
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <nav aria-label="English sections" className="shrink-0 space-y-space-0_5 px-space-2_5 pt-space-2_5">
+        {ENGLISH_PINNED.map((row) => {
+          const Icon = PINNED_ICONS[row.id as keyof typeof PINNED_ICONS];
+          const current = currentRowId === row.id;
+          return (
+            <ListRow
+              key={row.id}
+              asChild
+              variant="tree"
+              treeDepth={1}
+              selected={current}
+              leading={<Icon className="size-space-3_5 shrink-0 text-foreground-faint" aria-hidden="true" />}
+              label={row.label}
+              className="min-h-touch lg:min-h-control-sm"
+            >
+              <Link href={row.href} aria-current={current ? "page" : undefined} data-sidebar-pinned={row.id} onClick={onNavigate} />
+            </ListRow>
+          );
+        })}
+      </nav>
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-space-2_5 pb-space-3 pt-space-2_5">
+        {data.status === "loading" && <p role="status" className="px-space-1_5 text-sm text-muted">Loading…</p>}
+        {data.status === "error" && <p role="alert" className="px-space-1_5 text-sm text-muted">Could not load the units. Reload to try again.</p>}
+        {data.status === "ready" && (
+          <div role="tree" aria-label="English curriculum" data-sidebar-tree onKeyDown={onKeyDown} className="space-y-space-0_5 py-space-0_5">
+            <CurriculumTreeGroups
+              groups={tree.groups}
+              isSidebar
+              selectedId={currentRowId}
+              activeNodeId={activeNodeId}
+              isSearching={false}
+              expandedTopics={expandedTopics}
+              expandedChapters={expandedChapters}
+              expandedUnits={expandedUnits}
+              onToggleBranch={(kind, code, _scope, nodeId) => { setActiveNodeId(nodeId); toggle(kind, code); }}
+              onPickLeaf={(itemId, nodeId) => { setActiveNodeId(nodeId); open(itemId); }}
+              registerNodeRef={(nodeId, el) => { if (el) nodeRefs.current.set(nodeId, el); else nodeRefs.current.delete(nodeId); }}
+              getRowDetails={() => ({})}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The English side of Practice Studio: the same 3-pane shell as Math (sidebar with subject picker and tree,
+ * header with theme toggle, centre, collapsible right panel), wrapped around the English pages.
+ */
+export function EnglishShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? "/english";
+  const params = useSearchParams();
+  const { theme, handleToggleTheme } = useTheme();
+  const hrefs = useSubjectHrefs();
+  const panels = useShellPanels();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerDescId = useId();
+  const currentRowId = englishRowIdForPath(pathname, params?.get("unit") ?? null) || "";
+  const here = useMemo(() => {
+    const unit = params?.get("unit");
+    return pathname === "/english/practice" && unit ? `${pathname}?unit=${unit}` : pathname;
+  }, [pathname, params]);
+
+  // Remember the last English page so `/english` can reopen it.
+  useEffect(() => { if (isEnglishHref(here)) saveLastEnglishHref(here); }, [here]);
+  useEffect(() => setDrawerOpen(false), [pathname]);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  return (
+    <TooltipProvider>
+      <div className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 transition-colors">
+        <StudioSidebarFrame
+          isOpen={panels.isSidebarOpen}
+          onToggle={() => panels.setSidebarOpen((prev) => !prev)}
+          current="english"
+          mathHref={hrefs.mathHref}
+          codeHref={hrefs.codeHref}
+        >
+          <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} />
+        </StudioSidebarFrame>
+
+        <div className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-hidden">
+          <StudioHeaderFrame
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            leading={(
+              <>
+                <StudioSidebarOpeners
+                  isSidebarOpen={panels.isSidebarOpen}
+                  onOpenDesktopSidebar={() => panels.setSidebarOpen(true)}
+                  onOpenSidebarDrawer={() => setDrawerOpen(true)}
+                />
+                <span className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-200 truncate pl-0.5">English</span>
+              </>
+            )}
+            beforeTheme={<NewWordIconButton />}
+            afterPlayground={(
+              <StudioRightPanelToggle
+                label={RIGHT_PANEL_LABEL}
+                isOpen={panels.isRightPanelOpen}
+                onClick={panels.toggleRightPanel}
+                className="max-lg:hidden"
+              />
+            )}
+          />
+          <div className="flex-1 min-h-0 flex">
+            <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-zinc-900">
+              <div className="flex-1 lg:overflow-y-auto px-4 sm:px-8 py-5 sm:py-6">
+                <div className="mx-auto w-full max-w-[720px]">{children}</div>
+              </div>
+            </div>
+            {/* Reserved for later: nothing to show here yet. */}
+            <StudioRightPanelFrame
+              label={RIGHT_PANEL_LABEL}
+              isOpen={panels.isRightPanelOpen}
+              settledClosed={panels.rightSettledClosed}
+              onSettledClosed={() => panels.setRightSettledClosed(true)}
+            />
+          </div>
+        </div>
+
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent
+            side="left"
+            overlayClassName="lg:hidden"
+            aria-modal="true"
+            aria-label="Practice navigation"
+            aria-describedby={drawerDescId}
+            className="lg:hidden p-0 overflow-hidden bg-surface-panel flex flex-col"
+          >
+            <DrawerTitle className="sr-only">Practice navigation</DrawerTitle>
+            <DrawerDescription id={drawerDescId} className="sr-only">Switch subject or browse English units.</DrawerDescription>
+            <StudioSidebarFrame
+              embedded
+              current="english"
+              mathHref={hrefs.mathHref}
+              codeHref={hrefs.codeHref}
+            >
+              <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} />
+            </StudioSidebarFrame>
+          </DrawerContent>
+        </Drawer>
+      </div>
+    </TooltipProvider>
+  );
+}

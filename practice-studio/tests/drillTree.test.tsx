@@ -142,6 +142,8 @@ const labItems = normalizeLabPickerItems([
 assert.equal(classifyPickerItemType(mathItems[0]), "chapter-mixed");
 assert.equal(classifyPickerItemType(mathItems[2]), "math-unit");
 assert.equal(classifyPickerItemType(codeDrill), "code-unit");
+assert.equal(classifyPickerItemType({ kind: "drill", subject: "ENG", unitCode: "ENG-T01-C01-U01" }), "english-unit");
+assert.equal(classifyPickerItemType({ kind: "drill", subject: "MATH", unitCode: "MTH-T01-C01-U01" }), "math-unit");
 assert.equal(classifyPickerItemType(labItems[0]), "lab");
 
 assert.equal(getPickerStatusLabel("Ready"), "Not started");

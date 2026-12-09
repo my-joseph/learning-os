@@ -71,3 +71,5 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
 --test tests/englishPracticeClient.test.tsx
 --test tests/curriculumTree.test.tsx
+--test tests/englishShell.test.tsx
+NODE_OPTIONS=--conditions=react-server --test tests/englishCurriculumApi.test.ts

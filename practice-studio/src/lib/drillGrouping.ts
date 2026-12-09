@@ -804,7 +804,7 @@ export function clampKeyboardIndex(
   return autoSelectFirst ? 0 : -1;
 }
 
-export type DrillTypeIconKind = "math-unit" | "code-unit" | "chapter-mixed" | "lab";
+export type DrillTypeIconKind = "math-unit" | "code-unit" | "english-unit" | "chapter-mixed" | "lab";
 
 /** Return true when `unitCode` represents a chapter-level mixed drill (no `-U##` unit suffix). */
 export function isChapterMixedUnitCode(unitCode: string): boolean {
@@ -819,9 +819,9 @@ export function classifyPickerItemType(
   if (isChapterMixedUnitCode(item.unitCode) || isBridgeScopeCode(item.unitCode)) {
     return "chapter-mixed";
   }
-  if (item.subject === "PRG" || item.unitCode.trim().toUpperCase().startsWith("PRG-")) {
-    return "code-unit";
-  }
+  const unit = item.unitCode.trim().toUpperCase();
+  if (item.subject === "ENG" || unit.startsWith("ENG-")) return "english-unit";
+  if (item.subject === "PRG" || unit.startsWith("PRG-")) return "code-unit";
   return "math-unit";
 }
 

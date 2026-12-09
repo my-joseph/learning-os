@@ -173,13 +173,11 @@ export function CurriculumTreeGroups({
   const renderEmptyUnitRow = (unitCode: string, unitTitle: string) => {
     const label = curriculumTitle(unitTitle, "unit", unitCode);
     const nodeId = `${scope === "labs" ? "lab:" : ""}empty-unit:${unitCode}`;
+    // Same dot slot as a clickable unit row, so a greyed unit lines up with its siblings.
     const leading = (
-      <>
-        <span className="size-space-3_5 shrink-0" aria-hidden="true" />
-        <span className="inline-flex items-center justify-center size-space-3_5 shrink-0" aria-hidden="true">
-          <span className={`size-space-2 rounded-full ${statusTone.notTried.dot}`} />
-        </span>
-      </>
+      <span className="inline-flex items-center justify-center size-space-3_5 shrink-0" aria-hidden="true">
+        <span className={`size-space-2 rounded-full ${statusTone.notTried.dot}`} />
+      </span>
     );
     const hint = <span className="sr-only">{`, ${EMPTY_UNIT_LABEL}`}</span>;
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/shadcn/Button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/shadcn/Collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/shadcn/Dialog";
 import { Input, inputVariants } from "@/components/ui/shadcn/Input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/shadcn/Tooltip";
 import { cn } from "@/lib/cn";
 import { statusTone, warningTone } from "@/lib/statusTone";
 
@@ -55,6 +56,20 @@ export function NewWordButton({ variant = "outline", size = "sm", onAdded, onOpe
       <Plus aria-hidden="true" className="size-4" /> New word
     </Button>
   } />;
+}
+
+/** Icon-only "+" for the Studio header: opens the same dialog. 44px target, label and tooltip "New word". */
+export function NewWordIconButton({ onAdded, onOpenChange }: AddedProps & { onOpenChange?: (open: boolean) => void }) {
+  return <Tooltip>
+    <NewWordDialog onAdded={onAdded} onOpenChange={onOpenChange} trigger={
+      <TooltipTrigger asChild>
+        <Button type="button" variant="headerUtility" size="headerIcon" aria-label="New word" className="min-h-touch min-w-touch">
+          <Plus aria-hidden="true" className="size-space-4" />
+        </Button>
+      </TooltipTrigger>
+    } />
+    <TooltipContent side="bottom">New word</TooltipContent>
+  </Tooltip>;
 }
 
 function Chips({ label, options, selected, onSelect }: {

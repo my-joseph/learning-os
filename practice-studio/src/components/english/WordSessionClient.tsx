@@ -62,7 +62,7 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
 }
 
 function Shell({ children, onAdded }: { children: React.ReactNode; onAdded: () => void }) {
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <p className="font-mono text-xs text-foreground-secondary"><a href="/english" className="underline underline-offset-2">English</a> · My words</p>
