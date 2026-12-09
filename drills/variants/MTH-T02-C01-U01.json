@@ -12178,6 +12178,1861 @@
       "fingerprint": "t02-c01-u01-denominator-conjugate-sign-error-trap|reverse|re((k + #*I)/(k - #*I)) = #/#",
       "parentDrillId": "DRL-MTH-T02-C01-U01-09",
       "parentProblemId": "Q10"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-04",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-subtracting-complex-numbers",
+      "context": "",
+      "prompt": "Simplify $(13 - 5i) - (6 - 8i) - (1 + 9i)$ and write the result as $a + bi$",
+      "display": "(13 - 5i) - (6 - 8i) - (1 + 9i)",
+      "plainText": "(13-5*I) - (6-8*I) - (1+9*I)",
+      "givens": {
+        "a1": 13,
+        "b1": -5,
+        "a2": 6,
+        "b2": -8,
+        "a3": 1,
+        "b3": 9
+      },
+      "constants": {
+        "m1": 1
+      },
+      "trapGivens": [
+        13,
+        6,
+        1,
+        5,
+        8,
+        9
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "6 - 6*I",
+        "tolerance": 0
+      },
+      "answerPlain": "6 - 6i",
+      "answerDisplay": "6 - 6i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "(13-6-1) + (-5 + (-8) + (9))*I",
+      "trapValue": "6 - 4*I",
+      "verify": {
+        "source": "(13-6-1) + (-5 - (-8) - (9))*I",
+        "trapValue": "6 - 4*I"
+      },
+      "checkpointHint": "Each minus sign applies to everything inside the bracket that follows it, not only to the first term.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "13 - 5i - 6 + 8i - 1 - 9i",
+          "explain": "Remove the brackets, applying each minus sign to both the real part and the imaginary part of the bracket it precedes",
+          "eq": [
+            "(13-5*I)-(6-8*I)-(1+9*I)",
+            "13-5*I-6+8*I-1-9*I"
+          ],
+          "group": "Remove the brackets"
+        },
+        {
+          "latex": "(13 - 6 - 1) + (-5 + 8 - 9)i",
+          "explain": "Group the real terms and the imaginary terms",
+          "eq": [
+            "13-5*I-6+8*I-1-9*I",
+            "(13-6-1)+(-5+8-9)*I"
+          ],
+          "group": "Remove the brackets"
+        },
+        {
+          "latex": "6 + (-5 + 8 - 9)i",
+          "explain": "Combine the real parts",
+          "eq": [
+            "(13-6-1)+(-5+8-9)*I",
+            "6+(-5+8-9)*I"
+          ],
+          "group": "Combine the parts"
+        },
+        {
+          "latex": "6 - 6i",
+          "explain": "Combine the imaginary parts and write the result as $a + bi$",
+          "eq": [
+            "6+(-5+8-9)*I",
+            "6 - 6*I"
+          ],
+          "val": "6 - 6*I",
+          "group": "Combine the parts"
+        }
+      ],
+      "figureWaiver": "The task is pure symbolic subtraction of bracketed expressions; a plane figure of the operands would reveal the answer.",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved independently and the answer matches; same archetype, level and sub-skill as its parent with fresh numbers; trap and steps are correct and the step floor is met."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-04",
+      "sourceArchetype": "t02-c01-u01-subtracting-complex-numbers",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q01",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|direct|(#-#*I) - (#-#*I) - (#+#*I)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-05",
+      "level": 2,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-subtracting-complex-numbers",
+      "context": "",
+      "prompt": "Find the real number $k$ for which the imaginary part of $(7 + ki) - (3 - 2ki)$ equals $66$",
+      "display": "\\operatorname{Im}\\left[(7 + ki) - (3 - 2ki)\\right] = 66",
+      "plainText": "im((7 + k*I) - (3 - 2*k*I)) = 66",
+      "givens": {
+        "a": 7,
+        "b": 3,
+        "m": 2,
+        "T": 66
+      },
+      "constants": {},
+      "trapGivens": [
+        66,
+        2,
+        7,
+        3
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "22",
+        "tolerance": 0
+      },
+      "answerPlain": "22",
+      "answerDisplay": "22",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap",
+      "trapDerivation": "66/(1-2)",
+      "trapValue": "-66",
+      "verify": {
+        "source": "66/(1+2)",
+        "trapValue": "-66"
+      },
+      "checkpointHint": "Remove the second bracket first, and let its minus sign reach both of its terms.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(7 + ki) - (3 - 2ki) = 7 + ki - 3 + 2ki",
+          "explain": "Remove the brackets, applying the minus sign to both terms of the second bracket",
+          "eq": [
+            "(7+22*I)-(3-2*22*I)",
+            "7+22*I-3+2*22*I"
+          ],
+          "group": "Write the imaginary part"
+        },
+        {
+          "latex": "(7 - 3) + (k + 2k)i",
+          "explain": "Group the real terms and the imaginary terms",
+          "eq": [
+            "7+22*I-3+2*22*I",
+            "(7-3)+(22+2*22)*I"
+          ],
+          "group": "Write the imaginary part"
+        },
+        {
+          "latex": "\\operatorname{Im} = k + 2k",
+          "explain": "The imaginary part is the sum of the two imaginary terms",
+          "eq": [
+            "22+2*22",
+            "22+2*22"
+          ],
+          "group": "Write the imaginary part"
+        },
+        {
+          "latex": "\\operatorname{Im} = 3k",
+          "explain": "Combine the like terms in the imaginary part",
+          "eq": [
+            "22+2*22",
+            "3*22"
+          ],
+          "group": "Write the imaginary part"
+        },
+        {
+          "latex": "3k = 66",
+          "explain": "Set the imaginary part equal to the given value",
+          "eq": [
+            "3*22",
+            "66"
+          ],
+          "group": "Solve for k"
+        },
+        {
+          "latex": "k = \\frac{66}{3}",
+          "explain": "Divide both sides by $3$",
+          "eq": [
+            "66/3",
+            "22"
+          ],
+          "op": "÷3",
+          "group": "Solve for k"
+        },
+        {
+          "latex": "k = 22",
+          "explain": "Evaluate the quotient to find $k$",
+          "eq": [
+            "22",
+            "22"
+          ],
+          "val": "22",
+          "group": "Solve for k"
+        }
+      ],
+      "figureWaiver": "The task is pure symbolic subtraction of bracketed expressions; a plane figure of the operands would reveal the answer.",
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved independently and the answer matches; a genuine same-level reverse variant of its parent; trap derivation reproduces the undistributed-minus error."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-05",
+      "sourceArchetype": "t02-c01-u01-subtracting-complex-numbers",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q02",
+      "levelLabel": "Level 2 - Standard Exam",
+      "fingerprint": "t02-c01-u01-forgot-to-distribute-negative-to-imaginary-trap|reverse|im((# + k*I) - (# - #*k*I)) = #"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-04",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-real-or-pure-imaginary-condition",
+      "context": "",
+      "prompt": "Find the real number $k$ for which $(k + 2 - 8i)\\left((k - 2) + (k - 2)i\\right)$ is purely imaginary",
+      "display": "(k + 2 - 8i)\\left((k - 2) + (k - 2)i\\right)\\ \\text{purely imaginary}",
+      "plainText": "(k + 2 - 8*I)*((k - 2) + (k - 2)*I) is purely imaginary",
+      "givens": {
+        "a": 2,
+        "b": 8
+      },
+      "constants": {},
+      "trapGivens": [
+        2,
+        8
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "-10",
+        "tolerance": 0
+      },
+      "answerPlain": "-10",
+      "answerDisplay": "-10",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-pure-imaginary-wrong-part-trap",
+      "trapDerivation": "8 - 2",
+      "trapValue": "6",
+      "verify": {
+        "source": "-(2 + 8)",
+        "trapValue": "6"
+      },
+      "checkpointHint": "Decide which part of the product must vanish, then check that the other part does not vanish too.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "(k + 2 - 8i)\\left((k - 2) + (k - 2)i\\right)",
+          "explain": "Write the product whose real part must vanish",
+          "group": "Expand the product"
+        },
+        {
+          "latex": "\\left[(k + 2)(k - 2) + 8(k - 2)\\right] + \\left[(k + 2)(k - 2) - 8(k - 2)\\right]i",
+          "explain": "Expand the product of the two complex numbers into a real part and an imaginary part",
+          "eq": [
+            "(-10+2-8*I)*((-10-2)+(-10-2)*I)",
+            "((-10+2)*(-10-2)+8*(-10-2))+((-10+2)*(-10-2)-8*(-10-2))*I"
+          ],
+          "group": "Expand the product",
+          "work": [
+            "(k + 2)(k - 2) + (k + 2)(k - 2)i - 8(k - 2)i - 8(k - 2)i^{2}",
+            "(k + 2)(k - 2) + (k + 2)(k - 2)i - 8(k - 2)i + 8(k - 2)"
+          ]
+        },
+        {
+          "latex": "(k - 2)(k + 2 + 8)",
+          "explain": "Factor out $k - 2$ from the real part",
+          "eq": [
+            "(-10+2)*(-10-2)+8*(-10-2)",
+            "(-10-2)*(-10+2+8)"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "(k - 2)(k + 2 + 8) = 0",
+          "explain": "A purely imaginary number has real part zero",
+          "eq": [
+            "(-10-2)*(-10+2+8)",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "k - 2 = 0",
+          "explain": "A product is zero when a factor is zero, so set the first factor to zero",
+          "eq": [
+            "2-2",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "k + 2 + 8 = 0",
+          "explain": "Set the second factor to zero",
+          "eq": [
+            "-10+2+8",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "k \\in \\{2, -10\\}",
+          "explain": "Both factors give a candidate value of $k$",
+          "eq": [
+            "(2-2)*(2+10)",
+            "(-10-2)*(-10+10)"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "(2 + 2)(2 - 2) - 8(2 - 2) = 0",
+          "explain": "At $k = 2$ the imaginary part is also zero, so the product is zero",
+          "eq": [
+            "(2+2)*(2-2)-8*(2-2)",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "k = 2\\text{ rejected}",
+          "explain": "Zero is not purely imaginary, so reject $k = 2$",
+          "eq": [
+            "(2-2)",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "(-10 + 2)(-10 - 2) - 8(-10 - 2) = 192",
+          "explain": "At the other value the imaginary part is nonzero, so the product is purely imaginary",
+          "eq": [
+            "(-10+2)*(-10-2)-8*(-10-2)",
+            "192"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "(-10 - 2)(-10 + 10) = 0",
+          "explain": "Substitute the remaining value into the real-part equation to confirm it holds",
+          "eq": [
+            "(-10-2)*(-10+10)",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "k = -10",
+          "explain": "Keep the value that passes the nonzero check",
+          "eq": [
+            "-10",
+            "-10"
+          ],
+          "val": "-10",
+          "group": "Check the imaginary part"
+        }
+      ],
+      "blindSolve": {
+        "answer": "-10",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": false,
+        "steps": 5,
+        "edgeRejected": "k=2 makes the product 0, not purely imaginary"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved again and the answer matches; the same visible expansion, imaginary-square replacement and separate factoring line as the parent are now present. Edge rejection is genuine and it remains a same-level variant."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-04",
+      "sourceArchetype": "t02-c01-u01-real-or-pure-imaginary-condition",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q03",
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "fingerprint": "t02-c01-u01-pure-imaginary-wrong-part-trap|reverse|(k + # - #*I)*((k - #) + (k - #)*I) is purely imaginary"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-05",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-real-or-pure-imaginary-condition",
+      "context": "",
+      "prompt": "Find the real number $k$ for which $\\dfrac{(k - 7) + (k - 7)(k + 17)i}{1 + i}$ is purely imaginary",
+      "display": "\\frac{(k - 7) + (k - 7)(k + 17)i}{1 + i}\\ \\text{purely imaginary}",
+      "plainText": "((k - 7) + (k - 7)*(k + 17)*I)/(1 + I) is purely imaginary",
+      "givens": {
+        "r": 7,
+        "u": 17,
+        "one": 1
+      },
+      "constants": {},
+      "trapGivens": [
+        7,
+        17,
+        1
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "-18",
+        "tolerance": 0
+      },
+      "answerPlain": "-18",
+      "answerDisplay": "-18",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-pure-imaginary-wrong-part-trap",
+      "trapDerivation": "-(17 - 1)",
+      "trapValue": "-16",
+      "verify": {
+        "source": "-(17 + 1)",
+        "trapValue": "-16"
+      },
+      "checkpointHint": "Rationalise the denominator first, decide which part must vanish, then check that the other part does not vanish too.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{\\left[(k - 7) + (k - 7)(k + 17)i\\right](1 - i)}{(1 + i)(1 - i)}",
+          "explain": "Multiply the numerator and the denominator by the conjugate of $1 + i$",
+          "eq": [
+            "((-18-7)+(-18-7)*(-18+17)*I)/(1+I)",
+            "((-18-7)+(-18-7)*(-18+17)*I)*(1-I)/((1+I)*(1-I))"
+          ],
+          "group": "Rationalise"
+        },
+        {
+          "latex": "(1 + i)(1 - i) = 2",
+          "explain": "Use $(1 + i)(1 - i) = 2$ for the denominator",
+          "eq": [
+            "(1+I)*(1-I)",
+            "2"
+          ],
+          "group": "Rationalise"
+        },
+        {
+          "latex": "\\left[(k - 7) + (k - 7)(k + 17)i\\right](1 - i)",
+          "explain": "Expand the numerator on its own",
+          "group": "Rationalise"
+        },
+        {
+          "latex": "\\left[(k - 7) + (k - 7)(k + 17)\\right] + \\left[(k - 7)(k + 17) - (k - 7)\\right]i",
+          "explain": "Collect the real and imaginary parts of the numerator",
+          "eq": [
+            "((-18-7)+(-18-7)*(-18+17)*I)*(1-I)",
+            "((-18-7)+(-18-7)*(-18+17))+((-18-7)*(-18+17)-(-18-7))*I"
+          ],
+          "group": "Rationalise",
+          "work": [
+            "(k - 7) - (k - 7)i + (k - 7)(k + 17)i - (k - 7)(k + 17)i^{2}",
+            "(k - 7) - (k - 7)i + (k - 7)(k + 17)i + (k - 7)(k + 17)"
+          ]
+        },
+        {
+          "latex": "\\frac{(k - 7) + (k - 7)(k + 17)}{2} + \\frac{(k - 7)(k + 17) - (k - 7)}{2}i",
+          "explain": "Divide each part by the denominator to write the quotient as $a + bi$",
+          "eq": [
+            "((-18-7)+(-18-7)*(-18+17)*I)*(1-I)/2",
+            "((-18-7)+(-18-7)*(-18+17))/2+((-18-7)*(-18+17)-(-18-7))/2*I"
+          ],
+          "group": "Rationalise"
+        },
+        {
+          "latex": "\\frac{(k - 7)(1 + k + 17)}{2}",
+          "explain": "Factor $k - 7$ out of the real part",
+          "eq": [
+            "((-18-7)+(-18-7)*(-18+17))/2",
+            "(-18-7)*(1+-18+17)/2"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "\\frac{(k - 7)(1 + k + 17)}{2} = 0",
+          "explain": "A purely imaginary number has real part zero",
+          "eq": [
+            "(-18-7)*(1+-18+17)/2",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "k - 7 = 0",
+          "explain": "A product is zero when a factor is zero, so set the first factor to zero",
+          "eq": [
+            "7-7",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "1 + k + 17 = 0",
+          "explain": "Set the second factor to zero",
+          "eq": [
+            "1+-18+17",
+            "0"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "k \\in \\{7, -18\\}",
+          "explain": "Both factors give a candidate value of $k$",
+          "eq": [
+            "(7-7)*(7+18)",
+            "(-18-7)*(-18+18)"
+          ],
+          "group": "Real part zero"
+        },
+        {
+          "latex": "\\frac{(7 - 7)(7 + 17)-(7 - 7)}{2} = 0",
+          "explain": "At $k = 7$ the imaginary part is also zero, so the quotient is zero",
+          "eq": [
+            "((7-7)*(7+17)-(7-7))/2",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "k = 7\\text{ rejected}",
+          "explain": "Zero is not purely imaginary, so reject $k = 7$",
+          "eq": [
+            "(7-7)",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "\\frac{(-18 - 7)(-18 + 17) - (-18 - 7)}{2} = 25",
+          "explain": "At the other value the imaginary part is nonzero, so the quotient is purely imaginary",
+          "eq": [
+            "((-18-7)*(-18+17)-(-18-7))/2",
+            "25"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "(-18 - 7)(-18 + 18) = 0",
+          "explain": "Substitute the remaining value into the real-part equation to confirm it holds",
+          "eq": [
+            "(-18-7)*(-18+18)",
+            "0"
+          ],
+          "group": "Check the imaginary part"
+        },
+        {
+          "latex": "k = -18",
+          "explain": "Keep the value that passes the nonzero check",
+          "eq": [
+            "-18",
+            "-18"
+          ],
+          "val": "-18",
+          "group": "Check the imaginary part"
+        }
+      ],
+      "blindSolve": {
+        "answer": "-18",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 6,
+        "edgeRejected": "k = 7 makes the whole quotient 0 (imaginary part 0), so it is not purely imaginary"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved again and the answer matches; the numerator expansion with the imaginary-square replacement and the separate factor and zero lines are now shown. Edge rejection is genuine and the trap fits its tag."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-05",
+      "sourceArchetype": "t02-c01-u01-real-or-pure-imaginary-condition",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q04",
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "fingerprint": "t02-c01-u01-pure-imaginary-wrong-part-trap|reverse|((k - #) + (k - #)*(k + #)*I)/(# + I) is purely imaginary"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-04",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-complex-conjugates-modulus",
+      "context": "",
+      "prompt": "Find the real number $x$ that satisfies $|x + 12i| = 3x - 28$",
+      "display": "\\left|x + 12i\\right| = 3x - 28",
+      "plainText": "abs(x + 12*I) = 3*x - 28",
+      "givens": {
+        "a": 12,
+        "m": 3,
+        "c": 28
+      },
+      "constants": {
+        "one": 1
+      },
+      "trapGivens": [
+        12,
+        3,
+        28
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "16",
+        "tolerance": 0
+      },
+      "answerPlain": "16",
+      "answerDisplay": "16",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "t02-c01-u01-extraneous-modulus-root-trap",
+      "trapDerivation": "(3*28 - sqrt((3*28)^2 - (3^2-1)*(28^2-12^2)))/(3^2-1)",
+      "trapValue": "5",
+      "verify": {
+        "source": "(3*28 + sqrt((3*28)^2 - (3^2-1)*(28^2-12^2)))/(3^2-1)",
+        "trapValue": "5"
+      },
+      "checkpointHint": "Square to remove the modulus, solve, then test every root against the original equation.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "\\sqrt{x^2 + 144} = 3x - 28",
+          "explain": "The modulus of $x + 12i$ is the square root of the sum of squares",
+          "eq": [
+            "sqrt(16^2+144)",
+            "3*16-28"
+          ],
+          "group": "Remove the modulus"
+        },
+        {
+          "latex": "x^2 + 144 = (3x - 28)^2",
+          "explain": "Square both sides",
+          "eq": [
+            "16^2+144",
+            "(3*16-28)^2"
+          ],
+          "group": "Remove the modulus"
+        },
+        {
+          "latex": "x^2 + 144 = 9x^2 - 168x + 784",
+          "explain": "Expand the square on the right side",
+          "eq": [
+            "(3*16-28)^2",
+            "9*16^2-168*16+784"
+          ],
+          "group": "Remove the modulus"
+        },
+        {
+          "latex": "8x^2 - 168x + 640 = 0",
+          "explain": "Move every term to one side",
+          "eq": [
+            "8*16^2-168*16+640",
+            "0"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "\\Delta = 168^2 - 4(8)(640)",
+          "explain": "Write the discriminant of the quadratic",
+          "eq": [
+            "168^2-4*8*640",
+            "168^2-4*8*640"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "\\Delta = 7744",
+          "explain": "Evaluate the discriminant",
+          "eq": [
+            "168^2-4*8*640",
+            "7744"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "\\sqrt{7744} = 88",
+          "explain": "Take the square root of the discriminant",
+          "eq": [
+            "88^2",
+            "7744"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "x = \\frac{168 \\pm 88}{16}",
+          "explain": "Apply the quadratic formula",
+          "eq": [
+            "(168+88)/16",
+            "16"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "x \\in \\{16, 5\\}",
+          "explain": "Evaluate both roots",
+          "eq": [
+            "(168-88)/16",
+            "5/1"
+          ],
+          "group": "Solve the quadratic"
+        },
+        {
+          "latex": "3\\cdot5 - 28 < 0",
+          "explain": "A modulus cannot be negative, so check the sign of the right side at the smaller root",
+          "eq": [
+            "3*(5/1)-28",
+            "-13"
+          ],
+          "group": "Check the roots"
+        },
+        {
+          "latex": "x = 5\\text{ rejected}",
+          "explain": "Reject the extraneous root created by squaring",
+          "eq": [
+            "3*(5/1)-28",
+            "-13"
+          ],
+          "group": "Check the roots"
+        },
+        {
+          "latex": "3\\cdot16 - 28 = 20 > 0",
+          "explain": "The larger root keeps the right side positive",
+          "eq": [
+            "3*16-28",
+            "20"
+          ],
+          "group": "Check the roots"
+        },
+        {
+          "latex": "\\sqrt{16^2 + 144} = 3(16) - 28",
+          "explain": "Substitute the remaining root into the original equation to confirm it holds",
+          "eq": [
+            "sqrt(16^2+144)",
+            "3*16-28"
+          ],
+          "group": "Check the roots"
+        },
+        {
+          "latex": "x = 16",
+          "explain": "Keep the root that satisfies the original equation",
+          "eq": [
+            "16",
+            "16"
+          ],
+          "val": "16",
+          "group": "Check the roots"
+        }
+      ],
+      "figureWaiver": "The unknown is a real parameter or a number fixed by an equation; no operand point exists to plot without revealing the answer.",
+      "blindSolve": {
+        "answer": "16",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": false,
+        "steps": 6,
+        "edgeRejected": "x=5 makes 3x-28=-13<0, extraneous after squaring"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved independently and the answer matches; the extraneous root from squaring is genuinely rejected; trap and verify source evaluate as stated; same-level variant of its parent."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-04",
+      "sourceArchetype": "t02-c01-u01-complex-conjugates-modulus",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q05",
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "fingerprint": "t02-c01-u01-extraneous-modulus-root-trap|direct|abs(x + #*I) = #*x - #"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-05",
+      "level": 3,
+      "category": "Edge Cases",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-complex-conjugates-modulus",
+      "context": "",
+      "prompt": "A complex number $z$ satisfies $z + \\bar{z} = 10$ and $z\\bar{z} = 106$, and the imaginary part of $z$ is positive. Find $z$ in the form $a + bi$",
+      "display": "z + \\bar{z} = 10,\\quad z\\bar{z} = 106,\\quad \\operatorname{Im} z > 0",
+      "plainText": "z + conjugate(z) = 10, z*conjugate(z) = 106, im(z) > 0",
+      "givens": {
+        "S": 10,
+        "P": 106
+      },
+      "constants": {
+        "two": 2
+      },
+      "trapGivens": [
+        10,
+        106
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "5 + 9*I",
+        "tolerance": 0
+      },
+      "answerPlain": "5 + 9i",
+      "answerDisplay": "5 + 9i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-conjugate-sum-not-halved-trap",
+      "trapDerivation": "10 + sqrt(106-10^2)*I",
+      "trapValue": "10 + sqrt(6)*I",
+      "verify": {
+        "source": "10/2 + sqrt(106-(10/2)^2)*I",
+        "trapValue": "10 + sqrt(6)*I"
+      },
+      "checkpointHint": "Use the sum to find the real part and the product to find the imaginary part, then apply the sign condition.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z = x + yi",
+          "explain": "Write $z$ with real part $x$ and imaginary part $y$",
+          "group": "Find the real part"
+        },
+        {
+          "latex": "z + \\bar{z} = 2x",
+          "explain": "Add $z$ to its conjugate $x - yi$, so the imaginary parts cancel",
+          "eq": [
+            "(5+9*I)+(5-9*I)",
+            "2*5"
+          ],
+          "group": "Find the real part"
+        },
+        {
+          "latex": "2x = 10",
+          "explain": "Use the given sum",
+          "eq": [
+            "2*5",
+            "10"
+          ],
+          "group": "Find the real part"
+        },
+        {
+          "latex": "x = \\frac{10}{2}",
+          "explain": "Divide both sides by $2$",
+          "eq": [
+            "10/2",
+            "5"
+          ],
+          "op": "÷2",
+          "group": "Find the real part"
+        },
+        {
+          "latex": "x = 5",
+          "explain": "Evaluate the quotient",
+          "eq": [
+            "10/2",
+            "5"
+          ],
+          "group": "Find the real part"
+        },
+        {
+          "latex": "z\\bar{z} = x^2 + y^2",
+          "explain": "Multiply $z$ by its conjugate to get the sum of squares",
+          "eq": [
+            "(5+9*I)*(5-9*I)",
+            "5^2+9^2"
+          ],
+          "group": "Find the imaginary part"
+        },
+        {
+          "latex": "5^2 + y^2 = 106",
+          "explain": "Substitute the real part",
+          "eq": [
+            "5^2+9^2",
+            "106"
+          ],
+          "group": "Find the imaginary part"
+        },
+        {
+          "latex": "y^2 = 106 - 25",
+          "explain": "Subtract $25$ from both sides",
+          "eq": [
+            "9^2",
+            "106-25"
+          ],
+          "op": "-25",
+          "group": "Find the imaginary part"
+        },
+        {
+          "latex": "y^2 = 81",
+          "explain": "Evaluate the difference",
+          "eq": [
+            "106-25",
+            "81"
+          ],
+          "group": "Find the imaginary part"
+        },
+        {
+          "latex": "y = \\pm 9",
+          "explain": "Take both square roots",
+          "eq": [
+            "9^2",
+            "81"
+          ],
+          "group": "Find the imaginary part"
+        },
+        {
+          "latex": "y = 9",
+          "explain": "The imaginary part must be positive, so reject $y = -9$",
+          "eq": [
+            "9",
+            "9"
+          ],
+          "group": "Apply the sign condition"
+        },
+        {
+          "latex": "z = 5 + 9i",
+          "explain": "Substitute $x$ and $y$ into $z = x + yi$",
+          "eq": [
+            "5 + 9*I",
+            "5 + 9*I"
+          ],
+          "val": "5 + 9*I",
+          "group": "Apply the sign condition"
+        }
+      ],
+      "figureWaiver": "The unknown is a real parameter or a number fixed by an equation; no operand point exists to plot without revealing the answer.",
+      "blindSolve": {
+        "answer": "5 + 9i",
+        "ambiguous": false,
+        "setup": "given",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 4,
+        "edgeRejected": "b=-9 rejected, imaginary part must be positive"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved independently and the answer matches; same structure as its parent with the opposite sign condition, which rules out a genuine branch; trap fits the unhalved-sum tag."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-05",
+      "sourceArchetype": "t02-c01-u01-complex-conjugates-modulus",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q06",
+      "levelLabel": "Level 3 - Trap & Diagnostic",
+      "fingerprint": "t02-c01-u01-conjugate-sum-not-halved-trap|direct|z + conjugate(z) = #, z*conjugate(z) = #, im(z) > #"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-16",
+      "level": 4,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-quadratic-formula-complex-roots",
+      "context": "",
+      "prompt": "For real $k$, find the value of $k$ for which both roots of $x^2 + (k - 9)x + (k - 7)^2 - 261 = 0$ are nonreal and have modulus $10$",
+      "display": "x^2 + (k - 9)x + (k - 7)^2 - 261 = 0",
+      "plainText": "x^2 + (k - 9)*x + (k - 7)^2 - 261 = 0",
+      "givens": {
+        "linearShift": 9,
+        "constantShift": 7,
+        "constantOffset": 261,
+        "rootModulus": 10
+      },
+      "constants": {
+        "squareExponent": 2
+      },
+      "trapGivens": [
+        261,
+        10,
+        7
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "26",
+        "tolerance": 0
+      },
+      "answerPlain": "26",
+      "answerDisplay": "26",
+      "inputHint": "Enter the exact value of the parameter.",
+      "commonTrapTag": "t02-c01-u01-modulus-not-squared-trap",
+      "trapDerivation": "7 + sqrt(261 + 10)",
+      "trapValue": "7 + sqrt(271)",
+      "verify": {
+        "source": "7 + sqrt(261 + 10^2)",
+        "trapValue": "7 + sqrt(271)"
+      },
+      "checkpointHint": "Test your candidate against the original requirements.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z\\bar{z} = (k - 7)^2 - 261",
+          "explain": "The roots of a real quadratic that are nonreal form a conjugate pair, so their product is the constant term",
+          "eq": [
+            "(-17/2+sqrt(111)/2*I)*(-17/2-sqrt(111)/2*I)",
+            "(26-7)^2-261"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 7)^2 - 261 = 10^2",
+          "explain": "The product of a conjugate pair is the square of the common modulus",
+          "eq": [
+            "(26-7)^2-261",
+            "10^2"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 7)^2 = 10^2 + 261",
+          "explain": "Add $261$ to both sides",
+          "eq": [
+            "(26-7)^2",
+            "10^2+261"
+          ],
+          "op": "+261",
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 7)^2 = 361",
+          "explain": "Evaluate the sum",
+          "eq": [
+            "10^2+261",
+            "361"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "k - 7 = \\pm 19",
+          "explain": "Take both square roots",
+          "eq": [
+            "19^2",
+            "361"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "k \\in \\{-12, 26\\}",
+          "explain": "Isolate $k$ in both cases",
+          "eq": [
+            "(26-7)^2",
+            "(-12-7)^2"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "\\Delta(26) = (26 - 9)^2 - 4(10)^2",
+          "explain": "Substitute the larger candidate into the discriminant, using the constant term fixed by the modulus",
+          "eq": [
+            "(26-9)^2-4*10^2",
+            "(26-9)^2-4*10^2"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(26) = -111",
+          "explain": "Evaluate the discriminant",
+          "eq": [
+            "(26-9)^2-4*10^2",
+            "-111"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(26) < 0",
+          "explain": "A negative discriminant gives nonreal roots, so this candidate is allowed",
+          "eq": [
+            "-111",
+            "-(111)"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-12) = (-12 - 9)^2 - 4(10)^2",
+          "explain": "Substitute the other candidate into the discriminant",
+          "eq": [
+            "(-12-9)^2-4*10^2",
+            "(-12-9)^2-4*10^2"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-12) = 41",
+          "explain": "Evaluate the discriminant",
+          "eq": [
+            "(-12-9)^2-4*10^2",
+            "41"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-12) > 0",
+          "explain": "A positive discriminant gives two real roots, so reject this candidate",
+          "eq": [
+            "41",
+            "abs(41)"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "(26 - 7)^2 = 361",
+          "explain": "Substitute the remaining candidate into the squared equation to confirm it holds",
+          "eq": [
+            "(26-7)^2",
+            "361"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "k = 26",
+          "explain": "Keep the candidate that gives nonreal roots",
+          "eq": [
+            "26",
+            "26"
+          ],
+          "val": "26",
+          "group": "Test the candidates"
+        }
+      ],
+      "blindSolve": {
+        "answer": "26",
+        "ambiguous": false,
+        "setup": "model",
+        "strategy": "choose",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 5,
+        "edgeRejected": "k=-12 gives discriminant 41>0, real roots"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved independently and the answer matches; discriminant test genuinely rejects the other candidate; trap fits the unsquared-modulus tag; a genuine same-level variant."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-16",
+      "sourceArchetype": "t02-c01-u01-quadratic-formula-complex-roots",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q07",
+      "levelLabel": "Level 4 - Applied Synthesis",
+      "fingerprint": "t02-c01-u01-modulus-not-squared-trap|reverse|x^# + (k - #)*x + (k - #)^# - # = #"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-17",
+      "level": 4,
+      "category": "Core Skill",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-quadratic-formula-complex-roots",
+      "context": "",
+      "prompt": "For real $k$, both roots of $x^2 + (k - 15)x + (k - 2)^2 - 336 = 0$ are nonreal and have modulus $5$ each. Find the root with positive imaginary part, in the form $a + bi$",
+      "display": "x^2 + (k - 15)x + (k - 2)^2 - 336 = 0",
+      "plainText": "x^2 + (k - 15)*x + (k - 2)^2 - 336 = 0",
+      "givens": {
+        "linearShift": 15,
+        "constantShift": 2,
+        "constantOffset": 336,
+        "rootModulus": 5
+      },
+      "constants": {
+        "squareExponent": 2,
+        "derivedParameter": 21,
+        "two": 2
+      },
+      "trapGivens": [
+        21,
+        15,
+        5
+      ],
+      "answerSpec": {
+        "type": "complex",
+        "value": "-3 + 4*I",
+        "tolerance": 0
+      },
+      "answerPlain": "-3 + 4i",
+      "answerDisplay": "-3 + 4i",
+      "inputHint": "Enter the answer as a + bi",
+      "commonTrapTag": "t02-c01-u01-linear-coefficient-sign-dropped-trap",
+      "trapDerivation": "(21 - 15)/2 + sqrt(4*5^2 - (21 - 15)^2)/2*I",
+      "trapValue": "3 + 4*I",
+      "verify": {
+        "source": "-(21 - 15)/2 + sqrt(4*5^2 - (21 - 15)^2)/2*I",
+        "trapValue": "3 + 4*I"
+      },
+      "checkpointHint": "Test your candidate against the original requirements.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "z\\bar{z} = (k - 2)^2 - 336",
+          "explain": "The roots of a real quadratic that are nonreal form a conjugate pair, so their product is the constant term",
+          "eq": [
+            "(-6/2+sqrt(64)/2*I)*(-6/2-sqrt(64)/2*I)",
+            "(21-2)^2-336"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 2)^2 - 336 = 5^2",
+          "explain": "The product of a conjugate pair is the square of the common modulus",
+          "eq": [
+            "(21-2)^2-336",
+            "5^2"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 2)^2 = 5^2 + 336",
+          "explain": "Add $336$ to both sides",
+          "eq": [
+            "(21-2)^2",
+            "5^2+336"
+          ],
+          "op": "+336",
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "(k - 2)^2 = 361",
+          "explain": "Evaluate the sum",
+          "eq": [
+            "5^2+336",
+            "361"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "k - 2 = \\pm 19",
+          "explain": "Take both square roots",
+          "eq": [
+            "19^2",
+            "361"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "k \\in \\{-17, 21\\}",
+          "explain": "Isolate $k$ in both cases",
+          "eq": [
+            "(21-2)^2",
+            "(-17-2)^2"
+          ],
+          "group": "Use the modulus"
+        },
+        {
+          "latex": "\\Delta(21) = (21 - 15)^2 - 4(5)^2",
+          "explain": "Substitute the larger candidate into the discriminant, using the constant term fixed by the modulus",
+          "eq": [
+            "(21-15)^2-4*5^2",
+            "(21-15)^2-4*5^2"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(21) = -64",
+          "explain": "Evaluate the discriminant",
+          "eq": [
+            "(21-15)^2-4*5^2",
+            "-64"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(21) < 0",
+          "explain": "A negative discriminant gives nonreal roots, so this candidate is allowed",
+          "eq": [
+            "-64",
+            "-(64)"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-17) = (-17 - 15)^2 - 4(5)^2",
+          "explain": "Substitute the other candidate into the discriminant",
+          "eq": [
+            "(-17-15)^2-4*5^2",
+            "(-17-15)^2-4*5^2"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-17) = 924",
+          "explain": "Evaluate the discriminant",
+          "eq": [
+            "(-17-15)^2-4*5^2",
+            "924"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "\\Delta(-17) > 0",
+          "explain": "A positive discriminant gives two real roots, so reject this candidate",
+          "eq": [
+            "924",
+            "abs(924)"
+          ],
+          "group": "Test the candidates"
+        },
+        {
+          "latex": "(21 - 2)^2 = 361",
+          "explain": "Substitute the remaining candidate into the squared equation to confirm it holds",
+          "eq": [
+            "(21-2)^2",
+            "361"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "k = 21",
+          "explain": "Keep the candidate that gives nonreal roots",
+          "eq": [
+            "21",
+            "21"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x^2 + (21 - 15)x + (21 - 2)^2 - 336 = 0",
+          "explain": "Substitute $k = 21$ into the quadratic",
+          "eq": [
+            "(-3+4*I)^2+(21-15)*(-3+4*I)+(21-2)^2-336",
+            "0"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x^2 + 6x + 25 = 0",
+          "explain": "Evaluate the coefficients",
+          "eq": [
+            "(-3+4*I)^2+6*(-3+4*I)+25",
+            "0"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x = \\frac{-6 \\pm \\sqrt{6^2 - 4(25)}}{2}",
+          "explain": "Apply the quadratic formula",
+          "eq": [
+            "(-6+sqrt(6^2-4*25))/2",
+            "-3 + 4*I"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x = \\frac{-6 \\pm 8i}{2}",
+          "explain": "The discriminant is negative, so its square root is imaginary",
+          "eq": [
+            "sqrt(-64)",
+            "8*I"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x \\in \\{-3 + 4i, -3 - 4i\\}",
+          "explain": "Divide each term by $2$ to list both roots",
+          "eq": [
+            "(-6+8*I)/2",
+            "-3 + 4*I"
+          ],
+          "group": "Find the roots"
+        },
+        {
+          "latex": "x = -3 + 4i",
+          "explain": "The question asks for the root with positive imaginary part",
+          "eq": [
+            "-3 + 4*I",
+            "-3 + 4*I"
+          ],
+          "val": "-3 + 4*I",
+          "group": "Find the roots"
+        }
+      ],
+      "blindSolve": {
+        "answer": "-3 + 4i",
+        "ambiguous": false,
+        "setup": "model",
+        "strategy": "choose",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 7,
+        "edgeRejected": "k=-17 gives discriminant 924>0, real roots"
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved again and the answer matches; retagged to the new dropped-linear-coefficient-sign trap, which fits the derivation. Discriminant check genuinely rejects a candidate; a genuine same-level variant."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-17",
+      "sourceArchetype": "t02-c01-u01-quadratic-formula-complex-roots",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q08",
+      "levelLabel": "Level 4 - Applied Synthesis",
+      "fingerprint": "t02-c01-u01-linear-coefficient-sign-dropped-trap|reverse|x^# + (k - #)*x + (k - #)^# - # = #"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-04",
+      "level": 4,
+      "category": "Applied Modeling",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-rlc-impedance-synthesis",
+      "context": "power_line_filter_test_branch",
+      "prompt": "A mains power-line filter test branch holds an ideal resistor, inductor, and capacitor in series. Driven at $390\\,\\mathrm{V}$ rms, the branch carries $6\\,\\mathrm{A}$ rms and dissipates $900\\,\\mathrm{W}$ of average power. At the test frequency the capacitor has a reactance magnitude of $16\\,\\Omega$ in this branch. What inductive reactance, in ohms, must the inductor have?",
+      "display": "Z = R + iX",
+      "plainText": "(390, 6, 900, 16)",
+      "givens": {
+        "voltage": 390,
+        "current": 6,
+        "power": 900,
+        "capacitiveReactance": 16
+      },
+      "constants": {
+        "derivedResistance": 25,
+        "targetMagnitude": 65
+      },
+      "trapGivens": [
+        65,
+        25,
+        16
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "76",
+        "tolerance": 0
+      },
+      "answerPlain": "76",
+      "answerDisplay": "76",
+      "inputHint": "Enter the exact reactance in ohms.",
+      "commonTrapTag": "t02-c01-u01-scalar-sum-of-impedance-trap",
+      "trapDerivation": "65 - 25 + 16",
+      "trapValue": "56",
+      "verify": {
+        "source": "16 + sqrt((390/6)^2 - (900/6^2)^2)",
+        "trapValue": "56"
+      },
+      "checkpointHint": "Test your candidate against the original requirements.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "I^2 R = P",
+          "explain": "Only the resistor dissipates average power in the ideal series branch",
+          "eq": [
+            "6^2*25",
+            "900"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "6^2 R = 900",
+          "explain": "Substitute the given power and current",
+          "eq": [
+            "6^2*25",
+            "900"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "36R = 900",
+          "explain": "Evaluate the squared current",
+          "eq": [
+            "36*25",
+            "900"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "R = \\frac{900}{36}",
+          "explain": "Divide both sides by the coefficient of $R$",
+          "eq": [
+            "900/36",
+            "25"
+          ],
+          "op": "÷36",
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "R = 25",
+          "explain": "Evaluate the resistance in ohms",
+          "eq": [
+            "25",
+            "900/6^2"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "|Z| = \\frac{390}{6}",
+          "explain": "Divide the supply rms voltage by the rms current to get the impedance magnitude",
+          "eq": [
+            "390/6",
+            "65"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "|Z| = 65",
+          "explain": "Evaluate the magnitude in ohms",
+          "eq": [
+            "65",
+            "390/6"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "Z = 25 + i(X_L - 16)",
+          "explain": "Add the impedances in series, with inductive reactance positive and capacitive reactance negative",
+          "eq": [
+            "25+I*76-I*16",
+            "25+I*(76-16)"
+          ],
+          "group": "Set up the equation"
+        },
+        {
+          "latex": "65^2 = 25^2 + (X_L - 16)^2",
+          "explain": "Equate the squared magnitude to the sum of the squares of the real and imaginary parts",
+          "eq": [
+            "(25+I*(76-16))*(25-I*(76-16))",
+            "25^2+(76-16)^2"
+          ],
+          "group": "Set up the equation"
+        },
+        {
+          "latex": "(X_L - 16)^2 = 65^2 - 25^2",
+          "explain": "Subtract the squared resistance from both sides",
+          "eq": [
+            "65^2-25^2",
+            "3600"
+          ],
+          "group": "Solve for X_L"
+        },
+        {
+          "latex": "(X_L - 16)^2 = 3600",
+          "explain": "Evaluate the right side",
+          "eq": [
+            "3600",
+            "65^2-25^2"
+          ],
+          "group": "Solve for X_L"
+        },
+        {
+          "latex": "X_L - 16 = \\pm 60",
+          "explain": "Take both real square-root branches for the net reactance",
+          "eq": [
+            "60^2",
+            "3600"
+          ],
+          "group": "Solve for X_L"
+        },
+        {
+          "latex": "X_L = 16 \\pm 60",
+          "explain": "Add the capacitor reactance magnitude to each branch",
+          "eq": [
+            "(16+60-16)^2",
+            "60^2"
+          ],
+          "group": "Solve for X_L"
+        },
+        {
+          "latex": "-44 < 0",
+          "explain": "Reject the lower branch, because a passive inductor has positive reactance",
+          "eq": [
+            "abs(16-60)",
+            "60-16"
+          ],
+          "group": "Check the branches"
+        },
+        {
+          "latex": "X_L = 76\\,\\Omega",
+          "explain": "Keep the positive branch",
+          "eq": [
+            "76",
+            "76"
+          ],
+          "val": "76",
+          "group": "Check the branches"
+        }
+      ],
+      "blindSolve": {
+        "answer": 76,
+        "ambiguous": false,
+        "setup": "model",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 5,
+        "edgeRejected": "X_L = 16 - 60 = -44 ohm (negative-reactance branch of |X_L - X_C| = 60; an inductive reactance cannot be negative)"
+      },
+      "contextCheck": {
+        "verdict": "ok",
+        "note": "Mains-level voltage, current and power are realistic for a power-line filter test branch, the series impedance, resistor-only power and magnitude relations are the real laws, and the story is needed because it supplies the power and current relations."
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved again and the answer matches; the new mains power-line filter story is physically coherent and the mathematics, trap and edge rejection are unchanged and correct. Remember to add the new context to the archetype's used contexts in the vault."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-04",
+      "sourceArchetype": "t02-c01-u01-rlc-impedance-synthesis",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q09",
+      "levelLabel": "Level 4 - Applied Synthesis",
+      "fingerprint": "t02-c01-u01-scalar-sum-of-impedance-trap|reverse|(#, #, #, #)"
+    },
+    {
+      "id": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-05",
+      "level": 4,
+      "category": "Applied Modeling",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "t02-c01-u01-rlc-impedance-synthesis",
+      "context": "induction_heater_series_branch",
+      "prompt": "An induction heater coil circuit has an ideal resistor, inductor, and capacitor in series. It is driven at $200\\,\\mathrm{V}$ rms and draws $4\\,\\mathrm{A}$ rms, and its power factor is $0.8$ at the test frequency. The inductor has a reactance of $22\\,\\Omega$ at that frequency. What capacitive reactance magnitude, in ohms, must the capacitor have?",
+      "display": "Z = R + iX",
+      "plainText": "(200, 4, 0.8, 22)",
+      "givens": {
+        "voltage": 200,
+        "current": 4,
+        "powerFactor": 0.8,
+        "inductiveReactance": 22
+      },
+      "constants": {
+        "derivedResistance": 40,
+        "targetMagnitude": 50
+      },
+      "trapGivens": [
+        50,
+        40,
+        22
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "52",
+        "tolerance": 0
+      },
+      "answerPlain": "52",
+      "answerDisplay": "52",
+      "inputHint": "Enter the exact reactance in ohms.",
+      "commonTrapTag": "t02-c01-u01-positive-reactance-only-trap",
+      "trapDerivation": "22 - sqrt(50^2 - 40^2)",
+      "trapValue": "-8",
+      "verify": {
+        "source": "22 + sqrt(50^2 - 40^2)",
+        "trapValue": "-8"
+      },
+      "checkpointHint": "Test your candidate against the original requirements.",
+      "verificationLevel": "partial",
+      "references": [
+        "MTH-T02-C01-U01"
+      ],
+      "steps": [
+        {
+          "latex": "|Z| = \\frac{200}{4}",
+          "explain": "Divide the supply rms voltage by the rms current to get the impedance magnitude",
+          "eq": [
+            "200/4",
+            "50"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "|Z| = 50",
+          "explain": "Evaluate the magnitude in ohms",
+          "eq": [
+            "50",
+            "200/4"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "\\frac{R}{50} = 0.8",
+          "explain": "The power factor is the ratio of resistance to impedance magnitude",
+          "eq": [
+            "40/50",
+            "0.8"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "R = 0.8\\times50",
+          "explain": "Multiply both sides by $50$",
+          "eq": [
+            "0.8*50",
+            "40"
+          ],
+          "op": "×50",
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "R = 40",
+          "explain": "Evaluate the resistance in ohms",
+          "eq": [
+            "40",
+            "0.8*50"
+          ],
+          "group": "Find R and |Z|"
+        },
+        {
+          "latex": "50^2 = 40^2 + X^2",
+          "explain": "Equate the squared magnitude to the sum of the squared resistance and squared net reactance",
+          "eq": [
+            "50^2",
+            "40^2+30^2"
+          ],
+          "group": "Find the net reactance"
+        },
+        {
+          "latex": "X^2 = 50^2 - 40^2",
+          "explain": "Subtract the squared resistance from both sides",
+          "eq": [
+            "50^2-40^2",
+            "900"
+          ],
+          "group": "Find the net reactance"
+        },
+        {
+          "latex": "X^2 = 900",
+          "explain": "Evaluate the right side",
+          "eq": [
+            "900",
+            "50^2-40^2"
+          ],
+          "group": "Find the net reactance"
+        },
+        {
+          "latex": "X = \\pm 30",
+          "explain": "The power factor does not say whether the current leads or lags, so take both real square-root branches",
+          "eq": [
+            "30^2",
+            "900"
+          ],
+          "group": "Find the net reactance"
+        },
+        {
+          "latex": "X_L - X_C = \\pm 30",
+          "explain": "The net reactance is the inductive reactance minus the capacitive reactance",
+          "eq": [
+            "22-52",
+            "-30"
+          ],
+          "group": "Solve for X_C"
+        },
+        {
+          "latex": "X_C = 22 - (-30)",
+          "explain": "For the branch with net reactance of minus $30$, write the capacitor reactance as the inductive reactance minus the net reactance",
+          "eq": [
+            "22-(-30)",
+            "22+30"
+          ],
+          "group": "Solve for X_C"
+        },
+        {
+          "latex": "X_C = 22 - 30",
+          "explain": "For the branch with net reactance of plus $30$, write the capacitor reactance as the inductive reactance minus the net reactance",
+          "eq": [
+            "22-30",
+            "-8"
+          ],
+          "group": "Solve for X_C"
+        },
+        {
+          "latex": "X_C \\in \\{-8, 52\\}",
+          "explain": "Solve each branch for the capacitor reactance magnitude",
+          "eq": [
+            "22--8",
+            "30"
+          ],
+          "group": "Solve for X_C"
+        },
+        {
+          "latex": "-8 < 0",
+          "explain": "A capacitor has a positive reactance magnitude, so the lower branch is not possible",
+          "eq": [
+            "abs(-8)",
+            "30-22"
+          ],
+          "group": "Check the branches"
+        },
+        {
+          "latex": "X_C = -8\\text{ rejected}",
+          "explain": "Reject the negative branch",
+          "group": "Check the branches"
+        },
+        {
+          "latex": "(22 - 52)^2 + 40^2 = 50^2",
+          "explain": "Substitute the remaining branch to confirm the impedance magnitude",
+          "eq": [
+            "(22-52)^2+40^2",
+            "50^2"
+          ],
+          "group": "Check the branches"
+        },
+        {
+          "latex": "X_C = 52\\,\\Omega",
+          "explain": "Keep the positive branch",
+          "eq": [
+            "52",
+            "52"
+          ],
+          "val": "52",
+          "group": "Check the branches"
+        }
+      ],
+      "blindSolve": {
+        "answer": "52",
+        "ambiguous": false,
+        "setup": "model",
+        "strategy": "prescribed",
+        "check": "edge",
+        "task": "compute",
+        "reverse": true,
+        "steps": 6,
+        "edgeRejected": "X_C = 22 - 30 = -8 is negative, so it cannot be a reactance magnitude"
+      },
+      "contextCheck": {
+        "verdict": "ok",
+        "note": "A series resonant tank with a lossy work coil is a real induction heater topology and the voltage, current and power factor are plausible; the story is needed to give the power factor and reactance relations their meaning."
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "Re-solved again and the answer matches; retagged to the positive-reactance-only trap, which fits the error, and the branch substitutions are now visible. Rejected branch is genuine."
+      },
+      "variantId": "VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-05",
+      "sourceArchetype": "t02-c01-u01-rlc-impedance-synthesis",
+      "parentDrillId": "DRL-MTH-T02-C01-U01-10",
+      "parentProblemId": "Q10",
+      "levelLabel": "Level 4 - Applied Synthesis",
+      "fingerprint": "t02-c01-u01-positive-reactance-only-trap|reverse|(#, #, #, #)"
     }
   ]
 }
