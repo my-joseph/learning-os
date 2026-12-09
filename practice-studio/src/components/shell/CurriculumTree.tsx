@@ -113,10 +113,12 @@ export function CurriculumTreeGroups({
     code: string,
     title: string,
     expanded: boolean,
-    count?: number
+    count?: number,
+    /** A skill branch (English: Unit -> skill -> Set) sits one level below a unit and toggles through the unit set. */
+    skill = false
   ) => {
-    const depth = kind === "topic" ? 1 : kind === "chapter" ? 2 : 3;
-    const nodeId = `${scope === "labs" ? "lab:" : ""}${kind}:${code}`;
+    const depth = kind === "topic" ? 1 : kind === "chapter" ? 2 : skill ? 4 : 3;
+    const nodeId = `${scope === "labs" ? "lab:" : ""}${skill ? "skill" : kind}:${code}`;
     const label = curriculumTitle(title, kind, code);
     const rowProps = {
       role: "treeitem",
@@ -170,9 +172,10 @@ export function CurriculumTreeGroups({
   };
 
   /** A unit with no questions yet: greyed, not clickable, skipped by Tab and arrow keys. */
-  const renderEmptyUnitRow = (unitCode: string, unitTitle: string) => {
-    const label = curriculumTitle(unitTitle, "unit", unitCode);
-    const nodeId = `${scope === "labs" ? "lab:" : ""}empty-unit:${unitCode}`;
+  const renderEmptyUnitRow = (unitCode: string, unitTitle: string, skill = false) => {
+    const level = skill ? 4 : 3;
+    const label = curriculumTitle(unitTitle, skill ? "skill" : "unit", unitCode);
+    const nodeId = `${scope === "labs" ? "lab:" : ""}${skill ? "empty-skill" : "empty-unit"}:${unitCode}`;
     // Same dot slot as a clickable unit row, so a greyed unit lines up with its siblings.
     const leading = (
       <span className="inline-flex items-center justify-center size-space-3_5 shrink-0" aria-hidden="true">
@@ -186,21 +189,21 @@ export function CurriculumTreeGroups({
         <ListRow
           key={nodeId}
           role="treeitem"
-          aria-level={3}
+          aria-level={level}
           aria-selected={false}
           aria-disabled="true"
           disabled
           tabIndex={-1}
           variant="tree"
-          treeDepth={3}
+          treeDepth={level}
           className="text-muted"
           leading={leading}
           label={label}
           trailing={hint}
           treeRow={{
             surfaceProps: {
-              "data-sidebar-row": "empty-unit",
-              "data-empty-unit": unitCode,
+              "data-sidebar-row": skill ? "empty-skill" : "empty-unit",
+              [skill ? "data-empty-skill" : "data-empty-unit"]: unitCode,
               title: EMPTY_UNIT_LABEL,
               className: "hover:bg-transparent dark:hover:bg-transparent",
             },
@@ -213,10 +216,10 @@ export function CurriculumTreeGroups({
       <div
         key={nodeId}
         role="treeitem"
-        aria-level={3}
+        aria-level={level}
         aria-selected={false}
         aria-disabled="true"
-        data-empty-unit={unitCode}
+        {...{ [skill ? "data-empty-skill" : "data-empty-unit"]: unitCode }}
         title={EMPTY_UNIT_LABEL}
         className="flex items-center gap-space-1_5 px-space-1_5 py-space-1_5 opacity-disabled"
       >
@@ -227,7 +230,7 @@ export function CurriculumTreeGroups({
     );
   };
 
-  const renderLeafRow = (item: PickerItem, label: string, level: 1 | 3 | 4, nodeId: string) => {
+  const renderLeafRow = (item: PickerItem, label: string, level: 1 | 3 | 4 | 5, nodeId: string) => {
     const isCurrent = item.id === selectedId;
     const isSearchTarget = isSearching && activeNodeId === nodeId;
     const title = curriculumTitle(item.title, item.kind, item.id, item.unitCode);
@@ -329,9 +332,25 @@ export function CurriculumTreeGroups({
 
                                 <Reveal show={isUnitExpanded}>
                                   <div role="group" className={groupClass}>
-                                    {entry.items.map((setEntry) =>
-                                      renderLeafRow(setEntry.item, setEntry.setLabel, 4, `leaf:${setEntry.item.id}`)
-                                    )}
+                                    {entry.items.map((setEntry) => {
+                                      if (setEntry.disabled) return renderEmptyUnitRow(setEntry.item.id, setEntry.setLabel, true);
+                                      if (setEntry.children?.length && setEntry.branchCode) {
+                                        const isSkillExpanded = expandedUnits.has(setEntry.branchCode);
+                                        return (
+                                          <div key={setEntry.branchCode} className={nodeClass}>
+                                            {renderBranchRow("unit", setEntry.branchCode, setEntry.setLabel, isSkillExpanded, setEntry.children.length, true)}
+                                            <Reveal show={isSkillExpanded}>
+                                              <div role="group" className={groupClass}>
+                                                {setEntry.children.map((child) =>
+                                                  renderLeafRow(child.item, child.setLabel, 5, `leaf:${child.item.id}`)
+                                                )}
+                                              </div>
+                                            </Reveal>
+                                          </div>
+                                        );
+                                      }
+                                      return renderLeafRow(setEntry.item, setEntry.setLabel, 4, `leaf:${setEntry.item.id}`);
+                                    })}
                                   </div>
                                 </Reveal>
                               </div>

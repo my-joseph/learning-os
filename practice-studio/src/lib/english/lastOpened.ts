@@ -1,6 +1,6 @@
 /** The last English page the learner opened in Studio, so `/english` can reopen it. Only a known English path is ever stored or read. */
 const KEY = "practice-studio:english-last";
-const ALLOWED = /^\/english\/(practice(\?unit=ENG-T\d{2}-C\d{2}-U\d{2})?|words|sentences|ENG-T\d{2}-C\d{2}-U\d{2})$/;
+const ALLOWED = /^\/english\/(practice(\?unit=ENG-T\d{2}-C\d{2}-U\d{2}(&channel=(reading|writing|mixed))?)?|words|sentences|ENG-T\d{2}-C\d{2}-U\d{2})$/;
 
 export function isEnglishHref(value: unknown): value is string {
   return typeof value === "string" && ALLOWED.test(value);

@@ -5,7 +5,7 @@ import React, { act } from "react";
 import { buildEnglishCatalog } from "../src/lib/english/curriculum";
 import { buildEnglishTree, englishRowIdForPath, ENGLISH_PINNED } from "../src/lib/english/studioTree";
 import { isEnglishHref } from "../src/lib/english/lastOpened";
-import { collectAllTreeCodes } from "../src/lib/drillGrouping";
+import { parsePracticeParams } from "../src/lib/english/practiceTarget";
 
 const TITLES = new Map([
   ["ENG-T01", "English A1 — Beginner"],
@@ -16,7 +16,9 @@ const TITLES = new Map([
   ["ENG-T09-C01-U01", "A unit whose topic has no title"],
 ]);
 const catalog = () => buildEnglishCatalog(TITLES, ["ENG-T01-C01-U04"]);
-const WITH_QUESTIONS = [{ unitCode: "ENG-T01-C01-U01" }, { unitCode: "ENG-T01-C01-U04" }];
+const row = (unitCode: string, channels: string[] = ["reading", "writing"], combined = channels.includes("reading") && channels.includes("writing")) =>
+  ({ unitCode, archetypes: [], selectableChannels: channels, combinedReadingWriting: combined, activeSessions: {} });
+const WITH_QUESTIONS = [row("ENG-T01-C01-U01"), row("ENG-T01-C01-U04", ["writing"])];
 
 it("builds the catalog from existing titles only: no ids, nothing invented", () => {
   const c = catalog();
@@ -27,20 +29,44 @@ it("builds the catalog from existing titles only: no ids, nothing invented", () 
   assert.deepEqual(Object.keys(c).sort(), ["pages", "topics"]);
 });
 
-it("builds the ENG tree: units with questions open practice, the profile page is a child row, the rest are greyed", () => {
+type UnitGroup = Extract<ReturnType<typeof buildEnglishTree>["groups"][number]["chapters"][number]["entries"][number], { kind: "unit-group" }>;
+const unitGroups = (tree: ReturnType<typeof buildEnglishTree>) =>
+  Object.fromEntries(tree.groups[0].chapters[0].entries.map((e) => [(e as UnitGroup).unitCode, e as UnitGroup]));
+
+it("builds the ENG tree Topic > Chapter > Unit > skill: Reading, Writing, Listening, Mixed", () => {
   const tree = buildEnglishTree(catalog(), WITH_QUESTIONS);
-  const chapter = tree.groups[0].chapters[0];
-  const byUnit = Object.fromEntries(chapter.entries.map((e) => [(e as { unitCode: string }).unitCode, e as Extract<typeof e, { kind: "unit-group" }>]));
-  assert.equal(byUnit["ENG-T01-C01-U01"].inlineInChapter, true);
-  assert.equal(byUnit["ENG-T01-C01-U01"].items[0].setLabel, "Say where you're from");
-  assert.equal(byUnit["ENG-T01-C01-U02"].empty, true);
-  assert.equal(byUnit["ENG-T01-C01-U03"].empty, true);
-  assert.deepEqual(byUnit["ENG-T01-C01-U04"].items.map((i) => i.setLabel), ["Practice", "Write a profile"]);
-  assert.equal(byUnit["ENG-T01-C01-U04"].inlineInChapter, false);
-  assert.equal(tree.hrefById.get("eng-practice:ENG-T01-C01-U01"), "/english/practice?unit=ENG-T01-C01-U01");
-  assert.equal(tree.hrefById.get("eng-page:ENG-T01-C01-U04"), "/english/ENG-T01-C01-U04");
-  assert.equal(tree.hrefById.has("eng-practice:ENG-T01-C01-U02"), false, "a greyed unit opens nothing");
-  assert.deepEqual(collectAllTreeCodes(tree.groups).unitCodes, ["ENG-T01-C01-U04"]);
+  assert.equal(tree.groups[0].topicTitle, "English A1 — Beginner");
+  const byUnit = unitGroups(tree);
+  const u1 = byUnit["ENG-T01-C01-U01"];
+  assert.equal(u1.inlineInChapter, false);
+  assert.deepEqual(u1.items.map((i) => i.setLabel), ["Reading", "Writing", "Listening", "Mixed"]);
+  assert.equal(tree.hrefById.get("eng-skill:ENG-T01-C01-U01:reading"), "/english/practice?unit=ENG-T01-C01-U01&channel=reading");
+  assert.equal(tree.hrefById.get("eng-skill:ENG-T01-C01-U01:mixed"), "/english/practice?unit=ENG-T01-C01-U01&channel=mixed");
+  assert.equal(byUnit["ENG-T01-C01-U02"].empty, true, "a unit with no questions is greyed");
+  assert.equal(tree.hrefById.has("eng-skill:ENG-T01-C01-U02:reading"), false);
+});
+
+it("Listening is always greyed and opens nothing", () => {
+  const tree = buildEnglishTree(catalog(), WITH_QUESTIONS);
+  const listening = unitGroups(tree)["ENG-T01-C01-U01"].items[2];
+  assert.equal(listening.setLabel, "Listening");
+  assert.equal(listening.disabled, true);
+  assert.equal(tree.hrefById.has("eng-skill:ENG-T01-C01-U01:listening"), false);
+});
+
+it("a skill with no items is greyed, and Mixed needs both Reading and Writing", () => {
+  const tree = buildEnglishTree(catalog(), WITH_QUESTIONS);
+  const u4 = unitGroups(tree)["ENG-T01-C01-U04"].items; // writing only
+  assert.deepEqual(u4.map((i) => !!i.disabled), [true, false, true, true]);
+  assert.equal(tree.hrefById.has("eng-skill:ENG-T01-C01-U04:reading"), false);
+  assert.equal(tree.hrefById.has("eng-skill:ENG-T01-C01-U04:mixed"), false);
+  assert.equal(tree.hrefById.get("eng-skill:ENG-T01-C01-U04:writing"), "/english/practice?unit=ENG-T01-C01-U04&channel=writing");
+  // both skills selectable but the engine says they cannot be combined: Mixed stays greyed
+  const noCombo = buildEnglishTree(catalog(), [row("ENG-T01-C01-U01", ["reading", "writing"], false)]);
+  assert.equal(unitGroups(noCombo)["ENG-T01-C01-U01"].items[3].disabled, true);
+  // reading only: Mixed greyed
+  const readingOnly = buildEnglishTree(catalog(), [row("ENG-T01-C01-U01", ["reading"], true)]);
+  assert.deepEqual(unitGroups(readingOnly)["ENG-T01-C01-U01"].items.map((i) => !!i.disabled), [false, true, true, true]);
 });
 
 it("keeps the tree usable without the catalog and never shows a unit as empty by guessing", () => {
@@ -57,17 +83,48 @@ it("zero-leak: the tree and catalog carry only codes, titles and links", () => {
   }
 });
 
+it("no committed file carries the demo word (it lives only in a gitignored local file)", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const { execFileSync } = await import("node:child_process");
+  const local = "progress/_english/demo_word.txt";
+  const probes: string[] = [];
+  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const file = `${root}/${local}`;
+  if (existsSync(file)) {
+    const word = readFileSync(file, "utf8").trim();
+    if (word.length >= 3) probes.push(word);
+    execFileSync("git", ["check-ignore", "-q", local], { cwd: root });
+  }
+  for (const word of probes) {
+    let hits = "";
+    try { hits = execFileSync("git", ["grep", "-il", "--", word], { cwd: root, encoding: "utf8" }); } catch { /* exit 1 = no match */ }
+    assert.equal(hits.trim(), "", "tracked files must not contain the demo word");
+  }
+});
+
 it("maps a URL to the tree row it belongs to, and only reopens known English pages", () => {
   assert.equal(englishRowIdForPath("/english", null), "eng:practice");
   assert.equal(englishRowIdForPath("/english/practice", null), "eng:practice");
-  assert.equal(englishRowIdForPath("/english/practice", "ENG-T01-C01-U01"), "eng-practice:ENG-T01-C01-U01");
-  assert.equal(englishRowIdForPath("/english/practice", "nonsense"), "eng:practice");
+  assert.equal(englishRowIdForPath("/english/practice", "ENG-T01-C01-U01", "reading"), "eng-skill:ENG-T01-C01-U01:reading");
+  assert.equal(englishRowIdForPath("/english/practice", "ENG-T01-C01-U01", "mixed"), "eng-skill:ENG-T01-C01-U01:mixed");
+  assert.equal(englishRowIdForPath("/english/practice", "ENG-T01-C01-U01", "listening"), "eng:practice", "listening is not a channel");
+  assert.equal(englishRowIdForPath("/english/practice", "nonsense", "reading"), "eng:practice");
   assert.equal(englishRowIdForPath("/english/words", null), "eng:words");
-  assert.equal(englishRowIdForPath("/english/ENG-T01-C01-U04", null), "eng-page:ENG-T01-C01-U04");
   assert.deepEqual(ENGLISH_PINNED.map((r) => r.href), ["/english/practice", "/english/words", "/english/sentences"]);
+  assert.equal(isEnglishHref("/english/practice?unit=ENG-T01-C01-U01&channel=mixed"), true);
   assert.equal(isEnglishHref("/english/practice?unit=ENG-T01-C01-U01"), true);
   assert.equal(isEnglishHref("/english/words"), true);
-  for (const bad of ["https://evil.test/", "//evil.test", "/math/x", "/english/practice?unit=x", "/english/../x", null]) assert.equal(isEnglishHref(bad), false, String(bad));
+  for (const bad of ["https://evil.test/", "//evil.test", "/math/x", "/english/practice?unit=x", "/english/practice?unit=ENG-T01-C01-U01&channel=evil", "/english/practice?channel=reading", "/english/../x", null]) assert.equal(isEnglishHref(bad), false, String(bad));
+});
+
+it("the URL allowlist: a bad unit drops both values, a bad channel is dropped alone", () => {
+  const got = (u: unknown, c: unknown) => { const r = parsePracticeParams(u as never, c as never); return [r.unit, r.channel]; };
+  assert.deepEqual(got("ENG-T01-C01-U01", "writing"), ["ENG-T01-C01-U01", "writing"]);
+  assert.deepEqual(got("ENG-T01-C01-U01", "listening"), ["ENG-T01-C01-U01", undefined]);
+  assert.deepEqual(got("ENG-T01-C01-U01", "<script>"), ["ENG-T01-C01-U01", undefined]);
+  assert.deepEqual(got("../x", "reading"), [undefined, undefined]);
+  assert.deepEqual(got(undefined, "reading"), [undefined, undefined]);
+  assert.deepEqual(got(["ENG-T01-C01-U01"], "reading"), [undefined, undefined]);
 });
 
 // ---- Rendered shell ----
@@ -133,9 +190,19 @@ it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page,
   assert.match(empty.textContent ?? "", /No questions yet/);
   await act(async () => { wrapper.click(); empty.click(); });
   assert.deepEqual(pushed, [], "a greyed unit opens nothing");
-  const unit = Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]')).find((n) => n.textContent?.includes("Say where you're from"))!;
+  const items = () => Array.from(tree.querySelectorAll<HTMLElement>('[role="treeitem"]'));
+  const unit = items().find((n) => n.textContent?.includes("Say where you're from"))!;
   await act(async () => unit.click());
-  assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01"]);
+  const skills = items().filter((n) => /(Reading|Writing|Listening|Mixed)/.test(n.textContent ?? ""));
+  for (const label of ["Reading", "Writing", "Listening", "Mixed"]) assert.ok(skills.some((n) => n.textContent?.includes(label)), label);
+  const listening = tree.querySelector<HTMLElement>('[data-empty-skill="eng-skill:ENG-T01-C01-U01:listening"]');
+  assert.ok(listening, "Listening is greyed");
+  const listeningRow = skills.find((n) => n.textContent?.startsWith("Listening"))!;
+  assert.equal(listeningRow.getAttribute("aria-disabled"), "true");
+  await act(async () => listeningRow.click());
+  assert.deepEqual(pushed, [], "Listening opens nothing");
+  await act(async () => skills.find((n) => n.textContent?.endsWith("Mixed"))!.click());
+  assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01&channel=mixed"]);
   await unmount();
 });
 
@@ -195,8 +262,7 @@ it("/english reopens the last English page, and shows Practice when there is non
   const api = (u: string) => (u.startsWith("/api/english/practice") ? { units: [unitRow("ENG-T01-C01-U01")] } : {});
   dom.window.localStorage.clear();
   let view = await mountPlain(() => <EnglishHome />, api);
-  assert.deepEqual(view.replaced, []);
-  assert.match(view.el.textContent ?? "", /Practice/, "no saved page: Practice is shown");
+  assert.deepEqual(view.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=reading"], "no saved page: Practice opens the first unit and skill that has items");
   await view.unmount();
 
   dom.window.localStorage.setItem("practice-studio:english-last", "/english/words");
@@ -206,17 +272,17 @@ it("/english reopens the last English page, and shows Practice when there is non
 
   dom.window.localStorage.setItem("practice-studio:english-last", "https://evil.test/");
   view = await mountPlain(() => <EnglishHome />, api);
-  assert.deepEqual(view.replaced, [], "an unknown saved value is ignored");
+  assert.deepEqual(view.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=reading"], "an unknown saved value is ignored: Practice opens instead");
   await view.unmount();
 });
 
-it("Practice opens on the unit chosen in the sidebar", async () => {
+it("the centre shows the questions of the picked drill: no unit list and no skill choice in the page", async () => {
   const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
   const api = (u: string) => (u.startsWith("/api/english/practice") ? { units: [unitRow("ENG-T01-C01-U01"), unitRow("ENG-T01-C01-U04")] } : {});
-  const view = await mountPlain(() => <PracticeSessionClient initialUnit="ENG-T01-C01-U04" />, api);
-  const checked = Array.from(view.el.querySelectorAll<HTMLInputElement>('input[name="unit"]')).filter((i) => i.checked);
-  assert.equal(checked.length, 1);
-  assert.match(checked[0].closest("label")?.textContent ?? "", /Unit 4/);
+  const view = await mountPlain(() => <PracticeSessionClient unit="ENG-T01-C01-U04" channel="reading" />, api);
+  assert.equal(view.el.querySelectorAll('input[type="radio"][name="unit"], input[name="channel"]').length, 0);
+  assert.equal(Array.from(view.el.querySelectorAll("button")).some((b) => b.textContent === "Start"), false);
+  assert.deepEqual(view.replaced, [], "a complete URL is not rewritten");
   await view.unmount();
 });
 

@@ -38,12 +38,19 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-async function mount(timeoutMs = 12_000) {
+type Target = { unit?: string; channel?: "reading" | "writing" | "mixed" };
+const READING: Target = { unit: "ENG-T01-C01-U01", channel: "reading" };
+
+/** The page opens straight on the unit and skill from the URL: there is no unit list and no skill choice to click. */
+async function mount(timeoutMs = 12_000, target: Target = READING) {
   const { createRoot } = await import("react-dom/client");
+  const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
   const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
   const el = dom.window.document.getElementById("root")!;
   const root = createRoot(el);
-  await act(async () => root.render(<PracticeSessionClient timeoutMs={timeoutMs} />));
+  const replaced: string[] = [];
+  const router = { push: () => {}, replace: (h: string) => { replaced.push(h); }, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
+  await act(async () => root.render(<AppRouterContext.Provider value={router as never}><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} /></AppRouterContext.Provider>));
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
   const click = async (name: string) => {
     const node = button(name);
@@ -63,7 +70,7 @@ async function mount(timeoutMs = 12_000) {
     });
   };
   const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-  return { el, root, button, click, radio, type, flush };
+  return { el, root, button, click, radio, type, flush, replaced };
 }
 
 type Call = { method: string; body: Record<string, unknown> | null };
@@ -88,10 +95,7 @@ it("guided writing: the typed text never leaves the page, and each format is ans
     const next = items[at + 1] ?? null;
     return Response.json(result(SESSION_W, items[at], next, at + 1, 4));
   });
-  const ui = await mount();
-  await ui.flush();
-  await ui.radio("Writing");
-  await ui.click("Start");
+  const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "writing" });
   await ui.flush();
   await ui.type(ui.el.querySelector("#typed-answer")!, "from");
   await ui.click("Check answer");
@@ -136,21 +140,17 @@ it("late commit: the lost answer is retried with the same body and counted once;
   });
   const ui = await mount(40);
   await ui.flush();
-  await ui.click("Start");
-  await ui.flush();
   await ui.radio("A one");
   await ui.click("Check answer");
-  assert.equal(ui.button("Change practice")?.disabled, true, "no restart while the answer is in flight");
+  assert.equal(ui.button("Change practice"), undefined, "the page has no practice picker to restart from");
   await ui.flush();
   assert.match(ui.el.textContent ?? "", /could not confirm that answer/);
-  assert.equal(ui.button("Change practice")?.disabled, true, "no restart while the answer is unsettled");
   await ui.click("Try again");
   await ui.flush();
   const answers = calls.filter((call) => call.body?.cmd === "answer").map((call) => call.body);
   assert.equal(answers.length, 2);
   assert.deepEqual(answers[1], answers[0], "the retry sends the very same answer");
   assert.match(ui.el.textContent ?? "", /Correct/);
-  assert.equal(ui.button("Change practice")?.disabled, false);
   await ui.click("Next question");
   assert.match(ui.el.textContent ?? "", /question 2 of 2/);
   assert.equal(calls.filter((call) => call.body?.cmd === "answer").length, 2, "no extra answer was sent");
@@ -165,8 +165,6 @@ it("unknown_session on the retry shows a calm message and the saved counts, and 
   });
   const ui = await mount(40);
   await ui.flush();
-  await ui.click("Start");
-  await ui.flush();
   await ui.radio("B two");
   await ui.click("Check answer");
   await ui.flush();
@@ -180,7 +178,7 @@ it("unknown_session on the retry shows a calm message and the saved counts, and 
   await ui.flush();
   assert.equal(calls.filter((call) => call.body?.cmd === "answer").length, 2, "no automatic third attempt");
   assert.equal(calls.filter((call) => call.body?.cmd === "summary").length, 1);
-  assert.ok(ui.button("Choose another practice") && !ui.button("Choose another practice")!.disabled);
+  assert.ok(ui.button("Practise this again") && !ui.button("Practise this again")!.disabled);
 });
 
 it("combined practice scores reading and writing on separate axes", async () => {
@@ -194,10 +192,7 @@ it("combined practice scores reading and writing on separate axes", async () => 
     if (body.cmd === "combined_summary") return Response.json({ unitCode: "ENG-T01-C01-U01", reading: summaryOf("reading", 1, 1), writing: summaryOf("writing", 1, 1) });
     return Response.json(result(body.sessionId as string, body.sessionId === SESSION_R ? mc(1) : gap, null, 1, 1));
   });
-  const ui = await mount();
-  await ui.flush();
-  await ui.radio("Reading → Writing");
-  await ui.click("Start");
+  const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "mixed" });
   await ui.flush();
   await ui.radio("A one");
   await ui.click("Check answer");
@@ -215,9 +210,9 @@ it("combined practice scores reading and writing on separate axes", async () => 
 
 it("shows error and empty states for the unit list", async () => {
   install(() => Response.json({ error: "unavailable" }, { status: 503 }));
-  const failed = await mount();
+  const failed = await mount(12_000, {});
   await failed.flush();
-  assert.match(failed.el.textContent ?? "", /Could not load practice units/);
+  assert.match(failed.el.textContent ?? "", /Could not load practice/);
   assert.ok(failed.button("Retry"));
   install(() => Response.json({ units: [] }));
   await failed.click("Retry");
@@ -239,8 +234,6 @@ it("reading formats send a matching bijection and form fields in the served orde
   });
   const ui = await mount();
   await ui.flush();
-  await ui.click("Start");
-  await ui.flush();
   assert.equal(ui.button("Check answer")?.disabled, true);
   const selects = Array.from(ui.el.querySelectorAll("select"));
   await act(async () => { selects[0].value = "1"; selects[0].dispatchEvent(new dom.window.Event("change", { bubbles: true })); });
@@ -252,4 +245,53 @@ it("reading formats send a matching bijection and form fields in the served orde
   await ui.click("Check answer");
   const answers = calls.filter((call) => call.body?.cmd === "answer").map((call) => call.body!.answer);
   assert.deepEqual(answers, [[1, 0], { firstName: "Nadia", code: "SC-308" }]);
+});
+
+const units = (...rows: Array<{ unitCode: string; selectableChannels: string[]; combinedReadingWriting: boolean }>) =>
+  rows.map((row) => ({ ...unitRow, ...row, activeSessions: {} }));
+const BOTH = { selectableChannels: ["reading", "writing"], combinedReadingWriting: true };
+
+it("opens the questions of the picked unit and skill directly: no unit list, no skill choice, only the matching start call", async () => {
+  const calls = install((body) => {
+    if (body?.cmd === "start") return Response.json({ sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap });
+    return Response.json({});
+  });
+  const ui = await mount(12_000, { unit: "ENG-T01-C02-U01", channel: "writing" });
+  await ui.flush();
+  assert.deepEqual(calls.map((call) => call.body), [{ cmd: "start", unitCode: "ENG-T01-C02-U01", skillChannel: "writing" }], "one start call, no unit list");
+  assert.equal(ui.el.querySelectorAll('input[type="radio"][name="unit"], input[name="channel"]').length, 0, "no unit or skill radios");
+  assert.equal(ui.button("Start"), undefined);
+  assert.ok(ui.el.querySelector("#typed-answer"), "the first question is on screen");
+  assert.deepEqual(ui.replaced, []);
+});
+
+it("Mixed starts the combined Reading then Writing session", async () => {
+  const calls = install((body) => body?.cmd === "start_combined"
+    ? Response.json({ sessions: {
+      reading: { sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) },
+      writing: { sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap },
+    } })
+    : Response.json({}));
+  const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "mixed" });
+  await ui.flush();
+  assert.deepEqual(calls.map((call) => call.body), [{ cmd: "start_combined", unitCode: "ENG-T01-C01-U01" }]);
+});
+
+it("with no usable target it moves to the last practised unit and skill, else the first one with items", async () => {
+  const list = units({ unitCode: "ENG-T01-C01-U04", ...BOTH }, { unitCode: "ENG-T01-C01-U01", selectableChannels: ["writing"], combinedReadingWriting: false });
+  install((body) => (!body ? Response.json({ units: list }) : Response.json({})));
+  dom.window.localStorage.clear();
+  let ui = await mount(12_000, {});
+  await ui.flush();
+  assert.deepEqual(ui.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=writing"], "first unit (code order) with a skill that has items");
+
+  dom.window.localStorage.setItem("practice-studio:english-last-practice", "ENG-T01-C01-U04|mixed");
+  ui = await mount(12_000, {});
+  await ui.flush();
+  assert.deepEqual(ui.replaced, ["/english/practice?unit=ENG-T01-C01-U04&channel=mixed"], "the last practised target");
+
+  dom.window.localStorage.setItem("practice-studio:english-last-practice", "ENG-T01-C01-U01|mixed");
+  ui = await mount(12_000, {});
+  await ui.flush();
+  assert.deepEqual(ui.replaced, ["/english/practice?unit=ENG-T01-C01-U01&channel=writing"], "a last target that has no items any more is skipped");
 });

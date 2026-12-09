@@ -1,6 +1,10 @@
-import type { PickerChapterEntry, PickerChapterGroup, PickerItem, PickerTopicGroup } from "@/lib/drillGrouping";
+import type { PickerChapterEntry, PickerSetEntry, PickerChapterGroup, PickerItem, PickerTopicGroup } from "@/lib/drillGrouping";
 import type { EnglishCatalog } from "./curriculum";
 import type { UnitRow } from "./practiceTypes";
+import {
+  CHANNEL_PARAMS, SKILL_LABEL, SKILL_ORDER, UNIT_CODE, isChannelParam, practiceHref, skillEnabled,
+  type PracticeChannelParam, type PracticeSkill,
+} from "./practiceTarget";
 
 export interface EnglishPinnedRow { id: string; label: string; href: string }
 
@@ -17,18 +21,20 @@ export interface EnglishTree {
   hrefById: Map<string, string>;
 }
 
-const practiceId = (unit: string) => `eng-practice:${unit}`;
-const pageId = (unit: string) => `eng-page:${unit}`;
-export const practiceHref = (unit: string) => `/english/practice?unit=${unit}`;
+/** Row id of a skill under a unit; also what the URL `?unit=&channel=` maps to. */
+export const skillRowId = (unit: string, skill: PracticeSkill) => `eng-skill:${unit}:${skill}`;
+export { practiceHref };
 
-/** Which tree row (or pinned row) a URL belongs to. `unit` is the `?unit=` value of `/english/practice`. */
-export function englishRowIdForPath(pathname: string, unit: string | null): string {
+/** Which tree row (or pinned row) a URL belongs to. `unit` and `channel` are the `/english/practice` query values. */
+export function englishRowIdForPath(pathname: string, unit: string | null, channel: string | null = null): string {
   if (pathname === "/english") return "eng:practice";
   if (pathname === "/english/words") return "eng:words";
   if (pathname === "/english/sentences") return "eng:sentences";
-  if (pathname === "/english/practice") return unit && /^ENG-T\d{2}-C\d{2}-U\d{2}$/.test(unit) ? practiceId(unit) : "eng:practice";
-  const page = /^\/english\/(ENG-T\d{2}-C\d{2}-U\d{2})$/.exec(pathname);
-  return page ? pageId(page[1]) : "";
+  if (pathname === "/english/practice") {
+    if (!unit || !UNIT_CODE.test(unit)) return "eng:practice";
+    return isChannelParam(channel) ? skillRowId(unit, channel) : "eng:practice";
+  }
+  return "";
 }
 
 const codeParts = (unit: string) => {
@@ -38,13 +44,13 @@ const codeParts = (unit: string) => {
 
 /**
  * Turn the unit list (units with questions, from `GET /api/english/practice`) and the catalog into
- * the same Topic -> Chapter -> Unit groups Math and Programming use. Units with no questions and no page are `empty`.
- * Zero-leak: only codes, titles and links go in.
+ * the same Topic -> Chapter -> Unit groups Math and Programming use, with the skills (Reading, Writing,
+ * Listening, Mixed) as the rows under each unit. A unit with no questions is `empty`; a skill with no items is
+ * greyed. Zero-leak: only codes, titles and links go in.
  */
-export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly Pick<UnitRow, "unitCode">[], currentId = ""): EnglishTree {
+export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly UnitRow[], currentId = ""): EnglishTree {
   const hrefById = new Map<string, string>();
-  const withQuestions = new Set(units.map((row) => row.unitCode));
-  const pages = new Set(catalog?.pages ?? []);
+  const rowByUnit = new Map(units.map((row) => [row.unitCode, row] as const));
 
   type UnitInfo = { code: string; title: string };
   type ChapterInfo = { code: string; title: string; units: Map<string, UnitInfo> };
@@ -70,8 +76,8 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
       for (const unit of chapter.units) c.units.set(unit.code, { code: unit.code, title: unit.title });
     }
   }
-  // A unit that has questions or a page is always shown, even when the catalog does not list it.
-  for (const unit of Array.from(withQuestions).concat(Array.from(pages))) ensure(unit);
+  // A unit that has questions is always shown, even when the catalog does not list it.
+  for (const unit of Array.from(rowByUnit.keys())) ensure(unit);
 
   const leaf = (topic: TopicInfo, chapter: ChapterInfo, unit: UnitInfo, id: string, title: string, setLabel: string): PickerItem => ({
     kind: "drill", subject: "ENG", id, title, setLabel, unitCode: unit.code, chapterCode: chapter.code,
@@ -82,27 +88,20 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
   const groups: PickerTopicGroup[] = Array.from(topics.values()).sort((a, b) => a.code.localeCompare(b.code)).map((topic) => {
     const chapterGroups: PickerChapterGroup[] = Array.from(topic.chapters.values()).sort((a, b) => a.code.localeCompare(b.code)).map((chapter) => {
       const entries: PickerChapterEntry[] = Array.from(chapter.units.values()).sort((a, b) => a.code.localeCompare(b.code)).map((unit) => {
-        const rows: Array<{ item: PickerItem; setLabel: string }> = [];
-        if (withQuestions.has(unit.code)) {
-          const id = practiceId(unit.code);
-          hrefById.set(id, practiceHref(unit.code));
-          rows.push({ item: leaf(topic, chapter, unit, id, unit.title, "Practice"), setLabel: "Practice" });
-        }
-        if (pages.has(unit.code)) {
-          const id = pageId(unit.code);
-          hrefById.set(id, `/english/${unit.code}`);
-          rows.push({ item: leaf(topic, chapter, unit, id, unit.title, unit.title), setLabel: unit.title });
-        }
-        const items = rows.map((row) => ({ item: row.item, setLabel: row.setLabel, setNumber: null }));
-        const containsCurrent = rows.some((row) => row.item.id === currentId);
-        if (items.length === 0) {
+        const row = rowByUnit.get(unit.code);
+        if (!row) {
           return { kind: "unit-group", key: unit.code, unitCode: unit.code, unitTitle: unit.title, inlineInChapter: false, containsCurrent: false, items: [], empty: true };
         }
-        // One row: the unit itself is the clickable row. Two rows (practice and a page): a unit with children.
-        if (items.length === 1) items[0].setLabel = unit.title;
-        return { kind: "unit-group", key: unit.code, unitCode: unit.code, unitTitle: unit.title, inlineInChapter: items.length === 1, containsCurrent, items };
+        const items: PickerSetEntry[] = SKILL_ORDER.map((skill) => {
+          const id = skillRowId(unit.code, skill);
+          const enabled = skillEnabled(row, skill);
+          if (enabled && (CHANNEL_PARAMS as readonly string[]).includes(skill)) hrefById.set(id, practiceHref(unit.code, skill as PracticeChannelParam));
+          return { item: leaf(topic, chapter, unit, id, unit.title, SKILL_LABEL[skill]), setLabel: SKILL_LABEL[skill], setNumber: null, ...(enabled ? {} : { disabled: true }) };
+        });
+        const containsCurrent = items.some((entry) => entry.item.id === currentId && !entry.disabled);
+        return { kind: "unit-group", key: unit.code, unitCode: unit.code, unitTitle: unit.title, inlineInChapter: false, containsCurrent, items };
       });
-      const count = entries.reduce((n, entry) => n + (entry.kind === "unit-group" ? entry.items.length : 1), 0);
+      const count = entries.reduce((n, entry) => n + (entry.kind === "unit-group" ? entry.items.filter((item) => !item.disabled).length : 1), 0);
       return {
         chapterCode: chapter.code, chapterTitle: chapter.title, itemCount: count,
         containsCurrent: entries.some((entry) => entry.kind === "unit-group" && entry.containsCurrent), entries,

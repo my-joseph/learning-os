@@ -1,11 +1,13 @@
 import { PracticeSessionClient } from "@/components/english/PracticeSessionClient";
+import { parsePracticeParams } from "@/lib/english/practiceTarget";
 
 export const dynamic = "force-dynamic";
 
-const UNIT = /^ENG-T\d{2}-C\d{2}-U\d{2}$/;
+type Query = { unit?: string | string[]; channel?: string | string[] };
 
-export default function EnglishPracticePage({ searchParams }: { searchParams?: { unit?: string | string[] } }) {
-  const unit = typeof searchParams?.unit === "string" && UNIT.test(searchParams.unit) ? searchParams.unit : undefined;
-  // `key` starts a fresh practice screen when the learner picks another unit in the sidebar.
-  return <PracticeSessionClient key={unit ?? "any"} initialUnit={unit} />;
+export default function EnglishPracticePage({ searchParams }: { searchParams?: Query }) {
+  // Both values are allowlisted: a bad unit drops both, a bad channel is dropped on its own. Nothing else is read.
+  const { unit, channel } = parsePracticeParams(searchParams?.unit, searchParams?.channel);
+  // `key` starts a fresh practice screen when the learner picks another unit or skill in the sidebar.
+  return <PracticeSessionClient key={`${unit ?? "any"}|${channel ?? "any"}`} unit={unit} channel={channel} />;
 }

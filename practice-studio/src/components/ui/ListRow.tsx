@@ -46,6 +46,7 @@ const treeIndent = {
   2: "pl-space-4",
   3: "pl-tree-depth-3",
   4: "pl-control-md",
+  5: "pl-space-11",
 };
 
 const treeHover = "hover:bg-surface-selected/50 dark:hover:bg-surface-selected/40";

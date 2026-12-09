@@ -58,10 +58,10 @@ export function NewWordButton({ variant = "outline", size = "sm", onAdded, onOpe
   } />;
 }
 
-/** Icon-only "+" for the Studio header: opens the same dialog. 44px target, label and tooltip "New word". */
 /** Window event sent after the header "+" saves a word, so an open My words page reloads its plan. */
 export const WORD_ADDED_EVENT = "english:word-added";
 
+/** Icon-only "+" for the Studio header: opens the same dialog. 44px target, label and tooltip "New word". */
 export function NewWordIconButton({ onAdded, onOpenChange }: AddedProps & { onOpenChange?: (open: boolean) => void }) {
   const announce = (result: NewWordResult) => {
     onAdded?.(result);

@@ -11,6 +11,7 @@ import {
 } from "@/lib/drillGrouping";
 import { buildEnglishTree, ENGLISH_PINNED, englishRowIdForPath } from "@/lib/english/studioTree";
 import { isEnglishHref, saveLastEnglishHref } from "@/lib/english/lastOpened";
+import { parsePracticeParams, saveLastPractice } from "@/lib/english/practiceTarget";
 import { useEnglishTreeData } from "@/hooks/useEnglishTree";
 import { useSubjectHrefs } from "@/hooks/useSubjectHrefs";
 import { useTheme } from "@/hooks/useTheme";
@@ -50,7 +51,13 @@ function EnglishSidebarBody({ currentRowId, onNavigate }: { currentRowId: string
         const hasContent = chapter.entries.some((entry) => entry.kind === "single" || !entry.empty);
         if (chapter.containsCurrent || (!currentRowId.startsWith("eng-") && hasContent)) chapters.add(chapter.chapterCode);
         for (const entry of chapter.entries) {
-          if (entry.kind === "unit-group" && !entry.empty && !entry.inlineInChapter) unitsOpen.add(entry.unitCode);
+          if (entry.kind === "unit-group" && !entry.empty && !entry.inlineInChapter) {
+            unitsOpen.add(entry.unitCode);
+            // A skill that holds Set rows opens when the current page is one of its Sets.
+            for (const skill of entry.items) {
+              if (skill.branchCode && skill.children?.some((child) => child.item.id === currentRowId)) unitsOpen.add(skill.branchCode);
+            }
+          }
         }
       }
     }
@@ -161,14 +168,19 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
   const panels = useShellPanels();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerDescId = useId();
-  const currentRowId = englishRowIdForPath(pathname, params?.get("unit") ?? null) || "";
+  const target = parsePracticeParams(params?.get("unit"), params?.get("channel"));
+  const currentRowId = englishRowIdForPath(pathname, target.unit ?? null, target.channel ?? null) || "";
   const here = useMemo(() => {
-    const unit = params?.get("unit");
-    return pathname === "/english/practice" && unit ? `${pathname}?unit=${unit}` : pathname;
-  }, [pathname, params]);
+    if (pathname !== "/english/practice" || !target.unit) return pathname;
+    return target.channel ? `${pathname}?unit=${target.unit}&channel=${target.channel}` : `${pathname}?unit=${target.unit}`;
+  }, [pathname, target.unit, target.channel]);
 
   // Remember the last English page so `/english` can reopen it.
   useEffect(() => { if (isEnglishHref(here)) saveLastEnglishHref(here); }, [here]);
+  // Remember the last unit + skill practised, so the pinned Practice row can reopen it.
+  useEffect(() => {
+    if (pathname === "/english/practice" && target.unit && target.channel) saveLastPractice(target.unit, target.channel);
+  }, [pathname, target.unit, target.channel]);
   useEffect(() => setDrawerOpen(false), [pathname]);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 

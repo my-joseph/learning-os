@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -8,15 +9,16 @@ import { PracticeFeedback, PracticeItemCard } from "@/components/english/Practic
 import type {
   AnswerPayload, AnswerResult, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
 } from "@/lib/english/practiceTypes";
+import { practiceHref, readLastPractice, resolvePracticeTarget, type PracticeChannelParam } from "@/lib/english/practiceTarget";
 
 const API = "/api/english/practice";
 /** Shorter than the bridge's own 15 s limit, so a silent wait ends in a calm retry rather than a hang. */
 export const PRACTICE_TIMEOUT_MS = 12_000;
 const LOST = new Set(["lost", "timeout", "unavailable", "internal"]);
-const LABEL: Record<PracticeMode, string> = { reading: "Reading", writing: "Writing", combined: "Reading → Writing" };
+const LABEL: Record<PracticeMode, string> = { reading: "Reading", writing: "Writing", combined: "Mixed" };
 
 type Reply<T> = { ok: true; data: T } | { ok: false; code: string };
-type Phase = "loading" | "units-error" | "pick" | "starting" | "item" | "submitting" | "lost" | "feedback" | "summary" | "gone";
+type Phase = "resolving" | "units-error" | "none" | "failed" | "starting" | "item" | "submitting" | "lost" | "feedback" | "summary" | "gone";
 interface Run {
   mode: PracticeMode;
   unitCode: string;
@@ -28,12 +30,6 @@ interface Run {
 }
 interface PendingAnswer { sessionId: string; itemId: string; payload: AnswerPayload }
 interface Totals { reading?: SessionSummary; writing?: SessionSummary }
-
-function unitTitle(row: UnitRow): string {
-  const m = /^ENG-T\d+-C(\d+)-U(\d+)$/.exec(row.unitCode);
-  const place = m ? `Chapter ${Number(m[1])} · Unit ${Number(m[2])}` : "Unit";
-  return `${place}: ${row.archetypes.map((a) => a.name).join(", ")}`;
-}
 
 async function post<T>(body: Record<string, unknown> | null, timeoutMs: number): Promise<Reply<T>> {
   const controller = new AbortController();
@@ -76,11 +72,16 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
   </div>;
 }
 
-export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initialUnit }: { timeoutMs?: number; initialUnit?: string }) {
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [units, setUnits] = useState<UnitRow[]>([]);
-  const [unitCode, setUnitCode] = useState(initialUnit ?? "");
-  const [mode, setMode] = useState<PracticeMode>("reading");
+/**
+ * The centre of `/english/practice`: it opens the questions of the unit and skill picked in the sidebar tree
+ * (`?unit=&channel=`), with no unit list and no skill choice of its own. With no usable target it first goes to the
+ * last practised unit and skill, else the first one that has items.
+ */
+export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, channel }: { timeoutMs?: number; unit?: string; channel?: PracticeChannelParam }) {
+  const router = useRouter();
+  const unitCode = unit ?? "";
+  const mode: PracticeMode = channel === "mixed" ? "combined" : channel ?? "reading";
+  const [phase, setPhase] = useState<Phase>("resolving");
   const [run, setRun] = useState<Run | null>(null);
   const [answered, setAnswered] = useState<{ item: PublicItem; result: AnswerResult } | null>(null);
   const [draft, setDraft] = useState("");
@@ -89,23 +90,28 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
   const [notice, setNotice] = useState<string | null>(null);
   const pending = useRef<PendingAnswer | null>(null);
   const inFlight = useRef(false);
+  const started = useRef(false);
   const heading = useRef<HTMLSpanElement>(null);
 
   useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId]);
 
-  async function loadUnits() {
-    setPhase("loading");
+  /** No complete target in the URL: find one, then move there (the page is keyed by its target, so it starts fresh). */
+  async function resolveTarget() {
+    setPhase("resolving");
     const reply = await post<{ units: UnitRow[] }>(null, timeoutMs);
     if (!reply.ok) return setPhase("units-error");
-    setUnits(reply.data.units);
-    setUnitCode((current) => (current && reply.data.units.some((row) => row.unitCode === current) ? current : reply.data.units[0]?.unitCode || ""));
-    setPhase("pick");
+    const target = resolvePracticeTarget(reply.data.units, { unit, channel }, readLastPractice());
+    if (!target) return setPhase("none");
+    router.replace(practiceHref(target.unit, target.channel));
   }
 
-  useEffect(() => { void loadUnits(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (unit && channel) void begin();
+    else void resolveTarget();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const unit = units.find((row) => row.unitCode === unitCode);
-  const modeOk = (m: PracticeMode) => !!unit && (m === "combined" ? unit.combinedReadingWriting : unit.selectableChannels.includes(m));
   const busy = phase === "starting" || phase === "submitting";
   /** An answer that may or may not have been recorded: nothing may restart the session until it is settled. */
   const unsettled = phase === "submitting" || phase === "lost";
@@ -141,9 +147,9 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
       }
     } catch (error) {
       setNotice(error instanceof Error && error.message === "channel_not_ready"
-        ? "That part is not ready yet. Choose another."
+        ? "That part has no questions yet. Choose another one in the sidebar."
         : "Could not start this practice. Try again.");
-      setPhase("pick");
+      setPhase("failed");
     } finally {
       inFlight.current = false;
     }
@@ -243,63 +249,39 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
     setPhase("item");
   }
 
-  function backToPicker() {
+  /** Starts the same unit and skill again once a round is over. */
+  function again() {
     if (unsettled || inFlight.current) return;
     pending.current = null;
     setRun(null);
     setAnswered(null);
     setCounts(null);
     setDraft("");
-    setNotice(null);
-    void loadUnits();
+    void begin();
   }
 
-  const channel = run?.sessions[run.index]?.channel;
+  const sessionChannel = run?.sessions[run.index]?.channel;
   const title = phase === "summary" ? "Session finished"
     : phase === "gone" ? "This practice has moved on"
-      : run && channel && phase !== "pick" ? `${LABEL[channel]}: question ${Math.min(run.cursor + 1, run.total)} of ${run.total}`
-        : "Reading and writing practice";
+      : run && sessionChannel && phase !== "failed" ? `${LABEL[sessionChannel]}: question ${Math.min(run.cursor + 1, run.total)} of ${run.total}`
+        : `${LABEL[mode]} practice`;
 
   return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
         <Heading className="text-2xl sm:text-3xl">Practice</Heading>
       </header>
-      {phase === "loading" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
+      {phase === "resolving" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
       {phase === "units-error" && <div role="alert" className="space-y-2">
-        <p className="text-sm text-foreground-secondary">Could not load practice units.</p>
-        <Button variant="outline" onClick={() => void loadUnits()}>Retry</Button>
+        <p className="text-sm text-foreground-secondary">Could not load practice.</p>
+        <Button variant="outline" onClick={() => void resolveTarget()}>Retry</Button>
       </div>}
-      {phase !== "loading" && phase !== "units-error" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
+      {phase === "none" && <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>}
+      {phase !== "resolving" && phase !== "units-error" && phase !== "none" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <Heading variant="section" className="text-xl"><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
-
-        {(phase === "pick" || phase === "starting") && (units.length === 0
-          ? <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>
-          : <>
-            <fieldset className="space-y-2" disabled={busy}>
-              <legend className="text-sm font-medium">Unit</legend>
-              {units.map((row) => <label key={row.unitCode} className="flex min-h-touch cursor-pointer items-start gap-3 rounded-lg border border-border-control bg-surface-panel p-3 text-base transition-colors motion-reduce:transition-none has-[:checked]:border-accent has-[:checked]:bg-surface-selected has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-                <input type="radio" name="unit" className="mt-1 size-4 accent-accent" checked={unitCode === row.unitCode}
-                  onChange={() => { setUnitCode(row.unitCode); if (!(mode === "combined" ? row.combinedReadingWriting : row.selectableChannels.includes(mode))) setMode("reading"); }} />
-                <span>{unitTitle(row)}</span>
-              </label>)}
-            </fieldset>
-            <fieldset className="space-y-2" disabled={busy}>
-              <legend className="text-sm font-medium">Practise</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["reading", "writing", "combined"] as const).map((m) => <label key={m} className="flex min-h-touch cursor-pointer items-center gap-2 rounded-lg border border-border-control bg-surface-panel px-3 py-2 text-base transition-colors motion-reduce:transition-none has-[:checked]:border-accent has-[:checked]:bg-surface-selected has-[:disabled]:opacity-disabled has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-                  <input type="radio" name="channel" className="size-4 accent-accent" checked={mode === m} disabled={!modeOk(m)} onChange={() => setMode(m)} />
-                  {LABEL[m]}
-                </label>)}
-              </div>
-              {unit && mode !== "combined" && unit.activeSessions[mode] && !unit.activeSessions[mode]!.done && <p className="text-sm text-foreground-secondary">
-                You have {unit.activeSessions[mode]!.answeredItems} of {unit.activeSessions[mode]!.totalItems} done today. Start continues from there.
-              </p>}
-              {mode === "combined" && <p className="text-sm text-foreground-secondary">Reading first, then writing. Each is scored on its own.</p>}
-            </fieldset>
-            <Button disabled={busy || !modeOk(mode)} onClick={() => void begin()}>{phase === "starting" ? "Starting…" : "Start"}</Button>
-          </>)}
+        {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
+        {phase === "failed" && !notice?.includes("no questions") && <Button onClick={() => void begin()}>Try again</Button>}
 
         {(phase === "item" || phase === "submitting" || phase === "lost") && run?.item && <>
           <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft} />
@@ -330,8 +312,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, initial
           {counts ? <ResultAxes counts={counts} /> : <p className="text-sm text-foreground-secondary">We could not load your saved counts right now.</p>}
         </>}
 
-        {(phase === "summary" || phase === "gone" || phase === "item" || phase === "feedback" || phase === "lost" || phase === "submitting") && <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={unsettled} onClick={backToPicker}>{phase === "summary" || phase === "gone" ? "Choose another practice" : "Change practice"}</Button>
+        {(phase === "summary" || phase === "gone") && <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={unsettled} onClick={again}>Practise this again</Button>
         </div>}
       </Card>}
     </div>
