@@ -464,6 +464,727 @@
         "vocab-context-bank-gap"
       ],
       "source": "Cross-unit composite vocabulary template — public slot contract"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-greeting-by-time",
+      "name": "Choose a greeting that fits the time of day",
+      "unitCode": "ENG-T01-C01-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Pick Good morning, afternoon or evening by the time of day; keep Good night for leaving.",
+      "pattern": "Good + [morning | afternoon | evening] to greet; Good night to part",
+      "decisionSteps": [
+        "Read the time clue in the situation (early, midday, late).",
+        "Match it to morning, afternoon or evening for a hello.",
+        "Use Good night only when someone leaves or goes to bed."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "night-as-hello",
+          "description": "Using Good night to greet someone who has just arrived.",
+          "wrongForm": "Good night + [welcome sentence]",
+          "feedback": "Good night is for leaving; use a time greeting to say hello."
+        },
+        {
+          "trapTag": "time-mismatch",
+          "description": "Choosing a greeting for a different part of the day than the clue shows.",
+          "wrongForm": "Good + [wrong time word]",
+          "feedback": "Check the time clue: before 12 is morning, then afternoon, then evening."
+        },
+        {
+          "trapTag": "greeting-no-capital",
+          "description": "Writing the greeting without a capital letter at the start of a sentence.",
+          "wrongForm": "good + [time word]",
+          "feedback": "Start a sentence with a capital letter."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "small guesthouse desk",
+        "language-school office",
+        "gym front desk"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable to greeting words.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-dialogue-reply-mc",
+        "grammar-typed-gap",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C01-U03 lecture page - greetings by time of day"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-desk-opening",
+      "name": "Open a desk conversation: I have a reservation and My name is",
+      "unitCode": "ENG-T01-C01-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Tell a desk clerk you have a booking, then give your name with My name is.",
+      "pattern": "I have a + [booking word]. My name is + [full name].",
+      "decisionSteps": [
+        "Say what you have with I have, not I am.",
+        "Put a before the singular booking word.",
+        "Give the name with My name is, then the full name."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "be-for-have",
+          "description": "Using am instead of have to say you hold a booking.",
+          "wrongForm": "I am + a + [booking word]",
+          "feedback": "A booking is something you have: use I have."
+        },
+        {
+          "trapTag": "missing-article-booking",
+          "description": "Leaving out a before the singular booking word.",
+          "wrongForm": "I have + [booking word]",
+          "feedback": "Put a before a singular countable noun."
+        },
+        {
+          "trapTag": "name-without-my",
+          "description": "Dropping My before name when introducing yourself.",
+          "wrongForm": "Name is + [full name]",
+          "feedback": "Start with My name is."
+        },
+        {
+          "trapTag": "name-no-capital",
+          "description": "Writing the name with a lowercase first letter.",
+          "wrongForm": "My name is + [lowercase name]",
+          "feedback": "Names start with a capital letter."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "small guesthouse desk",
+        "conference registration table",
+        "sports-hall check-in"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[full name]",
+          "pos": "proper noun",
+          "level": "A1",
+          "meaningClass": "made-up person name",
+          "constraints": {
+            "countability": "proper",
+            "incompatibleNote": "Use fictional names only; never real people."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept My name is and My name's unless an item tests contraction form.",
+        "case": "Capitalization required for names and sentence starts.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-typed-gap",
+        "grammar-token-order",
+        "reading-dialogue-reply-mc",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U03 lecture page - I have a reservation; My name is"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-spelling-check-back",
+      "name": "Check a spelling back and confirm or correct it",
+      "unitCode": "ENG-T01-C01-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Say the letters back as a question, then answer Yes, that's right or No with the correct letters.",
+      "pattern": "Is that + [letters]? -> Yes, that's right. | No, it's + [letters].",
+      "decisionSteps": [
+        "Compare the letters said back with the letters given.",
+        "If they match, confirm with Yes, that's right.",
+        "If they differ, say No, it's and give the correct letters."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "confirm-mismatch",
+          "description": "Confirming a spelling that does not match the letters given.",
+          "wrongForm": "Yes, that's right. (letters differ)",
+          "feedback": "Compare each letter before you confirm."
+        },
+        {
+          "trapTag": "no-without-correction",
+          "description": "Saying No but giving no corrected letters.",
+          "wrongForm": "No. (nothing more)",
+          "feedback": "After No, give the correct letters."
+        },
+        {
+          "trapTag": "spelling-question-mark",
+          "description": "Ending the spelling check question with a period.",
+          "wrongForm": "Is that + [letters].",
+          "feedback": "A question ends with a question mark."
+        },
+        {
+          "trapTag": "double-letter-form",
+          "description": "Writing a doubled letter as a single letter or in a wrong form.",
+          "wrongForm": "[letter] written once for a doubled letter",
+          "feedback": "Write both letters, or two + letter / double + letter in the answer."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "small guesthouse desk",
+        "library sign-up",
+        "club membership desk"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept that's and that is unless an item tests contraction form.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "grammar-question-reply-match",
+        "grammar-token-order",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U03 lecture page - checking spelling"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-title-last-name",
+      "name": "Use Mr. or Ms. with a last name",
+      "unitCode": "ENG-T01-C01-U03",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Put Mr. before a man's last name and Ms. before a woman's last name, never before a first name.",
+      "pattern": "Mr. / Ms. + [last name]",
+      "decisionSteps": [
+        "Identify the person's last name from the given details.",
+        "Choose Mr. for a man and Ms. for a woman.",
+        "Put the title before the last name and capitalize both."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "title-with-first-name",
+          "description": "Placing a title before a first name.",
+          "wrongForm": "Mr./Ms. + [first name]",
+          "feedback": "Use titles with the last name."
+        },
+        {
+          "trapTag": "wrong-title",
+          "description": "Choosing the title that does not match the person.",
+          "wrongForm": "Mr. + [woman's last name]",
+          "feedback": "Mr. is for a man; Ms. is for a woman."
+        },
+        {
+          "trapTag": "title-no-capital",
+          "description": "Writing a title or last name with a lowercase first letter.",
+          "wrongForm": "mr./ms. + [last name]",
+          "feedback": "Capitalize the title and the name."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "reading-detail-mc",
+          "content": "grammar",
+          "role": "recognise"
+        }
+      ],
+      "contexts": [
+        "small guesthouse desk",
+        "clinic waiting room",
+        "school office"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[last name]",
+          "pos": "proper noun",
+          "level": "A1",
+          "meaningClass": "made-up family name",
+          "constraints": {
+            "countability": "proper",
+            "incompatibleNote": "Use fictional names only."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Not applicable.",
+        "case": "Capital letters required on the title and the name.",
+        "punctuation": "Accept Mr. and Ms. with or without the period unless an item tests it."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "grammar-typed-gap",
+        "writing-edit-mechanics",
+        "reading-detail-mc"
+      ],
+      "source": "ENG-T01-C01-U03 lecture page - titles with last names"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-introduce-this-is",
+      "name": "Introduce one person to another with This is",
+      "unitCode": "ENG-T01-C01-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Introduce a person to someone who does not know them with this is, then add one fact.",
+      "pattern": "[Name A], this is + [Name B]. He's / She's + [fact].",
+      "decisionSteps": [
+        "Decide who needs to meet whom.",
+        "Use this is plus the name of the new person for the introduction.",
+        "Add one fact with He's or She's that matches the person."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "pronoun-for-intro",
+          "description": "Using he is or she is instead of this is to introduce someone.",
+          "wrongForm": "[Name A], she/he is + [Name B]",
+          "feedback": "Introduce with this is; use he or she afterwards."
+        },
+        {
+          "trapTag": "wrong-pronoun-fact",
+          "description": "Using he or she that does not match the person in the extra fact.",
+          "wrongForm": "She's/He's + [fact about the other gender]",
+          "feedback": "Match he or she to the person you describe."
+        },
+        {
+          "trapTag": "intro-no-comma",
+          "description": "Leaving out the comma after the name that is addressed.",
+          "wrongForm": "[Name A] this is + [Name B]",
+          "feedback": "Put a comma after the name you speak to."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-token-order",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "office social event",
+        "neighbours' garden gathering",
+        "new-club first meeting"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Accept She's and She is unless an item tests contraction form.",
+        "case": "Names need capital letters.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-dialogue-reply-mc",
+        "grammar-token-order",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U05 lecture page - introducing people"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-nice-to-meet-too",
+      "name": "Say Nice to meet you and reply with too",
+      "unitCode": "ENG-T01-C01-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Use Nice to meet you only at a first meeting, and add too in the reply.",
+      "pattern": "Nice to meet you. -> Nice to meet you, too.",
+      "decisionSteps": [
+        "Check whether the two people are meeting for the first time.",
+        "Use Nice to meet you for a first meeting only.",
+        "Reply with the same phrase plus , too."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "reply-without-too",
+          "description": "Repeating the phrase in the reply without too.",
+          "wrongForm": "Nice to meet you. (as a reply)",
+          "feedback": "In the reply, add too after a comma."
+        },
+        {
+          "trapTag": "known-person",
+          "description": "Using the phrase with someone already met.",
+          "wrongForm": "Nice to meet you + [known person]",
+          "feedback": "Use it only the first time you meet someone."
+        },
+        {
+          "trapTag": "too-no-comma",
+          "description": "Leaving out the comma before too.",
+          "wrongForm": "Nice to meet you too",
+          "feedback": "Put a comma before too in writing."
+        },
+        {
+          "trapTag": "see-for-meet",
+          "description": "Replacing meet with see in the phrase.",
+          "wrongForm": "Nice to see you + [first meeting]",
+          "feedback": "For a first meeting the phrase uses meet."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "office social event",
+        "new-club first meeting",
+        "friend's family visit"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable to fixed phrases.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "reading-dialogue-reply-mc",
+        "grammar-question-reply-match",
+        "writing-edit-mechanics",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U05 lecture page - first-meeting phrases"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-what-do-you-do",
+      "name": "Ask What do you do? and answer with a job",
+      "unitCode": "ENG-T01-C01-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Ask about a job with the fixed question What do you do? and answer I'm a or an plus the job, then ask back.",
+      "pattern": "What do you do? -> I'm + a/an + [job]. And you?",
+      "decisionSteps": [
+        "Read What do you do? as a question about work, not about an action now.",
+        "Answer with I'm plus a or an plus the job.",
+        "Return the question with And you?"
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "be-in-question",
+          "description": "Building the job question with are instead of do.",
+          "wrongForm": "What are you do?",
+          "feedback": "The fixed question is What do you do?"
+        },
+        {
+          "trapTag": "answer-no-article",
+          "description": "Answering with a job and no a or an.",
+          "wrongForm": "I'm + [job]",
+          "feedback": "Put a or an before a singular job."
+        },
+        {
+          "trapTag": "answer-with-place",
+          "description": "Answering with a workplace instead of a job.",
+          "wrongForm": "I'm at + [workplace]",
+          "feedback": "Say the job: I'm + a/an + job."
+        },
+        {
+          "trapTag": "no-question-mark",
+          "description": "Ending the question with a period.",
+          "wrongForm": "What do you do.",
+          "feedback": "Questions end with a question mark."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-question-reply-match",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "grammar-typed-gap",
+          "content": "grammar",
+          "role": "produce"
+        },
+        {
+          "formatId": "writing-guided-dialogue",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "office social event",
+        "evening class break",
+        "neighbours' garden gathering"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [
+        {
+          "slot": "[job]",
+          "pos": "noun",
+          "level": "A1",
+          "meaningClass": "occupation",
+          "constraints": {
+            "countability": "singular-countable",
+            "phoneticOnsetNote": "Check the first sound for a or an."
+          }
+        }
+      ],
+      "acceptance": {
+        "contractions": "Accept I'm and I am unless an item tests contraction form.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-question-reply-match",
+        "reading-dialogue-reply-mc",
+        "grammar-typed-gap",
+        "writing-guided-dialogue"
+      ],
+      "source": "ENG-T01-C01-U05 lecture page - asking about jobs"
+    },
+    {
+      "schemaVersion": 2,
+      "version": 1,
+      "archetypeKey": "c01-goodbye-forms",
+      "name": "Choose a goodbye that fits the situation",
+      "unitCode": "ENG-T01-C01-U05",
+      "scope": "unit",
+      "kind": "language-point",
+      "status": "draft",
+      "level": {
+        "targetBand": "A1",
+        "evidence": "judged",
+        "reason": "Taught in an A1 course unit; the band is a target, not a difficulty floor."
+      },
+      "languagePoint": "Tell Goodbye, Bye and See you later apart and use See you later only when you will meet again.",
+      "pattern": "Goodbye (polite) | Bye (friendly) | See you later! (meet again)",
+      "decisionSteps": [
+        "Decide how formal the situation is.",
+        "Use Goodbye for polite, Bye for friendly.",
+        "Add See you later only when another meeting is expected."
+      ],
+      "errorPatterns": [
+        {
+          "trapTag": "later-no-return",
+          "description": "Using See you later when no further meeting is expected.",
+          "wrongForm": "See you later! (never meeting again)",
+          "feedback": "See you later means you will see the person again."
+        },
+        {
+          "trapTag": "goodbye-as-hello",
+          "description": "Using a goodbye phrase to greet someone.",
+          "wrongForm": "Bye + [arrival]",
+          "feedback": "Goodbye words are for leaving."
+        },
+        {
+          "trapTag": "goodbye-no-capital",
+          "description": "Writing Goodbye without a capital letter at the start.",
+          "wrongForm": "goodbye, + [name]",
+          "feedback": "Start a sentence with a capital letter."
+        }
+      ],
+      "formats": [
+        {
+          "formatId": "grammar-form-choice",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-reply-mc",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "reading-dialogue-order",
+          "content": "grammar",
+          "role": "recognise"
+        },
+        {
+          "formatId": "writing-edit-mechanics",
+          "content": "grammar",
+          "role": "use"
+        }
+      ],
+      "contexts": [
+        "office social event",
+        "evening class break",
+        "party door"
+      ],
+      "usedContexts": [],
+      "vocabSlots": [],
+      "acceptance": {
+        "contractions": "Not applicable to fixed phrases.",
+        "case": "Case-insensitive for single-word gaps; sentence-case required for editing and writing items.",
+        "punctuation": "End punctuation required in full-sentence editing and writing items; not applicable in gap items."
+      },
+      "sourceCards": [
+        "grammar-form-choice",
+        "reading-dialogue-reply-mc",
+        "reading-dialogue-order",
+        "writing-edit-mechanics"
+      ],
+      "source": "ENG-T01-C01-U05 lecture page - saying goodbye"
     }
   ]
 }

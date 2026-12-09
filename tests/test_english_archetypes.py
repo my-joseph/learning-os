@@ -40,12 +40,14 @@ def test_seed_vault_and_reviewed_examples_are_valid():
     validate_vault(vault)
     validate_example_items(vault, examples)
     active = select_active_archetypes(vault)
-    assert [a["archetypeKey"] for a in active] == [
+    keys = [a["archetypeKey"] for a in active]
+    assert keys[:4] == [
         "c01-a-an-job",
         "c01-from-vs-nationality",
         "c01-whats-its",
         "vocab-word-pack",
     ]
+    assert len(keys) == 12
 
 
 def test_retired_archetype_is_not_selected_and_cannot_serve_examples():
@@ -98,10 +100,11 @@ def test_gap_report_on_seed_and_synthetic_broken_vault(capsys):
     vault = _load_seed_vault()
     known = load_known_formats()
     report = compute_archetype_gaps(vault, known)
-    assert report["activeArchetypes"] == 4
+    assert report["activeArchetypes"] == 12
     assert report["archetypesWithoutUsableFormat"] == []
     assert report["nonexistentFormatRefs"] == {}
-    assert len(report["unusedFormats"]) == len(known) - 12
+    used = {fmt["formatId"] for arch in vault["archetypes"] for fmt in arch["formats"]}
+    assert len(report["unusedFormats"]) == len(known) - len(used)
 
     broken = copy.deepcopy(vault)
     broken["archetypes"][0]["formats"] = [{"formatId": "missing-fmt", "role": "recognise"}]
@@ -195,3 +198,43 @@ def test_real_bank_scan_when_present_local_only():
         pytest.skip("vocabulary bank absent (CI); local-only scan skipped")
     counts = scan_tracked_files_against_bank(tracked_archetype_files(), DEFAULT_BANK_PATH)
     assert counts["fragmentMatches"] == 0
+
+
+CHAPTER_UNITS = {
+    "ENG-T01-C01": {"ENG-T01-C01-U03", "ENG-T01-C01-U05"},
+    "ENG-T01-C03": {f"ENG-T01-C03-U0{n}" for n in range(1, 6)},
+    "ENG-T01-C04": {f"ENG-T01-C04-U0{n}" for n in range(1, 6)},
+}
+
+
+@pytest.mark.parametrize("chapter", sorted(CHAPTER_UNITS))
+def test_chapter_vaults_validate_and_cover_units(chapter):
+    vault = json.loads((VAULT_DIR / f"{chapter}.json").read_text(encoding="utf-8"))
+    assert vault["chapterCode"] == chapter
+    validate_vault(vault)
+    by_unit: dict[str, list[dict]] = {}
+    for arch in vault["archetypes"]:
+        by_unit.setdefault(arch["unitCode"], []).append(arch)
+        assert arch["archetypeKey"].startswith(chapter[-3:].lower() + "-") or arch["scope"] == "cross-unit"
+    assert CHAPTER_UNITS[chapter] <= set(by_unit)
+    for unit in CHAPTER_UNITS[chapter]:
+        assert len(by_unit[unit]) >= 2
+
+
+@pytest.mark.parametrize("chapter", ["ENG-T01-C03", "ENG-T01-C04"])
+def test_new_chapter_archetypes_are_unreviewed_and_reading_writing_only(chapter):
+    vault = json.loads((VAULT_DIR / f"{chapter}.json").read_text(encoding="utf-8"))
+    channels = json.loads((VAULT_DIR.parent / "format_channels.json").read_text(encoding="utf-8"))["channels"]
+    for arch in vault["archetypes"]:
+        assert arch["status"] == "draft"
+        assert arch["usedContexts"] == []
+        assert "skill" not in arch
+        for fmt in arch["formats"]:
+            assert channels[fmt["formatId"]]["skillChannel"] in {"reading", "writing"}
+
+
+def test_c01_appended_archetypes_are_draft_and_seed_four_unchanged():
+    vault = _load_seed_vault()
+    assert [a["status"] for a in vault["archetypes"][:4]] == ["reviewed"] * 4
+    assert all(a["status"] == "draft" for a in vault["archetypes"][4:])
+    assert {a["unitCode"] for a in vault["archetypes"][4:]} == {"ENG-T01-C01-U03", "ENG-T01-C01-U05"}
