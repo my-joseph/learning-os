@@ -177,7 +177,7 @@
       "archetypeKey": "c05-fraction-to-decimal-conversion",
       "level": 3,
       "name": "Rational Fraction to Terminating Decimal Conversion",
-      "coreConcept": "Dividing numerator by denominator via decimal long division converts rational fractions into terminating decimals. L3 problem form: show a worked solution that makes the mistake 'Misplacing decimal point scale by a power of 10 during division (tag `c05-fraction-decimal-inversion-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Dividing numerator by denominator via decimal long division converts rational fractions into terminating decimals.",
       "mentalModel": [
         "1. Set numerator as dividend and denominator as divisor.",
         "2. Append decimal point and trailing zeros to dividend.",
@@ -205,7 +205,8 @@
         "precision_sheet_metal_thickness_gauge"
       ],
       "unitCode": "MTH-T01-C05-U03",
-      "figureNone": "Decimal arithmetic; the work is symbolic and a picture adds nothing."
+      "figureNone": "Decimal arithmetic; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: check=edge: decide which fraction (or which denominator) terminates; a candidate with a prime factor other than 2 or 5 is ruled out."
     },
     {
       "archetypeKey": "c05-decimal-unit-price-comparison",

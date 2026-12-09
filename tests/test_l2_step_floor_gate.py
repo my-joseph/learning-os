@@ -382,12 +382,12 @@ def test_under_labelling_bypass_rejected_at_all_levels() -> None:
     under_arch_l2 = copy.deepcopy(draft)
     pa2 = under_arch_l2["problems"][1]  # clean number problem reassigned to L3 archetype
     pa2.pop("blindSolve", None)
-    pa2["archetypeKey"] = "tpl-distribution-diagnose"
-    pa2["commonTrapTag"] = "tpl-partial-distribution-trap"
+    pa2["archetypeKey"] = "tpl-radical-extraneous-root"
+    pa2["commonTrapTag"] = "tpl-extraneous-root-kept-trap"
     pa2["level"] = 2
     pa2["form"] = "direct"
     errs_arch_l2 = ai_drill_ingest.check_ai_drill(under_arch_l2, vault_dir=str(TEMPLATE_DIR))
-    assert any("below archetype 'tpl-distribution-diagnose' base level L3" in e for e in errs_arch_l2), errs_arch_l2
+    assert any("below archetype 'tpl-radical-extraneous-root' base level L3" in e for e in errs_arch_l2), errs_arch_l2
 
     # 5. L2 problem with blindSolve giving L3 rejected as under-labelled.
     under_l2 = copy.deepcopy(draft)

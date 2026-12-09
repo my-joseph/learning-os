@@ -139,7 +139,7 @@
       "archetypeKey": "c13-multiplying-binomials-foil",
       "level": 3,
       "name": "Multiplying Binomials using the FOIL Method",
-      "coreConcept": "Multiply four distinct pairs: First, Outer, Inner, Last, and combine middle like terms. L3 problem form: show a worked solution that makes the mistake 'omitted middle terms (tag `c13-omitted-middle-terms-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiply four distinct pairs: First, Outer, Inner, Last, and combine middle like terms.",
       "mentalModel": "Two-by-two area matrix expansion.",
       "governingRelation": "(x + a)(x + b) = x^2 + (a+b)x + ab",
       "cognitiveTraps": [
@@ -155,13 +155,14 @@
         "land_parcel_boundary_expansion"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the constant that gives a stated middle coefficient; of the two candidates, the one that breaks a stated condition is ruled out."
     },
     {
       "archetypeKey": "c13-special-products-difference-squares",
       "level": 3,
       "name": "Special Product: Difference of Squares Expansion",
-      "coreConcept": "Product of sum and difference of identical terms results in difference of squares: (ax + b)(ax - b) = a^2*x^2 - b^2. L3 problem form: show a worked solution that makes the mistake 'middle term included (tag `c13-middle-term-included-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Product of sum and difference of identical terms results in difference of squares: (ax + b)(ax - b) = a^2*x^2 - b^2.",
       "mentalModel": "Symmetric cancellation of cross-diagonal terms.",
       "governingRelation": "(ax + b)(ax - b) = a^2 x^2 - b^2",
       "cognitiveTraps": [
@@ -177,13 +178,14 @@
         "optical_conjugate_filter_transmission"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: strategy=choose: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works."
     },
     {
       "archetypeKey": "c13-factoring-greatest-common-factor",
       "level": 3,
       "name": "Factoring Out the Greatest Common Monomial Factor",
-      "coreConcept": "Identify the highest degree monomial dividing every term and extract via reverse distribution: abx + ac = a(bx + c). L3 problem form: show a worked solution that makes the mistake 'incomplete gcf extraction (tag `c13-incomplete-gcf-extraction-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Identify the highest degree monomial dividing every term and extract via reverse distribution: abx + ac = a(bx + c).",
       "mentalModel": "Factoring out common architectural modules.",
       "governingRelation": "abx + ac = a(bx + c)",
       "cognitiveTraps": [
@@ -199,7 +201,8 @@
         "code_expression_refactoring"
       ],
       "unitCode": "MTH-T01-C13-U06",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the greatest common factor of terms with a parameter; a candidate that does not divide every term is ruled out."
     },
     {
       "archetypeKey": "c13-factoring-quadratic-trinomials-modeling",

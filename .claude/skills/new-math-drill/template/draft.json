@@ -152,112 +152,86 @@
     {
       "id": "Q03",
       "level": 3,
-      "category": "Distribution Diagnosis",
-      "form": "diagnose",
+      "category": "Extraneous Root",
+      "form": "choose",
       "archetype": "problem-solving",
-      "archetypeKey": "tpl-distribution-diagnose",
+      "archetypeKey": "tpl-radical-extraneous-root",
       "context": "",
-      "prompt": "A student evaluated $3(2 + 5 \\times 4) - 9$ step by step:\nLine 1: $3(2 + 5 \\times 4) - 9 = 3 \\times 2 + 5 \\times 4 - 9$\nLine 2: $= 6 + 20 - 9$\nLine 3: $= 26 - 9$\nLine 4: $= 17$\nWhich line is the first one that is wrong?",
-      "display": "3(2 + 5 \\times 4) - 9",
+      "prompt": "Which value of $x$ satisfies the equation $\\sqrt{x + 6} = x$ exactly",
+      "display": "\\sqrt{x + 6} = x",
+      "plainText": "sqrt(x + 6) = x",
       "givens": {
-        "k": 3,
-        "a": 2,
-        "b": 5,
-        "c": 4,
-        "d": 9
+        "b": 6
       },
-      "constants": {},
+      "constants": {
+        "one": 1,
+        "four": 4
+      },
       "trapGivens": [
-        3,
-        2,
-        5,
-        4,
-        9
+        6,
+        1,
+        4
       ],
       "answerSpec": {
-        "type": "choice",
-        "options": [
-          {
-            "id": "1",
-            "label": "Line 1"
-          },
-          {
-            "id": "2",
-            "label": "Line 2",
-            "provenance": "flags a correct step as the error"
-          },
-          {
-            "id": "3",
-            "label": "Line 3",
-            "provenance": "flags a correct step as the error"
-          },
-          {
-            "id": "4",
-            "label": "Line 4",
-            "trapTag": "tpl-partial-distribution-trap"
-          }
-        ],
-        "correct": "1"
+        "type": "number",
+        "value": "3",
+        "tolerance": 0
       },
-      "answerPlain": "1",
-      "answerDisplay": "\\text{Line 1}",
-      "inputHint": "Choose a line",
-      "commonTrapTag": "tpl-partial-distribution-trap",
-      "trapDerivation": "3 * 2 + 5 * 4 - 9",
-      "trapValue": "17",
+      "answerPlain": "3",
+      "answerDisplay": "3",
+      "inputHint": "Enter a number",
+      "commonTrapTag": "tpl-extraneous-root-kept-trap",
+      "trapDerivation": "(1 - sqrt(1 + 4 * 6)) / 2",
+      "trapValue": "-2",
       "verify": {
-        "source": "3 * (2 + 5 * 4) - 9",
-        "trapValue": "17",
-        "flaw": {
-          "values": [
-            "3 * 2 + 5 * 4 - 9",
-            "6 + 20 - 9",
-            "26 - 9",
-            "17"
-          ],
-          "firstWrong": 1
-        }
+        "source": "(1 + sqrt(1 + 4 * 6)) / 2",
+        "trapValue": "-2"
       },
-      "checkpointHint": "Check whether each line keeps exactly the same value as the line above it.",
+      "checkpointHint": "Squaring both sides can add solutions, so test every candidate in the original equation.",
       "references": [
         "MTH-TEMPLATE"
       ],
       "steps": [
         {
-          "latex": "3(2 + 5 \\times 4) - 9 = 3 \\times 22 - 9",
-          "explain": "Line 1 is the first wrong line: the factor must multiply the whole bracket, so evaluate the bracket first.",
+          "latex": "x + 6 = x^2",
+          "explain": "Square both sides to remove the radical."
+        },
+        {
+          "latex": "x^2 - x - 6 = 0",
+          "explain": "Move every term to one side."
+        },
+        {
+          "latex": "(x - 3)(x + 2) = 0",
+          "explain": "Factor the quadratic.",
           "eq": [
-            "3 * (2 + 5 * 4) - 9",
-            "3 * 22 - 9"
+            "3 * (-2)",
+            "-6"
           ]
         },
         {
-          "latex": "3 \\times 22 - 9 = 66 - 9",
-          "explain": "Multiply the factor by the bracket's value.",
-          "eq": [
-            "3 * 22 - 9",
-            "66 - 9"
-          ]
+          "latex": "x \\in \\{3, -2\\}",
+          "explain": "Set each factor equal to zero to get both candidates."
         },
         {
-          "latex": "66 - 9 = 57",
-          "explain": "Subtract to get the true value.",
-          "val": "57"
+          "latex": "x = 3",
+          "explain": "Test each candidate in the original equation: $-2$ fails because a square root is never negative.",
+          "val": "3"
         }
       ],
       "blindSolve": {
-        "answer": "1",
+        "answer": "3",
         "ambiguous": false,
         "setup": "given",
         "strategy": "prescribed",
-        "check": "none",
-        "task": "diagnose",
+        "check": "edge",
+        "edgeRejected": "x = -2 makes the root equal a negative number",
+        "task": "compute",
         "reverse": false,
-        "steps": 2
+        "steps": 5
       },
       "review": {
         "verdict": "pass",
-        "note": "Re-solved; the flawed line changes the value; options and hint do not leak the line."
+        "note": "Re-solved; one reading; the extraneous root is genuinely ruled out; hint does not leak."
       }
     },
     {

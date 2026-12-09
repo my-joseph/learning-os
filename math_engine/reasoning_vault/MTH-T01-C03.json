@@ -177,7 +177,7 @@
       "archetypeKey": "c03-signed-quotient-partition",
       "level": 3,
       "name": "Signed Integer Division Partitioning",
-      "coreConcept": "Dividing integers with unlike signs produces a negative quotient: (-A) / B = -(A / B). L3 problem form: show a worked solution that makes the mistake 'Dropping the negative sign, producing a positive quotient (tag `c03-division-sign-inversion-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Dividing integers with unlike signs produces a negative quotient: (-A) / B = -(A / B).",
       "mentalModel": [
         "1. Divide absolute magnitudes to find base numerical quotient.",
         "2. Determine quotient sign: opposite signs yield negative.",
@@ -205,13 +205,14 @@
         "corporate_quarterly_debt_amortization"
       ],
       "unitCode": "MTH-T01-C03-U04",
-      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance."
+      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the group count that divides evenly with the stated sign; a candidate that leaves a remainder or flips the sign is ruled out."
     },
     {
       "archetypeKey": "c03-signed-pemdas-hierarchical-evaluation",
       "level": 3,
       "name": "Signed Order of Operations with Nested Negatives",
-      "coreConcept": "Operator precedence strictly governs expressions with signed values: multiplication precedes subtraction. L3 problem form: show a worked solution that makes the mistake 'Subtracting before multiplying negative factor (tag `c03-pemdas-signed-left-to-right-bias`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Operator precedence strictly governs expressions with signed values: multiplication precedes subtraction.",
       "mentalModel": [
         "1. Perform multiplications involving signed factors first.",
         "2. Rewrite subtraction of negative product as addition.",
@@ -239,13 +240,14 @@
         "aerospace_trajectory_acceleration_vector"
       ],
       "unitCode": "MTH-T01-C03-U04",
-      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance."
+      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: reverse (find the missing signed operand so the expression meets a target) with check=edge only if a candidate sign is genuinely ruled out; plain evaluation stays L1/L2, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c03-signed-expression-evaluation",
       "level": 3,
       "name": "Bivariate Signed Algebraic Expression Evaluation",
-      "coreConcept": "Substituting negative values into algebraic terms requires tracking coefficient signs and double negatives. L3 problem form: show a worked solution that makes the mistake 'Failing to turn subtracting a negative product into addition (tag `c03-double-negative-coefficient-leak`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Substituting negative values into algebraic terms requires tracking coefficient signs and double negatives.",
       "mentalModel": [
         "1. Place negative integers into variable grouping parentheses.",
         "2. Multiply coefficients by signed inputs.",
@@ -273,7 +275,8 @@
         "structural_truss_stress_analysis"
       ],
       "unitCode": "MTH-T01-C03-U04",
-      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance."
+      "figureNone": "Signed-number arithmetic; a number line would show the answer as a distance.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: reverse (find the negative value that gives a target) with check=edge on a candidate that fails the sign condition; direct substitution stays L1/L2, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c03-signed-linear-equation-two-step",

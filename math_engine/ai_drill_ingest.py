@@ -73,6 +73,7 @@ StepDetailBaseline = Dict[str, Dict[str, Dict[str, str]]]
 MathPeriodBaseline = StepDetailBaseline
 
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
+DIAGNOSE_FORM_BASELINE_PATH = Path("tests/data/diagnose_form_baseline.json")
 
 # Match the Studio's unescaped $ delimiters. FormattedText renders each line separately.
 _STEP_INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?:\\\$|[^$\r\n])+?(?<!\\)\$")
@@ -289,6 +290,20 @@ def is_find_the_flaw(prob: Dict[str, Any]) -> bool:
     answer is the first wrong line (`choice`), backed by `verify.flaw`."""
     spec = prob.get("answerSpec") or {}
     return spec.get("type") == "choice" and isinstance((prob.get("verify") or {}).get("flaw"), dict)
+
+
+def has_diagnose_form(prob: Dict[str, Any]) -> bool:
+    """True for any diagnose-form problem or Similar (find-the-wrong-line): ``form == "diagnose"``,
+    any ``verify.flaw``, a find-the-flaw choice, or a blind solve that reported ``task == "diagnose"``."""
+    if is_find_the_flaw(prob):
+        return True
+    if str(prob.get("form") or "").strip().lower() == "diagnose":
+        return True
+    verify = prob.get("verify")
+    if isinstance(verify, dict) and verify.get("flaw") is not None:
+        return True
+    blind = prob.get("blindSolve")
+    return isinstance(blind, dict) and blind.get("task") == "diagnose"
 
 
 def story_text(prob: Dict[str, Any]) -> str:
@@ -1948,6 +1963,63 @@ def validate_l2_step_floor(
     )
 
 
+def load_diagnose_form_baseline(repo_root: Optional[Path] = None) -> Dict[str, Dict[str, List[str]]]:
+    """Load the frozen legacy diagnose-form allowlist (same shape and checks as the L2 baseline)."""
+    path = (repo_root or _repo_root()) / DIAGNOSE_FORM_BASELINE_PATH
+    if not path.is_file():
+        return {"drills": {}, "variants": {}}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_baseline_object)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise AiContractError(f"Malformed baseline JSON in {DIAGNOSE_FORM_BASELINE_PATH}: {exc}") from exc
+    if not isinstance(raw, dict) or raw.keys() - {"drills", "variants"}:
+        raise AiContractError("Malformed diagnose-form baseline: expected only 'drills' and 'variants' objects.")
+    baseline: Dict[str, Dict[str, List[str]]] = {}
+    for section in ("drills", "variants"):
+        entries = raw.get(section, {})
+        if not isinstance(entries, dict):
+            raise AiContractError(f"Malformed diagnose-form baseline: '{section}' must be an object.")
+        for container_id, id_list in entries.items():
+            if not container_id or container_id != container_id.strip():
+                raise AiContractError(f"Malformed diagnose-form baseline key under '{section}'.")
+            if not isinstance(id_list, list) or not id_list or len(set(id_list)) != len(id_list):
+                raise AiContractError(f"Malformed diagnose-form baseline list: {section}.{container_id}.")
+            if any(not isinstance(i, str) or not i or i != i.strip() for i in id_list):
+                raise AiContractError(f"Malformed diagnose-form baseline ID under {section}.{container_id}.")
+        baseline[section] = entries
+    return baseline
+
+
+def validate_no_diagnose_form(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
+) -> None:
+    """Reject diagnose-form (find-the-wrong-line / ``verify.flaw``) in any new math drill problem or Similar.
+
+    Rule of 2026-12-09 (rules/06 §2.3, 07 §4). Items already merged are listed by id in
+    ``tests/data/diagnose_form_baseline.json`` and stay valid; a new draft has no ``drillId`` and a new
+    Similar gets a fresh ``variantId``, so neither can match the allowlist.
+    """
+    if not has_diagnose_form(prob):
+        return
+    pid = str(prob.get("variantId") or prob.get("id") or "?")
+    if drill_id or bank_unit:
+        base = baseline if baseline is not None else load_diagnose_form_baseline()
+        if drill_id and pid in base.get("drills", {}).get(drill_id, ()):
+            return
+        if bank_unit and pid in base.get("variants", {}).get(bank_unit, ()):
+            return
+    raise AiContractError(
+        f"[{pid}] Diagnose form (find-the-wrong-line, form='diagnose', verify.flaw, blindSolve task 'diagnose') "
+        f"is no longer allowed in new math drills or Similars (rule of 2026-12-09, rules/06 §2.3). "
+        f"Rewrite it in compute or reverse form and earn the level with setup/strategy/check "
+        f"(for example check='edge' on an extraneous or out-of-domain case)."
+    )
+
+
 def collect_short_l2_problems(repo_root: Path) -> Tuple[Dict[str, List[Tuple[str, int]]], int]:
     """Return ``({drillId: [(qid, real_step_count), ...]}, total_l2_count)`` for canonical math drills."""
     from code_engine.sandbox import assert_safe_contained_path
@@ -2372,6 +2444,7 @@ def _run_problem_gates(
         legacy_math_period = not enforce_math_period or _matches_math_period_baseline(
             prob, drill_id, bank_unit, math_period_baseline
         )
+        validate_no_diagnose_form(prob, drill_id=drill_id, bank_unit=bank_unit)
         validate_ai_problem_contract(
             prob,
             legacy_work=legacy_work,

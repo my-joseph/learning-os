@@ -125,7 +125,7 @@
       "unitCode": "MTH-T02-C02-U02",
       "archetypeKey": "t02-c02-u02-combined-domain-restrictions-diagnose",
       "level": 3,
-      "name": "Combined Domain Restrictions and Derivation Diagnosis",
+      "name": "Combined Domain Restrictions",
       "source": "OpenStax Algebra and Trigonometry 2e §3.2 — Finding the Domain of a Function Defined by an Equation",
       "coreConcept": "When a function combines multiple restrictions (such as a radical in the numerator and a factored polynomial in the denominator, or a removable factor), every restriction must hold simultaneously (intersection), and algebraic simplification never enlarges the domain of the original formula.",
       "mentalModel": "Domain is determined by the original unsimplified expression; every restriction acts as a filter that only allows inputs passing ALL filters at once.",
@@ -149,7 +149,8 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "Symbolic domain derivation and error diagnosis; a graph or number line would reveal the excluded points and valid interval."
+      "figureNone": "Symbolic domain work; a graph or number line would reveal the excluded points and valid interval.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: compute with check=edge: find the domain (or the least integer in it) of a function with a radical and a factored denominator, or a cancelled factor; the excluded points and the endpoint the radical rules out are the edge cases (edgeRejected). The key keeps the old name because merged drills cite it."
     },
     {
       "unitCode": "MTH-T02-C02-U02",
