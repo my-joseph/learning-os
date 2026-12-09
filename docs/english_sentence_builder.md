@@ -1,6 +1,6 @@
 # English Sentence Builder
 
-Open **Sentence Builder** from the English home or choose **Practise sentences** at the end of a My words round. The two activities use vocabulary from the local snapshot on this computer.
+Open **Sentence Builder** from the pinned Sentence Builder row in the sidebar or choose **Practise sentences** at the end of a My words round. The two activities use vocabulary from the local snapshot on this computer.
 
 ## Order the chunks
 
