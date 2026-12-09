@@ -227,7 +227,9 @@
         "cx-conjugate-product-cross-terms",
         "t02-c01-u01-conjugate-modulus-change-trap",
         "cx-expand-instead-of-factor",
-        "norm-as-signed-product"
+        "norm-as-signed-product",
+        "t02-c01-u01-extraneous-modulus-root-trap",
+        "t02-c01-u01-conjugate-sum-not-halved-trap"
       ],
       "versatileDomains": [
         "power_factor_apparent_power",
@@ -306,7 +308,11 @@
       ],
       "usedContexts": [
         "ac_audio_filter_impedance",
-        "series_notch_filter_bench_calibration"
+        "series_notch_filter_bench_calibration",
+        "loudspeaker_crossover_test_branch",
+        "motor_start_power_factor_branch",
+        "power_line_filter_test_branch",
+        "induction_heater_series_branch"
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic."
     },
@@ -320,7 +326,8 @@
       "cognitiveTraps": [
         "t02-c01-u01-real-square-root-assumption-trap",
         "t02-c01-u01-sign-under-radical-trap",
-        "t02-c01-u01-modulus-not-squared-trap"
+        "t02-c01-u01-modulus-not-squared-trap",
+        "t02-c01-u01-linear-coefficient-sign-dropped-trap"
       ],
       "versatileDomains": [
         "underdamped_harmonic_oscillator",
