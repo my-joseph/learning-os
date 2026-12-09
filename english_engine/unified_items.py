@@ -385,7 +385,7 @@ def _validate_item(
     arch = archetypes_by_key.get(arch_key)
     if not isinstance(arch, dict):
         raise ValueError("unknown archetypeKey")
-    if arch.get("status") != "reviewed":
+    if not archetype_vault.is_reviewed(arch):
         raise ValueError("only a reviewed archetype can supply items")
     if unit_code != arch.get("unitCode"):
         raise ValueError("item unitCode does not match archetype unitCode")
@@ -496,7 +496,7 @@ def _load_one_bank_doc(
         validated.append(item)
 
     for arch_key, arch in archetypes_by_key.items():
-        if arch.get("status") != "reviewed":
+        if not archetype_vault.is_reviewed(arch):
             continue
         if arch.get("scope", "unit") == "cross-unit" or arch.get("unitCode") == "cross-unit":
             continue

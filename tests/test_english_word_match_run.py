@@ -666,3 +666,13 @@ def test_one_oversized_word_is_skipped_and_the_rest_still_runs():
     sent = {w["word"] for c in fake.calls for w in json.loads(c["stdin"])["words"].values()}
     assert sent == {"zorp2"}
     assert go(Fake(), entries, dry_run=True)["skippedTooLong"] == 1
+
+
+def test_a_draft_archetype_is_not_counted_or_sent_by_match(monkeypatch):
+    draft = {**ARCH_A, "archetypeKey": "syn-arch-d", "status": "draft"}
+    entries = [entry(n) for n in range(1, 4)]
+    assert go(Fake(), entries, archs=[*ARCHS, draft], dry_run=True) == go(Fake(), entries, dry_run=True)
+    fake = Fake()
+    go(fake, entries, archs=[*ARCHS, draft])
+    assert fake.calls
+    assert all(b"syn-arch-d" not in call["stdin"] for call in fake.calls)

@@ -594,3 +594,49 @@ def test_validators_do_not_mutate_inputs():
     before = copy.deepcopy(pair)
     wm.validate_pair(pair)
     assert pair == before
+
+
+ARCH_D = {"archetypeKey": "syn-arch-d", "status": "draft", "vocabSlots": [{"slot": "[thing]", "pos": ["noun"]}]}
+
+
+def test_only_reviewed_archetypes_reach_the_matcher_context():
+    for status in ("draft", "retired", "Reviewed", "REVIEWED", " reviewed", "approved", None):
+        arch = (
+            {**ARCH_D, "status": status} if status is not None else {k: v for k, v in ARCH_D.items() if k != "status"}
+        )
+        ctx = ctx_for([entry(1)], [*ARCHS, arch])
+        assert set(ctx.archetypes) == {"syn-arch-a", "syn-arch-b"}
+        assert set(ctx.slots) == {"syn-arch-a", "syn-arch-b"}
+
+
+def test_delta_ignores_a_draft_archetype():
+    store = wm.new_store()
+    with_draft = wm.delta(store, ctx_for([entry(1)], [*ARCHS, ARCH_D]))
+    assert with_draft == wm.delta(store, ctx_for([entry(1)]))
+    assert all(key != "syn-arch-d" for _w, key in with_draft)
+
+
+def test_promoting_a_draft_adds_exactly_that_archetypes_pairs_and_demoting_drops_them():
+    store = wm.new_store()
+    before = wm.delta(store, ctx_for([entry(1)], [*ARCHS, ARCH_D]))
+    promoted = {**ARCH_D, "status": "reviewed"}
+    ctx = ctx_for([entry(1)], [*ARCHS, promoted])
+    after = wm.delta(store, ctx)
+    assert sorted(set(after) - set(before)) == [(wid(1), "syn-arch-d")]
+    assert set(before) <= set(after)
+    propose(store, ctx, arch="syn-arch-d")
+    verdict(store, ctx, "accept", arch="syn-arch-d")
+    assert [m["archetypeKey"] for m in served(store, ctx)] == ["syn-arch-d"]
+    demoted = ctx_for([entry(1)], [*ARCHS, {**promoted, "status": "draft"}])
+    assert served(store, demoted) == []
+
+
+def test_load_archetypes_path_is_filtered_by_build_context(tmp_path, monkeypatch):
+    from english_engine import archetype_vault
+
+    (tmp_path / "syn.json").write_text(json.dumps({"archetypes": [ARCH_A, ARCH_D]}), encoding="utf-8")
+    monkeypatch.setattr(archetype_vault, "VAULT_DIR", tmp_path)
+    loaded = wm.load_archetypes()
+    assert {a["archetypeKey"] for a in loaded} == {"syn-arch-a", "syn-arch-d"}
+    ctx = wm.build_context({"entries": [entry(1)]}, loaded, SALT)
+    assert set(ctx.archetypes) == {"syn-arch-a"}

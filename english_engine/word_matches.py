@@ -31,7 +31,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from english_engine import progress_files
+from english_engine import archetype_vault, progress_files
 from english_engine import word_stages as ws
 
 STORE_VERSION = 1
@@ -358,7 +358,7 @@ class Context:
 
 def build_context(snapshot: Any, archetypes: list[dict[str, Any]], salt: bytes) -> Context:
     words = {ws.opaque_word_id(e["id"]): input_hash(e, salt) for e in _eligible(_entries(snapshot))}
-    active = [a for a in archetypes if a.get("status") != "retired"]
+    active = [a for a in archetypes if archetype_vault.is_reviewed(a)]  # reviewed only: no draft reaches the matcher
     return Context(
         words=words,
         archetypes={a["archetypeKey"]: archetype_hash(a) for a in active},
@@ -367,8 +367,6 @@ def build_context(snapshot: Any, archetypes: list[dict[str, Any]], salt: bytes) 
 
 
 def load_archetypes() -> list[dict[str, Any]]:
-    from english_engine import archetype_vault
-
     out: list[dict[str, Any]] = []
     for path in sorted(archetype_vault.VAULT_DIR.glob("*.json")):
         out.extend(json.loads(path.read_text(encoding="utf-8")).get("archetypes", []))
