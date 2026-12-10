@@ -140,7 +140,7 @@ assert.equal(resolveColor(undefined, "rose"), "#e11d48");
   const doc = render(sqrt);
   const nums = Array.from(doc.querySelectorAll("[data-figure-part='ticks'] text")).map((t) => t.textContent);
   for (const n of ["2", "4", "6", "8", "10", "12"]) assert.ok(nums.includes(n), `x tick ${n} is drawn`);
-  assert.ok(!nums.includes("0"), "no origin 0 when the axes cross at x = 2");
+  assert.ok(nums.includes("0"), "y = 0 is a real tick on the y axis when the axes cross at x = 2");
   // A real origin gets one "0".
   const origin = Array.from(render(graph).querySelectorAll("[data-figure-part='ticks'] text")).filter(
     (t) => t.textContent === "0"

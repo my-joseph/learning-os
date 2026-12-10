@@ -259,7 +259,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     if (!showY) return list;
 
     for (const y of values(yMin, yMax, effectiveYStep, crossY, !realOrigin)) {
-      if (Math.abs(y) < 1e-6 && yMin <= 0 && yMax >= 0) continue; // the x axis itself
+      if (Math.abs(y) < 1e-6 && realOrigin) continue; // the single "0" is drawn at the origin
       const ty = toSvgY(y);
       const cross = Math.abs(ty - axisY) < 1;
       const text = tickText(y);
