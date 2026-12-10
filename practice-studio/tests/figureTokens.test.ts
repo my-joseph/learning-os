@@ -1,0 +1,57 @@
+/**
+ * Token parity: math_engine/figure_tokens.json (source of truth, rules/03_stem.md section 3)
+ * must equal the Studio style file figureStyle.ts. Fails on any difference.
+ * Run: npx tsx tests/figureTokens.test.ts (from practice-studio/)
+ */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { LAB, LAB_THEMES } from "../src/components/MathFigure/figureStyle";
+
+const file = path.resolve(__dirname, "../../math_engine/figure_tokens.json");
+const t = JSON.parse(readFileSync(file, "utf8"));
+
+const eq = (name: string, actual: unknown, expected: unknown) =>
+  assert.deepEqual(actual, expected, `${name}: figureStyle.ts has ${JSON.stringify(actual)}, tokens JSON has ${JSON.stringify(expected)}`);
+
+eq("size", [LAB.width, LAB.height], [t.size.width, t.size.height]);
+eq("color.plate", LAB.plate, t.color.plate);
+eq("color.hi", LAB.hi, t.color.hi);
+eq("color.edge", LAB.edge, t.color.edge);
+eq("color.mid", LAB.mid, t.color.mid);
+eq("color.lo", LAB.lo, t.color.lo);
+eq("stroke", LAB.stroke, t.stroke);
+eq("gridStroke", LAB.grid, t.gridStroke);
+eq("dash", LAB.dash, t.dash);
+eq("card.radius", LAB.cardRadius, t.card.radius);
+
+for (const name of Object.keys(t.themes)) {
+  const theme = LAB_THEMES[name as keyof typeof LAB_THEMES];
+  assert.ok(theme, `theme ${name} missing in figureStyle.ts`);
+  eq(`themes.${name}.line`, theme.line, t.themes[name].line);
+  eq(`themes.${name}.ink`, theme.ink, t.themes[name].ink);
+  eq(`themes.${name}.fill`, theme.fill, t.themeFillMix);
+}
+eq("theme names", Object.keys(LAB_THEMES).sort(), Object.keys(t.themes).sort());
+
+eq("chevron.size", LAB.chevronArm, t.chevron.size);
+eq("chevron.angleDeg", LAB.chevronAngle, t.chevron.angleDeg);
+eq("point.radius", LAB.pointRadius, t.point.radius);
+eq("point.ring", LAB.ring, t.point.ring);
+eq("point.vertexRadius", LAB.vertexRadius, t.point.vertexRadius);
+eq("point.rightAngle", LAB.rightAngle, t.point.rightAngle);
+eq("chip.radius", LAB.chipRadius, t.chip.radius);
+eq("chip.height", LAB.chipHeight, t.chip.height);
+eq("chip.padX", LAB.chipPadX, t.chip.padX);
+eq("axis.tick", LAB.tickHalf, t.axis.tick);
+eq("tick.size", LAB.tickFontSize, t.tick.size);
+eq("tick.letterSpacingEm", LAB.tickLetterSpacing, `${t.tick.letterSpacingEm}em`.replace(/^0\./, "."));
+eq("tick.font", LAB.tickFont, t.tick.font);
+eq("tick.weight", LAB.tickWeight, t.tick.weight);
+
+// Label size: the rendered px matches the JSON; the CSS size is that divided by KaTeX's 1.21em scale.
+eq("math.size", LAB.mathSize, t.math.size);
+assert.ok(Math.abs(LAB.labelFontSize * LAB.katexScale - t.math.size) < 1e-9, "labelFontSize * katexScale must equal math.size");
+
+console.log("figureTokens: ok");

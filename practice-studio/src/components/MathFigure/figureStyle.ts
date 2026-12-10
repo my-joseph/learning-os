@@ -28,6 +28,8 @@ export const LAB = {
   chevronArm: 7,
   chevronAngle: 150,
   tickHalf: 3,
+  tickFont: "Geist Mono",
+  tickWeight: 500,
   tickFontSize: 11,
   tickLetterSpacing: ".04em",
   /** Rendered size of a math label, as in math_engine/figure_tokens.json (math.size). */

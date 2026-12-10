@@ -72,3 +72,4 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
 --test tests/englishPracticeClient.test.tsx
 --test tests/curriculumTree.test.tsx
 tests/mathFigureLab.test.tsx
+tests/figureTokens.test.ts

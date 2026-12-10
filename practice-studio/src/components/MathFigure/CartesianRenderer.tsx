@@ -34,7 +34,7 @@ const THEME_STYLES: Record<FigureTheme, { line: string; ink: string; fill: numbe
 // Tick numbers: Geist Mono 500, 11px, .04em, edge colour (the only mono text in a figure).
 const TICK_STYLE: React.CSSProperties = {
   fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
-  fontWeight: 500,
+  fontWeight: LAB.tickWeight,
   fontSize: LAB.tickFontSize,
   letterSpacing: LAB.tickLetterSpacing,
   fill: LAB.edge,
