@@ -92,7 +92,10 @@
         "superposition_signal_harmonics"
       ],
       "unitCode": "MTH-T01-C13-U01",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-03"
+      ]
     },
     {
       "archetypeKey": "c13-subtracting-polynomials",
@@ -114,7 +117,12 @@
         "financial_profit_margin_curve"
       ],
       "unitCode": "MTH-T01-C13-U01",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T015524Z-B01-03"
+      ]
     },
     {
       "archetypeKey": "c13-monomial-times-polynomial",
@@ -138,7 +146,14 @@
       "unitCode": "MTH-T01-C13-U03",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-02"
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-03",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-09",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-15"
       ]
     },
     {
@@ -162,7 +177,14 @@
       ],
       "unitCode": "MTH-T01-C13-U03",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the constant that gives a stated middle coefficient; of the two candidates, the one that breaks a stated condition is ruled out."
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the constant that gives a stated middle coefficient; of the two candidates, the one that breaks a stated condition is ruled out.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-20",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-22",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-26",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-32",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-35"
+      ]
     },
     {
       "archetypeKey": "c13-special-products-difference-squares",
@@ -188,7 +210,8 @@
       "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose only with a genuine longer direct route: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works.",
       "sourceCards": [
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-07",
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-10"
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-10",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-34"
       ]
     },
     {
@@ -283,7 +306,11 @@
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-01",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-02",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-06"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-09"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -340,7 +367,7 @@
       "archetypeKey": "c13-factoring-perfect-square-trinomial",
       "level": 1,
       "name": "Factoring a Perfect-Square Quadratic Trinomial",
-      "coreConcept": "Verify that the leading and constant terms are perfect squares and the middle term equals twice their square-root product, then factor into a squared linear binomial (ax ± b)^2.",
+      "coreConcept": "Verify that the leading and constant terms are perfect squares and the middle term equals twice their square-root product, then factor into a squared linear binomial (ax ± b)^2. The trinomial can appear after a GCF (a number, a letter or negative one) is taken out first.",
       "mentalModel": "Reversing the square of a binomial by checking the doubled cross term.",
       "governingRelation": "a^2 x^2 \\pm 2abx + b^2 = (ax \\pm b)^2",
       "cognitiveTraps": [
@@ -356,7 +383,9 @@
       "source": "OpenStax Prealgebra 2e §10.6; cores: mathematics-vision-project",
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-02"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-12"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -569,7 +598,9 @@
       "unitCode": "MTH-T01-C13-U02",
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-01"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B07-04"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -600,7 +631,8 @@
       "unitCode": "MTH-T01-C13-U02",
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-04"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-02"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -637,7 +669,9 @@
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-01",
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-08"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-08",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-03"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -668,7 +702,11 @@
       "unitCode": "MTH-T01-C13-U02",
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-09"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-09",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-03",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-03"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -704,7 +742,10 @@
       "unitCode": "MTH-T01-C13-U02",
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-02"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-01"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -734,7 +775,11 @@
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U02",
       "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B04-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B04-03"
+      ]
     },
     {
       "archetypeKey": "c13-quotient-property-same-base",
@@ -768,7 +813,9 @@
       "unitCode": "MTH-T01-C13-U04",
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-03"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-17",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-22"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -805,7 +852,9 @@
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-06",
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-14"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-14",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-09",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-27"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -844,7 +893,9 @@
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-02",
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-07",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-01",
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-02"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-02",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-02"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -881,7 +932,12 @@
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-10",
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-11"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-11",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-05",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-07",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-20",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-34"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -913,7 +969,8 @@
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-14",
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-22"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-22",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-04"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -943,7 +1000,10 @@
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U04",
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-12"
+      ]
     },
     {
       "archetypeKey": "c13-zero-exponent-justification",
@@ -1051,7 +1111,9 @@
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-18",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-19",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-23",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-16"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-16",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-03"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1097,7 +1159,9 @@
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-17",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-20",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-21",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-04"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1168,7 +1232,9 @@
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-18",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-19",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-22",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-24"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-24",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-04"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1200,7 +1266,10 @@
       "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-17",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-20"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-20",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-06",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-03"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1238,7 +1307,11 @@
       "sourceCards": [
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-01",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-23",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-25"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-25",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-06",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-09",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-10"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1275,7 +1348,11 @@
       "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-21",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-26"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-26",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-07",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-12"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1306,7 +1383,8 @@
       "unitCode": "MTH-T01-C13-U05",
       "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-22"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-22",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-21"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1628,7 +1706,8 @@
       "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-12",
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-03"
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-03",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T015524Z-B01-01"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1664,7 +1743,8 @@
       "unitCode": "MTH-T01-C13-U03",
       "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-08"
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-08",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-28"
       ],
       "levelNote": "L3/L4: compute the square of a given binomial, or reverse: find the binomial whose square has a stated first and last term and middle coefficient.",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
@@ -1818,7 +1898,10 @@
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-03",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-05",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-08",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-11"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1917,7 +2000,10 @@
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-01",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-06",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-16",
-        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-21"
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-21",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-08",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-13"
       ]
     },
     {
@@ -1960,7 +2046,12 @@
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-12",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-15",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-18",
-        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-22"
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-22",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-04",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-19",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-09"
       ]
     },
     {
@@ -2027,7 +2118,9 @@
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-10",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-12",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-14",
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-18"
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-18",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-07",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-17"
       ]
     },
     {
@@ -2045,7 +2138,7 @@
         },
         {
           "trapTag": "c13-third-factor-skipped-trap",
-          "description": "Multiplies only part of the first expansion by the third factor.",
+          "description": "Multiplies the two-factor expansion by x only, forgetting the constant of the third factor.",
           "trapFormula": "(x**2+(a+b)*x+a*b)*x"
         },
         {
@@ -2078,19 +2171,19 @@
       "archetypeKey": "c13-find-constants-to-match-identity",
       "level": 2,
       "name": "Find Unknown Constants That Make an Identity True",
-      "coreConcept": "Given an identity with unknown constants, expand the factored side and equate the coefficients of like powers to find the constants.",
+      "coreConcept": "Given a cubic identity whose factors contain unknown constants, expand the three-factor product and match the coefficients of x^2, x and the constant term to find the unknown constants.",
       "mentalModel": "An identity holds for every x, so each power of x must match on both sides.",
-      "governingRelation": "(x+a)(x+b)=x^2+(a+b)x+ab,\\ \\ x^2+px+q:\\ a+b=p,\\ ab=q",
+      "governingRelation": "(x+a)(x+b)(x+c)\\equiv x^3+px^2+qx+r\\Rightarrow a+b+c=p,\\ ab+ac+bc=q,\\ abc=r",
       "cognitiveTraps": [
         {
-          "trapTag": "c13-equal-constants-assumed-trap",
-          "description": "Assumes both unknown constants are equal and takes half the middle coefficient.",
-          "trapFormula": "p/2"
+          "trapTag": "c13-unknown-constant-sign-trap",
+          "description": "Gets the sign of the unknown constant wrong when the constant term r is negative.",
+          "trapFormula": "-r/(a*b)"
         },
         {
-          "trapTag": "c13-constant-term-dropped-trap",
-          "description": "Stops matching after the middle term and never uses the constant term.",
-          "trapFormula": "x**2+(a+b)*x"
+          "trapTag": "c13-constant-term-as-sum-trap",
+          "description": "Matches the constant term to a sum of the constants instead of their product.",
+          "trapFormula": "r-a-b"
         }
       ],
       "versatileDomains": [
@@ -2242,7 +2335,8 @@
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-15",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-16",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-19",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-23"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-23",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-07"
       ]
     },
     {
@@ -2350,7 +2444,7 @@
       "archetypeKey": "c13-factor-gcf-then-special-pattern",
       "level": 2,
       "name": "Pull Out the GCF, Then Spot a Special Pattern",
-      "coreConcept": "Remove the GCF (a number, a letter, or negative one) so the remainder is a difference of squares or a perfect-square trinomial, then factor that pattern.",
+      "coreConcept": "Remove the GCF (a number, a letter, or negative one) so the remainder is a difference of squares, then factor that pattern. Trinomial leftovers that are perfect squares belong to the perfect-square archetype.",
       "mentalModel": "A hidden pattern shows up only after the common factor is out.",
       "governingRelation": "k(a^2-b^2)=k(a-b)(a+b)",
       "cognitiveTraps": [
@@ -2372,12 +2466,10 @@
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U06",
       "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
-      "levelNote": "L3/L4: compute route. Factor completely and then expand to confirm; or reverse: expand k(a-b)(a+b) or k(a-b)^2 and identify the pattern.",
+      "levelNote": "L3/L4: compute route. Factor completely and then expand to confirm; or reverse: expand k(a-b)(a+b) and identify the pattern.",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-06",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-07",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-12"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-06"
       ]
     },
     {
