@@ -6,6 +6,8 @@ import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { PracticeFeedback, PracticeItemCard } from "@/components/english/PracticeItemCard";
+import { useReviewGate } from "@/components/english/ReviewGate";
+import type { ReviewChannel } from "@/lib/english/reviewRows";
 import { QuestionNav, answeredStep, earlierStep, lockedStep, openStep } from "@/components/english/QuestionNav";
 import type {
   AnswerPayload, AnswerResult, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
@@ -84,10 +86,10 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
  * (`?unit=&channel=`), with no unit list and no skill choice of its own. With no usable target it first goes to the
  * last practised unit and skill, else the first one that has items.
  */
-export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, channel }: { timeoutMs?: number; unit?: string; channel?: PracticeChannelParam }) {
+export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, channel, review }: { timeoutMs?: number; unit?: string; channel?: PracticeChannelParam; review?: ReviewChannel }) {
   const router = useRouter();
   const unitCode = unit ?? "";
-  const mode: PracticeMode = channel === "mixed" ? "combined" : channel ?? "reading";
+  const mode: PracticeMode = review ?? (channel === "mixed" ? "combined" : channel ?? "reading");
   const [phase, setPhase] = useState<Phase>("resolving");
   const [run, setRun] = useState<Run | null>(null);
   const [answered, setAnswered] = useState<{ item: PublicItem; result: AnswerResult } | null>(null);
@@ -105,6 +107,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const heading = useRef<HTMLSpanElement>(null);
 
   useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId]);
+
+  // Tell the side panel when a question is open (its list of misses stays closed) and when an answer has changed the numbers.
+  const { setQuestionOpen, refresh } = useReviewGate();
+  useEffect(() => { setQuestionOpen(phase === "item" || phase === "submitting" || phase === "lost"); }, [phase, setQuestionOpen]);
+  useEffect(() => () => setQuestionOpen(false), [setQuestionOpen]);
+  useEffect(() => { if (phase === "feedback" || phase === "summary") refresh(); }, [phase, refresh]);
 
   /**
    * Find the target to open and open it. The units list says what has questions, so a URL that names a greyed or unknown
@@ -126,7 +134,9 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void resolveTarget();
+    // Review practice has no unit to resolve: it starts the review session for that skill.
+    if (review) void begin();
+    else void resolveTarget();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const busy = phase === "starting" || phase === "submitting";
@@ -134,7 +144,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const unsettled = phase === "submitting" || phase === "lost";
 
   async function begin() {
-    if (!unit || inFlight.current) return;
+    if ((!unit && !review) || inFlight.current) return;
     inFlight.current = true;
     setPhase("starting");
     setNotice(null);
@@ -143,7 +153,15 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     setHistory([]);
     setViewing(null);
     try {
-      if (mode === "combined") {
+      if (review) {
+        const reply = await post<SessionStart>({ cmd: "review_practice", skillChannel: review }, timeoutMs);
+        if (!reply.ok) throw new Error(reply.code);
+        const start = reply.data;
+        const next: Run = { mode: review, unitCode: "review", sessions: [{ channel: review, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
+        setRun(next);
+        if (start.done) await showSummary(next);
+        else setPhase("item");
+      } else if (mode === "combined") {
         const reply = await post<{ sessions: Record<PracticeChannel, SessionStart> }>({ cmd: "start_combined", unitCode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const { reading, writing } = reply.data.sessions;
@@ -166,9 +184,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         else setPhase("item");
       }
     } catch (error) {
-      setNotice(error instanceof Error && error.message === "channel_not_ready"
+      const code = error instanceof Error ? error.message : "";
+      setNotice(code === "channel_not_ready"
         ? "That part has no questions yet. Choose another one in the sidebar."
-        : "Could not start this practice. Try again.");
+        : code === "nothing_to_review"
+          ? "Nothing to review right now. Questions you miss come back here."
+          : "Could not start this practice. Try again.");
       setPhase("failed");
     } finally {
       inFlight.current = false;
@@ -292,7 +313,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     : phase === "gone" ? "This practice has moved on"
       : viewing !== null && run ? `Question ${viewing! + 1} of ${run.grand}`
       : run && phase !== "failed" ? `Question ${run.offset + Math.min(run.cursor + 1, run.total)} of ${run.grand}`
-        : `${LABEL[mode]} practice`;
+        : review ? `${LABEL[mode]} review` : `${LABEL[mode]} practice`;
 
   /**
    * The strip is shown while a question is open or just answered. Question numbers run across a combined run. The live
@@ -328,7 +349,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         {navigable && <QuestionNav steps={steps} current={shown} enabled={phase === "item" || phase === "feedback"} onGo={go} />}
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
         {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
-        {phase === "failed" && !notice?.includes("no questions") && <Button onClick={() => void begin()}>Try again</Button>}
+        {phase === "failed" && !notice?.includes("no questions") && !notice?.includes("Nothing to review") && <Button onClick={() => void begin()}>Try again</Button>}
 
         {view && <PracticeFeedback item={view.item} outcome={view.result.outcome} reveal={view.result.reveal}
           explanation={view.result.explanation} feedback={view.result.feedback} draft={view.draft} />}
@@ -366,7 +387,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         </>}
 
         {(phase === "summary" || phase === "gone") && <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={unsettled} onClick={again}>Practise this again</Button>
+          <Button variant="outline" disabled={unsettled} onClick={again}>{review ? "Review again" : "Practise this again"}</Button>
         </div>}
       </Card>}
     </div>

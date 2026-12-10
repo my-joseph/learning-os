@@ -93,6 +93,7 @@ export const BRIDGE_STATUS: Record<string, number> = {
   session_expired: 409,
   channel_unavailable: 409,
   channel_not_ready: 409,
+  nothing_to_review: 409,
   corrupt_store: 500,
   cap: 409,
   retry_not_allowed: 409,

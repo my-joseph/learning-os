@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = originalFetch; });
 
-type Target = { unit?: string; channel?: "reading" | "writing" | "mixed" };
+type Target = { unit?: string; channel?: "reading" | "writing" | "mixed"; review?: "reading" | "writing" };
 const READING: Target = { unit: "ENG-T01-C01-U01", channel: "reading" };
 
 /** The page opens straight on the unit and skill from the URL: there is no unit list and no skill choice to click. */
@@ -50,7 +50,7 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
   const root = createRoot(el);
   const replaced: string[] = [];
   const router = { push: () => {}, replace: (h: string) => { replaced.push(h); }, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
-  await act(async () => root.render(<AppRouterContext.Provider value={router as never}><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} /></AppRouterContext.Provider>));
+  await act(async () => root.render(<AppRouterContext.Provider value={router as never}><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} /></AppRouterContext.Provider>));
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
   const click = async (name: string) => {
     const node = button(name);
@@ -423,4 +423,38 @@ it("arrow keys never move the page while typing in a field", async () => {
   await keys(ui, "ArrowRight");
   assert.equal(heading(ui), "Question 2 of 2");
   assert.equal((ui.el.querySelector("#typed-answer") as HTMLInputElement).value, "from", "a half-typed answer survives a visit to question 1");
+});
+
+it("review practice: starts review_practice for the channel, then runs the normal item and answer path with the 1 2 3 strip", async () => {
+  const items = [mc(1), mc(2), mc(3)];
+  let at = 0;
+  const calls = install((body) => {
+    if (body?.cmd === "review_practice") return Response.json({ sessionId: SESSION_R, unitCode: "review", skillChannel: "reading", totalItems: 3, cursor: 0, done: false, resumed: false, mode: "due", item: items[0] });
+    if (body?.cmd === "answer") {
+      const out = result(SESSION_R, items[at], items[at + 1] ?? null, at + 1, 3);
+      at += 1;
+      return Response.json(out);
+    }
+    return Response.json({});
+  });
+  const ui = await mount(12_000, { review: "reading" });
+  await ui.flush();
+  assert.deepEqual(calls.map((call) => call.body), [{ cmd: "review_practice", skillChannel: "reading" }], "no unit list, no unit start");
+  assert.equal(heading(ui), "Question 1 of 3");
+  assert.ok(byLabel(ui, "Question 3, not open yet"), "the numbered strip is the same as in a unit drill");
+  await ui.radio("A one");
+  await ui.click("Check answer");
+  await ui.flush();
+  assert.deepEqual(calls[1].body, { cmd: "answer", sessionId: SESSION_R, itemId: items[0].itemId, answer: 0 });
+  await ui.click("Next question");
+  assert.equal(heading(ui), "Question 2 of 3");
+  assert.equal(calls.filter((call) => call.body?.cmd === "start").length, 0);
+});
+
+it("review practice with nothing to review shows a calm message and no retry button", async () => {
+  install((body) => (body?.cmd === "review_practice" ? Response.json({ error: "nothing_to_review" }, { status: 409 }) : Response.json({})));
+  const ui = await mount(12_000, { review: "writing" });
+  await ui.flush();
+  assert.match(ui.el.textContent ?? "", /Nothing to review right now/);
+  assert.equal(ui.button("Try again"), undefined);
 });

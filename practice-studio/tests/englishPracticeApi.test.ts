@@ -167,3 +167,65 @@ it("keeps reading and writing separate in a combined session", async () => {
   assert.equal(both.data.writing.skillChannel, "writing");
   assert.ok(!("totalCorrect" in both.data) && !("correctCount" in both.data));
 });
+
+const ROW_KEYS = ["misses", "name", "recurring", "skillChannel"];
+
+it("review: an empty store gives zero due, an empty list and a calm nothing_to_review", async () => {
+  const due = await send({ cmd: "review_due" });
+  assert.equal(due.status, 200);
+  assert.deepEqual(due.data, { dueCount: 0, byChannel: { reading: 0, writing: 0 } });
+  const wrong = await send({ cmd: "wrong_list" });
+  assert.deepEqual(wrong.data, { total: 0, entries: [] });
+  for (const skillChannel of ["reading", "writing"]) {
+    const practice = await send({ cmd: "review_practice", skillChannel });
+    assert.deepEqual({ status: practice.status, data: practice.data }, { status: 409, data: { error: "nothing_to_review" } });
+  }
+});
+
+it("review: only listed fields are accepted, and listening and speaking are never offered", async () => {
+  const bad = { status: 400, data: { error: "bad_request" } };
+  for (const body of [
+    { cmd: "review_due", today: "2026-01-01" },
+    { cmd: "review_due", unitCode: UNIT },
+    { cmd: "wrong_list", unitCode: UNIT },
+    { cmd: "wrong_list", limit: 3 },
+    { cmd: "review_practice" },
+    { cmd: "review_practice", skillChannel: "listening" },
+    { cmd: "review_practice", skillChannel: "speaking" },
+    { cmd: "review_practice", skillChannel: "reading", fresh: true },
+    { cmd: "review_practice", skillChannel: "reading", today: "2026-01-01" },
+  ]) {
+    const { status, data } = await send(body);
+    assert.deepEqual({ status, data }, bad, JSON.stringify(body));
+  }
+});
+
+it("review: a real miss lists a plain name only, and review practice runs through item and answer without a key", async () => {
+  // Miss one reading question: try each option until the engine says incorrect.
+  let missed = false;
+  for (let option = 0; option < 4 && !missed; option += 1) {
+    const start = await send({ cmd: "start", unitCode: UNIT, skillChannel: "reading" });
+    const item = start.data.item as Item | null;
+    if (!item || item.responseType !== "mc") break;
+    const answer = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: item.itemId, answer: option });
+    missed = answer.data.outcome === "incorrect";
+  }
+  assert.ok(missed, "one reading miss was recorded");
+  const wrong = await send({ cmd: "wrong_list" });
+  assert.ok(wrong.data.total >= 1);
+  for (const row of wrong.data.entries) {
+    assert.deepEqual(Object.keys(row).sort(), ROW_KEYS);
+    assert.ok(typeof row.name === "string" && row.name.length > 0);
+  }
+  for (const name of [...KEY_NAMES, "stage", "dueDate", "archetypeKey", "unitCode", "lastMissDate"]) {
+    assert.ok(!wrong.text.includes(`"${name}"`), `wrong_list leaked ${name}`);
+    assert.ok(!(await send({ cmd: "review_due" })).text.includes(`"${name}"`), `review_due leaked ${name}`);
+  }
+  const practice = await send({ cmd: "review_practice", skillChannel: "reading" });
+  assert.equal(practice.status, 200);
+  assertKeyFree(practice.text);
+  assert.ok(practice.data.item && practice.data.totalItems >= 1);
+  const next = await send({ cmd: "answer", sessionId: practice.data.sessionId, itemId: practice.data.item.itemId, ...payloadFor(practice.data.item) });
+  assert.equal(next.status, 200);
+  assert.ok("reveal" in next.data);
+});

@@ -76,3 +76,4 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
 NODE_OPTIONS=--conditions=react-server --test tests/englishCurriculumApi.test.ts
 tests/mathFigureLab.test.tsx
 tests/figureTokens.test.ts
+--test tests/englishReviewPanel.test.tsx

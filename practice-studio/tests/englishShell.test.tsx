@@ -273,12 +273,13 @@ async function mountShell(pathname = "/english/practice") {
 }
 const aside = (el: HTMLElement) => Array.from(el.querySelectorAll("aside")).find((a) => a.getAttribute("aria-label") === "Side panel");
 
-it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page, and a reserved empty right panel", async () => {
+it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page, and the review panel on the right", async () => {
   const { el, pushed, unmount } = await mountShell();
   const pinned = Array.from(el.querySelectorAll("[data-sidebar-pinned]")).map((a) => a.textContent);
   assert.deepEqual(pinned, ["Practice", "My words", "Sentence Builder"]);
   assert.match(el.textContent ?? "", /centre content/);
-  assert.equal(aside(el)?.textContent, "", "right panel is empty");
+  assert.match(aside(el)?.textContent ?? "", /Due today/, "right panel holds the review panel");
+  assert.match(aside(el)?.textContent ?? "", /What I get wrong/);
   const tree = el.querySelector('[role="tree"]')!;
   assert.ok(tree.querySelector('[data-empty-unit="ENG-T01-C01-U02"]'), "unit without questions is greyed");
   const wrapper = tree.querySelector<HTMLElement>('[data-empty-unit="ENG-T01-C01-U02"]')!;

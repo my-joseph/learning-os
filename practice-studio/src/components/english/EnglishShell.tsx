@@ -29,6 +29,8 @@ import type { SearchType } from "@/lib/studioSearch";
 import type { EnglishTree } from "@/lib/english/studioTree";
 import type { EnglishTreeData } from "@/hooks/useEnglishTree";
 import { NewWordIconButton } from "./NewWordDialog";
+import { EnglishReviewPanel } from "./ReviewPanel";
+import { ReviewGateProvider } from "./ReviewGate";
 
 const PINNED_ICONS = { "eng:practice": BookOpen, "eng:words": Library, "eng:sentences": PenLine } as const;
 const RIGHT_PANEL_LABEL = "Side panel";
@@ -174,12 +176,18 @@ function EnglishSidebarBody({ currentRowId, onNavigate, data, tree, searchShortc
  * header with theme toggle, centre, collapsible right panel), wrapped around the English pages.
  */
 export function EnglishShell({ children }: { children: React.ReactNode }) {
+  return <ReviewGateProvider><EnglishShellFrame>{children}</EnglishShellFrame></ReviewGateProvider>;
+}
+
+function EnglishShellFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/english";
   const params = useSearchParams();
   const { theme, handleToggleTheme } = useTheme();
   const hrefs = useSubjectHrefs();
   const panels = useShellPanels();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
+  const reviewDescId = useId();
   const drawerDescId = useId();
   const target = parsePracticeParams(params?.get("unit"), params?.get("channel"));
   const currentRowId = englishRowIdForPath(pathname, target.unit ?? null, target.channel ?? null) || "";
@@ -194,7 +202,7 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (pathname === "/english/practice" && target.unit && target.channel) saveLastPractice(target.unit, target.channel);
   }, [pathname, target.unit, target.channel]);
-  useEffect(() => setDrawerOpen(false), [pathname]);
+  useEffect(() => { setDrawerOpen(false); setReviewDrawerOpen(false); }, [pathname]);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const router = useRouter();
   const data = useEnglishTreeData();
@@ -244,8 +252,11 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
               <StudioRightPanelToggle
                 label={RIGHT_PANEL_LABEL}
                 isOpen={panels.isRightPanelOpen}
-                onClick={panels.toggleRightPanel}
-                className="max-lg:hidden"
+                onClick={() => {
+                  // Wide screens open and close the right column; narrow ones open the same panel in a drawer.
+                  if (typeof window.matchMedia === "function" && !window.matchMedia("(min-width: 1024px)").matches) setReviewDrawerOpen(true);
+                  else panels.toggleRightPanel();
+                }}
               />
             )}
           />
@@ -255,13 +266,14 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
                 <div className="mx-auto w-full max-w-[720px]">{children}</div>
               </div>
             </div>
-            {/* Reserved for later: nothing to show here yet. */}
             <StudioRightPanelFrame
               label={RIGHT_PANEL_LABEL}
               isOpen={panels.isRightPanelOpen}
               settledClosed={panels.rightSettledClosed}
               onSettledClosed={() => panels.setRightSettledClosed(true)}
-            />
+            >
+              <EnglishReviewPanel />
+            </StudioRightPanelFrame>
           </div>
         </div>
 
@@ -284,6 +296,22 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
             >
               <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} data={data} tree={tree} searchShortcut={searchShortcut} onOpenSearch={openSearch} />
             </StudioSidebarFrame>
+          </DrawerContent>
+        </Drawer>
+
+        <Drawer open={reviewDrawerOpen} onOpenChange={setReviewDrawerOpen}>
+          <DrawerContent
+            overlayClassName="lg:hidden"
+            aria-modal="true"
+            aria-label="Due today and What I get wrong"
+            aria-describedby={reviewDescId}
+            className="lg:hidden overflow-x-hidden bg-white p-4 space-y-4 dark:bg-zinc-900"
+          >
+            <div className="min-w-0 border-b border-zinc-200 pb-2 pr-11 dark:border-zinc-800">
+              <DrawerTitle className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">Due today &amp; What I get wrong</DrawerTitle>
+              <DrawerDescription id={reviewDescId} className="sr-only">What is due for review and what you keep getting wrong in English.</DrawerDescription>
+            </div>
+            <EnglishReviewPanel embedded onNavigate={() => setReviewDrawerOpen(false)} />
           </DrawerContent>
         </Drawer>
 
