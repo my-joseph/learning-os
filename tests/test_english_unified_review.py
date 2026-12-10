@@ -470,3 +470,11 @@ def test_subprocess_cli_bridge_no_traceback(tmp_path):
     assert (code, out) == (10, {"error": "nothing_to_review"}) and err == ""
     code, out, err = call({"cmd": "review_practice", "skillChannel": "speaking"})
     assert out == {"error": "channel_unavailable"} and "Traceback" not in err
+
+
+def test_review_store_is_gitignored():
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run(
+        ["git", "check-ignore", "progress/_english/unified_review.json"], cwd=root, capture_output=True, text=True
+    )
+    assert out.returncode == 0
