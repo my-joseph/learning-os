@@ -11,8 +11,10 @@ import {
   type RectBox,
   type SvgSegment,
 } from "@/lib/figureLayout";
+import type { FigureTheme } from "@/types/figure";
 import {
   LAB,
+  LAB_THEMES,
   LINE_PROPS,
   chevronPath,
   dashOf,
@@ -21,6 +23,13 @@ import {
   tickText,
   tint,
 } from "./figureStyle";
+
+const THEME_STYLES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
+  indigo: { ...LAB_THEMES.indigo },
+  emerald: { ...LAB_THEMES.emerald },
+  amber: { ...LAB_THEMES.amber },
+  rose: { ...LAB_THEMES.rose },
+};
 
 // Tick numbers: Geist Mono 500, 11px, .04em, edge colour (the only mono text in a figure).
 const TICK_STYLE: React.CSSProperties = {
@@ -68,7 +77,7 @@ function curveHitsBox(curves: readonly Pt[][], box: RectBox): boolean {
 export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) => {
   const clipId = `graph-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const theme = spec.theme || "indigo";
-  const colors = labTheme(theme);
+  const colors = THEME_STYLES[theme] || THEME_STYLES.indigo;
 
   const showY = spec.yAxis !== false;
   const [xLabel, yLabel] = spec.axisLabels || ["x", "y"];

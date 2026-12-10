@@ -7,7 +7,15 @@ import {
   GeometryAngleArcMarker,
 } from "@/types/figure";
 import { FormattedText } from "../FormattedText";
-import { LAB, LINE_PROPS, chevronPath, dashOf, labTheme, resolveColor, tint } from "./figureStyle";
+import type { FigureTheme } from "@/types/figure";
+import { LAB, LAB_THEMES, LINE_PROPS, chevronPath, dashOf, resolveColor, tint } from "./figureStyle";
+
+const THEME_STYLES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
+  indigo: { ...LAB_THEMES.indigo },
+  emerald: { ...LAB_THEMES.emerald },
+  amber: { ...LAB_THEMES.amber },
+  rose: { ...LAB_THEMES.rose },
+};
 
 interface GeometryRendererProps {
   spec: Geometry2DSpec;
@@ -15,7 +23,7 @@ interface GeometryRendererProps {
 
 export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
   const theme = spec.theme || "indigo";
-  const colors = labTheme(theme);
+  const colors = THEME_STYLES[theme] || THEME_STYLES.indigo;
   const fillColor = tint(colors.line, colors.fill);
 
   // Viewport setup
