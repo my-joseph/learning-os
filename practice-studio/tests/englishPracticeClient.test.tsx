@@ -320,3 +320,107 @@ it("a well-formed unit and skill that is greyed or unknown is never started: it 
   assert.match(ui.el.textContent ?? "", /No practice units are available yet/);
   assert.equal(ui.button("Try again"), undefined);
 });
+
+// ---- Question numbers and Previous / Next -------------------------------------------------------------------------
+
+const keys = async (ui: Awaited<ReturnType<typeof mount>>, key: string, target?: Element) => {
+  await act(async () => { (target ?? dom.window.document.body).dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); });
+};
+const byLabel = (ui: Awaited<ReturnType<typeof mount>>, label: string) => ui.el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"], button[aria-label^="${label},"]`);
+const heading = (ui: Awaited<ReturnType<typeof mount>>) => ui.el.querySelector("h2, h3")?.textContent ?? "";
+
+/** A session that, like the server, answers only the question it is serving: anything else is stale_item. */
+function sequentialSession(items: Array<{ itemId: string; skillChannel: string }>) {
+  const state = { at: 0, stale: 0 };
+  const calls = install((body) => {
+    if (!body) return Response.json({ units: [unitRow] });
+    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: items.length, cursor: 0, done: false, resumed: false, item: items[0] });
+    if (body.cmd === "answer") {
+      if (body.itemId !== items[state.at].itemId) { state.stale += 1; return Response.json({ error: "stale_item" }, { status: 409 }); }
+      const out = result(SESSION_R, items[state.at], items[state.at + 1] ?? null, state.at + 1, items.length);
+      state.at += 1;
+      return Response.json(out);
+    }
+    return Response.json({});
+  });
+  return { calls, state };
+}
+
+it("question strip: numbers 1 2 3, Previous and Next, answered ones re-read, later ones not open", async () => {
+  const items = [mc(1), mc(2), mc(3)];
+  const { calls, state } = sequentialSession(items);
+  const ui = await mount();
+  await ui.flush();
+  assert.equal(heading(ui), "Question 1 of 3");
+  const numbers = Array.from(ui.el.querySelectorAll('nav[aria-label="Questions"] button')).map((b) => b.textContent?.match(/^\d+/)?.[0]);
+  assert.deepEqual(numbers, ["1", "2", "3"], "a strip of question numbers");
+  assert.equal(byLabel(ui, "Question 1")?.getAttribute("aria-current"), "step", "the current question is marked");
+  assert.equal(byLabel(ui, "Go to previous question")?.disabled, true, "Previous is off on question 1");
+  assert.equal(byLabel(ui, "Go to next question")?.disabled, true, "Next is off while the next question is not open");
+  assert.equal(byLabel(ui, "Question 2")?.disabled, true, "a later question is not open");
+  assert.equal(byLabel(ui, "Question 3")?.disabled, true);
+  assert.doesNotMatch(ui.el.textContent ?? "", /Example text|Because\./, "nothing is revealed before an answer");
+
+  await ui.radio("A one");
+  await ui.click("Check answer");
+  assert.match(byLabel(ui, "Question 1")?.getAttribute("aria-label") ?? "", /correct/, "an answered question carries its result");
+  assert.equal(byLabel(ui, "Question 2")?.disabled, true, "the next question opens only after Next question");
+  await ui.click("Next question");
+  assert.equal(heading(ui), "Question 2 of 3");
+  assert.equal(byLabel(ui, "Go to previous question")?.disabled, false);
+  assert.equal(byLabel(ui, "Go to next question")?.disabled, true, "the last open question has nothing after it");
+
+  // back to question 1: read-only, with its feedback; the live question stays mounted but hidden
+  await act(async () => byLabel(ui, "Go to previous question")!.click());
+  assert.equal(heading(ui), "Question 1 of 3");
+  assert.match(ui.el.textContent ?? "", /Because\./, "the answered question shows its feedback");
+  assert.equal(ui.el.querySelector('[hidden] input[type="radio"]') !== null, true, "the live question is hidden, not dropped");
+  assert.equal(Array.from(ui.el.querySelectorAll("button")).filter((b) => b.textContent === "Check answer" && !b.closest("[hidden]")).length, 0, "no answer button on a read-only question");
+  assert.equal(byLabel(ui, "Go to previous question")?.disabled, true);
+  assert.equal(byLabel(ui, "Go to next question")?.disabled, false);
+
+  // keys: right goes forward, left goes back
+  await keys(ui, "ArrowRight");
+  assert.equal(heading(ui), "Question 2 of 3");
+  await keys(ui, "ArrowLeft");
+  assert.equal(heading(ui), "Question 1 of 3");
+  await act(async () => byLabel(ui, "Question 2")!.click());
+  assert.equal(heading(ui), "Question 2 of 3", "clicking a number opens that question");
+  await keys(ui, "ArrowRight");
+  assert.equal(heading(ui), "Question 2 of 3", "the last open question stops the right key");
+
+  // moving around never asks the server for anything, and the live question still answers in order
+  assert.deepEqual(calls.filter((c) => c.body).map((c) => c.body!.cmd), ["start", "answer"], "navigation makes no server call");
+  await ui.radio("B two");
+  await ui.click("Check answer");
+  assert.equal(state.stale, 0, "stale_item is never triggered");
+  assert.equal(calls.filter((c) => c.body?.cmd === "answer").length, 2);
+  await ui.click("Next question");
+  assert.equal(heading(ui), "Question 3 of 3");
+  assert.equal(byLabel(ui, "Go to next question")?.disabled, true, "Next is off on the last question");
+});
+
+it("arrow keys never move the page while typing in a field", async () => {
+  const items = [mc(1), gap];
+  sequentialSession(items);
+  const ui = await mount();
+  await ui.flush();
+  await ui.radio("A one");
+  await ui.click("Check answer");
+  await ui.click("Next question");
+  assert.equal(heading(ui), "Question 2 of 2");
+  const input = ui.el.querySelector("#typed-answer") as HTMLElement;
+  assert.ok(input, "a text field is on screen");
+  await ui.type(input, "from");
+  await keys(ui, "ArrowLeft", input);
+  assert.equal(heading(ui), "Question 2 of 2", "the left key stays in the text field");
+  assert.equal((input as HTMLInputElement).value, "from", "the typed text is kept");
+  await keys(ui, "ArrowLeft", dom.window.document.body);
+  assert.equal(heading(ui), "Question 1 of 2", "the same key outside a field moves");
+  // a modifier chord is never taken
+  await act(async () => { dom.window.document.body.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true, cancelable: true })); });
+  assert.equal(heading(ui), "Question 1 of 2");
+  await keys(ui, "ArrowRight");
+  assert.equal(heading(ui), "Question 2 of 2");
+  assert.equal((ui.el.querySelector("#typed-answer") as HTMLInputElement).value, "from", "a half-typed answer survives a visit to question 1");
+});

@@ -6,6 +6,7 @@ import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { PracticeFeedback, PracticeItemCard } from "@/components/english/PracticeItemCard";
+import { QuestionNav, answeredStep, earlierStep, lockedStep, openStep } from "@/components/english/QuestionNav";
 import type {
   AnswerPayload, AnswerResult, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
 } from "@/lib/english/practiceTypes";
@@ -32,6 +33,8 @@ interface Run {
   /** Questions in the whole run, across both sessions of a combined run. */
   grand: number;
 }
+/** An answered question kept on the page so it can be read again: its item, the server's feedback and the guided draft. */
+interface Answered { index: number; item: PublicItem; result: AnswerResult; draft: string }
 interface PendingAnswer { sessionId: string; itemId: string; payload: AnswerPayload }
 interface Totals { reading?: SessionSummary; writing?: SessionSummary }
 
@@ -89,6 +92,10 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const [run, setRun] = useState<Run | null>(null);
   const [answered, setAnswered] = useState<{ item: PublicItem; result: AnswerResult } | null>(null);
   const [draft, setDraft] = useState("");
+  /** Every question answered in this run, in order. Only answered questions are here, so nothing unanswered can leak. */
+  const [history, setHistory] = useState<Answered[]>([]);
+  /** The answered question on screen instead of the live one (null = the live question). Never calls the server. */
+  const [viewing, setViewing] = useState<number | null>(null);
   const [totals, setTotals] = useState<Totals>({});
   const [counts, setCounts] = useState<ResultsCounts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -133,6 +140,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     setNotice(null);
     setTotals({});
     setDraft("");
+    setHistory([]);
+    setViewing(null);
     try {
       if (mode === "combined") {
         const reply = await post<{ sessions: Record<PracticeChannel, SessionStart> }>({ cmd: "start_combined", unitCode }, timeoutMs);
@@ -196,7 +205,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
       if (reply.ok) {
         pending.current = null;
         const item = run?.item;
-        if (item) setAnswered({ item, result: reply.data });
+        if (item) {
+          setAnswered({ item, result: reply.data });
+          const index = (run?.offset ?? 0) + (run?.cursor ?? 0);
+          setHistory((past) => [...past.filter((entry) => entry.index !== index), { index, item, result: reply.data, draft }]);
+        }
+        setViewing(null);
         setTotals((t) => ({ ...t, [reply.data.sessionSummary.skillChannel]: reply.data.sessionSummary }));
         setPhase("feedback");
       } else if (LOST.has(reply.code)) {
@@ -254,6 +268,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     if (!run || !answered || inFlight.current) return;
     const { result } = answered;
     setAnswered(null);
+    setViewing(null);
     setDraft("");
     if (result.done) return void (await finishSession(run));
     setRun({ ...run, item: result.nextItem, cursor: result.cursor, total: result.totalItems });
@@ -268,13 +283,34 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     setAnswered(null);
     setCounts(null);
     setDraft("");
+    setHistory([]);
+    setViewing(null);
     void begin();
   }
 
   const title = phase === "summary" ? "Session finished"
     : phase === "gone" ? "This practice has moved on"
+      : viewing !== null && run ? `Question ${viewing! + 1} of ${run.grand}`
       : run && phase !== "failed" ? `Question ${run.offset + Math.min(run.cursor + 1, run.total)} of ${run.grand}`
         : `${LABEL[mode]} practice`;
+
+  /**
+   * The strip is shown while a question is open or just answered. Question numbers run across a combined run. The live
+   * question is the server's cursor, so a resumed session lands on the right number; questions answered before this
+   * page was opened show as "answered earlier" (the server never sends their answers back, so they cannot be re-read).
+   */
+  const navigable = Boolean(run) && (phase === "item" || phase === "submitting" || phase === "lost" || phase === "feedback");
+  const live = run ? run.offset + run.cursor : 0;
+  const entryAt = (k: number) => history.find((entry) => entry.index === k);
+  const shown = viewing ?? live;
+  const steps = run ? Array.from({ length: run.grand }, (_, k) => {
+    const entry = entryAt(k);
+    if (entry) return answeredStep(k + 1, entry.result.outcome);
+    if (k < live || (k === live && phase === "feedback")) return earlierStep(k + 1);
+    return k === live ? openStep(k + 1) : lockedStep(k + 1);
+  }) : [];
+  const go = (index: number) => { if (index === live) setViewing(null); else if (index < live && entryAt(index)) setViewing(index); };
+  const view = viewing !== null ? entryAt(viewing) : undefined;
 
   return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
@@ -289,10 +325,16 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
       {phase === "none" && <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>}
       {phase !== "resolving" && phase !== "units-error" && phase !== "none" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <Heading variant="section" className="text-xl"><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>
+        {navigable && <QuestionNav steps={steps} current={shown} enabled={phase === "item" || phase === "feedback"} onGo={go} />}
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
         {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
         {phase === "failed" && !notice?.includes("no questions") && <Button onClick={() => void begin()}>Try again</Button>}
 
+        {view && <PracticeFeedback item={view.item} outcome={view.result.outcome} reveal={view.result.reveal}
+          explanation={view.result.explanation} feedback={view.result.feedback} draft={view.draft} />}
+
+        {/* The live question stays mounted while an earlier one is read, so a half-made choice or draft is kept. */}
+        <div hidden={viewing !== null} className="space-y-5">
         {(phase === "item" || phase === "submitting" || phase === "lost") && run?.item && <>
           <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft} />
           {phase === "submitting" && <p role="status" className="text-sm text-foreground-secondary">Saving your answer…</p>}
@@ -307,6 +349,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
             explanation={answered.result.explanation} feedback={answered.result.feedback} draft={draft} />
           <Button onClick={() => void next()}>{answered.result.done ? (run?.mode === "combined" && run.index === 0 ? "Continue to writing" : "See results") : "Next question"}</Button>
         </>}
+        </div>
 
         {phase === "summary" && run && <>
           <div className="grid gap-3 sm:grid-cols-2">
