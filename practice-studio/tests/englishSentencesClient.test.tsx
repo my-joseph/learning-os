@@ -44,6 +44,8 @@ it("orders chunks with keyboard movement, checks writing privately, and shows en
   };
   const { createRoot } = await import("react-dom/client");
   const { SentenceSessionClient } = await import("../src/components/english/SentenceSessionClient");
+  const { ReviewGateProvider, useReviewGate } = await import("../src/components/english/ReviewGate");
+  const GateProbe = () => <i data-gate={String(useReviewGate().questionOpen)} />;
   const el = window.document.getElementById("root")!;
   const root = createRoot(el);
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
@@ -53,8 +55,11 @@ it("orders chunks with keyboard movement, checks writing privately, and shows en
     await act(async () => node.click());
   };
   try {
-    await act(async () => root.render(<SentenceSessionClient fromWords />));
+    await act(async () => root.render(<ReviewGateProvider><GateProbe /><SentenceSessionClient fromWords /></ReviewGateProvider>));
+    const gateOpen = () => el.querySelector("[data-gate]")?.getAttribute("data-gate");
+    assert.equal(gateOpen(), "false", "nothing is open before the round starts");
     await click("Continue session");
+    assert.equal(gateOpen(), "true", "an open question closes What I get wrong in the side panel");
     assert.deepEqual(calls[0], { action: "start", session: handoff.session });
     assert.equal(button("Check order")?.disabled, true);
     await click("basket");
@@ -68,6 +73,7 @@ it("orders chunks with keyboard movement, checks writing privately, and shows en
     await click("a");
     await click("carried");
     await click("Check order");
+    assert.equal(gateOpen(), "false", "after the answer the list may open");
     assert.deepEqual(calls.find((call) => call.action === "order")?.order, [1, 0, 2, 3]);
     assert.match(el.textContent ?? "", /different from your sentence/);
     assert.ok(el.textContent?.includes(sentence));

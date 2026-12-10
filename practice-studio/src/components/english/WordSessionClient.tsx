@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, CircleHelp, X } from "lucide-react";
 import { NewWordButton, WORD_ADDED_EVENT } from "@/components/english/NewWordDialog";
+import { useReviewGate } from "@/components/english/ReviewGate";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
@@ -121,6 +122,10 @@ export function WordSessionClient() {
   const continueRef = useRef<HTMLButtonElement | null>(null);
   const attemptKey = useRef(makeToken());
   const entry = view === "run" ? queue[index] : undefined;
+  const { setQuestionOpen } = useReviewGate();
+  const questionOpen = view === "run" && current !== null && phase !== "answered";
+  useEffect(() => { setQuestionOpen(questionOpen); }, [questionOpen, setQuestionOpen]);
+  useEffect(() => () => setQuestionOpen(false), [setQuestionOpen]);
 
   useEffect(() => { setDevice(getDeviceId(typeof window === "undefined" ? null : window.localStorage)); }, []);
   useEffect(() => {

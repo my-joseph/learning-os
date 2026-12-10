@@ -451,3 +451,18 @@ it("the sidebar Search opens the shared palette with English results; a result n
   assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01&channel=mixed"]);
   await unmount();
 });
+
+it("on a phone the side-panel toggle follows the review drawer, not the desktop column", async () => {
+  Object.defineProperty(dom.window, "matchMedia", { configurable: true, value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) });
+  const { el, unmount } = await mountShell();
+  try {
+    const toggle = () => Array.from(el.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Side panel")!;
+    assert.ok(toggle(), "toggle exists on a phone");
+    assert.equal(toggle().getAttribute("aria-pressed"), "false", "drawer closed");
+    await act(async () => { toggle().click(); });
+    assert.equal(toggle().getAttribute("aria-pressed"), "true", "drawer open");
+    assert.match(dom.window.document.body.textContent ?? "", /Due today & What I get wrong/);
+    await act(async () => { toggle().click(); });
+    assert.equal(toggle().getAttribute("aria-pressed"), "false", "drawer closed again");
+  } finally { await unmount(); }
+});

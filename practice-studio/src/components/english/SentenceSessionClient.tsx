@@ -4,6 +4,7 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { FormattedText } from "@/components/FormattedText";
+import { useReviewGate } from "@/components/english/ReviewGate";
 import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
@@ -144,6 +145,10 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
   const pending = useRef(false);
   const session = useRef<string | null>(null);
   const section = useRef<HTMLSpanElement>(null);
+  const { setQuestionOpen } = useReviewGate();
+  const questionOpen = card !== null && (card.kind === "confirm" || card.kind === "order" || card.kind === "write");
+  useEffect(() => { setQuestionOpen(questionOpen); }, [questionOpen, setQuestionOpen]);
+  useEffect(() => () => setQuestionOpen(false), [setQuestionOpen]);
 
   useEffect(() => { if (card) section.current?.focus(); }, [card]);
 

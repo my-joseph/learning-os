@@ -187,6 +187,16 @@ function EnglishShellFrame({ children }: { children: React.ReactNode }) {
   const panels = useShellPanels();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
+  // Wide screens show the right column; narrow ones show the same panel in a drawer, so the toggle follows whichever is in use.
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener?.("change", sync);
+    return () => query.removeEventListener?.("change", sync);
+  }, []);
   const reviewDescId = useId();
   const drawerDescId = useId();
   const target = parsePracticeParams(params?.get("unit"), params?.get("channel"));
@@ -251,10 +261,9 @@ function EnglishShellFrame({ children }: { children: React.ReactNode }) {
             afterPlayground={(
               <StudioRightPanelToggle
                 label={RIGHT_PANEL_LABEL}
-                isOpen={panels.isRightPanelOpen}
+                isOpen={wide ? panels.isRightPanelOpen : reviewDrawerOpen}
                 onClick={() => {
-                  // Wide screens open and close the right column; narrow ones open the same panel in a drawer.
-                  if (typeof window.matchMedia === "function" && !window.matchMedia("(min-width: 1024px)").matches) setReviewDrawerOpen(true);
+                  if (!wide) setReviewDrawerOpen((open) => !open);
                   else panels.toggleRightPanel();
                 }}
               />

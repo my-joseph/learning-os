@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, CircleHelp, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/Button";
+import { useReviewGate } from "@/components/english/ReviewGate";
 import { Card } from "@/components/ui/shadcn/Card";
 import { Heading } from "@/components/ui/Heading";
 import type { EnglishEvaluation, EnglishPublicUnit } from "@/lib/english/types";
@@ -44,6 +45,10 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
   const [draft, setDraft] = useState("");
   const [rewrite, setRewrite] = useState("");
   const [checks, setChecks] = useState<boolean[]>(CHECKLIST.map(() => false));
+  const { setQuestionOpen } = useReviewGate();
+  const questionOpen = unit !== null && results === null;
+  useEffect(() => { setQuestionOpen(questionOpen); }, [questionOpen, setQuestionOpen]);
+  useEffect(() => () => setQuestionOpen(false), [setQuestionOpen]);
   useEffect(() => {
     let active = true;
     setLoadError(false);
