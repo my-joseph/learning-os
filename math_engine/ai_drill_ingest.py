@@ -340,7 +340,12 @@ _SHOWN_WORK_QUESTION_RE = re.compile(
     r"\b(?:wrong|incorrect|erroneous|invalid|false|faulty|errors?|mistakes?)\b"
     r"|\b(?:wrong|incorrect|erroneous|faulty|false)\s+(?:one|line|step|stage|move|equation)\b"
     r"|\b(?:line|step|stage|move|equation)\s+(?:is|was)\s+(?:wrong|incorrect|erroneous|invalid|false|faulty)\b"
-    r"|\b(?:errors?|mistakes?|slips?|flaws?)\s+(?:is\s+)?(?:in|on|at)\s+(?:line|step|stage)\b",
+    r"|\b(?:errors?|mistakes?|slips?|flaws?)\s+(?:is\s+)?(?:in|on|at)\s+(?:line|step|stage)\b"
+    r"|\bline\s+number[^?.\n]*\b(?:error|mistake)"
+    r"|\bwhere\s+the\s+(?:first\s+)?(?:error|mistake)\s+(?:occurs|is|appears)"
+    r"|\bnot\s+correct\b"
+    r"|\bneeds?\s+(?:to\s+be\s+)?fix"
+    r"|\bfaulty\s+reasoning",
     re.IGNORECASE,
 )
 
