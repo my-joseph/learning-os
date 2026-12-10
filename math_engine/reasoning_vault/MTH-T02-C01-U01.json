@@ -190,7 +190,7 @@
       "archetypeKey": "t02-c01-u01-multiplying-complex-binomials",
       "level": 3,
       "name": "Multiplying Complex Numbers via FOIL Expansion",
-      "coreConcept": "Expand four terms and simplify i^2 = -1 to separate into real and imaginary parts: (a+bi)(c+di) = (ac-bd) + (ad+bc)i. L3 problem form: show a worked solution that makes the mistake 'positive last term (tag `t02-c01-u01-positive-last-term-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Expand four terms and simplify i^2 = -1 to separate into real and imaginary parts: (a+bi)(c+di) = (ac-bd) + (ad+bc)i.",
       "mentalModel": "Combined rotational scaling of complex vectors.",
       "governingRelation": "(a + bi)(c + di) = (ac - bd) + (ad + bc)i",
       "cognitiveTraps": [
@@ -212,13 +212,13 @@
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic.",
       "source": "OpenStax Algebra and Trigonometry 2e §2.4; cores: smartmathpro, tyler-wallace-algebra",
-      "levelNote": "Cubes or products of three binomials are in scope; trap i-cubed-in-cubed-binomial = i^3 taken as +i inside the binomial-cube expansion (distinct from misreading the remainder cycle)."
+      "levelNote": "Cubes or products of three binomials are in scope; trap i-cubed-in-cubed-binomial = i^3 taken as +i inside the binomial-cube expansion (distinct from misreading the remainder cycle). No diagnose-form (rule of 2026-12-09). L3 route: strategy=choose (conjugate pair or product to a real number instead of full FOIL) or reverse with check=edge (find the real parameter that makes the product purely real or imaginary; a candidate that makes the number zero is ruled out)."
     },
     {
       "archetypeKey": "t02-c01-u01-complex-conjugates-modulus",
       "level": 3,
       "name": "Complex Conjugates and Modulus Product",
-      "coreConcept": "Multiplying a complex number by its conjugate eliminates imaginary part: (a+bi)(a-bi) = a^2 + b^2 = |z|^2. L3 problem form: show a worked solution that makes the mistake 'difference of squares minus sign (tag `t02-c01-u01-difference-of-squares-minus-sign-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiplying a complex number by its conjugate eliminates imaginary part: (a+bi)(a-bi) = a^2 + b^2 = |z|^2.",
       "mentalModel": "Reflecting across real axis to create pure real magnitude squared.",
       "governingRelation": "(a + bi)(a - bi) = a^2 + b^2 \\land |z| = \\sqrt{a^2 + b^2}",
       "cognitiveTraps": [
@@ -227,7 +227,9 @@
         "cx-conjugate-product-cross-terms",
         "t02-c01-u01-conjugate-modulus-change-trap",
         "cx-expand-instead-of-factor",
-        "norm-as-signed-product"
+        "norm-as-signed-product",
+        "t02-c01-u01-extraneous-modulus-root-trap",
+        "t02-c01-u01-conjugate-sum-not-halved-trap"
       ],
       "versatileDomains": [
         "power_factor_apparent_power",
@@ -255,13 +257,13 @@
         }
       ],
       "source": "OpenStax Algebra and Trigonometry 2e §2.4; cores: smartmathpro, mathematics-vision-project, thai-exams",
-      "levelNote": "For compact magnitude expressions that conceal a perfect-square identity, identify and factor the square before evaluating the magnitude. Thai exam numeric-response items can require this structural recognition without providing distractor choices. When a solved value feeds a follow-up magnitude or conjugate product, keep the nonnegative sum-of-squares identity intact."
+      "levelNote": "For compact magnitude expressions that conceal a perfect-square identity, identify and factor the square before evaluating the magnitude. Thai exam numeric-response items can require this structural recognition without providing distractor choices. When a solved value feeds a follow-up magnitude or conjugate product, keep the nonnegative sum-of-squares identity intact. No diagnose-form (rule of 2026-12-09). L3 route: check=edge (used in DRL-MTH-T02-C01-U01-10): an extraneous modulus root or a sign condition genuinely rejects a candidate; also reverse from a given modulus."
     },
     {
       "archetypeKey": "t02-c01-u01-dividing-complex-numbers",
       "level": 3,
       "name": "Dividing Complex Numbers via Denominator Conjugate Rationalization",
-      "coreConcept": "Multiply numerator and denominator by denominator conjugate to make denominator real: (a+bi)/(c+di) = ((a+bi)(c-di))/(c^2+d^2). L3 problem form: show a worked solution that makes the mistake 'divide real and imag parts directly (tag `t02-c01-u01-divide-real-and-imag-parts-directly-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiply numerator and denominator by denominator conjugate to make denominator real: (a+bi)/(c+di) = ((a+bi)(c-di))/(c^2+d^2).",
       "mentalModel": "Normalizing complex ratios to a common real denominator scale.",
       "governingRelation": "\\frac{a + bi}{c + di} = \\frac{(a + bi)(c - di)}{c^2 + d^2}",
       "cognitiveTraps": [
@@ -285,7 +287,7 @@
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic.",
       "source": "OpenStax Algebra and Trigonometry 2e §2.4; cores: smartmathpro, libretexts-math, tyler-wallace-algebra",
-      "levelNote": "Reverse form in scope: given 1/z, find z (the reciprocal of a+bi is its conjugate over a^2+b^2); trap reciprocal-parts-inverted = taking 1/a + (1/b)i."
+      "levelNote": "Reverse form in scope: given 1/z, find z (the reciprocal of a+bi is its conjugate over a^2+b^2); trap reciprocal-parts-inverted = taking 1/a + (1/b)i. No diagnose-form (rule of 2026-12-09). L3 route: reverse (given 1/z, find z) with check=edge: z = 0 or a denominator-conjugate sign mismatch is ruled out; or strategy=choose (rationalise with the conjugate or equate real and imaginary parts)."
     },
     {
       "archetypeKey": "t02-c01-u01-rlc-impedance-synthesis",
@@ -306,7 +308,11 @@
       ],
       "usedContexts": [
         "ac_audio_filter_impedance",
-        "series_notch_filter_bench_calibration"
+        "series_notch_filter_bench_calibration",
+        "loudspeaker_crossover_test_branch",
+        "motor_start_power_factor_branch",
+        "power_line_filter_test_branch",
+        "induction_heater_series_branch"
       ],
       "figureNone": "Complex-number algebra in standard form; the work is symbolic."
     },
@@ -320,7 +326,8 @@
       "cognitiveTraps": [
         "t02-c01-u01-real-square-root-assumption-trap",
         "t02-c01-u01-sign-under-radical-trap",
-        "t02-c01-u01-modulus-not-squared-trap"
+        "t02-c01-u01-modulus-not-squared-trap",
+        "t02-c01-u01-linear-coefficient-sign-dropped-trap"
       ],
       "versatileDomains": [
         "underdamped_harmonic_oscillator",
@@ -527,7 +534,7 @@
       ],
       "usedContexts": [],
       "figureNone": "Purely symbolic multi-step complex-number simplification in standard a + bi form; a complex-plane plot does not clarify the algebraic operation sequence.",
-      "levelNote": "Base L2: given expression, obvious execution order, >= 4 real single-transformation steps chaining at least two taught operations in sequence. Earns L3 only when a genuine choice among taught methods is needed (strategy=choose)—for example, spotting a conjugate pair so a product collapses to a real number (a+bi)(a-bi)=a^2+b^2 instead of expanding by FOIL, combining two quotients over a common real denominator when their denominators are conjugates instead of rationalising each fraction separately, or factoring a difference-of-squares structure before expanding. The L3 item must also offer a longer direct route that works, and the blind solver must tag strategy=choose itself (never relabel). Do not use find-the-flaw (diagnose) here; flaw diagnosis stays in the existing L3 single-operation archetypes. Scope boundaries: stay strictly in standard-form arithmetic with integer/rational parts; no sqrt-normalised bases, no modulus or polar form (later unit); do not overlap t02-c01-u01-power-periodicity (periodic bases such as (1+i)^k or conjugate-binomial quotients raised to large powers belong there).",
+      "levelNote": "Base L2: given expression, obvious execution order, >= 4 real single-transformation steps chaining at least two taught operations in sequence. Earns L3 only when a genuine choice among taught methods is needed (strategy=choose)—for example, spotting a conjugate pair so a product collapses to a real number (a+bi)(a-bi)=a^2+b^2 instead of expanding by FOIL, combining two quotients over a common real denominator when their denominators are conjugates instead of rationalising each fraction separately, or factoring a difference-of-squares structure before expanding. The L3 item must also offer a longer direct route that works, and the blind solver must tag strategy=choose itself (never relabel). Do not use find-the-flaw (diagnose) here or anywhere new (rule of 2026-12-09). Scope boundaries: stay strictly in standard-form arithmetic with integer/rational parts; no sqrt-normalised bases, no modulus or polar form (later unit); do not overlap t02-c01-u01-power-periodicity (periodic bases such as (1+i)^k or conjugate-binomial quotients raised to large powers belong there).",
       "source": "OpenStax Algebra and Trigonometry 2e §2.4; cores: smartmathpro"
     }
   ]

@@ -37,7 +37,7 @@ For coding problems (`codeType` in `kata`, `implement`, `refactor`, `fix-bug`, o
 | :---: | :--- | :--- | :---: | :--- |
 | **L1** | **Direct Computation / Recall** | Direct application of a core formula or definition | 1–10 steps | 2–5 micro-steps (2–3 steps is valid and complete for simple L1 items) |
 | **L2** | **Reverse Solve / Multi-step Synthesis** | Solve backwards for an input parameter or combine multiple algebraic steps | 2–15 steps | 3–8 micro-steps |
-| **L3** | **Trap, Flaw Diagnosis & Edge Cases** | Diagnose a flawed derivation, choose among taught methods, or check domain/edge cases | 2–20 steps | 5–12 micro-steps |
+| **L3** | **Trap, Method Choice & Edge Cases** | Choose among taught methods, or check domain/edge cases (no diagnose-form in new items, see §2.3) | 2–20 steps | 5–12 micro-steps |
 | **L4** | **Applied / Multi-concept Constraint** | Model a situation from multiple relations plus method choice or edge/constraint verification | 2–25 steps | 7–20 micro-steps |
 | **L5** | **Non-Routine Synthesis & Multi-Domain Interleaving** | Combine concepts across topics/domains with no taught formula or routine method | 3–50 steps | 10–25+ micro-steps |
 
@@ -66,7 +66,7 @@ Goal: when the learner asks for hard problems, no problem may be solvable as dir
 | :---: | :--- | :--- | :--- | :--- |
 | L1 | 1 Recall / simple procedure | Low | Memorization / procedures without connections | ≥ 55% (e.g. 2019 Exh. 3.11.2) |
 | L2 | 2 Skill/concept: several steps, reverse use of a formula | Moderate (lower) | Procedures without connections, multi-step | 40–55% (Exh. 3.12.1) |
-| L3 | 2 upper: choose a method, check edge cases, diagnose an error | Moderate | Procedures with connections | 30–45% (Exh. 3.12.2, 3.12.5) |
+| L3 | 2 upper: choose a method, check edge cases | Moderate | Procedures with connections | 30–45% (Exh. 3.12.2, 3.12.5) |
 | L4 | 3 Strategic thinking: build a model from several relations and plan | High | Procedures with connections / doing mathematics | ≤ 30% (Exh. 3.13.2, 3.13.3) |
 | L5 | 3–4 Non-algorithmic: no taught method fits | High | Doing mathematics | beyond Advanced |
 
@@ -79,7 +79,7 @@ The verb does not set the level ("explain" or "prove" alone does not raise it); 
 | `setup` | `given` / `translate` / `model` | expression or equation given / words → one standard model / combine ≥ 2 relations into an equation the prompt does not state |
 | `strategy` | `prescribed` / `choose` / `invent` | method obvious from the topic / pick among taught methods / no taught method fits (key idea needed) |
 | `check` | `none` / `edge` / `justify` | none / domain, extraneous root, endpoint or ± case must be checked / argument or proof required |
-| `task` | `compute` / `diagnose` | solve / find the error in given work |
+| `task` | `compute` / `diagnose` | solve / find the error in given work (`diagnose` is rejected in new items, see below) |
 | `reverse` | true / false | the unknown is an input of the governing formula |
 | `steps` | integer | real solution steps (one transformation each) |
 
@@ -91,7 +91,9 @@ The verb does not set the level ("explain" or "prove" alone does not raise it); 
 
 **The check must decide something.** `check = edge` only counts when the check rules out at least one candidate (a root, a ± branch, a case, a value past a limit). The solver records it in `blindSolve.edgeRejected`, and the gate rejects `edge` without it. If every candidate passes (e.g. $X_L > 0$ when both roots are positive), the check decided nothing and the tag is `none`.
 
-**Diagnose form (find the flaw).** An L3 diagnose problem must ask *which line is wrong*, not *what the correct value is*: a value question lets the learner just recompute, and the solver then tags it `compute` (L1). Write it like this:
+**Diagnose form is closed to new items (rule of 2026-12-09).** No new math drill problem and no new Similar may use diagnose form, `form: "diagnose"`, `verify.flaw` or `blindSolve.task: "diagnose"`, at any level (L1 to L5, Similars included). `math_engine.ai_drill_ingest.validate_no_diagnose_form` (run by `ai_drill_ingest --check`/ingest and by `variant_bank --add`) rejects them. Items merged before that date are listed by id in `tests/data/diagnose_form_baseline.json` and stay valid; the list never grows. Their content is pinned by `tests/data/diagnose_form_fingerprints.json`, so editing a frozen item fails the tests. Earn L3/L4 through compute or reverse forms: `choose` a method, `check = edge` that rules a candidate out (extraneous root, domain, ± branch), or `model` plus a check. Maths only: PRG find-the-bug (debugging) items stay allowed. A prompt is rejected when it asks which line/step/stage is wrong (or similar wording, see the gate list in `diagnose_wording_match`), even with a numeric answer; labelled lines, Step 1/Step 2 scaffolds, equation systems, and words like 'percent error' pass unless the prompt asks where a mistake is. The error message names the matched phrase. `form` must be `direct`, `reverse` or `choose` for new items. The rest of this section only documents the legacy items.
+
+**Legacy diagnose form (find the flaw).** A diagnose problem must ask *which line is wrong*, not *what the correct value is*: a value question lets the learner just recompute, and the solver then tags it `compute` (L1). Write it like this:
 - Show the work in the prompt as `Line N: $...$` lines, one per line. `display` stays hidden until the learner asks, so it cannot hold the work.
 - Use `answerSpec` `{"type": "choice", "options": [{"id": "1", "label": "Line 1"}, ...], "correct": "<first wrong line>"}`.
 - Put `verify.flaw` = `{"values": [value of each line], "firstWrong": k}`.
@@ -114,11 +116,11 @@ Sources: Webb's Depth of Knowledge (math descriptors); NAEP mathematical complex
 
 1. **Real Human Misconceptions:** `trapTag` and `trapValue` must reflect a genuine cognitive trap from the reasoning vault (Distractor Provenance), never an arbitrary wrong number.
 2. **Choice Distractor Telemetry:**
-   - Every distractor option in `answerSpec.options` carries a vault `trapTag` from the archetype's `cognitiveTraps` and a `provenance` derivation/note (or, for L3 diagnose problems, options before the flaw carry `provenance` and options after carry `trapTag = commonTrapTag`).
+   - Every distractor option in `answerSpec.options` carries a vault `trapTag` from the archetype's `cognitiveTraps` and a `provenance` derivation/note (or, for legacy L3 diagnose problems, options before the flaw carry `provenance` and options after carry `trapTag = commonTrapTag`).
    - When a learner selects a wrong option, telemetry records the selected option's `trapTag` rather than blindly overwriting it with `commonTrapTag`.
-3. **Flaw Step Explanations (Find-the-Flaw):**
+3. **Flaw Step Explanations (legacy Find-the-Flaw items only; new items may not use it):**
    - The solution step identifying the flawed line must state the student's flawed LaTeX expression alongside the correct line and mathematical reason.
-4. **Process-Oriented Hints for L3 Flaw Problems (`§3.4`):**
+4. **Process-Oriented Hints for legacy L3 Flaw Problems (`§3.4`):**
    - `checkpointHint` for find-the-flaw problems **must never reveal the flaw location or error category** (e.g., never mention `distribute`, `inner derivative`, `sign`, `Line 2`, `second step`).
    - Use process-oriented guidance only, e.g.: *"Work through the derivation step-by-step on scratch paper, then compare your solution line by line with the student's work to identify where they diverge."*
 

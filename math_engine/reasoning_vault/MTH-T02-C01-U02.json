@@ -261,10 +261,10 @@
       "unitCode": "MTH-T02-C01-U02",
       "archetypeKey": "t02-c01-u02-quadratic-flaw-diagnosis",
       "level": 3,
-      "name": "Diagnosing Algebraic Flaws in Quadratic Equation Derivations",
+      "name": "Solving Quadratic Equations with a Branch or Root to Rule Out",
       "source": "OpenStax Algebra and Trigonometry 2e §2.5; cores: smartmathpro, mathsgenie",
-      "coreConcept": "Inspect a line-by-line solution of a quadratic equation and locate the exact line where algebraic equivalence breaks (Zero Product Property on nonzero RHS, unbalanced completing the square, dropped ± branch, or wrong formula denominator). L3 diagnose form: prompt shows 'Line N: $...$' lines and asks which line is the first wrong line (answerSpec choice with verify.flaw).",
-      "mentalModel": "Every valid transformation preserves the solution set; the first flawed line alters either the algebraic value or the solution set.",
+      "coreConcept": "Solve a quadratic equation (Zero Product Property on a zero right side, completing the square with both sides balanced, both ± branches, the quadratic formula with denominator 2a) and test each root against the original conditions. The tagged mistakes (zero product on a nonzero right side, one-sided square, dropped ± branch, wrong denominator) are the distractors, not a shown derivation.",
+      "mentalModel": "Every valid transformation preserves the solution set; a root that fails the original conditions is ruled out.",
       "governingRelation": "\\text{Equivalence preserved iff } \\{x : L_k(x)\\} = \\{x : L_{k-1}(x)\\}",
       "cognitiveTraps": [
         {
@@ -300,7 +300,8 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots."
+      "figureNone": "Quadratic equations solved algebraically; a parabola graph would show the roots.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: compute or reverse with check=edge: a quadratic arising from a radical, rational or stated-condition equation has one root that fails the original equation or a stated domain (edgeRejected), or strategy=choose among factoring, completing the square and the formula. The key and ids keep the old name because merged drills cite them."
     },
     {
       "unitCode": "MTH-T02-C01-U02",

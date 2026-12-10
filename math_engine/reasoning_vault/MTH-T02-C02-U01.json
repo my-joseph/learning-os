@@ -318,10 +318,10 @@
       "unitCode": "MTH-T02-C02-U01",
       "archetypeKey": "t02-c02-u01-function-notation-flaw-diagnosis",
       "level": 3,
-      "name": "Diagnosing Flaws in Function Evaluation and Solving",
+      "name": "Function Evaluation and Solving with Notation Traps",
       "source": "OpenStax Algebra and Trigonometry 2e §3.1 (beyond-the-book diagnostic extension)",
-      "coreConcept": "Inspect a line-by-line function evaluation or solving derivation to identify the first line that breaks algebraic equivalence (such as dropping parentheses on negative inputs, distributing the function name, or substituting into the wrong side).",
-      "mentalModel": "Each line must preserve the exact numeric or algebraic value of the previous line; the first broken equality pinpoints the misconception.",
+      "coreConcept": "Evaluate or solve with function notation: substitute negative inputs with parentheses, apply f to the whole input (f(a + b) is not f(a) + f(b)), and solve f(x) = k rather than evaluating at k. The tagged mistakes (dropped parentheses, distributed function name, evaluating at the output) are the distractors, not a shown derivation.",
+      "mentalModel": "Each substitution keeps the exact value of the input; solving f(x) = k reverses the evaluation.",
       "governingRelation": "L_k = L_{k-1} \\text{ for all valid transformations}",
       "cognitiveTraps": [
         {
@@ -342,7 +342,8 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "Symbolic step-by-step function notation derivation to audit; a graph adds nothing."
+      "figureNone": "Symbolic function notation work; a graph adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: solve f(x) = k (or f(g(x)) = k) where one solution lies outside the stated domain and is ruled out (edgeRejected). The key keeps the old name because merged drills cite it."
     },
     {
       "unitCode": "MTH-T02-C02-U01",

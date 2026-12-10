@@ -67,7 +67,10 @@
         "display_pixel_buffer_scaling"
       ],
       "unitCode": "MTH-T01-C13-U02",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-01"
+      ]
     },
     {
       "archetypeKey": "c13-adding-polynomials",
@@ -89,7 +92,10 @@
         "superposition_signal_harmonics"
       ],
       "unitCode": "MTH-T01-C13-U01",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-03"
+      ]
     },
     {
       "archetypeKey": "c13-subtracting-polynomials",
@@ -111,7 +117,12 @@
         "financial_profit_margin_curve"
       ],
       "unitCode": "MTH-T01-C13-U01",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T015524Z-B01-03"
+      ]
     },
     {
       "archetypeKey": "c13-monomial-times-polynomial",
@@ -133,13 +144,23 @@
         "rectangular_warehouse_extension"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-03",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-09",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-15"
+      ]
     },
     {
       "archetypeKey": "c13-multiplying-binomials-foil",
       "level": 3,
       "name": "Multiplying Binomials using the FOIL Method",
-      "coreConcept": "Multiply four distinct pairs: First, Outer, Inner, Last, and combine middle like terms. L3 problem form: show a worked solution that makes the mistake 'omitted middle terms (tag `c13-omitted-middle-terms-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiply four distinct pairs: First, Outer, Inner, Last, and combine middle like terms.",
       "mentalModel": "Two-by-two area matrix expansion.",
       "governingRelation": "(x + a)(x + b) = x^2 + (a+b)x + ab",
       "cognitiveTraps": [
@@ -155,13 +176,21 @@
         "land_parcel_boundary_expansion"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the constant that gives a stated middle coefficient; of the two candidates, the one that breaks a stated condition is ruled out.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-20",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-22",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-26",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-32",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-35"
+      ]
     },
     {
       "archetypeKey": "c13-special-products-difference-squares",
       "level": 3,
       "name": "Special Product: Difference of Squares Expansion",
-      "coreConcept": "Product of sum and difference of identical terms results in difference of squares: (ax + b)(ax - b) = a^2*x^2 - b^2. L3 problem form: show a worked solution that makes the mistake 'middle term included (tag `c13-middle-term-included-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Product of sum and difference of identical terms results in difference of squares: (ax + b)(ax - b) = a^2*x^2 - b^2.",
       "mentalModel": "Symmetric cancellation of cross-diagonal terms.",
       "governingRelation": "(ax + b)(ax - b) = a^2 x^2 - b^2",
       "cognitiveTraps": [
@@ -177,13 +206,19 @@
         "optical_conjugate_filter_transmission"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose only with a genuine longer direct route: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-07",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-10",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-34"
+      ]
     },
     {
       "archetypeKey": "c13-factoring-greatest-common-factor",
       "level": 3,
       "name": "Factoring Out the Greatest Common Monomial Factor",
-      "coreConcept": "Identify the highest degree monomial dividing every term and extract via reverse distribution: abx + ac = a(bx + c). L3 problem form: show a worked solution that makes the mistake 'incomplete gcf extraction (tag `c13-incomplete-gcf-extraction-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Identify the highest degree monomial dividing every term and extract via reverse distribution: abx + ac = a(bx + c).",
       "mentalModel": "Factoring out common architectural modules.",
       "governingRelation": "abx + ac = a(bx + c)",
       "cognitiveTraps": [
@@ -199,7 +234,8 @@
         "code_expression_refactoring"
       ],
       "unitCode": "MTH-T01-C13-U06",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: find the greatest common factor of terms with a parameter; a candidate that does not divide every term is ruled out."
     },
     {
       "archetypeKey": "c13-factoring-quadratic-trinomials-modeling",
@@ -270,7 +306,11 @@
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-01",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-02",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-06"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-09"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -278,7 +318,7 @@
       "archetypeKey": "c13-factoring-monic-trinomial",
       "level": 1,
       "name": "Factoring Monic Quadratic Trinomials",
-      "coreConcept": "Factor a monic quadratic trinomial x^2 + bx + c into (x + p)(x + q) by finding integers p and q whose product is c and whose sum is b, handling both same-sign and opposite-sign constant terms.",
+      "coreConcept": "Factor a monic quadratic trinomial x^2 + bx + c into (x + p)(x + q) by finding integers p and q whose product is c and whose sum is b, handling both same-sign and opposite-sign constant terms. When no pair is obvious, split the middle term as px + qx and group in pairs: the split is the expansion run backwards.",
       "mentalModel": "Reversing FOIL by matching the constant product and linear sum simultaneously.",
       "governingRelation": "x^2 + (p + q)x + pq = (x + p)(x + q)",
       "cognitiveTraps": [
@@ -294,7 +334,8 @@
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-03",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-04"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-05"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -317,7 +358,8 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: mathsgenie",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-07"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-14"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -325,7 +367,7 @@
       "archetypeKey": "c13-factoring-perfect-square-trinomial",
       "level": 1,
       "name": "Factoring a Perfect-Square Quadratic Trinomial",
-      "coreConcept": "Verify that the leading and constant terms are perfect squares and the middle term equals twice their square-root product, then factor into a squared linear binomial (ax ± b)^2.",
+      "coreConcept": "Verify that the leading and constant terms are perfect squares and the middle term equals twice their square-root product, then factor into a squared linear binomial (ax ± b)^2. The trinomial can appear after a GCF (a number, a letter or negative one) is taken out first.",
       "mentalModel": "Reversing the square of a binomial by checking the doubled cross term.",
       "governingRelation": "a^2 x^2 \\pm 2abx + b^2 = (ax \\pm b)^2",
       "cognitiveTraps": [
@@ -340,7 +382,10 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: mathematics-vision-project",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-12"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -394,7 +439,12 @@
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-10",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-13",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-15"
+      ]
     },
     {
       "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
@@ -443,6 +493,2121 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro, mathsgenie",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-by-grouping-signs-and-rearranging",
+      "level": 3,
+      "name": "Grouping When Signs or Order Block the Match",
+      "coreConcept": "When the two pairs do not yield the same binomial at first, choose the sign of the second pair's common factor, flip a reversed difference, or reorder the terms, then factor out the shared binomial.",
+      "mentalModel": "Making the two binomial blocks identical before pulling them out.",
+      "governingRelation": "ax+ay-bx-by=a(x+y)-b(x+y)=(a-b)(x+y), \\quad c(p-q)=-c(q-p)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-grouping-sign-mismatch-trap",
+          "description": "Leaves the inner binomials with opposite signs (x+y and -x-y) and stops, or flips only one term.",
+          "trapFormula": "a*(x+y)-b*(x-y)"
+        },
+        {
+          "trapTag": "c13-grouping-fixed-order-trap",
+          "description": "Insists on the given order of terms and calls the expression prime instead of regrouping.",
+          "trapFormula": "a*x+a*y+b*(x+y)"
+        }
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "cubic_polynomial_decomposition"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-12",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-14",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-16"
+      ],
+      "levelNote": "L3/L4: compute or reverse route. Factor the four-term polynomial completely, choosing the sign of the second group factor or regrouping the terms; or reverse: expand a given product of two binomials and compare with a four-term polynomial built from it. Case-check move (B01-14): decide whether reversed inner differences can be matched by factoring out the opposite of the GCF. Model move (B01-16): choose a rearrangement of the terms so the pairs share a factor when the given order does not group.",
+      "operations": [
+        "choose-sign-or-reorder",
+        "group-pairs",
+        "extract-binomial-gcf"
+      ]
+    },
+    {
+      "archetypeKey": "c13-exponent-expand-and-evaluate",
+      "level": 1,
+      "name": "Evaluating Powers and Reading the Base",
+      "coreConcept": "Read what an exponent applies to: in -3^2 the base is 3, in (-3)^2 it is -3; expand repeated factors before evaluating.",
+      "mentalModel": "An exponent is a tally of identical factors, attached only to the symbol immediately left of it.",
+      "governingRelation": "(-a)^n = (-a)\\cdot(-a)\\cdots(-a), \\quad -a^n = -(a\\cdot a\\cdots a)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-negative-base-parenthesis-trap",
+          "description": "Treats -a^n as (-a)^n, so an even power gets a positive result when it should stay negative.",
+          "trapFormula": "(-3)**2"
+        },
+        {
+          "trapTag": "c13-exponent-times-base-trap",
+          "description": "Multiplies base and exponent (a*n) instead of repeating the factor n times.",
+          "trapFormula": "3*4"
+        }
+      ],
+      "versatileDomains": [
+        "unit_conversion_scaling",
+        "storage_capacity_powers"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; objective: simplify expressions with exponents",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B05-03",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-05"
+      ]
+    },
+    {
+      "archetypeKey": "c13-product-property-same-base",
+      "level": 1,
+      "name": "Product Property: Same Base, Add Exponents",
+      "coreConcept": "Multiplying powers that share a base adds the exponents: a^m \\cdot a^n = a^{m+n}; bases are kept, never multiplied.",
+      "mentalModel": "Counting factors: m copies then n copies make m+n copies of the same base.",
+      "governingRelation": "a^m \\cdot a^n = a^{m+n}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-multiply-exponents-product-trap",
+          "description": "Multiplies the exponents when the factors are multiplied (m*n instead of m+n).",
+          "trapFormula": "x**(m*n)"
+        },
+        {
+          "trapTag": "c13-multiply-bases-product-trap",
+          "description": "Multiplies the bases, turning 2^m * 2^n into 4^(m+n).",
+          "trapFormula": "(a*a)**(m+n)"
+        },
+        {
+          "trapTag": "c13-different-bases-merged-trap",
+          "description": "Adds exponents even when the bases differ (2^3 * 3^2 becomes 6^5).",
+          "trapFormula": "(a*b)**(m+n)"
+        }
+      ],
+      "versatileDomains": [
+        "data_growth_stages",
+        "cell_division_generations"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B07-04"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-power-property-power-of-a-power",
+      "level": 1,
+      "name": "Power Property: Power of a Power",
+      "coreConcept": "Raising a power to another power multiplies the exponents: (a^m)^n = a^{m \\cdot n}.",
+      "mentalModel": "Stacking groups: n groups of m factors each gives m times n factors.",
+      "governingRelation": "(a^m)^n = a^{mn}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-add-exponents-power-of-power-trap",
+          "description": "Adds the exponents (m+n) instead of multiplying them.",
+          "trapFormula": "x**(m+n)"
+        },
+        {
+          "trapTag": "c13-outer-power-skipped-trap",
+          "description": "Keeps the inner exponent and ignores the outer power.",
+          "trapFormula": "x**m"
+        }
+      ],
+      "versatileDomains": [
+        "compound_scaling_steps",
+        "nested_repetition_counts"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-02"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-product-to-a-power-distribute",
+      "level": 1,
+      "name": "Product to a Power: Distribute to Every Factor",
+      "coreConcept": "Raise a product to a power by raising each factor, including the numeric coefficient, to that power: (ab)^n = a^n b^n.",
+      "mentalModel": "The outer exponent is a delivery to every factor inside the bracket, with no exceptions.",
+      "governingRelation": "(ab)^n = a^n b^n",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-factor-skipped-in-power-trap",
+          "description": "Raises the variable to the outer power but leaves a coefficient or second factor untouched.",
+          "trapFormula": "a*x**n"
+        },
+        {
+          "trapTag": "c13-coefficient-times-power-trap",
+          "description": "Multiplies the coefficient by the outer power (c*n) instead of computing c^n.",
+          "trapFormula": "c*n*x**n"
+        },
+        {
+          "trapTag": "c13-add-outer-to-inner-trap",
+          "description": "Adds the outer power to the inner exponent instead of multiplying.",
+          "trapFormula": "x**(m+n)"
+        }
+      ],
+      "versatileDomains": [
+        "area_and_volume_scaling",
+        "dimensional_scaling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-08",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-03"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-several-exponent-properties-in-order",
+      "level": 2,
+      "name": "Simplifying with Several Properties in Order",
+      "coreConcept": "Combine factors inside a bracket first (product property), then apply the outer power to every factor, then evaluate the coefficient.",
+      "mentalModel": "A pipeline: collapse inside, distribute outside, finish the numbers.",
+      "governingRelation": "(c\\,a^p a^q)^n = c^n a^{n(p+q)}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-outer-power-before-inside-trap",
+          "description": "Applies the outer power before combining like bases inside, then mixes up the exponents.",
+          "trapFormula": "x**(n*p+q)"
+        },
+        {
+          "trapTag": "c13-coefficient-power-mishandled-trap",
+          "description": "Leaves the coefficient unpowered or multiplies it by n.",
+          "trapFormula": "c*x**(n*(p+q))"
+        }
+      ],
+      "versatileDomains": [
+        "layered_scaling",
+        "multi_stage_growth"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-09",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-03",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-03"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-multiply-monomials-coefficients-and-exponents",
+      "level": 2,
+      "name": "Multiplying Monomials: Coefficients Multiply, Exponents Add",
+      "coreConcept": "Multiply two or more monomials by multiplying the numeric coefficients and adding exponents of each matching variable separately.",
+      "mentalModel": "Two ledgers: one for numbers (multiply), one for each variable (add exponents).",
+      "governingRelation": "(c_1 x^a y^b)(c_2 x^p y^q) = c_1 c_2\\, x^{a+p} y^{b+q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-coefficients-added-trap",
+          "description": "Adds the coefficients while adding exponents, as if the monomials were summed.",
+          "trapFormula": "(c1+c2)*x**(a+p)"
+        },
+        {
+          "trapTag": "c13-exponent-merged-across-variables-trap",
+          "description": "Adds exponents of different variables into one variable.",
+          "trapFormula": "x**(a+q)"
+        },
+        {
+          "trapTag": "c13-missing-exponent-one-trap",
+          "description": "Treats a bare variable as having exponent 0 instead of 1 when adding.",
+          "trapFormula": "x**a"
+        }
+      ],
+      "versatileDomains": [
+        "rate_times_quantity",
+        "area_expressions"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B02-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-01"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-find-missing-exponent-from-product",
+      "level": 2,
+      "name": "Reverse: Recover a Missing Exponent",
+      "coreConcept": "Given that a product or power of monomials equals a stated result, set up the exponent relation (sum for products, product for powers) and solve for the unknown exponent.",
+      "mentalModel": "Run the exponent law backwards as a one-step equation on the exponent.",
+      "governingRelation": "a^m \\cdot a^{k} = a^{N} \\implies k = N - m; \\quad (a^{k})^{n} = a^{N} \\implies k = N/n",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-wrong-inverse-operation-trap",
+          "description": "Divides where subtraction is needed, or subtracts where division is needed, when isolating the exponent.",
+          "trapFormula": "N/m"
+        },
+        {
+          "trapTag": "c13-ignore-coefficient-check-trap",
+          "description": "Solves the variable exponent but never checks the coefficient equation.",
+          "trapFormula": "k"
+        }
+      ],
+      "versatileDomains": [
+        "inverse_scaling",
+        "parameter_recovery"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "OpenStax Prealgebra 2e §10.2; cores: tyler-wallace-algebra",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B04-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B04-03"
+      ]
+    },
+    {
+      "archetypeKey": "c13-quotient-property-same-base",
+      "level": 1,
+      "name": "Quotient Property: Same Base, Subtract Exponents",
+      "coreConcept": "Dividing powers with the same base subtracts the exponents (numerator minus denominator); when the denominator exponent is larger, the leftover powers stay in the denominator.",
+      "mentalModel": "Cancelling matching factors top and bottom; what is left is the difference of the tallies.",
+      "governingRelation": "\\frac{a^m}{a^n} = a^{m-n}\\ (m>n), \\quad \\frac{a^m}{a^n} = \\frac{1}{a^{n-m}}\\ (n>m)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-divide-exponents-quotient-trap",
+          "description": "Divides the exponents (m/n) instead of subtracting them.",
+          "trapFormula": "x**(m/n)"
+        },
+        {
+          "trapTag": "c13-subtract-wrong-order-trap",
+          "description": "Subtracts denominator minus numerator exponent, flipping the result.",
+          "trapFormula": "x**(n-m)"
+        },
+        {
+          "trapTag": "c13-different-bases-quotient-trap",
+          "description": "Subtracts exponents even when the bases differ.",
+          "trapFormula": "(a/b)**(m-n)"
+        }
+      ],
+      "versatileDomains": [
+        "data_compression_ratio",
+        "dilution_stages"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-17",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-22"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-zero-exponent-rule",
+      "level": 1,
+      "name": "Zero Exponent: Any Nonzero Base to the Power 0 Is 1",
+      "coreConcept": "A nonzero base raised to the zero power equals 1; a bracketed group to the zero power is 1 as a whole, while a coefficient outside the bracket stays.",
+      "mentalModel": "Equal powers cancel completely and leave the multiplicative identity, not nothing.",
+      "governingRelation": "a^0 = 1\\ (a\\ne 0), \\quad (xy)^0 = 1,\\quad c\\,x^0 = c",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-zero-exponent-gives-zero-trap",
+          "description": "Concludes a^0 = 0.",
+          "trapFormula": "0"
+        },
+        {
+          "trapTag": "c13-partial-zero-power-trap",
+          "description": "Applies the zero power to only one factor of a bracketed group.",
+          "trapFormula": "y**1"
+        },
+        {
+          "trapTag": "c13-coefficient-absorbed-zero-trap",
+          "description": "Applies the zero exponent to the coefficient outside the variable, dropping it (5x^0 -> 1).",
+          "trapFormula": "1"
+        }
+      ],
+      "versatileDomains": [
+        "scaling_identity",
+        "normalisation_baseline"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-06",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-14",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-09",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-27"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-quotient-to-a-power",
+      "level": 2,
+      "name": "Quotient to a Power: Distribute to Numerator and Denominator",
+      "coreConcept": "Raise a fraction of monomials to a power by raising every factor of the numerator and of the denominator, coefficients included.",
+      "mentalModel": "The outer exponent is delivered to every factor on both floors of the fraction.",
+      "governingRelation": "\\left(\\frac{a}{b}\\right)^n = \\frac{a^n}{b^n}\\ (b\\ne0)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-denominator-not-powered-trap",
+          "description": "Applies the power to the numerator only.",
+          "trapFormula": "a**n/b"
+        },
+        {
+          "trapTag": "c13-coefficient-not-powered-trap",
+          "description": "Powers the variables but leaves the numeric coefficient unchanged.",
+          "trapFormula": "c*x**n"
+        },
+        {
+          "trapTag": "c13-add-instead-of-multiply-quotient-trap",
+          "description": "Adds the outer power to inner exponents.",
+          "trapFormula": "x**(m+n)"
+        }
+      ],
+      "versatileDomains": [
+        "similarity_scale_ratio",
+        "concentration_ratio_scaling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-07",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-02",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-02"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-divide-monomials-coefficients-and-variables",
+      "level": 2,
+      "name": "Dividing Monomials: Reduce Coefficients, Subtract Exponents",
+      "coreConcept": "Divide monomials by reducing the numeric coefficients as a fraction and applying the quotient property to each variable separately.",
+      "mentalModel": "Three independent cancellations: numbers, then each variable.",
+      "governingRelation": "\\frac{c_1 x^a y^b}{c_2 x^p y^q} = \\frac{c_1}{c_2}\\, x^{a-p} y^{b-q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-coefficients-subtracted-trap",
+          "description": "Subtracts coefficients like exponents instead of dividing them.",
+          "trapFormula": "(c1-c2)*x**(a-p)"
+        },
+        {
+          "trapTag": "c13-variables-mixed-trap",
+          "description": "Subtracts the exponent of one variable from another variable.",
+          "trapFormula": "x**(a-q)"
+        },
+        {
+          "trapTag": "c13-exponents-added-division-trap",
+          "description": "Adds the exponents of matching variables instead of subtracting when dividing.",
+          "trapFormula": "x**(a+p)"
+        }
+      ],
+      "versatileDomains": [
+        "rate_ratio_simplification",
+        "unit_rate_algebra"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-10",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-11",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-05",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-07",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-20",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-34"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-several-properties-quotient-chain",
+      "level": 2,
+      "name": "Several Properties: Group, Power, then Divide",
+      "coreConcept": "Simplify a quotient of grouped powers by applying product-to-a-power and quotient-to-a-power, then the quotient property, then zero exponents where they appear.",
+      "mentalModel": "Unwrap brackets outermost-first, then cancel what matches.",
+      "governingRelation": "\\frac{(x^a y^b)^n}{x^p y^q} = x^{an-p} y^{bn-q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-outer-power-skipped-chain-trap",
+          "description": "Skips the outer power on one factor in the group.",
+          "trapFormula": "x**(a-p)*y**(b*n-q)"
+        },
+        {
+          "trapTag": "c13-order-of-operations-chain-trap",
+          "description": "Subtracts exponents before distributing the outer power.",
+          "trapFormula": "x**((a-p)*n)"
+        }
+      ],
+      "versatileDomains": [
+        "multi_stage_ratio_scaling",
+        "layered_dilution"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-14",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-22",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T013705Z-B01-04"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-find-missing-exponent-in-quotient",
+      "level": 2,
+      "name": "Reverse: Missing Exponent in a Quotient",
+      "coreConcept": "Given a quotient of monomials and its simplified form, set up the exponent subtraction as an equation and solve for the unknown exponent or for an unknown coefficient.",
+      "mentalModel": "Run the quotient property backwards: result exponent plus denominator exponent gives the numerator exponent.",
+      "governingRelation": "\\frac{x^{k}}{x^{n}} = x^{N} \\implies k = N + n",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-subtract-instead-of-add-reverse-trap",
+          "description": "Subtracts N-n when solving for the numerator exponent.",
+          "trapFormula": "N-n"
+        },
+        {
+          "trapTag": "c13-solve-coefficient-only-trap",
+          "description": "Solves the coefficient equation but leaves the exponent unchecked.",
+          "trapFormula": "k"
+        }
+      ],
+      "versatileDomains": [
+        "parameter_recovery",
+        "inverse_ratio_problems"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T014327Z-B03-12"
+      ]
+    },
+    {
+      "archetypeKey": "c13-zero-exponent-justification",
+      "level": 3,
+      "name": "Why a^0 = 1: Two Routes to the Same Ratio",
+      "coreConcept": "Compute a ratio of equal powers two ways, by cancelling and by the quotient property, and use the agreement to fix the value of a^0.",
+      "mentalModel": "One quantity, two computations; consistency forces the definition.",
+      "governingRelation": "\\frac{a^n}{a^n} = 1 \\text{ and } a^{n-n} = a^0 \\implies a^0 = 1",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-numeric-example-only-trap",
+          "description": "Checks a single numeric base and treats it as the general reason.",
+          "trapFormula": "2**0"
+        },
+        {
+          "trapTag": "c13-zero-power-equals-zero-trap",
+          "description": "Reads 'power 0' as 'nothing is left'.",
+          "trapFormula": "0"
+        }
+      ],
+      "versatileDomains": [
+        "definition_consistency",
+        "extending_rules"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-05"
+      ],
+      "levelNote": "L3 by compute route: for a chosen base and exponent, evaluate the ratio by cancelling and again by subtracting exponents, then state the value forced for a^0. No error-finding form.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-negative-exponent-definition",
+      "level": 1,
+      "name": "Negative Exponent as a Reciprocal",
+      "coreConcept": "A nonzero base with a negative exponent is the reciprocal of the base with the positive exponent; the sign of the exponent never makes the value negative.",
+      "mentalModel": "A negative exponent is a direction (flip floors), not a sign on the number.",
+      "governingRelation": "a^{-n} = \\frac{1}{a^{n}},\\quad \\frac{1}{a^{-n}} = a^{n}\\ (a\\ne0)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-negative-exponent-negative-value-trap",
+          "description": "Reads a^-n as -a^n.",
+          "trapFormula": "-a**n"
+        },
+        {
+          "trapTag": "c13-reciprocal-wrong-base-trap",
+          "description": "Flips the exponent sign without taking the reciprocal, giving a^n.",
+          "trapFormula": "a**n"
+        },
+        {
+          "trapTag": "c13-negative-base-confusion-trap",
+          "description": "Treats (-a)^-n and -a^-n as the same value.",
+          "trapFormula": "-1/a**n"
+        }
+      ],
+      "versatileDomains": [
+        "half_life_decay",
+        "unit_scaling_down"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-16"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-negative-exponents-relocate-factors",
+      "level": 2,
+      "name": "Relocating Factors Across the Fraction Bar",
+      "coreConcept": "Rewrite a monomial fraction with positive exponents only by moving each negatively exponented factor to the other side of the bar; coefficients without a negative exponent stay put.",
+      "mentalModel": "Each factor with a negative exponent changes floors on its own; nothing else moves.",
+      "governingRelation": "\\frac{c\\,x^{-a}}{y^{-b}} = \\frac{c\\,y^{b}}{x^{a}}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-coefficient-moved-with-factor-trap",
+          "description": "Moves the numeric coefficient together with the variable.",
+          "trapFormula": "y**b/(c*x**a)"
+        },
+        {
+          "trapTag": "c13-wrong-side-relocation-trap",
+          "description": "Leaves the negatively exponented factor on the same side and just drops the sign.",
+          "trapFormula": "c*x**a/y**b"
+        },
+        {
+          "trapTag": "c13-whole-term-flipped-trap",
+          "description": "Flips the entire fraction instead of single factors.",
+          "trapFormula": "x**a/(c*y**b)"
+        }
+      ],
+      "versatileDomains": [
+        "rate_unit_conversion",
+        "inverse_proportion_forms"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-02",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-15",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-18",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-19",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-23",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-16",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-03"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-integer-exponents-several-properties",
+      "level": 2,
+      "name": "Simplifying with Integer Exponents and Several Properties",
+      "coreConcept": "Combine product, power, quotient and negative-exponent properties in a planned order, then express the result with positive exponents.",
+      "mentalModel": "Distribute outer powers, combine like bases by exponent arithmetic with signs, finish by relocating negatives.",
+      "governingRelation": "\\left(\\frac{x^{a}y^{-b}}{x^{p}}\\right)^{n} = \\frac{x^{n(a-p)}}{y^{bn}}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-signed-exponent-subtraction-trap",
+          "description": "Drops the sign when subtracting a negative exponent (a - (-p) becomes a - p).",
+          "trapFormula": "x**(a-p)"
+        },
+        {
+          "trapTag": "c13-base-mixing-trap",
+          "description": "Combines exponents of different bases.",
+          "trapFormula": "x**(a+b)"
+        },
+        {
+          "trapTag": "c13-double-flip-trap",
+          "description": "Flips a factor twice when both an outer negative power and an inner negative exponent are present.",
+          "trapFormula": "x**(-a*n)"
+        }
+      ],
+      "versatileDomains": [
+        "multi_stage_unit_scaling",
+        "signal_attenuation_chain"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-02",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-03",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-04",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-04",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-13",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-16",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-17",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-20",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-21",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-07"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-negative-exponent-justification",
+      "level": 3,
+      "name": "Why a^-n Is a Reciprocal: Extending the Quotient Rule",
+      "coreConcept": "Extend the quotient property to exponents below zero by computing a ratio with a larger denominator exponent two ways, and read the reciprocal definition off the agreement.",
+      "mentalModel": "One ratio, two computations, one definition forced.",
+      "governingRelation": "\\frac{a^{m}}{a^{m+n}} = \\frac{1}{a^{n}} \\text{ and } a^{m-(m+n)} = a^{-n}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-sign-of-exponent-ignored-trap",
+          "description": "Subtracts exponents in the wrong order and gets a positive exponent.",
+          "trapFormula": "a**n"
+        },
+        {
+          "trapTag": "c13-single-numeric-check-trap",
+          "description": "Takes one numeric check as proof of the rule.",
+          "trapFormula": "2**-3"
+        }
+      ],
+      "versatileDomains": [
+        "definition_consistency",
+        "extending_rules"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-15"
+      ],
+      "levelNote": "L3 by compute route: pick a base and exponents, evaluate the ratio by expanding and cancelling and again by exponent subtraction, then state the value forced for a^-n. No error-finding form.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-decimal-to-scientific-notation",
+      "level": 1,
+      "name": "Writing a Number in Scientific Notation",
+      "coreConcept": "Write a number as a coefficient from 1 up to (not including) 10 times a power of 10; the exponent counts the places the decimal point moves, positive for large numbers and negative for numbers below 1.",
+      "mentalModel": "Slide the decimal point to sit after the first nonzero digit and record the slide.",
+      "governingRelation": "N = c \\times 10^{k},\\quad 1 \\le |c| < 10,\\ k\\in\\mathbb{Z}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-exponent-sign-reversed-trap",
+          "description": "Uses a positive exponent for a small number or a negative one for a large number.",
+          "trapFormula": "10**(-k)"
+        },
+        {
+          "trapTag": "c13-miscounted-places-trap",
+          "description": "Counts one place too many or too few when moving the point.",
+          "trapFormula": "10**(k+1)"
+        },
+        {
+          "trapTag": "c13-coefficient-out-of-range-trap",
+          "description": "Leaves the coefficient outside 1 to 10 (for example 0.35 x 10^5).",
+          "trapFormula": "0.35*10**5"
+        }
+      ],
+      "versatileDomains": [
+        "astronomy_and_microscale_measures",
+        "data_storage_sizes"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-18",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-19",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-22",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-24",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-04"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-to-decimal",
+      "level": 1,
+      "name": "Converting Scientific Notation to Standard Form",
+      "coreConcept": "Move the decimal point right for a positive exponent and left for a negative one by as many places as the exponent says, padding with zeros.",
+      "mentalModel": "The exponent is a set of instructions for sliding the point, with its sign giving the direction.",
+      "governingRelation": "c\\times 10^{k} = c \\text{ with the point moved } |k| \\text{ places}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-direction-reversed-trap",
+          "description": "Moves the point left for a positive exponent.",
+          "trapFormula": "c*10**(-k)"
+        },
+        {
+          "trapTag": "c13-zero-count-off-trap",
+          "description": "Pads one zero too many or too few.",
+          "trapFormula": "c*10**(k-1)"
+        }
+      ],
+      "versatileDomains": [
+        "population_and_distance_scales",
+        "timer_precision"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-17",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-20",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-06",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-03"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-multiply",
+      "level": 2,
+      "name": "Multiplying in Scientific Notation and Renormalising",
+      "coreConcept": "Multiply the coefficients and add the exponents of ten, then renormalise when the coefficient product leaves 1 to 10, adjusting the exponent by the shift.",
+      "mentalModel": "Two ledgers again: coefficients multiply, tens add; then rebalance.",
+      "governingRelation": "(a\\times10^{p})(b\\times10^{q}) = ab\\times10^{p+q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-exponents-multiplied-sci-trap",
+          "description": "Multiplies the powers of ten exponents instead of adding.",
+          "trapFormula": "10**(p*q)"
+        },
+        {
+          "trapTag": "c13-renormalise-forgotten-trap",
+          "description": "Leaves the coefficient out of range, for example 12 x 10^5.",
+          "trapFormula": "a*b*10**(p+q)"
+        },
+        {
+          "trapTag": "c13-renormalise-shift-lost-trap",
+          "description": "Renormalises the coefficient but does not change the exponent.",
+          "trapFormula": "(a*b/10)*10**(p+q)"
+        }
+      ],
+      "versatileDomains": [
+        "rate_times_duration_scales",
+        "energy_and_count_estimates"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-01",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-23",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-25",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-06",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-09",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-10"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-divide",
+      "level": 2,
+      "name": "Dividing in Scientific Notation with Signed Exponents",
+      "coreConcept": "Divide the coefficients and subtract the exponents of ten, being careful with negative exponents, then renormalise the quotient.",
+      "mentalModel": "Ratio of coefficients, difference of tens; subtracting a negative adds.",
+      "governingRelation": "\\frac{a\\times10^{p}}{b\\times10^{q}} = \\frac{a}{b}\\times10^{p-q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-subtract-negative-wrong-trap",
+          "description": "Adds the exponents of ten instead of subtracting them when dividing.",
+          "trapFormula": "10**(p+q)"
+        },
+        {
+          "trapTag": "c13-exponent-order-flipped-trap",
+          "description": "Subtracts numerator minus denominator in the wrong order.",
+          "trapFormula": "10**(q-p)"
+        },
+        {
+          "trapTag": "c13-renormalise-forgotten-divide-trap",
+          "description": "Leaves a quotient coefficient below 1 unadjusted.",
+          "trapFormula": "(a/b)*10**(p-q)"
+        }
+      ],
+      "versatileDomains": [
+        "concentration_and_density_ratios",
+        "per_unit_rate_estimates"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-21",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-26",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-07",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-12"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-compare-and-translate",
+      "level": 2,
+      "name": "Words to Scientific Notation and Comparing Magnitudes",
+      "coreConcept": "Translate a quantity given in words with a unit multiplier into scientific notation, then order quantities by comparing exponents first and coefficients second.",
+      "mentalModel": "Compare the order of magnitude, then the leading digit.",
+      "governingRelation": "a\\times10^{p} < b\\times10^{q} \\iff p<q \\text{ or } (p=q \\text{ and } a<b)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-compare-coefficients-first-trap",
+          "description": "Decides the order from the coefficients (a-b) before comparing the exponents of ten.",
+          "trapFormula": "a-b"
+        },
+        {
+          "trapTag": "c13-unit-multiplier-lost-trap",
+          "description": "Drops the unit multiplier (thousand, million) when translating from words.",
+          "trapFormula": "c*10**0"
+        }
+      ],
+      "versatileDomains": [
+        "measurement_comparison",
+        "scale_ordering"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "OpenStax Prealgebra 2e §10.5; cores: mathsgenie, libretexts-math, mathematics-vision-project, smartmathpro, tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261209T160731Z-B01-22",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-21"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-monomial-degree-and-coefficient",
+      "level": 1,
+      "name": "Coefficient and Degree of a Monomial",
+      "coreConcept": "Read the signed numeric coefficient and add all exponents of the letters to get the degree; a lone letter has exponent 1.",
+      "mentalModel": "Coefficient is the number out front with its sign; degree is the total tally of letter factors.",
+      "governingRelation": "\\deg(c\\,x^{a}y^{b}) = a+b",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-lone-variable-degree-zero-trap",
+          "description": "Gives a lone variable degree 0 instead of 1.",
+          "trapFormula": "0"
+        },
+        {
+          "trapTag": "c13-sign-dropped-coefficient-trap",
+          "description": "Drops the minus sign when reading the coefficient.",
+          "trapFormula": "abs(c)"
+        },
+        {
+          "trapTag": "c13-degree-from-largest-exponent-trap",
+          "description": "Uses only the largest exponent instead of the sum for a multivariable monomial.",
+          "trapFormula": "a"
+        }
+      ],
+      "versatileDomains": [
+        "scaling_exponent_reading",
+        "dimension_counting"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-01",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-02",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-04"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-multivariable-polynomial-degree",
+      "level": 2,
+      "name": "Degree of a Multivariable Polynomial",
+      "coreConcept": "Find each term's total degree, then take the largest; the degree is not the largest single exponent.",
+      "mentalModel": "Score every term by its total exponent, then report the top score.",
+      "governingRelation": "\\deg P = \\max_i (a_i+b_i)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-single-exponent-max-trap",
+          "description": "Takes the largest single exponent across all terms instead of the largest total per term.",
+          "trapFormula": "a"
+        },
+        {
+          "trapTag": "c13-sum-all-terms-trap",
+          "description": "Adds the degrees of all terms.",
+          "trapFormula": "d1+d2+d3"
+        }
+      ],
+      "versatileDomains": [
+        "complexity_ranking",
+        "term_scoring"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-03"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-mixed-add-subtract-chain",
+      "level": 2,
+      "name": "Add and Subtract Three Polynomials in One Expression",
+      "coreConcept": "Negate only the polynomial that follows a minus sign, then collect like-degree terms across all groups.",
+      "mentalModel": "One minus sign flips a whole group; plus groups pass through untouched.",
+      "governingRelation": "(P+Q)-R = P+Q-R \\text{ with every term of } R \\text{ negated}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-negate-first-term-only-trap",
+          "description": "Negates only the first term of the subtracted group.",
+          "trapFormula": "p-q1+q2"
+        },
+        {
+          "trapTag": "c13-negate-wrong-group-trap",
+          "description": "Negates a group that follows a plus sign.",
+          "trapFormula": "p-q+r"
+        }
+      ],
+      "versatileDomains": [
+        "net_balance_accounts",
+        "combined_cost_revenue"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-09"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-subtract-with-degree-gaps",
+      "level": 2,
+      "name": "Subtracting When Degrees Are Missing or Out of Order",
+      "coreConcept": "Rewrite both polynomials in descending order with a zero placeholder for any missing degree, then subtract term by term.",
+      "mentalModel": "Line up columns by degree; empty columns are zero, not skipped.",
+      "governingRelation": "(\\sum a_i x^i)-(\\sum b_i x^i)=\\sum (a_i-b_i)x^i",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-misaligned-degrees-trap",
+          "description": "Subtracts terms of different degrees because the lists were not aligned.",
+          "trapFormula": "a2-b1"
+        },
+        {
+          "trapTag": "c13-gap-term-dropped-trap",
+          "description": "Drops the sign of a lone term in the subtrahend when its column is empty.",
+          "trapFormula": "a-b"
+        }
+      ],
+      "versatileDomains": [
+        "column_ledger_matching",
+        "aligned_data_differences"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-07",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-08"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-evaluate-at-negative-input",
+      "level": 2,
+      "name": "Sign Pattern When Evaluating at a Negative Input",
+      "coreConcept": "At a negative input, even powers come out positive and odd powers negative, so each term sign is the coefficient sign times (-1) to the power k.",
+      "mentalModel": "Tag each term with the sign of its power before multiplying by the coefficient.",
+      "governingRelation": "P(-a)=\\sum_k c_k(-1)^k a^k",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-sign-outside-exponent-trap",
+          "description": "Reads (-3)^2 as -9, so a squared negative input stays negative.",
+          "trapFormula": "-(3**2)"
+        },
+        {
+          "trapTag": "c13-leading-negation-lost-trap",
+          "description": "Drops the negation on a leading -x^2 term after substitution.",
+          "trapFormula": "x**2"
+        }
+      ],
+      "versatileDomains": [
+        "model_prediction_checks",
+        "temperature_below_zero_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T013705Z-B01-06"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-polynomial-closure-by-compute",
+      "level": 3,
+      "name": "Do Sums, Differences and Products Stay Polynomials?",
+      "coreConcept": "Test closure by computing one sample sum, difference and product and checking every exponent remains a whole number.",
+      "mentalModel": "Run the operation on small examples, then inspect the exponents of the result.",
+      "governingRelation": "P\\pm Q,\\; P\\cdot Q \\text{ have whole-number exponents}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-closure-over-division-trap",
+          "description": "Assumes quotients of polynomials are polynomials too.",
+          "trapFormula": "P/Q"
+        },
+        {
+          "trapTag": "c13-degree-of-product-larger-trap",
+          "description": "Assumes the product of two polynomials has the larger of the two degrees.",
+          "trapFormula": "m"
+        }
+      ],
+      "versatileDomains": [
+        "rule_testing_by_example",
+        "system_property_checks"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-09"
+      ],
+      "levelNote": "L3/L4: compute the sum, difference and product of two given polynomials and state whether each result is a polynomial; or reverse: build two polynomials whose product has a stated degree and term count. Never diagnose-form.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-reverse-missing-coefficient-from-sum",
+      "level": 3,
+      "name": "Find the Missing Coefficient from a Sum",
+      "coreConcept": "Work backwards from a known sum: the missing coefficient equals the sum's coefficient minus the known one.",
+      "mentalModel": "Each column of the sum is a small subtraction.",
+      "governingRelation": "c_{missing}=s_i-a_i",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-add-instead-of-subtract-back-trap",
+          "description": "Adds the known coefficient to the sum instead of subtracting it.",
+          "trapFormula": "s+a"
+        },
+        {
+          "trapTag": "c13-wrong-column-matched-trap",
+          "description": "Matches coefficients of different degrees.",
+          "trapFormula": "s_1-a_2"
+        }
+      ],
+      "versatileDomains": [
+        "target_minus_known",
+        "budget_remainder"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "OpenStax Prealgebra 2e §10.1; cores: tyler-wallace-algebra",
+      "levelNote": "L3/L4: reverse route. Given P and the sum P+Q, find Q; or find k so the sum has a stated coefficient.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-binomial-times-trinomial",
+      "level": 2,
+      "name": "Multiply a Binomial by a Trinomial",
+      "coreConcept": "Multiply every term of one factor by every term of the other, then collect like terms; the unsimplified product has 2 x 3 = 6 terms.",
+      "mentalModel": "Every term meets every term, then merge same-degree terms.",
+      "governingRelation": "(a+b)(c+d+e)=ac+ad+ae+bc+bd+be",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-missing-cross-products-trap",
+          "description": "Multiplies only matching positions and skips cross products.",
+          "trapFormula": "a*c+b*d"
+        },
+        {
+          "trapTag": "c13-like-terms-uncollected-trap",
+          "description": "Leaves same-degree terms unmerged in the answer.",
+          "trapFormula": "a*c+a*d+a*e+b*c+b*d+b*e"
+        }
+      ],
+      "versatileDomains": [
+        "combination_counting",
+        "multi_part_area"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-05"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-vertical-stacked-multiplication",
+      "level": 2,
+      "name": "Multiply Polynomials in a Stacked Layout",
+      "coreConcept": "Multiply the top polynomial by each term of the bottom one, shifting like degrees into the same column, then add the rows.",
+      "mentalModel": "Long multiplication with letters: each row is one partial product.",
+      "governingRelation": "P\\cdot(q_1+q_2)=Pq_1+Pq_2 \\text{ aligned by degree}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-columns-misaligned-trap",
+          "description": "Shifts the second partial product one column too far, so the rows are added at the wrong degree.",
+          "trapFormula": "P*q1+x*P*q2"
+        },
+        {
+          "trapTag": "c13-row-sign-error-trap",
+          "description": "Carries the sign of the bottom term incorrectly.",
+          "trapFormula": "P*q"
+        }
+      ],
+      "versatileDomains": [
+        "long_multiplication_analogy",
+        "table_layout_totals"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-06"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-scalar-times-binomial-product",
+      "level": 2,
+      "name": "Scalar Times a Product of Binomials",
+      "coreConcept": "Multiply the two binomials first, then apply the leading scalar once to every term of the result.",
+      "mentalModel": "The scalar belongs to the whole product, not to each factor.",
+      "governingRelation": "k(a+b)(c+d)=k\\,(ac+ad+bc+bd)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-scalar-into-both-factors-trap",
+          "description": "Multiplies the scalar into both binomials.",
+          "trapFormula": "k*(a+b)*k*(c+d)"
+        },
+        {
+          "trapTag": "c13-scalar-skipped-terms-trap",
+          "description": "Applies the scalar to only the first term of the result.",
+          "trapFormula": "k*a*c+a*d+b*c+b*d"
+        }
+      ],
+      "versatileDomains": [
+        "unit_price_times_area",
+        "scaled_product_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261209T160730Z-B01-12",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-03",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T015524Z-B01-01"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-square-binomial-pattern",
+      "level": 2,
+      "name": "Square a Binomial",
+      "coreConcept": "Square the first term, double the cross product, square the last term; the middle term is never skipped.",
+      "mentalModel": "(a+b)^2 means (a+b)(a+b), which has two equal cross products.",
+      "governingRelation": "(a+b)^2=a^2+2ab+b^2",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-square-each-term-only-trap",
+          "description": "Squares each term and omits the middle term.",
+          "trapFormula": "a**2+b**2"
+        },
+        {
+          "trapTag": "c13-middle-term-not-doubled-trap",
+          "description": "Includes the cross product once instead of twice.",
+          "trapFormula": "a**2+a*b+b**2"
+        },
+        {
+          "trapTag": "c13-sign-of-middle-term-trap",
+          "description": "Uses plus for the middle term when the binomial has a minus.",
+          "trapFormula": "a**2+2*a*b+b**2"
+        }
+      ],
+      "versatileDomains": [
+        "square_area_with_border",
+        "growth_squared_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-08",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-28"
+      ],
+      "levelNote": "L3/L4: compute the square of a given binomial, or reverse: find the binomial whose square has a stated first and last term and middle coefficient.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-area-model-binomial-product",
+      "level": 2,
+      "name": "Area Model of a Binomial Product",
+      "coreConcept": "Split a rectangle into four sub-rectangles from the two binomial side lengths; the sum of their areas is the expanded product.",
+      "mentalModel": "Each sub-rectangle is one term-by-term product.",
+      "governingRelation": "(a+b)(c+d)=ac+ad+bc+bd",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-area-model-missing-box-trap",
+          "description": "Counts only the diagonal rectangles.",
+          "trapFormula": "a*c+b*d"
+        },
+        {
+          "trapTag": "c13-sides-added-not-multiplied-trap",
+          "description": "Adds side lengths instead of multiplying to find each box.",
+          "trapFormula": "a+c"
+        }
+      ],
+      "versatileDomains": [
+        "garden_plot_with_path",
+        "floor_plan_additions"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "figureBuilders": [
+        {
+          "fn": "build_rectangle_figure",
+          "args": {
+            "width": "len",
+            "height": "wid",
+            "label_w": "len_label",
+            "label_h": "wid_label"
+          },
+          "title": "Area model: sides (a+b) and (c+d)"
+        }
+      ],
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-03"
+      ],
+      "levelNote": "Draw the rectangle with side labels (a+b) and (c+d), then split it into four boxes ac, ad, bc, bd by the segment points a and c. figure_builder has no four-box builder; the split is described in the stem."
+    },
+    {
+      "archetypeKey": "c13-reverse-missing-coefficient-in-product",
+      "level": 3,
+      "name": "Find a Missing Coefficient from the Middle Term",
+      "coreConcept": "For a product of two binomials with a missing coefficient, match the middle term of the expansion, which collects two cross products, and solve for the unknown.",
+      "mentalModel": "The middle coefficient is the sum of the two cross products; isolate the unknown one.",
+      "governingRelation": "(px+q)(rx+s)=pr\\,x^2+(ps+qr)\\,x+qs \\implies s=\\frac{m-qr}{p}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-middle-term-one-cross-product-trap",
+          "description": "Matches the middle coefficient to p*s only, ignoring the second cross product q*r.",
+          "trapFormula": "p*s"
+        },
+        {
+          "trapTag": "c13-divide-by-wrong-leading-trap",
+          "description": "Divides by r instead of p when solving for s.",
+          "trapFormula": "(m-q*r)/r"
+        }
+      ],
+      "versatileDomains": [
+        "target_matching",
+        "solving_for_unknown_dimension"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "OpenStax Prealgebra 2e §10.3; cores: tyler-wallace-algebra",
+      "levelNote": "L3/L4: reverse route. Given the factors with one unknown and the expanded product, find the unknown from the middle coefficient; or choose the unknown so the middle coefficient has a stated value.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-gcf-of-monomial-set",
+      "level": 2,
+      "name": "Greatest Common Factor of Several Monomials, Least Exponents",
+      "coreConcept": "Take the largest numeric common factor and each shared letter to its least exponent.",
+      "mentalModel": "Only what every term has, at the smallest power they all have.",
+      "governingRelation": "\\gcd(c_i x^{a_i}) = \\gcd(c_i)\\,x^{\\min a_i}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-largest-exponent-used-trap",
+          "description": "Takes the largest exponent a instead of the least.",
+          "trapFormula": "x**a"
+        },
+        {
+          "trapTag": "c13-letter-not-shared-trap",
+          "description": "Includes a letter that is missing from one term.",
+          "trapFormula": "x*y"
+        }
+      ],
+      "versatileDomains": [
+        "shared_resource_splitting",
+        "common_divisor_grouping"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-08",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-09",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-10",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-12"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-gcf-multivariable-trinomials",
+      "level": 2,
+      "name": "Factor a GCF with Several Variables",
+      "coreConcept": "Pull out the numeric GCF and each letter present in every term at its lowest power, then divide each term by it. The same move works on binomials with powers of letters: take the numeric highest common factor and each shared letter at its lowest power, then check that nothing common remains inside.",
+      "mentalModel": "Divide each term by the GCF and keep what is left inside.",
+      "governingRelation": "GCF\\cdot(t_1/GCF+t_2/GCF+\\dots)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-quotient-term-dropped-trap",
+          "description": "Omits a term that equals the GCF (its quotient is 1).",
+          "trapFormula": "g*a"
+        },
+        {
+          "trapTag": "c13-partial-gcf-taken-trap",
+          "description": "Pulls out a common factor but not the greatest.",
+          "trapFormula": "c*(a+b)"
+        },
+        {
+          "trapTag": "c13-letter-not-shared-taken-trap",
+          "description": "Takes out a letter that is missing from one term.",
+          "trapFormula": "x*y*(a+b)"
+        }
+      ],
+      "versatileDomains": [
+        "bulk_split_by_parts",
+        "multi_attribute_grouping"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-05",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-08",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-11"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factor-common-binomial",
+      "level": 2,
+      "name": "Factor Out a Common Binomial",
+      "coreConcept": "When two products share a binomial factor, take that whole binomial out front and add what remains.",
+      "mentalModel": "A bracket can be a factor just like a number.",
+      "governingRelation": "a(x+y)\\pm b(x+y)=(a\\pm b)(x+y)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-bracket-split-open-trap",
+          "description": "Expands the shared binomial instead of factoring it out.",
+          "trapFormula": "a*x+a*y+b*x+b*y"
+        },
+        {
+          "trapTag": "c13-remaining-sign-lost-trap",
+          "description": "Writes a plus between the remaining factors when the second product was subtracted.",
+          "trapFormula": "(a+b)*(x+y)"
+        }
+      ],
+      "versatileDomains": [
+        "shared_component_accounting",
+        "common_unit_pooling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-08"
+      ],
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-check-factoring-by-expanding",
+      "level": 2,
+      "name": "Factor, Then Expand to Check",
+      "coreConcept": "Factor out the greatest common factor, then multiply the factors back out; the answer is the factorisation, and the expansion is the check.",
+      "mentalModel": "Factoring and expanding are inverse; the expansion is the self-check on your factorisation.",
+      "governingRelation": "ab+ac=a(b+c)\\ \\text{and}\\ a(b+c)=ab+ac",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-check-partial-distribution-trap",
+          "description": "When expanding to check, multiplies the factor into only the first term, so a(b+c) becomes ab+c.",
+          "trapFormula": "a*b+c"
+        },
+        {
+          "trapTag": "c13-gcf-incomplete-trap",
+          "description": "Factors out only part of the greatest common factor, so the check passes but the factorisation is not complete.",
+          "trapFormula": "c*(a+b)"
+        }
+      ],
+      "versatileDomains": [
+        "reverse_operation_verification",
+        "audit_by_recomputation"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261209T160932Z-B01-13",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-09"
+      ],
+      "levelNote": "L3/L4: compute route. Factor fully (the answer is the factorisation), then expand to confirm; or reverse: expand a given product and then write the factorised form. Never accept/reject form.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-combine-like-terms-one-variable",
+      "level": 1,
+      "name": "Combine Like Terms in One Variable",
+      "coreConcept": "Add and subtract the coefficients of identical variable terms, treating a bare variable as having coefficient 1. Only one letter and its powers appear here; sorting into several families is the next archetype.",
+      "mentalModel": "Like terms are the same letter and power; only their coefficients combine.",
+      "governingRelation": "ax+bx=(a+b)x",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-bare-variable-coefficient-zero-trap",
+          "description": "Treats a bare x as coefficient 0 or ignores it.",
+          "trapFormula": "a*x"
+        },
+        {
+          "trapTag": "c13-unlike-powers-combined-trap",
+          "description": "Combines x and x^2 terms into one term.",
+          "trapFormula": "2*x**3"
+        }
+      ],
+      "versatileDomains": [
+        "balance_of_items",
+        "net_change_accounts"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.1; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-01",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-06",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-16",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-21",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-02",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-08",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-19"
+      ]
+    },
+    {
+      "archetypeKey": "c13-combine-like-terms-two-variables",
+      "level": 2,
+      "name": "Collect Like Terms in Two Variables",
+      "coreConcept": "Sort terms by variable family, combine each family's coefficients with their signs, and keep a constant separate. This extends one-variable combining: sort the terms into families (x terms, y terms, constants) first, then combine inside each family.",
+      "mentalModel": "Group by family, combine within a family, never across families.",
+      "governingRelation": "ax+by+cx+dy=(a+c)x+(b+d)y",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-families-merged-trap",
+          "description": "Merges x and y terms into one family.",
+          "trapFormula": "(a+b)*x*y"
+        },
+        {
+          "trapTag": "c13-subtracted-term-sign-trap",
+          "description": "Adds a subtracted term instead of subtracting.",
+          "trapFormula": "a*x+b*x"
+        },
+        {
+          "trapTag": "c13-constant-merged-into-variable-trap",
+          "description": "Adds the constant to a coefficient.",
+          "trapFormula": "(a+k)*x"
+        }
+      ],
+      "versatileDomains": [
+        "multi_item_inventory",
+        "mixed_cost_categories"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.1; cores: mathsgenie",
+      "levelNote": "L3/L4: compute route. Simplify, then substitute a value to confirm; or reverse: find the missing coefficient from a stated result.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-03",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-07",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-10",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-12",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-15",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-18",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-22",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-04",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-11",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-09"
+      ]
+    },
+    {
+      "archetypeKey": "c13-combine-like-terms-powers-and-products",
+      "level": 2,
+      "name": "Like Terms with Squared and Product Terms",
+      "coreConcept": "Squared terms, linear terms and two-letter product terms are three different families; combine only within each. Unlike plain adding of polynomials, the family sort here includes powers of one letter and two-letter product terms.",
+      "mentalModel": "Same letters with the same powers means like terms.",
+      "governingRelation": "ax^2+bx+cx^2=(a+c)x^2+bx",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-square-linear-merged-trap",
+          "description": "Merges x^2 and x terms.",
+          "trapFormula": "(a+b)*x**2"
+        },
+        {
+          "trapTag": "c13-product-term-split-trap",
+          "description": "Treats xy and x as like terms and writes 2xy.",
+          "trapFormula": "2*x*y"
+        }
+      ],
+      "versatileDomains": [
+        "category_totals_with_squares",
+        "area_and_length_terms"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U01",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.1; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-14",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-17",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-20"
+      ]
+    },
+    {
+      "archetypeKey": "c13-distribute-negative-multiplier-merge",
+      "level": 2,
+      "name": "Distribute a Multiplier Through Two Brackets and Merge",
+      "coreConcept": "Distribute each outside multiplier to every term in its bracket, including its sign, then combine like terms.",
+      "mentalModel": "Each bracket gets its own outside multiplier; a minus sign flips every term.",
+      "governingRelation": "a(b+c)-d(e+f)=ab+ac-de-df",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-minus-bracket-sign-lost-trap",
+          "description": "Changes only the first term inside a subtracted bracket.",
+          "trapFormula": "a*b+a*c-d*e+d*f"
+        },
+        {
+          "trapTag": "c13-merge-before-distribute-trap",
+          "description": "Combines terms across brackets before distributing.",
+          "trapFormula": "(a-d)*(b+c+e+f)"
+        }
+      ],
+      "versatileDomains": [
+        "combined_discount_models",
+        "net_cost_of_bundles"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.3; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-10",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-12",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-14",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-18",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-07",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-17"
+      ]
+    },
+    {
+      "archetypeKey": "c13-expand-three-linear-factors",
+      "level": 2,
+      "name": "Expand a Product of Three Linear Factors",
+      "coreConcept": "Expand two factors first, collect like terms, then multiply by the third factor and collect again.",
+      "mentalModel": "Two-step expansion: pair, collect, then bring in the last factor.",
+      "governingRelation": "(x+a)(x+b)(x+c)=x^3+(a+b+c)x^2+(ab+ac+bc)x+abc",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-middle-coefficient-sum-only-trap",
+          "description": "Uses only the sum of constants for every coefficient.",
+          "trapFormula": "a+b+c"
+        },
+        {
+          "trapTag": "c13-third-factor-skipped-trap",
+          "description": "Multiplies the two-factor expansion by x only, forgetting the constant of the third factor.",
+          "trapFormula": "(x**2+(a+b)*x+a*b)*x"
+        },
+        {
+          "trapTag": "c13-constant-sign-error-trap",
+          "description": "Gets the sign of the constant term wrong with mixed-sign factors.",
+          "trapFormula": "-a*b*c"
+        }
+      ],
+      "versatileDomains": [
+        "volume_from_three_dimensions",
+        "multi_stage_growth"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U03",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.3; cores: mathsgenie",
+      "levelNote": "L3/L4: compute route. Expand and read off a stated coefficient; or reverse: choose constants so a coefficient has a given value.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-37",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-38",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-39",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-40",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-41",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-42",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-43",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-44",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-45",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-46",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-47"
+      ]
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-missing-factor",
+      "level": 3,
+      "name": "Find a Missing Factor in Scientific Notation",
+      "coreConcept": "Divide the product by the known factor: divide the coefficients and subtract the exponents of ten. Here the product is given and one factor is unknown; the neighbouring divide archetype starts from two known numbers.",
+      "mentalModel": "Undo the multiplication with division in both ledgers.",
+      "governingRelation": "\\frac{c\\times10^{p}}{a\\times10^{q}}=\\frac{c}{a}\\times10^{p-q}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-multiply-instead-of-divide-trap",
+          "description": "Multiplies the product by the known factor.",
+          "trapFormula": "c*a*10**(p+q)"
+        },
+        {
+          "trapTag": "c13-exponent-add-instead-of-subtract-trap",
+          "description": "Adds exponents when dividing.",
+          "trapFormula": "10**(p+q)"
+        }
+      ],
+      "versatileDomains": [
+        "reverse_rate_problems",
+        "unit_scale_unknowns"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.5; cores: mathsgenie",
+      "levelNote": "L3/L4: reverse route. Given a product and one factor in scientific notation, find the other factor.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-13"
+      ]
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-add-subtract",
+      "level": 2,
+      "name": "Add and Subtract in Scientific Notation",
+      "coreConcept": "Rewrite both quantities with the same power of ten, then add or subtract the coefficients and renormalise.",
+      "mentalModel": "Only quantities in the same units of ten can be added directly.",
+      "governingRelation": "a\\times10^{p}\\pm b\\times10^{q}=\\left(a\\pm b\\times10^{q-p}\\right)\\times10^{p}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-exponents-added-sci-sum-trap",
+          "description": "Adds the exponents of ten as well as the coefficients.",
+          "trapFormula": "(a+b)*10**(p+q)"
+        },
+        {
+          "trapTag": "c13-exponent-not-aligned-trap",
+          "description": "Adds the coefficients while the powers of ten differ, keeping the first power.",
+          "trapFormula": "(a+b)*10**p"
+        },
+        {
+          "trapTag": "c13-renormalise-forgotten-sum-trap",
+          "description": "Divides a sum of 10 or more by 10 to get a mantissa below 10 but forgets to raise the power of ten.",
+          "trapFormula": "(a+b)/10*10**p"
+        }
+      ],
+      "versatileDomains": [
+        "total_of_measured_quantities",
+        "population_totals"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.5; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-17",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-20",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-24"
+      ]
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "level": 2,
+      "name": "Normalise Then Order Scientific Values",
+      "coreConcept": "Rewrite every value with a coefficient between 1 and 10, then order by the exponent first and the coefficient second. This starts from values already written with a power of ten and fixes a coefficient outside 1 to 10 before ordering; translating from words is the neighbouring archetype.",
+      "mentalModel": "Normalise first so values are comparable.",
+      "governingRelation": "a\\times10^{p}\\;\\text{with}\\;1\\le a<10",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-order-by-coefficient-only-trap",
+          "description": "Orders by coefficient while ignoring unequal exponents.",
+          "trapFormula": "a-b"
+        },
+        {
+          "trapTag": "c13-normalise-shift-wrong-way-trap",
+          "description": "Shifts the exponent in the wrong direction when moving the point.",
+          "trapFormula": "a*10*10**(p+1)"
+        }
+      ],
+      "versatileDomains": [
+        "magnitude_ranking",
+        "size_comparison"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.5; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-08",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-14",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-18",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-22"
+      ]
+    },
+    {
+      "archetypeKey": "c13-scientific-notation-in-formulas",
+      "level": 2,
+      "name": "Use Scientific Notation Inside a Formula",
+      "coreConcept": "Substitute scientific-notation values into the formula, handle coefficients and tens separately, and renormalise.",
+      "mentalModel": "Treat the coefficient and the power of ten as two ledgers through every operation.",
+      "governingRelation": "(a\\times10^{p})^n=a^n\\times10^{pn}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-power-applied-to-coefficient-only-trap",
+          "description": "Applies the power to the coefficient but not the power of ten.",
+          "trapFormula": "a**n*10**p"
+        },
+        {
+          "trapTag": "c13-power-of-ten-shifted-not-scaled-trap",
+          "description": "Adds n to the power of ten instead of multiplying it by n.",
+          "trapFormula": "a**n*10**(p+n)"
+        }
+      ],
+      "versatileDomains": [
+        "scientific_estimation",
+        "volume_and_scale_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.5; cores: mathsgenie",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-15",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-16",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-19",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-23"
+      ]
+    },
+    {
+      "archetypeKey": "c13-solve-unknown-exponent-by-common-base",
+      "level": 2,
+      "name": "Find an Unknown Exponent by Matching Bases",
+      "coreConcept": "Rewrite both sides with the same base, then set the exponents equal and solve.",
+      "mentalModel": "Same base on both sides means the exponents must match.",
+      "governingRelation": "(a^{k})^{x}=a^{n}\\Rightarrow kx=n\\Rightarrow x=\\frac{n}{k}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-bases-not-matched-trap",
+          "description": "Equates the exponents while the bases still differ and answers x = n.",
+          "trapFormula": "n"
+        },
+        {
+          "trapTag": "c13-exponent-rules-misapplied-trap",
+          "description": "Adds the exponents k and x instead of multiplying them.",
+          "trapFormula": "n-k"
+        }
+      ],
+      "versatileDomains": [
+        "growth_step_matching",
+        "scale_factor_equations"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U02",
+      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.2; cores: mathsgenie",
+      "levelNote": "L3/L4: reverse route. Given a power equation with an unknown exponent, solve it; no diagnose-form.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B06-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B07-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-02"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-gcf-then-nonmonic-split",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Split a Non-Monic Trinomial",
+      "coreConcept": "Remove the monomial GCF first, then split the middle term of the remaining non-monic quadratic into two terms whose product is a*c and whose sum is b, and group.",
+      "mentalModel": "Peel the common factor off, then crack the leftover trinomial open at the middle term.",
+      "governingRelation": "k(ax^2+bx+c)=k(px+q)(rx+s),\\ pr=a,\\ qs=c,\\ ps+qr=b",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-dropped-after-split-trap",
+          "description": "Factors the trinomial but forgets the GCF outside.",
+          "trapFormula": "(p*x+q)*(r*x+s)"
+        },
+        {
+          "trapTag": "c13-split-pair-sign-trap",
+          "description": "Picks a split pair with the wrong sign when b or c is negative.",
+          "trapFormula": "k*(p*x-q)*(r*x+s)"
+        }
+      ],
+      "versatileDomains": [
+        "rectangular_plot_dimensions",
+        "projectile_height_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor fully and then expand one level to confirm the middle coefficient; or reverse: build a cubic from a stated GCF and two binomials and name the middle term.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-10",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-13"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-trinomials-in-two-variables",
+      "level": 2,
+      "name": "Factor Trinomials with Two Letters",
+      "coreConcept": "Find the integer pair for the numeric coefficients, then write each binomial with both letters, the second letter riding on the constant slot.",
+      "mentalModel": "The numbers factor the same way as in one variable; the letters just come along in each binomial.",
+      "governingRelation": "ax^2+bxy+cy^2=(px+qy)(rx+sy)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-letter-dropped-from-binomial-trap",
+          "description": "Drops the second letter from a binomial.",
+          "trapFormula": "(p*x+q)*(r*x+s)"
+        },
+        {
+          "trapTag": "c13-two-letter-split-sign-trap",
+          "description": "Uses the wrong sign on the second-letter terms.",
+          "trapFormula": "(p*x-q*y)*(r*x-s*y)"
+        }
+      ],
+      "versatileDomains": [
+        "rectangle_area_two_dimensions",
+        "price_times_quantity_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor fully, or reverse: given two binomials in two letters, expand to find the trinomial's cross coefficient.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-04"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-gcf-then-special-pattern",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Spot a Special Pattern",
+      "coreConcept": "Remove the GCF (a number, a letter, or negative one) so the remainder is a difference of squares, then factor that pattern. Trinomial leftovers that are perfect squares belong to the perfect-square archetype.",
+      "mentalModel": "A hidden pattern shows up only after the common factor is out.",
+      "governingRelation": "k(a^2-b^2)=k(a-b)(a+b)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-skipped-before-pattern-trap",
+          "description": "Applies the pattern without taking out the GCF first.",
+          "trapFormula": "(a-b)*(a+b)"
+        },
+        {
+          "trapTag": "c13-sum-of-squares-misread-trap",
+          "description": "Treats a^2+b^2 as the square (a+b)^2.",
+          "trapFormula": "k*(a+b)**2"
+        }
+      ],
+      "versatileDomains": [
+        "square_tile_layouts",
+        "scaled_area_differences"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor completely and then expand to confirm; or reverse: expand k(a-b)(a+b) and identify the pattern.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-06"
+      ]
+    },
+    {
+      "archetypeKey": "c13-grouping-after-gcf",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Group Four Terms",
+      "coreConcept": "Extract the monomial GCF from all four terms, then pair the terms, take each pair's factor and pull out the matching binomial.",
+      "mentalModel": "Common factor first, then grouping on what is left.",
+      "governingRelation": "k(ax+ay+bx+by)=k(a+b)(x+y)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-dropped-before-grouping-trap",
+          "description": "Groups correctly but omits the outer GCF.",
+          "trapFormula": "(a+b)*(x+y)"
+        },
+        {
+          "trapTag": "c13-second-pair-sign-trap",
+          "description": "Flips the sign of one pair so the binomials no longer match.",
+          "trapFormula": "k*(a+b)*(x-y)"
+        }
+      ],
+      "versatileDomains": [
+        "multi_stage_cost_breakdown",
+        "area_of_composite_regions"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor completely, then expand to confirm; or reverse: expand k(a+b)(x+y) and recognise the four-term shape.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-09"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-fully-choosing-method-or-pair-search",
+      "level": 3,
+      "name": "Choose a Method, Then Factor Fully",
+      "coreConcept": "Count the terms after removing a common factor to pick GCF, pattern or grouping; for a non-monic trinomial, search integer pairs with product ac and sum b, then factor or report that no integer pair exists.",
+      "mentalModel": "Method choice follows the term count; the pair search settles non-monic trinomials.",
+      "governingRelation": "mn=ac,\\ m+n=b\\ \\Rightarrow\\ ax^2+mx+nx+c=(px+q)(rx+s)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-pair-search-stops-early-trap",
+          "description": "Takes the first pair with product ac without checking its sum equals b, and writes a(x+m)(x+n).",
+          "trapFormula": "a*(x+m)*(x+n)"
+        },
+        {
+          "trapTag": "c13-method-ignores-term-count-trap",
+          "description": "Uses the monic sum-product method and ignores a.",
+          "trapFormula": "(x+m)*(x+n)"
+        }
+      ],
+      "versatileDomains": [
+        "design_of_open_boxes",
+        "multi_step_dimension_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor the polynomial fully, choosing the method from its shape; or reverse: choose integers m and n with mn=ac and m+n=b and build the factorable trinomial. Never accept/reject only.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-01"
+      ]
+    },
+    {
+      "archetypeKey": "c13-divide-by-a-fraction-then-simplify",
+      "level": 2,
+      "name": "Divide by a Fraction, Then Simplify with Exponents",
+      "coreConcept": "Distribute the outer power over the grouped monomial, invert the divisor fraction, multiply, then combine exponents on like bases.",
+      "mentalModel": "Dividing by a fraction is multiplying by its flip; exponents then add or subtract on each base.",
+      "governingRelation": "\\frac{(ax^p)^n}{\\;v/w\\;}=\\frac{a^n x^{pn}\\,w}{v}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-divisor-not-inverted-trap",
+          "description": "Multiplies by the divisor instead of its reciprocal.",
+          "trapFormula": "a**n*x**(p*n)*v/w"
+        },
+        {
+          "trapTag": "c13-outer-power-multiplied-in-trap",
+          "description": "Multiplies the base by the outer exponent rather than raising it.",
+          "trapFormula": "a*n*x**(p*n)*w/v"
+        }
+      ],
+      "versatileDomains": [
+        "unit_rate_scaling",
+        "compound_growth_ratios"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Simplify to one fraction; or reverse: choose the divisor so the result equals a stated monomial.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-05"
+      ]
+    },
+    {
+      "archetypeKey": "c13-prime-base-rewrite-and-combine",
+      "level": 2,
+      "name": "Rewrite Composite Bases as Prime Powers, Then Combine",
+      "coreConcept": "Factor each composite base into primes, apply the outer power to each prime factor, flip a fraction raised to a negative power, and combine like prime bases into one positive-exponent form.",
+      "mentalModel": "Everything shares a prime base once it is factored, so exponents can finally combine.",
+      "governingRelation": "(p^a q^b)^n=p^{an}q^{bn},\\ (u/v)^{-k}=(v/u)^k",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-fraction-not-flipped-trap",
+          "description": "Leaves the fraction unflipped under a negative power.",
+          "trapFormula": "(u/v)**k"
+        },
+        {
+          "trapTag": "c13-power-not-distributed-trap",
+          "description": "Applies the outer power to only one prime factor.",
+          "trapFormula": "p**(a*n)*q**b"
+        }
+      ],
+      "versatileDomains": [
+        "scaling_ratios",
+        "repeated_halving_and_doubling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Write the result as one prime power; or reverse: find the exponent that completes a stated equality of prime powers.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-03",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-04"
+      ]
+    },
+    {
+      "archetypeKey": "c13-clear-negative-exponents-in-a-sum",
+      "level": 2,
+      "name": "Clear Negative Exponents in a Sum",
+      "coreConcept": "Rewrite a sum with negative exponents as fractions, then multiply numerator and denominator by the common power of the variable to remove every negative exponent.",
+      "mentalModel": "Multiply by the power that cancels every negative exponent at once.",
+      "governingRelation": "\\frac{x^{-n}+c}{x^{-m}}=x^{m-n}+c\\,x^{m}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-coefficient-flipped-with-power-trap",
+          "description": "Flips the coefficient along with the variable factor.",
+          "trapFormula": "x**(m-n)+c/x**m"
+        },
+        {
+          "trapTag": "c13-clearing-power-incomplete-trap",
+          "description": "Multiplies by too small a power so a negative exponent remains.",
+          "trapFormula": "x**(m-n)+c"
+        }
+      ],
+      "versatileDomains": [
+        "rate_expressions",
+        "reciprocal_formulas"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra",
+      "levelNote": "L3/L4: compute route. Simplify to a fraction with no negative exponents; or reverse: choose the clearing power from a stated simplified result.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-02"
+      ]
     }
   ]
 }

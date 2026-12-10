@@ -117,12 +117,83 @@ def check_plain_math(text: str, where: str = "text") -> None:
         )
 
 
-def figure_block(item: dict, uploader: Uploader, name: str = "figure", id_map: dict | None = None) -> dict:
-    """Build, render and upload one figure; returns the Notion image block."""
+# The Notion API has no image alignment, so a figure is centred by sitting in the middle column of a
+# 3-column layout (rules/03 §5). `width_ratio` values must sum to 1; a column needs at least one child.
+CENTRE_RATIOS = (0.2, 0.6, 0.2)
+WRAPPER_TYPES = ("column_list", "column")
+
+
+def centred_figure(image: dict) -> dict:
+    """Wrap an image block in a 3-column layout (side 0.2 | image 0.6 | side 0.2) so it shows centred."""
+
+    def column(ratio: float, child: dict) -> dict:
+        return {"object": "block", "type": "column", "column": {"width_ratio": ratio, "children": [child]}}
+
+    empty = {"object": "block", "type": "paragraph", "paragraph": {"rich_text": []}}
+    left, middle, right = CENTRE_RATIOS
+    return {
+        "object": "block",
+        "type": "column_list",
+        "column_list": {"children": [column(left, dict(empty)), column(middle, image), column(right, dict(empty))]},
+    }
+
+
+def _is_empty_paragraph(block: dict) -> bool:
+    if block.get("type") != "paragraph":
+        return False
+    rich = (block.get("paragraph") or {}).get("rich_text") or []
+    return not "".join(r.get("plain_text") or (r.get("text") or {}).get("content", "") for r in rich).strip()
+
+
+def centred_figure_image(block: dict, children_of: Callable[[dict], list[dict]]) -> dict | None:
+    """The image of `block` when it is exactly OUR centring wrapper (`centred_figure`): a column_list of three
+    columns with ratios 0.2 / 0.6 / 0.2, one empty paragraph in each side column and one image in the middle.
+    Any other column_list (the learner's, or hand-made) returns None, so it is never opened or counted."""
+    if block.get("type") != "column_list":
+        return None
+    columns = children_of(block) or []
+    if len(columns) != 3 or any(c.get("type") != "column" for c in columns):
+        return None
+    ratios = [(c.get("column") or {}).get("width_ratio") for c in columns]
+    # A read-back may leave `width_ratio` out: then the structure below decides. A ratio that is present must match.
+    if any(
+        r is not None and (not isinstance(r, (int, float)) or abs(r - want) > 1e-3)
+        for r, want in zip(ratios, CENTRE_RATIOS)
+    ):
+        return None
+    left, middle, right = (children_of(c) or [] for c in columns)
+    if not (len(left) == len(right) == len(middle) == 1):
+        return None
+    if not (_is_empty_paragraph(left[0]) and _is_empty_paragraph(right[0]) and middle[0].get("type") == "image"):
+        return None
+    return middle[0]
+
+
+def images_in_order(blocks: list[dict], children_of: Callable[[dict], list[dict]]) -> list[tuple[int, dict]]:
+    """The page's images in document order as `(top-level index, image block)`: bare top-level images and the
+    image inside our centring wrapper (`centred_figure_image`). Images in toggles, lists or other layouts are
+    not listed, so `--recaption N` and the page audit number the same images."""
+    found: list[tuple[int, dict]] = []
+    for index, b in enumerate(blocks):
+        if b.get("type") == "image":
+            found.append((index, b))
+        elif b.get("type") == "column_list":
+            image = centred_figure_image(b, children_of)
+            if image is not None:
+                found.append((index, image))
+    return found
+
+
+def figure_block(
+    item: dict, uploader: Uploader, name: str = "figure", id_map: dict | None = None, centre: bool = True
+) -> dict:
+    """Build, render and upload one figure; returns the Notion block: the image in a centring wrapper, or the
+    bare image block with `centre=False` (inside a toggle or list item the wrapper would nest too deep)."""
     caption = item.get("caption", "")
     check_plain_math(caption, "figure caption")  # before uploading anything
     svg = figure_to_svg(figure_from_spec(item))
-    return image_block(uploader(svg, f"{name}.svg"), caption, id_map)
+    image = image_block(uploader(svg, f"{name}.svg"), caption, id_map)
+    return centred_figure(image) if centre else image
 
 
 def dry_run_uploader(svg: str, filename: str) -> str:

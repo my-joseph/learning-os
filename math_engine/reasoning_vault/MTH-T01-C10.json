@@ -117,7 +117,7 @@
       "archetypeKey": "c10-combining-like-terms-distributive",
       "level": 3,
       "name": "Factoring and Combining Like Terms via Reverse Distribution",
-      "coreConcept": "Use distributive property in reverse to consolidate algebraic terms: ax + bx = (a + b)x. L3 problem form: show a worked solution that makes the mistake 'variable power addition (tag `c10-variable-power-addition-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Use distributive property in reverse to consolidate algebraic terms: ax + bx = (a + b)x.",
       "mentalModel": "Summing multiple measurements of a shared underlying unit.",
       "governingRelation": "ax + bx = (a + b)x",
       "cognitiveTraps": [
@@ -133,7 +133,8 @@
         "circuit_mesh_currents"
       ],
       "unitCode": "MTH-T01-C10-U03",
-      "figureNone": "Properties of real numbers; the work is symbolic and a picture adds nothing."
+      "figureNone": "Properties of real numbers; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose (factor the shared term first instead of expanding) or reverse (find the coefficient that collapses the expression); no natural edge case, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c10-order-of-operations-grouping",
@@ -161,7 +162,7 @@
       "archetypeKey": "c10-multi-step-rational-arithmetic",
       "level": 3,
       "name": "Compound Operations with Rational Numbers and Fractions",
-      "coreConcept": "Combine fractions, division, and multiplication using commutative and associative restructuring. L3 problem form: show a worked solution that makes the mistake 'premature addition before division (tag `c10-premature-addition-before-division-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Combine fractions, division, and multiplication using commutative and associative restructuring.",
       "mentalModel": "Parallel fraction arithmetic with precedence barriers.",
       "governingRelation": "\\frac{a}{b} + c \\cdot d",
       "cognitiveTraps": [
@@ -177,7 +178,8 @@
         "chemical_mixture_dilution"
       ],
       "unitCode": "MTH-T01-C10-U01",
-      "figureNone": "Properties of real numbers; the work is symbolic and a picture adds nothing."
+      "figureNone": "Properties of real numbers; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose (common denominator or cancel across the product) in a prompt that also allows a longer route; without a genuine choice it stays L2."
     },
     {
       "archetypeKey": "c10-applied-distributive-cost-modeling",

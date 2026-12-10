@@ -9,7 +9,8 @@ Spec: a JSON list of blocks, each `{"type": ..., "text": ..., "children": [...]}
 h2, h3, p, bullet, num, todo, callout, quote, eq (`"expr"` instead of `text`), code (`"code"` and `"lang"`),
 toggle (`children` = answer blocks), divider and figure (`"fn"` + `"args"` of a `math_engine.figure_builder`
 builder, or a ready `"figure"` spec, plus an optional `"caption"`; rendered to SVG and uploaded to Notion, see
-`notion_sync.figures`). Text supports `**bold**`, inline `$math$`, `` `code` `` and `[[CODE]]` page mentions
+`notion_sync.figures`). A top-level figure is written centred, inside a 3-column layout (the API has no image
+alignment); a figure nested in a toggle or list item stays a plain image. Text supports `**bold**`, inline `$math$`, `` `code` `` and `[[CODE]]` page mentions
 (resolved via id_map.json; `[[...]]` inside `code` blocks is never resolved). Write the spec as JSON, never as
 Python strings (LaTeX backslashes).
 
@@ -53,6 +54,7 @@ from notion_sync.figures import (
     dry_run_uploader,
     figure_block,
     figure_from_spec,
+    images_in_order,
     upload_svg,
 )
 
@@ -66,9 +68,15 @@ def _is_dry_run(dry_run: bool = False) -> bool:
 
 
 def spec_to_blocks(
-    spec: list[dict], id_map: dict, uploader: Uploader = dry_run_uploader, prefix: str = "fig"
+    spec: list[dict],
+    id_map: dict,
+    uploader: Uploader = dry_run_uploader,
+    prefix: str = "fig",
+    _nested: bool = False,
 ) -> list[dict]:
-    """Notion blocks for a page spec. Figures are rendered and handed to `uploader` (default: nothing sent)."""
+    """Notion blocks for a page spec. Figures are rendered and handed to `uploader` (default: nothing sent).
+    A top-level figure comes back in a 3-column centring wrapper (rules/03 §5); one inside a toggle or list
+    item stays a bare image, because the wrapper would nest past the API's two-level limit."""
     validate_spec(spec)
     out = []
     count = [0]
@@ -80,7 +88,7 @@ def spec_to_blocks(
     for item in spec:
         kind, text = item.get("type"), item.get("text", "")
         check_plain_math(text, f"{kind} block")
-        kids = spec_to_blocks(item.get("children", []), id_map, upload, prefix) if item.get("children") else None
+        kids = spec_to_blocks(item.get("children", []), id_map, upload, prefix, True) if item.get("children") else None
         if kind == "h2":
             out.append(h2(text, id_map))
         elif kind == "h3":
@@ -106,7 +114,7 @@ def spec_to_blocks(
         elif kind == "divider":
             out.append(divider_block())
         elif kind == "figure":
-            out.append(figure_block(item, upload, id_map=id_map))
+            out.append(figure_block(item, upload, id_map=id_map, centre=not _nested))
         else:
             raise ValueError(f"unknown block type {kind!r}")
     return out
@@ -239,10 +247,24 @@ def check_target(code: str, mode: str, after: str | None, existing: list[dict]) 
 
 
 def _image_at(code: str, number: int, token: str, id_map: dict) -> dict:
-    """The page's `number`-th top-level image (1-based); refuses one in the learner's section."""
+    """The page's `number`-th top-level image (1-based, document order; an image inside a centring wrapper
+    counts like a bare one; other column layouts are never opened); refuses one in the learner's section."""
     blocks = get_all_blocks(id_map[code]["id"], token)
     learner = next((i for i, b in enumerate(blocks) if LEARNER_SECTION.lower() in heading_text(b).lower()), None)
-    images = [(i, b) for i, b in enumerate(blocks) if b.get("type") == "image"]
+    # the audit never loads the learner's section, so a layout there is not opened here either
+    private: set[str] = set()
+    if learner is not None:
+        for b in blocks[learner + 1 :]:
+            if b.get("type") == "heading_2":
+                break
+            private.add(b.get("id", ""))
+
+    def children_of(b: dict) -> list[dict]:
+        if not b.get("has_children") or b.get("id") in private:
+            return []
+        return get_all_blocks(b["id"], token)
+
+    images = images_in_order(blocks, children_of)
     if not 1 <= number <= len(images):
         raise ValueError(f"{code} has {len(images)} image(s); --recaption number must be 1..{len(images)}")
     idx, block = images[number - 1]
@@ -612,7 +634,10 @@ def _render_snapshot_block(block: dict, children_map: dict[str, list[dict]], ind
         cap = _block_plain_text(block).strip()
         lines.append(f"{pad}[Figure{': ' + cap if cap else ''}]")
     for kid in children_map.get(block.get("id", ""), []):
-        lines.extend(_render_snapshot_block(kid, children_map, indent + 1))
+        # a centring wrapper (column_list > column) is layout only: its content keeps the parent's indent
+        lines.extend(
+            _render_snapshot_block(kid, children_map, indent if btype in ("column_list", "column") else indent + 1)
+        )
     if btype == "toggle":
         lines.append(f"{pad}</details>")
     return lines

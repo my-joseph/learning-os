@@ -31,6 +31,21 @@ assert(toMathText("y = sqrt(x - 3)") === "$y = \\sqrt{x - 3}$", `sqrt label: ${t
 assert(toMathText("y = -cbrt(x)") === "$y = -\\sqrt[3]{x}$", "cbrt label");
 assert(toMathText("$A$") === "$A$", "dollar label unchanged");
 assert(toMathText("P") === "$P$", "plain label wrapped");
+const U = (n: string, u: string) => `${n}\\kern0.25em\\mathrm{${u}}`;
+assert(toMathText("5 cm") === `$${U("5", "cm")}$`, `unit 5 cm: ${toMathText("5 cm")}`);
+assert(toMathText("12 km") === `$${U("12", "km")}$`, "unit 12 km");
+assert(toMathText("5cm") === `$${U("5", "cm")}$`, "multi-letter unit needs no space");
+assert(toMathText("40mL") === `$${U("40", "mL")}$`, "40mL");
+assert(toMathText("2.5 m") === `$${U("2.5", "m")}$`, "decimal then single-letter unit with a space");
+assert(toMathText("5 m") === `$${U("5", "m")}$` && toMathText("3 s") === `$${U("3", "s")}$`, "5 m and 3 s");
+assert(toMathText("30 min") === `$${U("30", "min")}$`, "min is not m");
+assert(toMathText("-5 m") === `$-${U("5", "m")}$`, "a minus before the number is fine");
+assert(toMathText("2 m/s") === `$${U("2", "m")}/\\mathrm{s}$`, "m/s: both upright");
+// variables stay italic
+for (const raw of ["lw", "bh", "xy", "m", "s", "x = 5", "A = 2h", "t = 3s", "V = \\pi r^2h", "x_1 m", "x2 m", "\\frac{5}{2} m"]) {
+  assert(toMathText(raw) === `$${raw}$`, `stays a variable: ${raw} -> ${toMathText(raw)}`);
+}
+assert(toMathText("2m + 3 s") === `$2m + ${U("3", "s")}$`, "2m is a product, 3 s is a unit");
 
 // Bare English words safety net (must match math_engine/latex_guard.py)
 const unchangedCases = [

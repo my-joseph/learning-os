@@ -46,16 +46,16 @@
       "figureNone": "Symbolic equation work; a picture adds nothing."
     },
     {
-      "archetypeKey": "tpl-distribution-diagnose",
+      "archetypeKey": "tpl-radical-extraneous-root",
       "level": 3,
-      "name": "Find the flaw: distribution",
-      "coreConcept": "A factor multiplies every term inside the bracket.",
-      "governingRelation": "k(a + b) = k a + k b",
+      "name": "Radical equation with an extraneous root",
+      "coreConcept": "Squaring both sides can introduce a root that fails the original equation; test each candidate.",
+      "governingRelation": "\\sqrt{x + b} = x",
       "cognitiveTraps": [
         {
-          "trapTag": "tpl-partial-distribution-trap",
-          "description": "Multiplies only the first term inside the bracket by the factor.",
-          "trapFormula": "k * a + b * c - d"
+          "trapTag": "tpl-extraneous-root-kept-trap",
+          "description": "Keeps the root that makes the radical negative.",
+          "trapFormula": "(1 - sqrt(1 + 4 * b)) / 2"
         }
       ],
       "versatileDomains": [],

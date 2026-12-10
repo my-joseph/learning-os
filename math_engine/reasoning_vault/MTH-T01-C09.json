@@ -139,7 +139,7 @@
       "archetypeKey": "c09-binomial-radical-multiplication",
       "level": 3,
       "name": "Multiplying Binomial Expressions with Radicals",
-      "coreConcept": "Expand radical binomials using distributive FOIL property: (a + sqrt(b))^2 = a^2 + 2a*sqrt(b) + b. L3 problem form: show a worked solution that makes the mistake 'freshman dream radical square (tag `c09-freshman-dream-radical-square-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Expand radical binomials using distributive FOIL property: (a + sqrt(b))^2 = a^2 + 2a*sqrt(b) + b.",
       "mentalModel": "Four-quadrant geometric area expansion with irrational components.",
       "governingRelation": "(a + \\sqrt{b})^2 = a^2 + 2a\\sqrt{b} + b",
       "cognitiveTraps": [
@@ -155,13 +155,14 @@
         "electrical_generator_load"
       ],
       "unitCode": "MTH-T01-C09-U04",
-      "figureNone": "Radical simplification and equations; the work is symbolic and a picture adds nothing."
+      "figureNone": "Radical simplification and equations; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: strategy=choose (square the binomial or use a conjugate pair so the radical drops out) or reverse (find the integer that makes the product rational); a candidate that leaves a radical is ruled out."
     },
     {
       "archetypeKey": "c09-higher-index-roots",
       "level": 3,
       "name": "Evaluating Cube Roots and Higher-Index Radicals",
-      "coreConcept": "The nth root of a is the real number r such that r^n = a: cubing a real number preserves sign. L3 problem form: show a worked solution that makes the mistake 'cube root divided by three (tag `c09-cube-root-divided-by-three-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "The nth root of a is the real number r such that r^n = a: cubing a real number preserves sign.",
       "mentalModel": "Three-dimensional cube edge length from cubic volume.",
       "governingRelation": "\\sqrt[3]{a} = r \\iff r^3 = a",
       "cognitiveTraps": [
@@ -177,7 +178,8 @@
         "cubic_storage_crate_volume"
       ],
       "unitCode": "MTH-T01-C09-U03",
-      "figureNone": "Radical simplification and equations; the work is symbolic and a picture adds nothing."
+      "figureNone": "Radical simplification and equations; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: check=edge: an even index of a negative radicand has no real root and is ruled out, or find the index that gives an integer root and rule out the others."
     },
     {
       "archetypeKey": "c09-pythagorean-radical-modeling",

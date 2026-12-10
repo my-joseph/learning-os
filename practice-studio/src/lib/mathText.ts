@@ -37,13 +37,47 @@ export function unescapeDollar(plain: string): string {
   return plain.replace(/\\\$/g, "$");
 }
 
+/** Units that render upright after a number. Same list as `_UNITS` in math_engine/figure_svg.py (a parity test compares them). */
+export const UNITS = ["mm", "cm", "m", "km", "g", "kg", "s", "ms", "min", "h", "L", "mL", "N", "J", "W", "Pa", "rad"] as const;
+
+/** The gap before a unit: exactly 0.25em (KaTeX `\kern` takes em exactly; `\,` is 0.1667em, `\:` 0.2222em, `\;` 0.2778em). */
+export const UNIT_SPACE_EM = 0.25;
+
+/**
+ * A plain number (digits and an optional decimal point; a leading minus is fine), then a letter run. The number must
+ * not be part of a name, subscript or exponent (`x2 m`, `r^2h`, `x_1 m` keep a variable), so it cannot follow a
+ * letter, digit, `_`, `^`, `{` or `.`. As in rules/03_stem.md section 3, a unit after a stacked fraction is not detected.
+ * `m/s`: a unit joined by `/` to a unit is a unit too.
+ */
+const NUMBER_THEN_UNIT = /(?<![\w^_{.])(\d+(?:\.\d+)?)(\s*)([A-Za-z]+)((?:\/\s?[A-Za-z]+)*)(?![A-Za-z0-9])/g;
+
+const isUnit = (w: string): boolean => (UNITS as readonly string[]).includes(w);
+const unitTex = (w: string): string => `\\kern${UNIT_SPACE_EM}em\\mathrm{${w}}`;
+
+/** `5 cm` -> `5\kern0.25em\mathrm{cm}`: a single-letter unit needs a space after the number, a longer one does not. */
+export function uprightUnits(tex: string): string {
+  return tex.replace(NUMBER_THEN_UNIT, (all, num: string, gap: string, word: string, tail: string) => {
+    if (!isUnit(word) || (word.length === 1 && gap === "")) return all;
+    let out = `${num}${unitTex(word)}`;
+    // `/s` after a unit: a unit too; stop at the first part that is not one
+    let rest = tail;
+    while (rest) {
+      const m = /^\/\s?([A-Za-z]+)/.exec(rest);
+      if (!m || !isUnit(m[1])) break;
+      out += `/\\mathrm{${m[1]}}`;
+      rest = rest.slice(m[0].length);
+    }
+    return out + rest;
+  });
+}
+
 /** Plain-text math in figure labels (`y = sqrt(x - 3)`) as `$...$` LaTeX, like math_engine/figure_builder.py. */
 export function toMathText(raw: string): string {
   if (raw.startsWith("$")) return raw;
   const tex = raw
     .replace(/\bcbrt\(([^()]*)\)/g, "\\sqrt[3]{$1}")
     .replace(/\bsqrt\(([^()]*)\)/g, "\\sqrt{$1}");
-  return `$${tex}$`;
+  return `$${uprightUnits(tex)}$`;
 }
 
 // Keep in sync with math_engine/latex_guard.py.

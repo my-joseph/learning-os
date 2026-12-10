@@ -177,7 +177,7 @@
       "archetypeKey": "c01-gcd-euclidean-reduction",
       "level": 3,
       "name": "Greatest Common Divisor via Euclidean Reduction",
-      "coreConcept": "The greatest common divisor of two integers is the largest integer dividing both, invariant under Euclidean subtraction: gcd(a, b) = gcd(b, a mod b). L3 problem form: show a worked solution that makes the mistake 'Assuming the difference (a - b) is always the GCD without factoring (tag `c01-gcd-difference-underestimate`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "The greatest common divisor of two integers is the largest integer dividing both, invariant under Euclidean subtraction: gcd(a, b) = gcd(b, a mod b).",
       "mentalModel": [
         "1. Set larger number as dividend and smaller as divisor.",
         "2. Compute remainder.",
@@ -205,7 +205,8 @@
         "tile_flooring_tessellation"
       ],
       "unitCode": "MTH-T01-C02-U04",
-      "figureNone": "Whole-number arithmetic and divisibility; the work is symbolic and a picture adds nothing."
+      "figureNone": "Whole-number arithmetic and divisibility; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: given the gcd and one number, find the other; a candidate whose gcd is larger than the stated one is ruled out (edgeRejected)."
     },
     {
       "archetypeKey": "c01-lcm-cyclical-coincidence",

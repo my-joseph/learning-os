@@ -73,6 +73,7 @@ StepDetailBaseline = Dict[str, Dict[str, Dict[str, str]]]
 MathPeriodBaseline = StepDetailBaseline
 
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
+DIAGNOSE_FORM_BASELINE_PATH = Path("tests/data/diagnose_form_baseline.json")
 
 # Match the Studio's unescaped $ delimiters. FormattedText renders each line separately.
 _STEP_INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?:\\\$|[^$\r\n])+?(?<!\\)\$")
@@ -289,6 +290,114 @@ def is_find_the_flaw(prob: Dict[str, Any]) -> bool:
     answer is the first wrong line (`choice`), backed by `verify.flaw`."""
     spec = prob.get("answerSpec") or {}
     return spec.get("type") == "choice" and isinstance((prob.get("verify") or {}).get("flaw"), dict)
+
+
+# Wording that turns a problem into "find the wrong line" even when form/verify/blindSolve look clean.
+# Each phrase needs a wrongness word or a solving context, so ordinary maths ("Which line is steeper?",
+# "A scale made an error of 0.4 kg", "The delivery went wrong") passes.
+_WORK = r"(?:solution|work|working|steps?|lines?|derivation|calculation|reasoning|simplification)"
+_ERR_WORD = r"(?:wrong|errors?|incorrect|mistakes?|invalid)"
+_WRONG_PREDICATE = (
+    r"(?:(?:is|are|was|were)\s+(?:the\s+)?(?:first\s+)?(?:wrong|incorrect|erroneous|invalid|faulty|false)\b"
+    r"|(?:contains?|has|have|had|shows?|makes?|made|introduces?)\s+(?:an?\s+|the\s+)?(?:first\s+|earliest\s+)?"
+    r"(?:errors?|mistakes?|slips?|flaws?|wrong|incorrect)\b)"
+)
+_DIAGNOSE_PHRASES: Tuple[re.Pattern, ...] = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        # "Which line/step/lines/of the steps ... is wrong"
+        # (the error word must be the predicate: "which line has the smaller error" passes)
+        rf"which\s+(?:of\s+the\s+)?(?:lines?|steps?)(?:\s+(?:of|in)\s+the\s+{_WORK})?\s+{_WRONG_PREDICATE}",
+        r"\bwhich\s+(?:of\s+the\s+)?(?:lines?|steps?)\s+(?:did|does|do)\b[^?.\n]*\b(?:wrong|incorrect)\b",
+        r"\b(?:errors?|mistakes?)\s+is\s+in\s+which\b",
+        r"\bbad\s+(?:steps?(?!\s+size)|lines?|moves?)\b",
+        r"\bfirst\s+false\b",
+        r"\b(?:which|what)\s+(?:stage|step|line|move|equation)\s+(?:does|did)\b[^?.\n]*\b(?:fail|break)",
+        r"\bblundered\s+(?:in|at|on)\b",
+        r"ผิดใน(?:บรรทัด|ขั้นตอน)ที่เท่าไร",
+        # "the first wrong ...", "the incorrect move", "wrong step"
+        r"\bfirst\s+(?:wrong|incorrect|erroneous|faulty)\b",
+        r"\b(?:wrong|incorrect|erroneous)\s+(?:lines?|steps?|moves?)\b",
+        # "spot/locate the (first|earliest) error", "find the mistake"
+        r"\b(?:spot|locate|identify|detect)\s+the\s+(?:first\s+|earliest\s+)?(?:errors?|mistakes?|slips?|flaws?)\b",
+        r"\bfind\s+the\s+(?:first\s+|earliest\s+)?(?:mistakes?|slips?|flaws?)\b",
+        rf"\bfind\s+the\s+(?:first\s+|earliest\s+)?errors?\s+in\s+(?:the|his|her|their|this|that)\s+{_WORK}\b",
+        # "where did she go wrong", "went wrong in the solution"
+        r"\bwhere\s+(?:did|does|do|has|have)?\s*\S+(?:\s+\S+)?\s+(?:go|went|gone)\s+wrong\b",
+        rf"\b(?:went|go|goes|gone)\s+wrong\s+(?:in|at|on|with)\s+(?:the|his|her|their|this|that)?\s*{_WORK}\b",
+        # "made a slip/mistake/error while solving ...", "made one error in step 3"
+        r"\bmade\s+(?:a|an|one|two|three|\d+)\s+(?:slips?|mistakes?|errors?)\s+(?:(?:in|while|when|during|at)\s+)?"
+        r"(?:the\s+)?(?:solv|simplif|comput|evaluat|work|expand|factor|calculat|deriv|step|line)",
+        # Thai: ผิดที่ขั้นตอนไหน / ขั้นตอนใดผิด / บรรทัดใดผิด
+        r"ผิด(?:ที่|ตรง)?(?:ขั้น(?:ตอน)?|บรรทัด)(?:ไหน|ใด)",
+        r"(?:ขั้น(?:ตอน)?|บรรทัด)(?:ไหน|ใด)(?:ที่)?ผิด",
+    )
+)
+_SHOWN_WORK_N_RE = re.compile(r"^[ \t]*(?:line|step)[ \t]*\d+[ \t]*[:\-–—]", re.IGNORECASE | re.MULTILINE)
+# A Line N:/Step N: block is diagnose form only when the prompt also asks which line/step/stage is wrong.
+_SHOWN_WORK_QUESTION_RE = re.compile(
+    r"\b(?:which|what)\s+(?:one|(?:of\s+the\s+)?(?:lines?|steps?|stages?|moves?|equations?))\b[^?.\n]*"
+    r"\b(?:wrong|incorrect|erroneous|invalid|false|faulty|errors?|mistakes?)\b"
+    r"|\b(?:wrong|incorrect|erroneous|faulty|false)\s+(?:one|line|step|stage|move|equation)\b"
+    r"|\b(?:line|step|stage|move|equation)\s+(?:is|was)\s+(?:wrong|incorrect|erroneous|invalid|false|faulty)\b"
+    r"|\b(?:errors?|mistakes?|slips?|flaws?)\s+(?:is\s+)?(?:in|on|at)\s+(?:line|step|stage)\b",
+    re.IGNORECASE,
+)
+
+
+def diagnose_wording_match(prompt: str) -> Optional[str]:
+    """Return a short description of the diagnose wording found in ``prompt`` (None when the prompt is clean)."""
+    for pattern in _DIAGNOSE_PHRASES:
+        found = pattern.search(prompt)
+        if found:
+            return f"prompt wording '{' '.join(found.group(0).split())[:60]}'"
+    if _SHOWN_WORK_N_RE.search(prompt):
+        question = _SHOWN_WORK_QUESTION_RE.search(prompt)
+        if question:
+            return (
+                f"shown work lines ('Line N:' / 'Step N:') with question '{' '.join(question.group(0).split())[:60]}'"
+            )
+    return None
+
+
+DIAGNOSE_FINGERPRINT_SKIP_KEYS = frozenset(
+    {"status", "quarantineReason", "since", "review", "qualityGates", "fingerprint"}
+)
+ALLOWED_PROBLEM_FORMS = ("direct", "reverse", "choose")
+# Merged items that carry the retired form "translation"; frozen by id, never extended.
+LEGACY_TRANSLATION_FORM: Dict[str, Dict[str, Tuple[str, ...]]] = {
+    "drills": {"DRL-MTH-T02-C04-U01-01": ("Q04",)},
+    "variants": {
+        "MTH-T02-C04-U01": (
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-01",
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-02",
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-03",
+        )
+    },
+}
+
+
+def diagnose_form_reason(prob: Dict[str, Any]) -> Optional[str]:
+    """Why a problem or Similar is diagnose-form (find-the-wrong-line), or None: ``form == "diagnose"``,
+    any ``verify.flaw``, a find-the-flaw choice, a blind solve that reported ``task == "diagnose"``
+    (case-insensitive), or prompt wording that asks which line/step is wrong or shows ``Line N:`` work."""
+    if is_find_the_flaw(prob):
+        return "find-the-flaw choice"
+    if str(prob.get("form") or "").strip().lower() == "diagnose":
+        return "form 'diagnose'"
+    verify = prob.get("verify")
+    if isinstance(verify, dict) and verify.get("flaw") is not None:
+        return "verify.flaw"
+    blind = prob.get("blindSolve")
+    if isinstance(blind, dict) and str(blind.get("task") or "").strip().lower() == "diagnose":
+        return "blindSolve task 'diagnose'"
+    prompt = prob.get("prompt")
+    return diagnose_wording_match(prompt) if isinstance(prompt, str) else None
+
+
+def has_diagnose_form(prob: Dict[str, Any]) -> bool:
+    """True for any diagnose-form problem or Similar (see ``diagnose_form_reason``)."""
+    return diagnose_form_reason(prob) is not None
 
 
 def story_text(prob: Dict[str, Any]) -> str:
@@ -1948,6 +2057,85 @@ def validate_l2_step_floor(
     )
 
 
+def load_diagnose_form_baseline(repo_root: Optional[Path] = None) -> Dict[str, Dict[str, List[str]]]:
+    """Load the frozen legacy diagnose-form allowlist (same shape and checks as the L2 baseline)."""
+    path = (repo_root or _repo_root()) / DIAGNOSE_FORM_BASELINE_PATH
+    if not path.is_file():
+        return {"drills": {}, "variants": {}}
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_baseline_object)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise AiContractError(f"Malformed baseline JSON in {DIAGNOSE_FORM_BASELINE_PATH}: {exc}") from exc
+    if not isinstance(raw, dict) or raw.keys() - {"drills", "variants"}:
+        raise AiContractError("Malformed diagnose-form baseline: expected only 'drills' and 'variants' objects.")
+    baseline: Dict[str, Dict[str, List[str]]] = {}
+    for section in ("drills", "variants"):
+        entries = raw.get(section, {})
+        if not isinstance(entries, dict):
+            raise AiContractError(f"Malformed diagnose-form baseline: '{section}' must be an object.")
+        for container_id, id_list in entries.items():
+            if not container_id or container_id != container_id.strip():
+                raise AiContractError(f"Malformed diagnose-form baseline key under '{section}'.")
+            if not isinstance(id_list, list) or not id_list or len(set(id_list)) != len(id_list):
+                raise AiContractError(f"Malformed diagnose-form baseline list: {section}.{container_id}.")
+            if any(not isinstance(i, str) or not i or i != i.strip() for i in id_list):
+                raise AiContractError(f"Malformed diagnose-form baseline ID under {section}.{container_id}.")
+        baseline[section] = entries
+    return baseline
+
+
+def validate_no_diagnose_form(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
+) -> None:
+    """Reject diagnose-form (find-the-wrong-line / ``verify.flaw``) in any new math drill problem or Similar.
+
+    Rule of 2026-12-09 (rules/06 §2.3, 07 §4). Items already merged are listed by id in
+    ``tests/data/diagnose_form_baseline.json`` and stay valid; a new draft has no ``drillId`` and a new
+    Similar gets a fresh ``variantId``, so neither can match the allowlist.
+    """
+    reason = diagnose_form_reason(prob)
+    if reason is None:
+        return
+    pid = str(prob.get("variantId") or prob.get("id") or "?")
+    if drill_id or bank_unit:
+        base = baseline if baseline is not None else load_diagnose_form_baseline()
+        if drill_id and pid in base.get("drills", {}).get(drill_id, ()):
+            return
+        if bank_unit and pid in base.get("variants", {}).get(bank_unit, ()):
+            return
+    raise AiContractError(
+        f"[{pid}] Diagnose form ({reason}) is no longer allowed in new math drills or Similars (rule of 2026-12-09, rules/06 §2.3). "
+        f"Rewrite it in compute or reverse form and earn the level with setup/strategy/check "
+        f"(for example check='edge' on an extraneous or out-of-domain case)."
+    )
+
+
+def validate_problem_form(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+) -> None:
+    """``form`` is an enum for new math items: ``direct``, ``reverse`` or ``choose`` (missing means ``direct``).
+    ``diagnose`` is reported by ``validate_no_diagnose_form``; merged ``translation`` items are frozen by id."""
+    form = prob.get("form")
+    if form is None or str(form).strip().lower() == "diagnose":
+        return
+    if isinstance(form, str) and form in ALLOWED_PROBLEM_FORMS:
+        return
+    pid = str(prob.get("variantId") or prob.get("id") or "?")
+    if form == "translation":
+        if drill_id and pid in LEGACY_TRANSLATION_FORM["drills"].get(drill_id, ()):
+            return
+        if bank_unit and pid in LEGACY_TRANSLATION_FORM["variants"].get(bank_unit, ()):
+            return
+    raise AiContractError(f"[{pid}] 'form' must be one of {', '.join(ALLOWED_PROBLEM_FORMS)} (got {form!r}).")
+
+
 def collect_short_l2_problems(repo_root: Path) -> Tuple[Dict[str, List[Tuple[str, int]]], int]:
     """Return ``({drillId: [(qid, real_step_count), ...]}, total_l2_count)`` for canonical math drills."""
     from code_engine.sandbox import assert_safe_contained_path
@@ -2065,6 +2253,13 @@ def check_l2_step_floor_gate(repo_root: Optional[Path] = None) -> Tuple[bool, st
 def problem_step_fingerprint(prob: Dict[str, Any]) -> str:
     """Fingerprint the given math and the exact steps subject to the detail gate."""
     content = {key: prob.get(key) for key in ("display", "prompt", "steps")}
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def problem_diagnose_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint a frozen legacy diagnose item: every field except bookkeeping keys."""
+    content = {key: value for key, value in prob.items() if key not in DIAGNOSE_FINGERPRINT_SKIP_KEYS}
     encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -2372,6 +2567,8 @@ def _run_problem_gates(
         legacy_math_period = not enforce_math_period or _matches_math_period_baseline(
             prob, drill_id, bank_unit, math_period_baseline
         )
+        validate_no_diagnose_form(prob, drill_id=drill_id, bank_unit=bank_unit)
+        validate_problem_form(prob, drill_id=drill_id, bank_unit=bank_unit)
         validate_ai_problem_contract(
             prob,
             legacy_work=legacy_work,

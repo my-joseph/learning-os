@@ -6,9 +6,9 @@
     {
       "archetypeKey": "t02-c08-u05-identity-quadratic-form-flaw",
       "level": 3,
-      "name": "Rewriting Mixed-Function Trigonometric Equations via Identities (Find-the-Flaw)",
+      "name": "Rewriting Mixed-Function Trigonometric Equations via Identities",
       "source": "OpenStax Algebra and Trigonometry 2e §9.5 — Solving Trigonometric Equations Using Fundamental Identities & Quadratic in Form",
-      "coreConcept": "To solve an equation mixing trigonometric functions or double angles (such as cos(2x) with sin x, or sin^2 x with cos x), substitute a fundamental Pythagorean or double-angle identity so the expression depends on a single trigonometric function in quadratic form before factoring. L3 problem form: show a worked solution that makes a listed identity or sign mistake; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec choice with verify.flaw; asking for the simplified expression lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "To solve an equation mixing trigonometric functions or double angles (such as cos(2x) with sin x, or sin^2 x with cos x), substitute a fundamental Pythagorean or double-angle identity so the expression depends on a single trigonometric function in quadratic form before factoring.",
       "mentalModel": "Translating a multi-function trigonometric expression into a single-variable quadratic without breaking algebraic equivalence.",
       "governingRelation": "\\sin^2\\theta + \\cos^2\\theta = 1,\\quad \\cos(2\\theta) = 1 - 2\\sin^2\\theta = 2\\cos^2\\theta - 1",
       "cognitiveTraps": [
@@ -22,7 +22,8 @@
         "optical_polarization_intensity_analysis"
       ],
       "usedContexts": [],
-      "figureNone": "Trigonometric equations solved algebraically; a graph would show the solutions."
+      "figureNone": "Trigonometric equations solved algebraically; a graph would show the solutions.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: compute with check=edge: after the identity substitution the quadratic in one function gives a root outside its range (for example sin x = 2) that is ruled out (edgeRejected). The key keeps the old name because merged drills cite it."
     },
     {
       "archetypeKey": "t02-c08-u05-quadratic-identity-interval-solve",

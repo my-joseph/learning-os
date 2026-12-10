@@ -102,7 +102,7 @@
       "unitCode": "MTH-T02-C03-U01",
       "archetypeKey": "t02-c03-u01-diagnose-slope-intercept",
       "level": 2,
-      "name": "Diagnose a Slope or Intercept Error",
+      "name": "Find a Linear Rule from its Slope and an Anchor Point",
       "source": "OpenStax Algebra and Trigonometry 2e §4.1 — Interpreting Slope and Linear Equations",
       "coreConcept": "A proposed linear rule must preserve both its rate of change and its value at the stated input.",
       "mentalModel": "Check the proposed line against its defining data: the slope pattern and at least one anchor point.",
@@ -121,7 +121,8 @@
       ],
       "versatileDomains": [],
       "usedContexts": [],
-      "figureNone": "The item asks for a symbolic first-error diagnosis from a short derivation; a plot is unnecessary and would not improve the diagnosis."
+      "figureNone": "The item asks for a symbolic rule from slope and anchor data; a plot is unnecessary.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). Base L2 (reverse): given the rate of change and a stated input-output pair, write or evaluate the rule; the tagged slope/intercept mix-ups are the distractors. L3 route: none yet, so build it at L2; L3 needs a genuine check=edge or a choice between methods. The key keeps its old name because merged drills cite it."
     }
   ]
 }

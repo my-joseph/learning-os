@@ -29,7 +29,7 @@ def test_safe_expr_reads_math_and_refuses_code():
     assert try_evaluate("y + 1", {"x": 1}) is None  # unknown name
 
 
-def test_question_mark_labels_keep_the_figure_and_add_a_note():
+def test_question_mark_labels_keep_the_figure_and_add_no_note():
     arch = {
         "figureBuilders": [
             {"fn": "build_circle_figure", "args": {"radius": "sqrt(A/pi)"}, "labels": {"label_radius": "r = ?"}}
@@ -38,7 +38,8 @@ def test_question_mark_labels_keep_the_figure_and_add_a_note():
     fig = build_figure(arch, {"A": 50.26548})
     assert fig["shapes"][0]["radius"] == pytest.approx(4, abs=0.01)
     assert fig["labels"][1]["text"] == "r = ?"
-    assert fig["note"] == "Not to scale"
+    assert "note" not in fig  # no automatic "Not to scale" (rules/03 section 3.1)
+    assert "Not to scale" not in figure_to_svg(fig)
     plain_arch = {"figureBuilders": [{"fn": "build_circle_figure", "args": {"radius": "r"}}]}
     assert "note" not in build_figure(plain_arch, {"r": 3})
 
@@ -118,23 +119,22 @@ ALL_BUILDS = [
 @pytest.mark.parametrize("build", ALL_BUILDS)
 def test_svg_is_well_formed_with_explicit_size(build):
     fig = build()
-    fig["note"] = "Not to scale"
     svg = figure_to_svg(fig)
     doc = xml.dom.minidom.parseString(svg)
     root = doc.documentElement
     assert root.getAttribute("width").isdigit() and root.getAttribute("height").isdigit()
-    assert "Not to scale" in svg
+    assert "Not to scale" not in svg
 
 
 def test_svg_draws_every_plot_type_the_studio_draws():
     svg = figure_to_svg(fb.build_cartesian_slope_triangle_figure((1, 2), (4, 8), 2))
-    assert 'stroke-dasharray="4 3"' in svg  # rise and run legs
+    assert 'stroke-dasharray="1.5 3"' in svg  # rise and run legs, the one dash
     svg = figure_to_svg(fb.build_cone_figure(3, 4))
     assert "<ellipse" in svg
     svg = figure_to_svg(fb.build_transversal_figure())
     assert "<path" in svg  # angle arcs
     svg = figure_to_svg(fb.build_number_line_figure("[-1, 4)"))
-    assert "marker-end" in svg and 'fill="#ffffff"' in svg  # ray arrow, hollow dot
+    assert "marker-end" not in svg and 'fill="#ffffff"' in svg  # ray arrow is an open chevron, hollow dot
 
 
 def test_plain_labels():
@@ -156,8 +156,9 @@ def test_page_spec_figure_block_uploads_once_per_figure():
     ]
     blocks = up.spec_to_blocks(spec, {}, lambda svg, name: sent.append((svg, name)) or f"id{len(sent)}", "U9")
     assert [n for _, n in sent] == ["U9-1.svg", "U9-2.svg"]
-    assert blocks[1]["image"]["file_upload"] == {"id": "id1"}
-    assert [r["text"]["content"] for r in blocks[1]["image"]["caption"]] == ["Closed"]
+    image = blocks[1]["column_list"]["children"][1]["column"]["children"][0]["image"]
+    assert image["file_upload"] == {"id": "id1"}
+    assert [r["text"]["content"] for r in image["caption"]] == ["Closed"]
     assert blocks[2]["toggle"]["children"][0]["image"]["file_upload"]["id"] == "id2"
     with pytest.raises(ValueError, match="build_"):
         up.spec_to_blocks([{"type": "figure", "fn": "os.system"}], {})
@@ -259,7 +260,8 @@ def test_new_page_with_only_an_empty_paragraph_counts_as_empty():
 def test_captions_render_math_and_plain_math_is_refused():
     fig = {"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}, "caption": "Area $A = \\pi r^2$."}
     (block,) = up.spec_to_blocks([fig], {})
-    assert [r["type"] for r in block["image"]["caption"]] == ["text", "equation", "text"]
+    image = block["column_list"]["children"][1]["column"]["children"][0]["image"]
+    assert [r["type"] for r in image["caption"]] == ["text", "equation", "text"]
     with pytest.raises(ValueError, match="wrap it in"):
         up.spec_to_blocks([{**fig, "caption": "Squaring sqrt(x + 2) = x gives x + 2 = x^2"}], {})
     with pytest.raises(ValueError, match="wrap it in"):
@@ -294,17 +296,43 @@ def test_recaption_edits_only_image_captions_outside_the_learner_section(monkeyp
         up.recaption("U", 1, "sqrt(x)", "t", ids)
 
 
-def test_svg_math_uses_katex_fonts_and_prose_stays_sans():
-    from math_engine.figure_svg import _spans
+def _glyphs(label):
+    from math_engine.figure_svg import _layout
 
-    spans = _spans("true root (2, -2) of f(x)", "mixed")
-    assert spans.startswith("true root")  # prose: inherits the sans font
-    assert "KaTeX_Main" in spans and "\u22122" in spans  # numbers upright, real minus sign
-    assert 'italic" font-weight="400">x<' in spans and 'italic" font-weight="400">f<' in spans  # variables italic
-    assert "one-to-one" in _spans("is one-to-one", "mixed")  # a hyphen inside words stays a hyphen
-    assert _spans("sin", "mixed").count("KaTeX_Main") == 1  # function names upright
+    items, width = _layout(label, 17)
+    return [(round(dx, 2), round(dy, 2), t, kind) for dx, dy, t, _size, kind in items if kind != "bar"], width
+
+
+def test_svg_math_uses_katex_fonts_and_prose_stays_sans():
+    glyphs, _ = _glyphs("true root (2, -2) of f(x)")
+    kinds = {t: k for _dx, _dy, t, k in glyphs}
+    assert kinds["true"] == "s" and kinds["root"] == "s"  # prose: the sans font
+    assert kinds["2"] == "m" and kinds["\u2212"] == "m"  # numbers upright, real minus sign
+    assert kinds["x"] == "i" and kinds["f"] == "i"  # variables italic
+    assert "-" in [t for _dx, _dy, t, _k in _glyphs("is one-to-one")[0]]  # a hyphen inside words stays a hyphen
+    assert {k for _dx, _dy, _t, k in _glyphs("sin")[0]} == {"m"}  # function names upright
     svg = figure_to_svg(fb.build_circle_figure(2))
-    assert "@font-face{font-family:KaTeX_Main" in svg and "@font-face{font-family:KaTeX_Math" in svg
+    for family in ("KaTeX_Main", "KaTeX_Math", "Geist Mono"):
+        assert f"@font-face{{font-family:'{family}'" in svg
+
+
+def test_math_spacing_follows_katex_glyph_by_glyph():
+    def xs(label):
+        return {t: dx for dx, _dy, t, _k in _glyphs(label)[0]}
+
+    unary, _ = _glyphs("(-4, ?)")
+    assert [t for _dx, _dy, t, _k in unary] == ["(", "\u2212", "4", ",", "?", ")"]
+    assert unary[1][0] - unary[0][0] == pytest.approx(0.389 * 17, abs=0.01)  # a sign after "(": no space around it
+    comma_gap = unary[4][0] - unary[3][0]
+    assert comma_gap == pytest.approx((0.278 + 0.1667) * 17, abs=0.01)  # thin space after a comma
+    binary, _ = _glyphs("a-b")
+    assert binary[1][0] - binary[0][0] == pytest.approx(0.529 * 17 + 0.2222 * 17, abs=0.01)  # binary minus: padded
+    eq, _ = _glyphs("f(x) = 1")
+    assert eq[-1][0] - eq[-2][0] == pytest.approx(
+        (0.778 + 0.2778) * 17, abs=0.01
+    )  # relation: 0.2778 em after the sign too
+    sup = [g for g in _glyphs("x^2")[0] if g[2] == "2"][0]
+    assert sup[1] == pytest.approx(-0.42 * 17, abs=0.01)  # superscript raised 0.42 em
 
 
 def test_reciprocal_branches_start_at_the_asymptote():
@@ -334,11 +362,9 @@ def test_refigure_redraws_in_place_and_keeps_the_caption(monkeypatch):
 
 
 def test_set_symbols_and_upright_capital_greek():
-    from math_engine.figure_svg import _spans
-
     assert plain("(-\\infty, -1) \\cup [3, \\infty)") == "(-∞, -1) ∪ [3, ∞)"
     assert plain("x \\in \\mathbb{R}") == "x ∈ ℝ"
-    assert _spans("\\Delta", "mixed").startswith('<tspan font-family="KaTeX_Main')  # capital Greek upright
+    assert _glyphs("\\Delta")[0][0][3] == "m"  # capital Greek upright
 
 
 def test_curve_explicit_label_uses_pretty_math_path():
@@ -353,17 +379,35 @@ def test_open_box_sheet_builder_marks_unknown_dimensions():
     svg = figure_to_svg(fig)
     assert fig["kind"] == "geometry_2d"
     assert sum(label["text"] == "?" for label in fig["labels"]) == 3
-    assert 'stroke-dasharray="4 3"' in svg
+    assert 'stroke-dasharray="1.5 3"' in svg
 
 
-def test_graph_tick_labels_skip_axis_and_dashed_lines():
+def _tick_values(svg):
+    import re
+
+    return sorted(float(t.replace("\u2212", "-")) for t in re.findall(r'<text class="tick"[^>]*>([^<]+)</text>', svg))
+
+
+def test_graph_tick_labels_are_never_dropped():
     fig = fb.build_function_graph_figure("x", x_min=-4, x_max=6, y_min=-4, y_max=6, vlines="2", hlines="4")
+    labels = _tick_values(figure_to_svg(fig))
+    # every tick number stays, also under the dashed lines; a real origin has one "0"
+    assert labels.count(0) == 1
+    assert {2, 4, 6, -2, -4}.issubset(set(labels))
+
+
+def test_graph_tick_at_dashed_vline_is_kept():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3, vlines="10")
+    labels = _tick_values(figure_to_svg(fig))
+    assert 10 in labels and 12 in labels
+
+
+def test_graph_crossing_value_is_labelled_when_axes_do_not_meet_at_zero():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3)
     svg = figure_to_svg(fig)
-    # Both the y-axis x=0 label and labels at dashed x=2 / y=4 are omitted.
-    labels = [float(t) for t in __import__("re").findall(r">(-?\d+(?:\.\d+)?)</text>", svg)]
-    assert 0 not in labels
-    assert 2 not in labels
-    assert 4 not in labels
+    labels = _tick_values(svg)
+    assert 2 in labels  # the y axis crosses at x = 2, so "2" is shown
+    assert 0 in labels  # the x axis crosses at y = 0
 
 
 def test_figure_builder_default_titles_are_neutral():
@@ -526,3 +570,480 @@ def test_python_ts_figure_theme_contract_parity():
                 fig_dump = json.dumps(fig)
                 for hx in removed_hex:
                     assert hx not in fig_dump, f"{path} [{pid}] still uses removed blue/purple hex {hx}"
+
+
+# --- centred figures (rules/03 §5): the API has no image alignment, so a 3-column wrapper centres them ---
+
+
+def _wrap(image_id: str, caption: str = "") -> list[dict]:
+    """A centring wrapper as Notion returns it: the columns are separate blocks fetched by id."""
+    image = {"id": image_id, "type": "image", "image": {"caption": [{"type": "text", "plain_text": caption}]}}
+    return [
+        {"id": "wrap-" + image_id, "type": "column_list", "has_children": True, "column_list": {}},
+        {"id": "colL-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.2}},
+        {"id": "colM-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.6}},
+        {"id": "colR-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.2}},
+        image,
+    ]
+
+
+def _fake_children(page_kids: dict):
+    return lambda pid, token: page_kids[pid]
+
+
+def _wrapped_page():
+    """h1, a wrapped image, a bare (older) image, then the learner's section with an image of its own."""
+    w = _wrap("imgA", "wrapped")
+    page = [
+        {"id": "h1", "type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "1. Core Concepts"}]}},
+        w[0],
+        {"id": "imgB", "type": "image", "image": {"caption": [{"type": "text", "plain_text": "bare"}]}},
+        {
+            "id": "h6",
+            "type": "heading_2",
+            "heading_2": {"rich_text": [{"plain_text": "6. My Implementation & Mistake Log"}]},
+        },
+        {"id": "imgC", "type": "image", "image": {}},
+    ]
+    kids = {
+        "p": page,
+        "wrap-imgA": [w[1], w[2], w[3]],
+        "colL-imgA": [{"id": "e1", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        "colM-imgA": [w[4]],
+        "colR-imgA": [{"id": "e2", "type": "paragraph", "paragraph": {"rich_text": []}}],
+    }
+    return page, kids
+
+
+def test_spec_writes_the_figure_in_a_centred_three_column_wrapper():
+    (block,) = up.spec_to_blocks([{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}}], {})
+    assert block["type"] == "column_list"
+    columns = block["column_list"]["children"]
+    ratios = [c["column"]["width_ratio"] for c in columns]
+    assert ratios == [0.2, 0.6, 0.2] and sum(ratios) == pytest.approx(1)
+    assert all(len(c["column"]["children"]) == 1 for c in columns)  # a column needs at least one child
+    assert [c["column"]["children"][0]["type"] for c in columns] == ["paragraph", "image", "paragraph"]
+
+
+def test_figure_nested_in_a_toggle_stays_a_bare_image():
+    spec = [{"type": "toggle", "text": "Why", "children": [{"type": "figure", "figure": fb.build_circle_figure(2)}]}]
+    (toggle,) = up.spec_to_blocks(spec, {})
+    assert toggle["toggle"]["children"][0]["type"] == "image"  # the wrapper would nest past two levels
+
+
+def test_image_at_counts_wrapped_and_bare_images_in_document_order(monkeypatch):
+    page, kids = _wrapped_page()
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    ids = {"U": {"id": "p"}}
+    assert up._image_at("U", 1, "t", ids)["id"] == "imgA"
+    assert up._image_at("U", 2, "t", ids)["id"] == "imgB"
+    with pytest.raises(ValueError, match="learner's section"):
+        up._image_at("U", 3, "t", ids)
+
+
+def test_recaption_and_refigure_work_on_wrapped_and_unwrapped_images(monkeypatch):
+    page, kids = _wrapped_page()
+    sent = []
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    monkeypatch.setattr(up, "upload_svg", lambda svg, name, token: sent.append(("upload", name)) or "new-file")
+    monkeypatch.setattr(up, "notion_request", lambda m, e, t, p=None: sent.append((m, e, p)) or {})
+    ids = {"U": {"id": "p"}}
+    up.recaption("U", 1, "Wrapped $x$.", "t", ids)
+    up.recaption("U", 2, "Bare.", "t", ids)
+    assert [(m, e) for m, e, *_ in [x for x in sent if x[0] != "upload"]] == [
+        ("PATCH", "blocks/imgA"),
+        ("PATCH", "blocks/imgB"),
+    ]
+    sent.clear()
+    item = {"fn": "build_circle_figure", "args": {"radius": 2}}
+    assert up.refigure("U", 1, item, "t", ids) == "redrew image 1 of U"  # stays in its wrapper, same block
+    assert up.refigure("U", 2, item, "t", ids) == "redrew image 2 of U"
+    assert [(x[0], x[1]) for x in sent if x[0] != "upload"] == [("PATCH", "blocks/imgA"), ("PATCH", "blocks/imgB")]
+    assert sent[1][2]["image"]["caption"] == [{"type": "text", "plain_text": "wrapped"}]
+
+
+def test_snapshot_shows_a_wrapped_figure_without_extra_indent(monkeypatch):
+    page, kids = _wrapped_page()
+    children_map = {k: v for k, v in kids.items() if k != "p"}
+    lines = up._render_snapshot_block(page[1], children_map)
+    assert lines == ["[Figure: wrapped]"]
+
+
+def test_dry_run_of_a_figure_spec_stays_valid_json():
+    spec = [{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}, "caption": "Circle"}]
+    blocks = up.spec_to_blocks(spec, {})
+    assert json.loads(json.dumps(blocks)) == blocks
+    assert blocks[0]["column_list"]["children"][1]["column"]["children"][0]["image"]["file_upload"]["id"].startswith(
+        "dry-run-"
+    )
+
+
+def _hand_made_two_columns(prefix: str, with_image: bool = True) -> tuple[dict, dict]:
+    """A 2-column layout (not ours) holding an image; returns the column_list and its children by id."""
+    lst = {"id": prefix, "type": "column_list", "has_children": True, "column_list": {}}
+    cols = [
+        {"id": f"{prefix}-c{i}", "type": "column", "has_children": True, "column": {"width_ratio": 0.5}} for i in (1, 2)
+    ]
+    img = {"id": f"{prefix}-img", "type": "image", "image": {"caption": []}}
+    kids = {prefix: cols, f"{prefix}-c1": [img] if with_image else [], f"{prefix}-c2": []}
+    return lst, kids
+
+
+def test_audit_and_image_at_number_the_same_images_with_a_learner_layout(monkeypatch):
+    """Probe page: A wrapped (section 1), L the learner's 2-column layout (section 6), B and C bare (section 7)."""
+    import scripts.page_audit as pa
+
+    def head(i, text):
+        return {"id": i, "type": "heading_2", "heading_2": {"rich_text": [{"plain_text": text, "type": "text"}]}}
+
+    w = _wrap("imgA", "wrapped")
+    learner_list, learner_kids = _hand_made_two_columns("L")
+    bad = {"type": "image", "image": {"caption": [{"type": "text", "plain_text": "Squaring sqrt(x + 2) = x"}]}}
+    page = [
+        head("h1", "1. Core Concepts"),
+        w[0],
+        head("h6", "6. My Implementation & Mistake Log"),
+        learner_list,
+        head("h7", "7. Completion Checklist"),
+        {"id": "imgB", "type": "image", "image": {"caption": [{"type": "text", "plain_text": "B"}]}},
+        {"id": "imgC", **bad},
+    ]
+    kids = {
+        "p": page,
+        "wrap-imgA": [w[1], w[2], w[3]],
+        "colL-imgA": [{"id": "e1", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        "colM-imgA": [w[4]],
+        "colR-imgA": [{"id": "e2", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        **learner_kids,
+    }
+    # the audit sees the page the way the CLI loads it: children attached outside the learner's section
+    audit_page = [dict(b) for b in page]
+
+    def attach(items):
+        skip = False
+        for b in items:
+            if b.get("type") == "heading_2":
+                skip = "my implementation" in b["heading_2"]["rich_text"][0]["plain_text"].lower()
+            if skip or not b.get("has_children"):
+                continue
+            sub = [dict(k) for k in kids[b["id"]]]
+            b[b["type"]] = {**b.get(b["type"], {}), "children": sub}
+            attach(sub)
+
+    attach(audit_page)
+    _, found = pa.audit_page("MTH-T09-C01-U01", audit_page, {})
+    suggested = [int(m.split("--recaption ")[1].split("=")[0]) for _, m in found if "--recaption" in m]
+    assert suggested == [3]
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    assert up._image_at("U", suggested[0], "t", {"U": {"id": "p"}})["id"] == "imgC"
+
+
+def test_hand_made_column_list_outside_the_learner_section_does_not_shift_the_count(monkeypatch):
+    page, kids = _wrapped_page()
+    hand, hand_kids = _hand_made_two_columns("H")
+    page.insert(2, hand)  # between our wrapper and the bare image, still before the learner's section
+    kids.update(hand_kids)
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    ids = {"U": {"id": "p"}}
+    assert [up._image_at("U", n, "t", ids)["id"] for n in (1, 2)] == ["imgA", "imgB"]
+    with pytest.raises(ValueError, match="learner's section"):
+        up._image_at("U", 3, "t", ids)
+    assert nf.centred_figure_image(hand, lambda b: kids.get(b["id"], [])) is None
+
+
+def test_only_our_exact_wrapper_counts_as_a_centred_figure():
+    (block,) = up.spec_to_blocks([{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}}], {})
+    lookup = {}
+
+    def mat(b, bid):
+        """Index a payload as if Notion returned it: children fetched by id."""
+        body = b[b["type"]]
+        kids = body.get("children") or []
+        b2 = {"id": bid, "type": b["type"], b["type"]: {k: v for k, v in body.items() if k != "children"}}
+        b2["has_children"] = bool(kids)
+        lookup[bid] = [mat(k, f"{bid}.{i}") for i, k in enumerate(kids)]
+        return b2
+
+    wrapper = mat(block, "w")
+    children = lambda b: lookup.get(b["id"], [])  # noqa: E731
+    assert nf.centred_figure_image(wrapper, children)["type"] == "image"
+    lookup["w.0"] = [{"id": "x", "type": "paragraph", "paragraph": {"rich_text": [{"plain_text": "text"}]}}]
+    assert nf.centred_figure_image(wrapper, children) is None  # a side column with text is not our wrapper
+
+
+def test_centred_wrapper_is_found_when_a_read_back_leaves_width_ratio_out():
+    (block,) = up.spec_to_blocks([{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}}], {})
+    lookup = {}
+
+    def mat(b, bid, keep_ratio):
+        body = b[b["type"]]
+        kids = body.get("children") or []
+        rest = {k: v for k, v in body.items() if k != "children" and (keep_ratio or k != "width_ratio")}
+        b2 = {"id": bid, "type": b["type"], b["type"]: rest, "has_children": bool(kids)}
+        lookup[bid] = [mat(k, f"{bid}.{i}", keep_ratio) for i, k in enumerate(kids)]
+        return b2
+
+    children = lambda b: lookup.get(b["id"], [])  # noqa: E731
+    wrapper = mat(block, "w", keep_ratio=False)
+    assert all("width_ratio" not in (c.get("column") or {}) for c in children(wrapper))
+    assert nf.centred_figure_image(wrapper, children)["type"] == "image"
+    lookup["w.0"] = [{"id": "x", "type": "paragraph", "paragraph": {"rich_text": [{"plain_text": "text"}]}}]
+    assert nf.centred_figure_image(wrapper, children) is None  # structure still has to match
+    two = {"id": "h", "type": "column_list", "has_children": True}
+    lookup["h"] = [{"id": "h1", "type": "column", "column": {}}, {"id": "h2", "type": "column", "column": {}}]
+    assert nf.centred_figure_image(two, children) is None  # two columns is never ours
+
+
+# ---- the Lab figure style (rules/03_stem.md section 3) ------------------------------------------------------------
+
+LAB_BUILDS = ALL_BUILDS + [
+    lambda: fb.build_function_graph_figure("1/x", x_min=-6, x_max=6, y_min=-9, y_max=9, vlines="0"),
+    lambda: fb.build_open_top_box_sheet_figure(12, 8, 1),
+    lambda: fb.build_angle_pair_figure(90, 35),
+    lambda: fb.build_box3d_figure(3, 4, 5),
+]
+
+
+def _svg_root(build):
+    return xml.dom.minidom.parseString(figure_to_svg(build())).documentElement
+
+
+def _walk(node):
+    yield node
+    for child in node.childNodes:
+        if child.nodeType == child.ELEMENT_NODE:
+            yield from _walk(child)
+
+
+@pytest.mark.parametrize("build", LAB_BUILDS)
+def test_lab_one_stroke_width_except_grid(build):
+    for el in _walk(_svg_root(build)):
+        width = el.getAttribute("stroke-width") if el.nodeType == el.ELEMENT_NODE else ""
+        if not width:
+            continue
+        assert width in {"1", "1.5"}, f"<{el.tagName}> has stroke-width {width}"
+        if width == "1":  # only the grid hairlines
+            parent = el
+            while parent.nodeType == parent.ELEMENT_NODE and parent.getAttribute("class") != "grid":
+                parent = parent.parentNode
+            assert parent.nodeType == parent.ELEMENT_NODE, f"<{el.tagName}> is not in the grid group"
+
+
+def test_lab_per_shape_stroke_width_is_accepted_and_ignored():
+    fig = fb.build_function_graph_figure("x^2", x_min=-3, x_max=3, y_min=-1, y_max=9)
+    for plot in fig["plots"]:
+        plot["strokeWidth"] = 6
+    for shape in fb.build_right_triangle_figure(3, 4)["shapes"]:
+        shape["strokeWidth"] = 6
+    tri = fb.build_right_triangle_figure(3, 4)
+    tri["shapes"][0]["strokeWidth"] = 6
+    for svg in (figure_to_svg(fig), figure_to_svg(tri)):
+        assert 'stroke-width="6"' not in svg
+
+
+@pytest.mark.parametrize("build", LAB_BUILDS)
+def test_lab_no_not_to_scale_note_no_filled_arrows_no_badges(build):
+    fig = build()
+    svg = figure_to_svg(fig)
+    assert "not to scale" not in svg.lower()
+    assert "<marker" not in svg and "marker-end" not in svg  # arrowheads are open chevrons (stroked paths)
+    line_colours = {"#18181b", "#71717a"} | {
+        c for c, _ in __import__("math_engine.figure_svg", fromlist=["THEMES"]).THEMES.values()
+    }
+    for el in _walk(xml.dom.minidom.parseString(svg).documentElement):
+        if el.tagName == "polygon":  # a polygon is a tint, never a solid arrow head
+            assert el.getAttribute("fill") not in line_colours
+
+
+def test_lab_a_stored_not_to_scale_note_is_not_drawn():
+    fig = fb.build_circle_figure(3)
+    fig["note"] = "Not to scale"
+    assert "Not to scale" not in figure_to_svg(fig)
+    fig["note"] = "\\angle 1 + \\angle 2 = 90^\\circ"
+    assert "∠" in figure_to_svg(fig)  # a summary relation stays: one plain line under the drawing
+
+
+@pytest.mark.parametrize("build", LAB_BUILDS)
+def test_lab_tick_numbers_use_the_mono_class(build):
+    import re
+
+    root = _svg_root(build)
+    number = re.compile(r"^[−\d.]+$")
+    for el in _walk(root):
+        if el.tagName != "text":
+            continue
+        content = "".join(n.data for n in el.childNodes if n.nodeType == n.TEXT_NODE)
+        if el.getAttribute("class") == "tick":
+            assert number.match(content), content
+        else:
+            assert not content.strip(), "math text is placed glyph by glyph in tspans"
+    svg = figure_to_svg(build())
+    assert "text.tick{font-family:'Geist Mono'" in svg
+    if "cartesian" in str(build().get("kind")):
+        assert 'class="tick"' in svg
+
+
+def test_lab_default_size_card_and_tokens():
+    root = _svg_root(lambda: fb.build_function_graph_figure("x^2"))
+    assert (root.getAttribute("width"), root.getAttribute("height")) == ("480", "384")
+    card = next(el for el in _walk(root) if el.tagName == "rect")
+    assert (
+        card.getAttribute("rx") == "12"
+        and card.getAttribute("fill") == "#ffffff"
+        and card.getAttribute("stroke") == "#e4e4e7"
+    )
+    from math_engine.figure_svg import THEMES, TOKENS
+
+    assert {k: v[0] for k, v in THEMES.items()} == {
+        "indigo": "#4f46e5", "emerald": "#059669", "amber": "#d97706", "rose": "#e11d48",
+    }  # fmt: skip
+    assert TOKENS["stroke"] == 1.5 and TOKENS["gridStroke"] == 1 and TOKENS["dash"] == "1.5 3"
+
+
+def test_lab_tick_numbers_stay_off_the_curve():
+    import re
+
+    # y = 7/x: negative x ticks sit above the axis (the curve is below it), positive ones below
+    svg = figure_to_svg(fb.build_function_graph_figure("7/x", x_min=-6, x_max=6, y_min=-9, y_max=9))
+    ys = {
+        m[2]: float(m[1])
+        for m in re.findall(r'<text class="tick" x="([\d.]+)" y="([\d.]+)" text-anchor="middle">([^<]+)</text>', svg)
+    }  # text-anchor middle = the x-axis numbers
+    assert ys["−4"] < ys["4"]
+
+
+def test_bare_question_mark_gets_equal_relation_spaces():
+    from math_engine.figure_svg import _advance
+
+    glyphs = {t: dx for dx, _dy, t, _k in _glyphs("l = ?")[0]}
+    before = glyphs["="] - (glyphs["l"] + _advance("l", 17, True))
+    after = glyphs["?"] - (glyphs["="] + _advance("=", 17, False))
+    # a "?" is an ordinary symbol, not closing punctuation: the spaces around "=" are equal
+    assert before > 3 and abs(before - after) < 0.5
+
+
+def test_renderer_never_changes_title_case():
+    fig = {"kind": "geometry_2d", "title": "Three-Sided Enclosure", "shapes": [], "labels": []}
+    svg = figure_to_svg(fig)
+    assert "Three-Sided Enclosure" in svg
+    assert "THREE-SIDED" not in svg and "text-transform" not in svg
+
+
+def test_radical_has_bar_over_radicand_and_no_brackets():
+    import re
+
+    from math_engine.figure_svg import _layout
+
+    for src in ("sqrt(x - 3)", r"\sqrt{x - 3}", "$\\sqrt{x-3}$"):
+        items, _w = _layout(src, 17)
+        glyphs = [(dx, t) for dx, _dy, t, _s, k in items if k != "bar"]
+        assert "\u221a" in [t for _dx, t in glyphs] and not {"(", ")"} & {t for _dx, t in glyphs}
+        bars = [it for it in items if it[4] == "bar"]
+        assert len(bars) == 1
+        x_dx = next(dx for dx, t in glyphs if t == "x")
+        assert abs(bars[0][0] - x_dx) < 1.5 and bars[0][2] > 20  # the bar starts at the radicand and spans it
+    svg = figure_to_svg(fb.build_function_graph_figure("sqrt(x-3)", label="y = sqrt(x - 3)", x_min=3, x_max=6))
+    assert "(" not in "".join(re.findall(r">([^<>]*)</tspan>", svg))
+
+
+def test_axes_crossing_away_from_origin_label_both_values():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3, vlines="10")
+    labels = _tick_values(figure_to_svg(fig))
+    assert labels.count(2) == 2 and labels.count(0) == 1  # x crossing "2" plus the y tick 2; y crossing "0"
+
+
+def test_origin_zero_stays_clear_of_the_line_y_equals_x():
+    import math
+    import re
+
+    fig = fb.build_function_graph_figure("x", x_min=-5, x_max=5, y_min=-5, y_max=5)
+    svg = figure_to_svg(fig)
+    zeros = re.findall(r'<text class="tick" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">0</text>', svg)
+    assert len(zeros) == 1
+    x, y, anchor = float(zeros[0][0]), float(zeros[0][1]) - 4, zeros[0][2]
+    ox, oy = (56 + 440) / 2, (36 + 336) / 2  # the plot centre: where the axes cross
+    gx = x + (-3.5 if anchor == "end" else 3.5)  # the glyph centre, about 7px wide
+    slope = 300 / 384  # screen pixels of y per pixel of x on the line y = x (5:4 plot)
+    dist = abs((gx - ox) * slope + (y - oy)) / math.hypot(slope, 1)
+    assert dist > 7, (gx, y, dist)  # the line must not cross the "0"
+
+
+def test_note_keeps_text_around_not_to_scale():
+    def drawn(note):
+        import re
+
+        fig = {"kind": "geometry_2d", "title": "t", "shapes": [], "labels": [], "note": note}
+        svg = re.sub(r"<style.*?</style>|<title>.*?</title>", "", figure_to_svg(fig), flags=re.S)
+        return re.sub(r"<[^>]+>|\s", "", svg)
+
+    assert "Schematic" in drawn("Schematic; cut size x is not to scale.")
+    assert "scale" not in drawn("Schematic; cut size x is not to scale.").lower()
+    assert "scale" not in drawn("Not to scale").lower()  # nothing left: the note is dropped
+    assert drawn("a + b = 90").count("90") == 1
+
+
+def test_multi_letter_variable_runs_are_italic_math_letters():
+    for label, letters in (("lw", "lw"), ("bh = 12", "bh"), ("xy", "xy")):
+        glyphs = _glyphs(label)[0]
+        kinds = {t: k for _dx, _dy, t, k in glyphs}
+        assert all(kinds[c] == "i" for c in letters), (label, glyphs)
+    assert {k for _dx, _dy, _t, k in _glyphs("cut size x")[0] if k == "s"}  # real words stay in the sans font
+
+
+def test_sign_after_a_binary_operator_is_unary():
+    from math_engine.figure_svg import _advance
+
+    def space_after_second_minus(label):
+        g = [(dx, t) for dx, _dy, t, _k in _glyphs(label)[0]]
+        minus = [dx for dx, t in g if t == "\u2212"]
+        three = next(dx for dx, t in g if t == "3")
+        return three - (minus[1] + _advance("\u2212", 17, False))
+
+    # the second minus is a sign, so no binary space follows it; the first one keeps its spaces
+    assert space_after_second_minus("x - -3") < 0.5
+    assert space_after_second_minus("2 + -3".replace("+", "-")) < 0.5
+    g = [(dx, t) for dx, _dy, t, _k in _glyphs("x - -3")[0]]
+    first_gap = next(dx for dx, t in g if t == "\u2212" and dx > 5)  # sanity: the glyphs exist
+    assert first_gap > 0
+
+
+def test_units_after_a_number_are_upright_with_a_space():
+    from math_engine.figure_svg import _advance
+
+    for label, unit in (("5 cm", "c"), ("12 km", "k"), ("5cm", "c"), ("3 kg", "k"), ("40 mL", "m")):
+        g = _glyphs(label)[0]
+        kinds = {t: k for _dx, _dy, t, k in g}
+        assert kinds[unit] == "m", (label, g)  # upright, not the italic variable
+        digit_end = max(dx + _advance(t, 17, False) for dx, _dy, t, _k in g if t.isdigit())
+        unit_dx = next(dx for dx, _dy, t, _k in g if t == unit)
+        assert unit_dx - digit_end >= 17 * 0.24, (label, unit_dx - digit_end)  # a normal space
+
+
+def test_variables_and_plain_numbers_are_unchanged_by_the_unit_rule():
+    assert all(k == "i" for _dx, _dy, t, k in _glyphs("lw")[0] if t in "lw")
+    assert next(k for _dx, _dy, t, k in _glyphs("m + s")[0] if t == "m") == "i"  # bare m or s stays a variable
+    g = [(dx, t, k) for dx, _dy, t, k in _glyphs("x = 5")[0]]
+    assert [t for _dx, t, _k in g] == ["x", "=", "5"] and g[0][2] == "i" and g[2][2] == "m"
+
+
+def _kind_of(label, ch, nth=0):
+    return [k for _dx, _dy, t, k in _glyphs(label)[0] if t == ch][nth]
+
+
+def test_unit_needs_a_plain_number_before_it():
+    # a variable next to a digit, an exponent or a subscript stays an italic variable
+    assert _kind_of("A = 2h", "h") == "i"
+    assert _kind_of("t = 3s", "s") == "i"
+    assert _kind_of(r"V = \pi r^2h", "h") == "i"
+    assert _kind_of("x_1 m", "m") == "i"
+    assert _kind_of("x2 m", "m") == "i"
+    # a unit after a number is upright
+    assert _kind_of("5 m", "m") == "m"
+    assert _kind_of("3 s", "s") == "m"
+    assert _kind_of("5cm", "c") == "m"
+    assert _kind_of("40mL", "L") == "m"
+    assert _kind_of("-2.5 kg", "k") == "m"
+
+
+def test_rate_unit_m_per_s_is_upright_on_both_sides_of_the_slash():
+    assert _kind_of("2 m/s", "m") == "m" and _kind_of("2 m/s", "s") == "m"
