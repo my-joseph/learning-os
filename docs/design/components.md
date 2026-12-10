@@ -131,6 +131,16 @@ Use these shared controls when working on the Studio shell.
 | Row menu | `DrillRowActions` in `components/shell/DrillRowActions.tsx` | RowMenu with sidebar and search placements. |
 | Subject picker | `SubjectPicker` in `components/workspace/SubjectPicker.tsx`, subjects in `lib/subjects.ts` | Popover list of subjects (bold name, grey one-line description, check on the current one). Add a subject with one `SUBJECTS` entry. |
 
+## Figure style (Lab)
+
+Problem figures (`practice-studio/src/components/MathFigure`) use the Lab figure style (learner decision 2026-12-10). Tokens live in `figureStyle.ts` and equal `math_engine/figure_svg.py`; the spec is `STYLE.md` in the shared `learningos/figure-style` folder.
+
+- Every drawn line is 1.5 with round caps and joins and `vector-effect: non-scaling-stroke`; grid hairlines are 1 px `lo`. A `strokeWidth` in a spec is accepted and ignored; any dash becomes `1.5 3`.
+- Card: white, 1 px `lo` border, radius 12. Zinc neutrals; theme line 600, text ink 700, fill the line colour at 14–16% as a solid tint.
+- Arrowheads are open chevrons (two 7 px arms at ±150°), never filled triangles. Points are r 4 with a white ring (hollow: white fill, coloured stroke); vertex dots r 3.5; the right-angle marker is a 14 px corner.
+- Labels use KaTeX like Studio equations. Cartesian point labels sit in a chip (white, 1 px `lo`, radius 6) joined by a dashed `mid` leader. Tick numbers are Geist Mono 500, 11 px, `.04em`, with a real minus, on the side away from the curve. Axis letters are KaTeX italic.
+- No "Not to scale" note, badge or banner is drawn, even when a label is `?`. Nothing in a figure marks an answer (zero-leak is unchanged).
+
 ## Math answer variants
 
 | Role | Shared variant | Geometry and state |

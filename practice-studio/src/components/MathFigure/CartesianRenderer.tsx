@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { CartesianGraphSpec, FigureTheme, CartesianPlot } from "@/types/figure";
+import React, { useId, useMemo } from "react";
+import { CartesianGraphSpec, CartesianPlot } from "@/types/figure";
 import { FormattedText } from "../FormattedText";
 import { toMathText } from "@/lib/mathText";
 import {
@@ -11,38 +11,70 @@ import {
   type RectBox,
   type SvgSegment,
 } from "@/lib/figureLayout";
+import {
+  LAB,
+  LINE_PROPS,
+  chevronPath,
+  dashOf,
+  labTheme,
+  resolveColor,
+  tickText,
+  tint,
+} from "./figureStyle";
 
-const THEME_STYLES: Record<
-  FigureTheme,
-  { primaryClass: string }
-> = {
-  indigo: { primaryClass: "text-indigo-600 dark:text-indigo-400" },
-  emerald: { primaryClass: "text-emerald-700 dark:text-emerald-400" },
-  amber: { primaryClass: "text-amber-700 dark:text-amber-400" },
-  rose: { primaryClass: "text-rose-600 dark:text-rose-400" },
+// Tick numbers: Geist Mono 500, 11px, .04em, edge colour (the only mono text in a figure).
+const TICK_STYLE: React.CSSProperties = {
+  fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
+  fontWeight: 500,
+  fontSize: LAB.tickFontSize,
+  letterSpacing: LAB.tickLetterSpacing,
+  fill: LAB.edge,
 };
-
-// Numbers and axis letters in KaTeX's fonts, like the equations in labels and on Notion (math_engine/figure_svg.py).
-const TICK_FONT: React.CSSProperties = { fontFamily: "KaTeX_Main, 'Times New Roman', serif" };
-const AXIS_LABEL_FONT: React.CSSProperties = {
+// Axis letters x, y: KaTeX italic in hi, like Studio equations.
+const AXIS_LETTER_STYLE: React.CSSProperties = {
   fontFamily: "KaTeX_Math, 'Times New Roman', serif",
   fontStyle: "italic",
+  fontSize: 17,
+  fill: LAB.hi,
 };
-
 
 interface CartesianRendererProps {
   spec: CartesianGraphSpec;
 }
 
+type Pt = [number, number];
+
+function tickBoxWidth(text: string): number {
+  return text.length * 7.2 + 4;
+}
+
+/** True when a sampled curve passes through (or within 2px of) the box. */
+function curveHitsBox(curves: readonly Pt[][], box: RectBox): boolean {
+  for (const pts of curves) {
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1];
+      const [x2, y2] = pts[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+      for (let k = 0; k <= n; k++) {
+        const x = x1 + ((x2 - x1) * k) / n;
+        const y = y1 + ((y2 - y1) * k) / n;
+        if (x >= box.left - 2 && x <= box.right + 2 && y >= box.top - 2 && y <= box.bottom + 2) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) => {
+  const clipId = `graph-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const theme = spec.theme || "indigo";
-  const colors = THEME_STYLES[theme] || THEME_STYLES.indigo;
+  const colors = labTheme(theme);
 
   const showY = spec.yAxis !== false;
   const [xLabel, yLabel] = spec.axisLabels || ["x", "y"];
-  const svgWidth = 380;
-  const svgHeight = showY ? 260 : 100;
-  const padding = 36;
+  const svgWidth = LAB.width;
+  const svgHeight = showY ? LAB.height : 130;
+  const padding = 48;
 
   const [xMin, xMax] = spec.xRange || [-5, 5];
   const [yMin, yMax] = spec.yRange || [-5, 5];
@@ -84,8 +116,37 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
   // Where the axes are drawn: at the origin, or pinned to the plot edge when 0 is out of range.
   const axisX = Math.max(padding, Math.min(svgWidth - padding, originX));
   const axisY = Math.max(padding, Math.min(svgHeight - padding, originY));
-  
-  
+
+  // Sampled curves in SVG space: tick numbers go on the side away from them.
+  const curves = useMemo(() => {
+    const out: Pt[][] = [];
+    (spec.plots || []).forEach((p) => {
+      if (p.type === "function") {
+        const domain = p.domain || [xMin, xMax];
+        const a = Math.max(domain[0], xMin);
+        const b = Math.min(domain[1], xMax);
+        const pts: Pt[] = [];
+        for (let i = 0; i <= 60; i++) {
+          const x = a + ((b - a) * i) / 60;
+          const y = p.coefficients?.length
+            ? p.coefficients.reduce((acc, c) => acc * x + c, 0)
+            : p.fn
+              ? evaluateSafeMath(p.fn, x)
+              : NaN;
+          if (Number.isFinite(y)) pts.push([toSvgX(x), toSvgY(y)]);
+        }
+        out.push(pts);
+      } else if (p.type === "curve") {
+        out.push(p.points.map(([x, y]) => [toSvgX(x), toSvgY(y)] as Pt));
+      } else if (p.type === "segment") {
+        out.push([
+          [toSvgX(p.from[0]), toSvgY(p.from[1])],
+          [toSvgX(p.to[0]), toSvgY(p.to[1])],
+        ]);
+      }
+    });
+    return out;
+  }, [spec.plots, xMin, xMax, toSvgX, toSvgY]);
 
   // Generate Grid lines
   const gridLines = useMemo(() => {
@@ -153,9 +214,9 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     return { dashedSegments: dashed, pointPlacements: placements, pointLabelBoxes: boxes };
   }, [spec.plots, toSvgX, toSvgY, axisX, axisY, showY, svgWidth, svgHeight, padding]);
 
-  // Tick marks on axes
+  // Tick marks on axes. Numbers sit on the side away from the curve, so they never sit on a line.
   const ticks = useMemo(() => {
-    const list: { val: number; x: number; y: number; isX: boolean; showLabel: boolean }[] = [];
+    const list: { text: string; x: number; y: number; isX: boolean; showLabel: boolean; side: 1 | -1 }[] = [];
     const startX = Math.ceil(xMin / effectiveXStep) * effectiveXStep;
     for (let x = startX; x <= xMax; x += effectiveXStep) {
       const tx = toSvgX(x);
@@ -168,15 +229,19 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
       );
       if ((showY && Math.abs(tx - axisX) < 18) || dashedX) continue;
       if (Math.abs(x) < 1e-6 && showY) continue;
-      const cleanVal = Math.round(x * 1000) / 1000;
+      const text = tickText(Math.round(x * 1000) / 1000);
+      const hw = tickBoxWidth(text) / 2;
+      const below: RectBox = { left: tx - hw, top: axisY + 5, right: tx + hw, bottom: axisY + 17 };
+      const above: RectBox = { left: tx - hw, top: axisY - 17, right: tx + hw, bottom: axisY - 5 };
+      const side: 1 | -1 = curveHitsBox(curves, below) && !curveHitsBox(curves, above) ? -1 : 1;
       const showLabel = !shouldSkipTickLabel({
-        labelBox: { left: tx - 6, top: axisY + 4, right: tx + 6, bottom: axisY + 15 },
+        labelBox: side === 1 ? below : above,
         dashedSegments,
         pointLabelBoxes,
         axis: "x",
         tickCoord: tx,
       });
-      list.push({ val: cleanVal, x: tx, y: axisY, isX: true, showLabel });
+      list.push({ text, x: tx, y: axisY, isX: true, showLabel, side });
     }
     if (!showY) return list;
 
@@ -192,15 +257,19 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
       );
       if (dashedY) continue;
       if (Math.abs(y) < 1e-6) continue;
-      const cleanVal = Math.round(y * 1000) / 1000;
+      const text = tickText(Math.round(y * 1000) / 1000);
+      const w = tickBoxWidth(text);
+      const left: RectBox = { left: axisX - 8 - w, top: ty - 6, right: axisX - 6, bottom: ty + 6 };
+      const right: RectBox = { left: axisX + 6, top: ty - 6, right: axisX + 8 + w, bottom: ty + 6 };
+      const side: 1 | -1 = curveHitsBox(curves, left) && !curveHitsBox(curves, right) ? -1 : 1;
       const showLabel = !shouldSkipTickLabel({
-        labelBox: { left: axisX - 22, top: ty - 5, right: axisX - 4, bottom: ty + 5 },
+        labelBox: side === 1 ? left : right,
         dashedSegments,
         pointLabelBoxes,
         axis: "y",
         tickCoord: ty,
       });
-      list.push({ val: cleanVal, x: axisX, y: ty, isX: false, showLabel });
+      list.push({ text, x: axisX, y: ty, isX: false, showLabel, side });
     }
     return list;
   }, [
@@ -216,6 +285,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     toSvgX,
     toSvgY,
     spec.plots,
+    curves,
     dashedSegments,
     pointLabelBoxes,
   ]);
@@ -228,10 +298,10 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     yMax > 0 &&
     !shouldSkipTickLabel({
       labelBox: {
-        left: originX - 13,
-        top: originY + 4,
-        right: originX - 3,
-        bottom: originY + 15,
+        left: originX - 14,
+        top: originY + 5,
+        right: originX - 6,
+        bottom: originY + 17,
       },
       dashedSegments,
       pointLabelBoxes,
@@ -239,53 +309,26 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
       tickCoord: originX,
     });
 
+  const xEnd = svgWidth - padding + 14;
+  const yEnd = padding - 12;
+
   return (
     <div className="relative w-full flex flex-col items-center select-none overflow-hidden">
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className={`w-full h-auto overflow-visible ${colors.primaryClass}`}
-        style={{ maxHeight: "380px" }}
+        className="w-full h-auto overflow-visible"
+        style={{ maxHeight: "420px" }}
+        data-figure-style="lab"
       >
         <defs>
-          {/* Arrowhead marker for axes */}
-          <marker
-            id="axis-arrow"
-            viewBox="0 0 10 10"
-            refX="6"
-            refY="5"
-            markerWidth="5"
-            markerHeight="5"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="context-stroke" />
-          </marker>
-
-          <marker
-            id="plot-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerUnits="userSpaceOnUse"
-            markerWidth="11"
-            markerHeight="11"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1 L 9 5 L 0 9 z" fill="context-stroke" />
-          </marker>
-
           {/* Clip path for plotted functions to remain within grid bounds */}
-          <clipPath id="graph-viewport-clip">
-            <rect
-              x={padding}
-              y={padding}
-              width={drawWidth}
-              height={drawHeight}
-            />
+          <clipPath id={clipId}>
+            <rect x={padding} y={padding} width={drawWidth} height={drawHeight} />
           </clipPath>
         </defs>
 
-        {/* 1. Grid Background */}
-        <g className="stroke-zinc-200 dark:stroke-zinc-800" strokeWidth={1}>
+        {/* 1. Grid hairlines */}
+        <g data-figure-part="grid">
           {gridLines.map((l, idx) => (
             <line
               key={`grid-${idx}`}
@@ -293,123 +336,82 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
               y1={l.y1}
               x2={l.x2}
               y2={l.y2}
-              strokeDasharray="2 2"
+              stroke={LAB.lo}
+              strokeWidth={LAB.grid}
+              vectorEffect="non-scaling-stroke"
             />
           ))}
         </g>
 
-        {/* 2. Axes (X and Y) with Arrowheads */}
-        <g className="text-zinc-500 dark:text-zinc-400" stroke="currentColor" strokeWidth={1.8}>
-          {/* X Axis */}
-          <line
-            x1={padding - 10}
-            y1={axisY}
-            x2={svgWidth - padding + 12}
-            y2={axisY}
-            markerEnd="url(#axis-arrow)"
-          />
-          {/* Y Axis */}
-          {showY && (
-          <line
-            x1={axisX}
-            y1={svgHeight - padding + 10}
-            x2={axisX}
-            y2={padding - 12}
-            markerEnd="url(#axis-arrow)"
-          />
-          )}
+        {/* 2. Axes: edge colour, open chevrons at the positive ends */}
+        <g data-figure-part="axes" stroke={LAB.edge} {...LINE_PROPS}>
+          <path d={`M${padding - 10},${axisY} L${xEnd},${axisY}`} />
+          <path d={chevronPath(xEnd, axisY, 0)} />
+          {showY && <path d={`M${axisX},${svgHeight - padding + 10} L${axisX},${yEnd}`} />}
+          {showY && <path d={chevronPath(axisX, yEnd, -Math.PI / 2)} />}
         </g>
 
-        {/* Axis Labels */}
-        <text
-          x={svgWidth - padding + 14}
-          y={axisY + 4}
-          className="text-[13px] fill-zinc-500"
-          style={AXIS_LABEL_FONT}
-        >
+        {/* Axis letters */}
+        <text x={xEnd + 6} y={axisY + 5} style={AXIS_LETTER_STYLE}>
           {xLabel}
         </text>
         {showY && (
-        <text
-          x={axisX - 4}
-          y={padding - 16}
-          textAnchor="end"
-          className="text-[13px] fill-zinc-500"
-          style={AXIS_LABEL_FONT}
-        >
-          {yLabel}
-        </text>
+          <text x={axisX + 9} y={yEnd + 2} style={AXIS_LETTER_STYLE}>
+            {yLabel}
+          </text>
         )}
 
-        {/* 3. Ticks and Numbers */}
-        <g className="fill-zinc-500 dark:fill-zinc-400 text-[10px]" style={TICK_FONT}>
-          {ticks.map((t, idx) => {
-            if (t.isX) {
-              return (
-                <g key={`tick-${idx}`}>
-                  <line
-                    x1={t.x}
-                    y1={t.y - 3}
-                    x2={t.x}
-                    y2={t.y + 3}
-                    stroke="currentColor"
-                    strokeWidth={1.2}
-                    className="text-zinc-500 dark:text-zinc-400"
-                  />
-                  {t.showLabel && (
-                    <text x={t.x} y={t.y + 12} textAnchor="middle">
-                      {t.val}
-                    </text>
-                  )}
-                </g>
-              );
-            } else {
-              return (
-                <g key={`tick-${idx}`}>
-                  <line
-                    x1={t.x - 3}
-                    y1={t.y}
-                    x2={t.x + 3}
-                    y2={t.y}
-                    stroke="currentColor"
-                    strokeWidth={1.2}
-                    className="text-zinc-500 dark:text-zinc-400"
-                  />
-                  {t.showLabel && (
-                    <text x={t.x - 6} y={t.y + 3} textAnchor="end">
-                      {t.val}
-                    </text>
-                  )}
-                </g>
-              );
-            }
-          })}
+        {/* 3. Ticks (±3px) and Geist Mono numbers */}
+        <g data-figure-part="ticks">
+          {ticks.map((t, idx) => (
+            <g key={`tick-${idx}`}>
+              <path
+                d={
+                  t.isX
+                    ? `M${t.x},${t.y - LAB.tickHalf} L${t.x},${t.y + LAB.tickHalf}`
+                    : `M${t.x - LAB.tickHalf},${t.y} L${t.x + LAB.tickHalf},${t.y}`
+                }
+                stroke={LAB.edge}
+                {...LINE_PROPS}
+              />
+              {t.showLabel &&
+                (t.isX ? (
+                  <text x={t.x} y={t.side === 1 ? t.y + 16 : t.y - 8} textAnchor="middle" style={TICK_STYLE}>
+                    {t.text}
+                  </text>
+                ) : (
+                  <text
+                    x={t.side === 1 ? t.x - 8 : t.x + 8}
+                    y={t.y + 4}
+                    textAnchor={t.side === 1 ? "end" : "start"}
+                    style={TICK_STYLE}
+                  >
+                    {t.text}
+                  </text>
+                ))}
+            </g>
+          ))}
 
           {/* Origin 0 label */}
           {showOriginZero && (
-            <text
-              x={originX - 5}
-              y={originY + 12}
-              textAnchor="end"
-              className="fill-zinc-500 dark:fill-zinc-400 text-[10px]"
-              style={TICK_FONT}
-            >
+            <text x={originX - 8} y={originY + 16} textAnchor="end" style={TICK_STYLE}>
               0
             </text>
           )}
         </g>
 
         {/* 4. Plotted Elements inside Clip Path */}
-        <g clipPath="url(#graph-viewport-clip)">
+        <g clipPath={`url(#${clipId})`}>
           {(spec.plots || []).map((plot, idx) => (
             <PlotRenderer
               key={`plot-${idx}`}
               plot={plot}
+              theme={spec.theme}
               xMin={xMin}
               xMax={xMax}
               toSvgX={toSvgX}
               toSvgY={toSvgY}
-              defaultColor="currentColor"
+              defaultColor={colors.line}
             />
           ))}
         </g>
@@ -419,20 +421,23 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
           if (plot.type === "point") {
             const sx = toSvgX(plot.coord[0]);
             const sy = toSvgY(plot.coord[1]);
-            const ptColor = plot.color || "currentColor";
+            const ptColor = resolveColor(plot.color, spec.theme);
             const placement = pointPlacements.get(idx);
+            const leader = plot.label && placement ? leaderTo(sx, sy, placement) : null;
 
             return (
               <g key={`pt-plot-${idx}`}>
-                <circle
-                  cx={sx}
-                  cy={sy}
-                  r={4.5}
-                  fill={ptColor}
-                  stroke={ptColor}
-                  strokeWidth={2}
-                  className={plot.hollow ? "shadow-sm fill-white dark:fill-zinc-950" : "shadow-sm"}
-                />
+                {leader && (
+                  <path
+                    d={leader}
+                    stroke={LAB.mid}
+                    strokeWidth={LAB.stroke}
+                    strokeLinecap="round"
+                    strokeDasharray={LAB.dash}
+                    vectorEffect="non-scaling-stroke"
+                    fill="none"
+                  />
+                )}
                 {plot.label && placement && (
                   <foreignObject
                     x={placement.x}
@@ -442,22 +447,29 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                     className="overflow-visible pointer-events-none"
                   >
                     <div
-                      className={`w-full h-full flex items-center ${
-                        placement.align === "right"
-                          ? "justify-end"
-                          : placement.align === "center"
-                          ? "justify-center"
-                          : "justify-start"
-                      }`}
+                      className="w-full h-full flex items-center justify-center whitespace-nowrap"
+                      style={{
+                        background: LAB.plate,
+                        border: `1px solid ${LAB.lo}`,
+                        borderRadius: LAB.chipRadius,
+                        color: LAB.hi,
+                        fontSize: 13,
+                      }}
+                      data-figure-part="chip"
                     >
-                      <span className="whitespace-nowrap text-[11px] font-semibold px-1 py-0.5 rounded bg-white/85 dark:bg-zinc-900/85 text-zinc-800 dark:text-zinc-100 shadow-sm border border-zinc-200/50 dark:border-zinc-700/50">
-                        <FormattedText
-                          text={toMathText(plot.label)}
-                        />
-                      </span>
+                      <FormattedText text={toMathText(plot.label)} />
                     </div>
                   </foreignObject>
                 )}
+                <circle
+                  cx={sx}
+                  cy={sy}
+                  r={LAB.pointRadius}
+                  fill={plot.hollow ? LAB.plate : ptColor}
+                  stroke={plot.hollow ? ptColor : LAB.plate}
+                  strokeWidth={LAB.ring}
+                  vectorEffect="non-scaling-stroke"
+                />
               </g>
             );
           }
@@ -477,8 +489,8 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                   }`}
                 >
                   <span
-                    className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-100"
-                    style={plot.color ? { color: plot.color } : undefined}
+                    className="whitespace-nowrap"
+                    style={{ fontSize: LAB.labelFontSize, color: plot.color ? resolveColor(plot.color, spec.theme) : colors.ink }}
                   >
                     <FormattedText text={toMathText(plot.text)} />
                   </span>
@@ -493,14 +505,31 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
   );
 };
 
+/** Dashed leader from a point to the nearest edge of its label chip (none when they almost touch). */
+function leaderTo(sx: number, sy: number, box: PointLabelPlacement): string | null {
+  const nx = Math.max(box.x, Math.min(box.x + box.width, sx));
+  const ny = Math.max(box.y, Math.min(box.y + box.height, sy));
+  const d = Math.hypot(nx - sx, ny - sy);
+  if (d < 9) return null;
+  // Start at the ring edge so the dash does not sit under the dot.
+  const k = (LAB.pointRadius + 3) / d;
+  return `M${sx + (nx - sx) * k},${sy + (ny - sy) * k} L${nx},${ny}`;
+}
+
 const PlotRenderer: React.FC<{
   plot: CartesianPlot;
+  theme: CartesianGraphSpec["theme"];
   xMin: number;
   xMax: number;
   toSvgX: (xw: number) => number;
   toSvgY: (yw: number) => number;
   defaultColor: string;
-}> = ({ plot, xMin, xMax, toSvgX, toSvgY, defaultColor }) => {
+}> = ({ plot, theme, xMin, xMax, toSvgX, toSvgY, defaultColor }) => {
+  const line = (color?: string) => ({
+    stroke: resolveColor(color, theme) || defaultColor,
+    ...LINE_PROPS,
+  });
+
   if (plot.type === "function") {
     const domain = plot.domain || [xMin, xMax];
     const dStart = Math.max(domain[0], xMin);
@@ -533,16 +562,7 @@ const PlotRenderer: React.FC<{
       ""
     );
 
-    return (
-      <path
-        d={pathD}
-        fill="none"
-        stroke={plot.color || defaultColor}
-        strokeWidth={plot.strokeWidth || 2.4}
-        strokeDasharray={plot.strokeDasharray}
-        strokeLinecap="round"
-      />
-    );
+    return <path d={pathD} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
   }
 
   if (plot.type === "curve") {
@@ -550,33 +570,22 @@ const PlotRenderer: React.FC<{
     const d = plot.points
       .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${toSvgX(x)} ${toSvgY(y)}`)
       .join(" ");
-    return (
-      <path
-        d={d}
-        fill="none"
-        stroke={plot.color || defaultColor}
-        strokeWidth={plot.strokeWidth || 2.4}
-        strokeDasharray={plot.strokeDasharray}
-        strokeLinecap="round"
-      />
-    );
+    return <path d={d} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
   }
 
   if (plot.type === "segment") {
     const [x1, y1] = plot.from;
     const [x2, y2] = plot.to;
+    const ax = toSvgX(x1);
+    const ay = toSvgY(y1);
+    const bx = toSvgX(x2);
+    const by = toSvgY(y2);
 
     return (
-      <line
-        x1={toSvgX(x1)}
-        y1={toSvgY(y1)}
-        x2={toSvgX(x2)}
-        y2={toSvgY(y2)}
-        stroke={plot.color || defaultColor}
-        strokeWidth={plot.strokeWidth || 2}
-        strokeDasharray={plot.strokeDasharray}
-        markerEnd={plot.arrow ? "url(#plot-arrow)" : undefined}
-      />
+      <g>
+        <line x1={ax} y1={ay} x2={bx} y2={by} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />
+        {plot.arrow && <path d={chevronPath(bx, by, Math.atan2(by - ay, bx - ax))} {...line(plot.color)} />}
+      </g>
     );
   }
 
@@ -590,47 +599,23 @@ const PlotRenderer: React.FC<{
     const sy2 = toSvgY(y2);
     const cornerX = sx2;
     const cornerY = sy1;
+    const amber = labTheme("amber");
+    const legs = { stroke: amber.line, ...LINE_PROPS, strokeDasharray: LAB.dash };
 
     return (
       <g>
-        {/* Shaded triangle area */}
+        {/* Tint fill, no stroke */}
         <polygon
           points={`${sx1},${sy1} ${cornerX},${cornerY} ${sx2},${sy2}`}
-          fill="currentColor"
-          className="text-amber-700 dark:text-amber-400 fill-amber-500/10"
+          fill={tint(amber.line, amber.fill)}
           stroke="none"
         />
         {/* Horizontal run leg */}
-        <line
-          x1={sx1}
-          y1={sy1}
-          x2={cornerX}
-          y2={cornerY}
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeDasharray="4 3"
-          className="text-amber-700 dark:text-amber-400"
-        />
+        <line x1={sx1} y1={sy1} x2={cornerX} y2={cornerY} {...legs} />
         {/* Vertical rise leg */}
-        <line
-          x1={cornerX}
-          y1={cornerY}
-          x2={sx2}
-          y2={sy2}
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeDasharray="4 3"
-          className="text-amber-700 dark:text-amber-400"
-        />
+        <line x1={cornerX} y1={cornerY} x2={sx2} y2={sy2} {...legs} />
         {/* Hypotenuse line */}
-        <line
-          x1={sx1}
-          y1={sy1}
-          x2={sx2}
-          y2={sy2}
-          stroke={defaultColor}
-          strokeWidth={2.5}
-        />
+        <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke={defaultColor} {...LINE_PROPS} />
       </g>
     );
   }

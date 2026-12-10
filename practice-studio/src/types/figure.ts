@@ -129,7 +129,7 @@ export interface Geometry2DSpec {
   kind: "geometry_2d";
   theme?: FigureTheme;
   title?: string;
-  note?: string; // e.g. "Not to scale" when a label is "?"
+  note?: string; // legacy: "Not to scale" notes are no longer drawn (Lab figure style)
   points: Record<string, [number, number]>;
   hideDots?: string[]; // helper points drawn without a dot (arrow ends, oval centres)
   shapes: GeometryShape[];
