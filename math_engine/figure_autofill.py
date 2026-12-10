@@ -7,8 +7,7 @@ Vault spec (per archetype):
   "figureBuilders": [
     {"fn": "build_circle_figure",
      "args": {"radius": "sqrt(area/pi)"},       # numeric args: math over given keys (math_engine.safe_expr)
-     "labels": {"label_radius": "r = ?"},        # string args: format strings over givens ("{area:g}")
-     "note": "Not to scale"}                     # optional; added automatically when a label contains "?"
+     "labels": {"label_radius": "r = ?"}}        # string args: format strings over givens ("{area:g}")
   ]
 The first builder whose referenced given keys all exist is used. Draw the asked-for quantity to scale but
 label it `?` (rules/03_stem.md §3.1), so reverse and multi-step problems keep their figure.
@@ -126,9 +125,8 @@ def build_figure(archetype: Dict[str, Any], givens: Dict[str, Any]) -> Optional[
             fig = fn(**kwargs)
         except Exception:
             continue
-        note = spec.get("note") or ("Not to scale" if any("?" in v for v in labels.values()) else None)
-        if note:
-            fig["note"] = note
+        if spec.get("note"):
+            fig["note"] = spec["note"]
         return fig
     return None
 
