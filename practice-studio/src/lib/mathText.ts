@@ -55,7 +55,7 @@ const isUnit = (w: string): boolean => (UNITS as readonly string[]).includes(w);
 const unitTex = (w: string): string => `\\kern${UNIT_SPACE_EM}em\\mathrm{${w}}`;
 
 /** `5 cm` -> `5\kern0.25em\mathrm{cm}`: a single-letter unit needs a space after the number, a longer one does not. */
-function uprightUnits(tex: string): string {
+export function uprightUnits(tex: string): string {
   return tex.replace(NUMBER_THEN_UNIT, (all, num: string, gap: string, word: string, tail: string) => {
     if (!isUnit(word) || (word.length === 1 && gap === "")) return all;
     let out = `${num}${unitTex(word)}`;

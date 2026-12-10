@@ -226,4 +226,28 @@ assert.equal(noteText("Cut size x"), "Cut size x");
   assert.equal((html.match(/class="mbin"/g) ?? []).length, 1, "only the first minus is a binary operator");
 }
 
+// Units after a number are upright with a 0.25em gap in every renderer (the rule lives in labelMath).
+{
+  const GAP = /margin-right:\s*0\.25em/;
+  const geo = (text: string): Geometry2DSpec => ({
+    kind: "geometry_2d",
+    points: { A: [0, 0], B: [4, 0] },
+    shapes: [{ type: "segment", from: "A", to: "B" }],
+    labels: [{ type: "segment", p1: "A", p2: "B", text }],
+  });
+  const html = (spec: CartesianGraphSpec | Geometry2DSpec) => renderToStaticMarkup(<MathFigure figure={spec} />);
+  assert.equal(labelMath("5 cm"), "$5\\kern0.25em\\mathrm{cm}$");
+  assert.equal(labelMath("$5 cm$"), "$5\\kern0.25em\\mathrm{cm}$");
+  assert.match(html(geo("5 cm")), GAP, "geometry segment label 5 cm is upright with the gap");
+  assert.match(html(geo("$5 cm$")), GAP, "geometry $5 cm$ is upright with the gap");
+  assert.doesNotMatch(html(geo("2h")), GAP, "2h in geometry stays an italic product");
+  const cart = (label: string): CartesianGraphSpec => ({
+    kind: "cartesian_graph", xRange: [-6, 6], yRange: [-6, 6], xStep: 2, yStep: 2,
+    plots: [{ type: "point", coord: [2, 2], label }],
+  });
+  assert.match(html(cart("$5 cm$")), GAP, "cartesian $5 cm$ is upright with the gap");
+  assert.match(html(cart("5 cm")), GAP, "cartesian 5 cm is upright with the gap");
+  assert.doesNotMatch(html(cart("2h")), GAP, "cartesian 2h stays italic");
+}
+
 console.log("mathFigureLab: ok");

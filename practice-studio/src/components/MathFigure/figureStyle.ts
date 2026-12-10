@@ -1,3 +1,4 @@
+import { uprightUnits } from "@/lib/mathText";
 import type { FigureTheme } from "@/types/figure";
 
 /**
@@ -124,5 +125,6 @@ export function resolveColor(color: string | undefined, theme: FigureTheme | und
  */
 export function labelMath(text: string): string {
   const wrapped = text.startsWith("$") ? text : `$${text}$`;
-  return wrapped.replace(/(?<!\\)(?<!\{)\?(?!\})/g, "{?}");
+  // Every renderer goes through here, so a unit after a number ("5 cm") is upright in all of them.
+  return uprightUnits(wrapped).replace(/(?<!\\)(?<!\{)\?(?!\})/g, "{?}");
 }

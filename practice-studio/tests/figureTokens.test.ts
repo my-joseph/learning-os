@@ -54,6 +54,8 @@ eq("tick.weight", LAB.tickWeight, t.tick.weight);
 eq("fonts.mono", LAB.tickFont, t.fonts.mono);
 
 // Chip text and axis letters are KaTeX text, so they are compared as rendered px, not CSS px.
+// Not compared on purpose: math.* spacing/fractionSize/supScale/..., advanceEm and fonts.main/fonts.math. They are
+// engine-only: figure_svg.py lays glyphs out by hand, while the Studio lets KaTeX lay out the math itself.
 // Label size: the rendered px matches the JSON; the CSS size is that divided by KaTeX's 1.21em scale.
 eq("math.size", LAB.mathSize, t.math.size);
 assert.ok(Math.abs(LAB.labelFontSize * LAB.katexScale - t.math.size) < 1e-9, "labelFontSize * katexScale must equal math.size");
