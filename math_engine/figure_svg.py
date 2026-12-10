@@ -162,6 +162,8 @@ def plain(text: Any) -> str:
 # function names upright (KaTeX_Main), single-letter variables italic (KaTeX_Math). Every glyph gets its own x from
 # KaTeX's advance widths, so spacing does not depend on the viewer's text engine. Prose words (rare) use the sans font.
 MATH_WORDS = {"sin", "cos", "tan", "cot", "sec", "csc", "ln", "log", "exp", "lim", "max", "min", "Re", "Im", "mod"}
+# Units are upright text right after a number (KaTeX: \\text{cm}); a bare m or s elsewhere is a variable.
+_UNITS = {"mm", "cm", "m", "km", "g", "kg", "s", "ms", "min", "h", "L", "mL", "N", "J", "W", "Pa", "rad"}
 _STOP = {"is", "of", "to", "in", "on", "at", "or", "and", "not", "the", "for", "cut", "if", "by", "as"}
 _M = TOKENS["math"]
 _ADV = TOKENS["advanceEm"]
@@ -208,6 +210,14 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
         if space and (prose or prev_prose) and prev is not None:
             cx += 0.28 * size
         space = False
+        before = next((q for q in reversed(pieces[:n]) if not q.isspace()), "")
+        if letters in _UNITS and before[-1:].isdigit():  # a unit after a number: upright, with a normal space
+            cx += 0.25 * size
+            for ch in letters:
+                items.append((cx, 0, ch, size, "m"))
+                cx += _advance(ch, size, False)
+            prev, prev_prose = "word", False
+            continue
         if piece[0] in "^_" and len(piece) > 1 or piece[0] in "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ₀₁₂₃₄₅₆₇₈₉₋₊":
             if piece[0] == "^":
                 body, up = piece[1:].strip("()"), True
