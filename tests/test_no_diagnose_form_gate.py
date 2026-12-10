@@ -149,7 +149,7 @@ def test_legacy_diagnose_items_match_pinned_fingerprints() -> None:
         "The student made a mistake solving $2x+1=7$. What is $x$?",
         "The student made an error solving $2x+1=7$. What is $x$?",
         "WHICH STEP did the student get wrong? Solve $2x+1=7$.",
-        "Solve $2x+1=7$.\nStep 2: $2x=6$\nStep 3: $x=3$",
+        "Solve $2x+1=7$.\nStep 2: $2x=6$\nStep 3: $x=3$\nWhich step is wrong?",
     ],
     ids=[
         "which-line",
@@ -217,7 +217,7 @@ def test_ordinary_maths_prompts_are_not_flagged(prompt: str) -> None:
         "The student made two mistakes in the working. How many lines are fine?",
         "Locate the earliest error in the solution of $2x+1=7$.",
         "Enter the number of the incorrect move in the work below.",
-        "Line 1 \u2014 $2x=6$\nLine 2 \u2014 $x=3$",
+        "Line 1 \u2014 $2x=6$\nLine 2 \u2014 $x=3$\nWhich line is wrong?",
         "Line 1: add $3$.\nLine 2: this step is wrong. Which one?",
         "\u0e1c\u0e34\u0e14\u0e17\u0e35\u0e48\u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e44\u0e2b\u0e19",
         "\u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e43\u0e14\u0e1c\u0e34\u0e14",
@@ -244,14 +244,46 @@ def test_easy_diagnose_rewordings_are_flagged(prompt: str) -> None:
     assert ai_drill_ingest.diagnose_wording_match(prompt) is not None, prompt
 
 
-def test_two_equation_step_scaffold_is_rejected() -> None:
-    prompt = "Step 1: Let $x = 5$.\nStep 2: Then $y = 2x + 1$.\nFind $y$."
-    assert ai_drill_ingest.diagnose_wording_match(prompt) is not None
-
-
-def test_one_equation_step_scaffold_passes() -> None:
-    prompt = "Step 1: Let $x = 5$.\nStep 2: Compute twice $x$ plus one.\nFind the result."
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Line 1: $y = 2x + 1$\nLine 2: $y = -x + 4$\nAt what $x$ do the lines intersect?",
+        "Step 1: Let $w$ = width.\nStep 2: Then length = $w + 3$. Find the area.",
+        "Which step size gives the smaller rounding error?",
+        "Which line of best fit has the smaller total error?",
+        "Line 1: measured 12.1 cm\nLine 2: true 12.0 cm\nFind the percent error.",
+        "Step 1: Expand.\nStep 2: Combine.\nAvoid a sign error.",
+        "Step 1: Let $x = 5$.\nStep 2: Then $y = 2x + 1$.\nFind $y$.",
+    ],
+    ids=["system", "scaffold-two-equals", "step-size", "best-fit", "percent-error", "sign-error", "two-equation-steps"],
+)
+def test_equation_scaffolds_and_error_words_pass(prompt: str) -> None:
     assert ai_drill_ingest.diagnose_wording_match(prompt) is None
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "The error is in which line?",
+        "Enter 1 if the bad step is (a)",
+        "which equation is the first false one?",
+        "At which stage does the reasoning fail?",
+        "\u0e04\u0e33\u0e19\u0e27\u0e13\u0e1c\u0e34\u0e14\u0e43\u0e19\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e17\u0e35\u0e48\u0e40\u0e17\u0e48\u0e32\u0e44\u0e23",
+        "Ploy blundered in one move. Enter the number of that move.",
+        "Line 1: $2x=6$\nLine 2: $x=4$\nLine 3: $x+1=5$\nWhich line is wrong?",
+    ],
+    ids=[
+        "error-in-which",
+        "bad-step",
+        "first-false",
+        "stage-fails",
+        "thai-wrong-in-line",
+        "blundered",
+        "worked-lines-question",
+    ],
+)
+def test_more_diagnose_rewordings_are_flagged(prompt: str) -> None:
+    assert ai_drill_ingest.diagnose_wording_match(prompt) is not None
 
 
 def test_error_message_names_the_matched_phrase() -> None:

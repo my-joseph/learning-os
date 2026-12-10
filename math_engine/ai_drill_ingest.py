@@ -297,11 +297,24 @@ def is_find_the_flaw(prob: Dict[str, Any]) -> bool:
 # "A scale made an error of 0.4 kg", "The delivery went wrong") passes.
 _WORK = r"(?:solution|work|working|steps?|lines?|derivation|calculation|reasoning|simplification)"
 _ERR_WORD = r"(?:wrong|errors?|incorrect|mistakes?|invalid)"
+_WRONG_PREDICATE = (
+    r"(?:(?:is|are|was|were)\s+(?:the\s+)?(?:first\s+)?(?:wrong|incorrect|erroneous|invalid|faulty|false)\b"
+    r"|(?:contains?|has|have|had|shows?|makes?|made|introduces?)\s+(?:an?\s+|the\s+)?(?:first\s+|earliest\s+)?"
+    r"(?:errors?|mistakes?|slips?|flaws?|wrong|incorrect)\b)"
+)
 _DIAGNOSE_PHRASES: Tuple[re.Pattern, ...] = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
         # "Which line/step/lines/of the steps ... is wrong"
-        rf"which\s+(?:of\s+the\s+)?(?:lines?|steps?)\b[^?.\n]*\b{_ERR_WORD}\b",
+        # (the error word must be the predicate: "which line has the smaller error" passes)
+        rf"which\s+(?:of\s+the\s+)?(?:lines?|steps?)(?:\s+(?:of|in)\s+the\s+{_WORK})?\s+{_WRONG_PREDICATE}",
+        r"\bwhich\s+(?:of\s+the\s+)?(?:lines?|steps?)\s+(?:did|does|do)\b[^?.\n]*\b(?:wrong|incorrect)\b",
+        r"\b(?:errors?|mistakes?)\s+is\s+in\s+which\b",
+        r"\bbad\s+(?:steps?(?!\s+size)|lines?|moves?)\b",
+        r"\bfirst\s+false\b",
+        r"\b(?:which|what)\s+(?:stage|step|line|move|equation)\s+(?:does|did)\b[^?.\n]*\b(?:fail|break)",
+        r"\bblundered\s+(?:in|at|on)\b",
+        r"ผิดใน(?:บรรทัด|ขั้นตอน)ที่เท่าไร",
         # "the first wrong ...", "the incorrect move", "wrong step"
         r"\bfirst\s+(?:wrong|incorrect|erroneous|faulty)\b",
         r"\b(?:wrong|incorrect|erroneous)\s+(?:lines?|steps?|moves?)\b",
@@ -321,7 +334,15 @@ _DIAGNOSE_PHRASES: Tuple[re.Pattern, ...] = tuple(
     )
 )
 _SHOWN_WORK_N_RE = re.compile(r"^[ \t]*(?:line|step)[ \t]*\d+[ \t]*[:\-–—]", re.IGNORECASE | re.MULTILINE)
-_SHOWN_WORK_ERR_CUE_RE = re.compile(r"\b(?:wrong|errors?|incorrect|mistakes?|invalid|slips?|flaws?)\b", re.IGNORECASE)
+# A Line N:/Step N: block is diagnose form only when the prompt also asks which line/step/stage is wrong.
+_SHOWN_WORK_QUESTION_RE = re.compile(
+    r"\b(?:which|what)\s+(?:one|(?:of\s+the\s+)?(?:lines?|steps?|stages?|moves?|equations?))\b[^?.\n]*"
+    r"\b(?:wrong|incorrect|erroneous|invalid|false|faulty|errors?|mistakes?)\b"
+    r"|\b(?:wrong|incorrect|erroneous|faulty|false)\s+(?:one|line|step|stage|move|equation)\b"
+    r"|\b(?:line|step|stage|move|equation)\s+(?:is|was)\s+(?:wrong|incorrect|erroneous|invalid|false|faulty)\b"
+    r"|\b(?:errors?|mistakes?|slips?|flaws?)\s+(?:is\s+)?(?:in|on|at)\s+(?:line|step|stage)\b",
+    re.IGNORECASE,
+)
 
 
 def diagnose_wording_match(prompt: str) -> Optional[str]:
@@ -330,13 +351,12 @@ def diagnose_wording_match(prompt: str) -> Optional[str]:
         found = pattern.search(prompt)
         if found:
             return f"prompt wording '{' '.join(found.group(0).split())[:60]}'"
-    lines = [ln for ln in prompt.splitlines() if _SHOWN_WORK_N_RE.match(ln)]
-    if lines:
-        if sum("=" in ln for ln in lines) >= 2:
-            return "shown work lines ('Line N:' / 'Step N:' with 2 or more equations)"
-        cue = _SHOWN_WORK_ERR_CUE_RE.search(prompt)
-        if cue:
-            return f"shown work lines ('Line N:' / 'Step N:') with error cue '{cue.group(0)}'"
+    if _SHOWN_WORK_N_RE.search(prompt):
+        question = _SHOWN_WORK_QUESTION_RE.search(prompt)
+        if question:
+            return (
+                f"shown work lines ('Line N:' / 'Step N:') with question '{' '.join(question.group(0).split())[:60]}'"
+            )
     return None
 
 
