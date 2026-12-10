@@ -162,6 +162,8 @@ def plain(text: Any) -> str:
 # function names upright (KaTeX_Main), single-letter variables italic (KaTeX_Math). Every glyph gets its own x from
 # KaTeX's advance widths, so spacing does not depend on the viewer's text engine. Prose words (rare) use the sans font.
 MATH_WORDS = {"sin", "cos", "tan", "cot", "sec", "csc", "ln", "log", "exp", "lim", "max", "min", "Re", "Im", "mod"}
+# Units are upright text right after a number (KaTeX: \\text{cm}); a bare m or s elsewhere is a variable.
+_UNITS = {"mm", "cm", "m", "km", "g", "kg", "s", "ms", "min", "h", "L", "mL", "N", "J", "W", "Pa", "rad"}
 _STOP = {"is", "of", "to", "in", "on", "at", "or", "and", "not", "the", "for", "cut", "if", "by", "as"}
 _M = TOKENS["math"]
 _ADV = TOKENS["advanceEm"]
@@ -183,6 +185,27 @@ def _advance(ch: str, size: float, italic: bool) -> float:
     return _ADV["italic" if italic else "main"].get(ch, 0.5) * size
 
 
+def _unit_context(pieces: list[str], n: int, unit_at: set[int]) -> bool:
+    """Is the letter run at `pieces[n]` a unit? It is when it follows a plain number (digits, a decimal point, a
+    minus), not a subscript, superscript or variable (`2h`, `r^2h`, `x_1 m` keep a variable). A single-letter unit
+    needs a space after the number (`5 m`; `2h` is 2 times h); `5cm` needs none. `m/s`: the s after `m/` is a unit."""
+    gap = n - 1
+    spaced = gap >= 0 and pieces[gap].isspace()
+    if spaced:
+        gap -= 1
+    if gap >= 1 and pieces[gap] == "/" and (gap - 1) in unit_at:
+        return True
+    start = gap
+    while start >= 0 and (len(pieces[start]) == 1 and (pieces[start].isdigit() or pieces[start] == ".")):
+        start -= 1
+    if start == gap:  # no digits right before
+        return False
+    lead = pieces[start] if start >= 0 else ""
+    if lead and (lead[-1].isalpha() or lead[0] in "_^" or lead[-1] == "\u0304"):
+        return False  # x2 m, r^12 m: the digits belong to a name or an exponent
+    return spaced or len(pieces[n].rstrip("\u0304")) > 1
+
+
 def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
     """Glyph positions of one unicode math string: (items, total width)."""
     items: list[Item] = []
@@ -191,6 +214,7 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
     words = [w.rstrip("\u0304") for w in pieces if w and w[0].isalpha()]
     # a label with a real word in it is prose; without one, a short run such as lw, bh, xy is a product of variables
     wordy = any(w.isascii() and w not in MATH_WORDS and (len(w) >= 4 or w.lower() in _STOP) for w in words)
+    unit_at: set[int] = set()
     for n, piece in enumerate(pieces):
         nxt = pieces[n + 1] if n + 1 < len(pieces) else ""
         if piece.isspace():
@@ -208,6 +232,14 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
         if space and (prose or prev_prose) and prev is not None:
             cx += 0.28 * size
         space = False
+        if letters in _UNITS and _unit_context(pieces, n, unit_at):  # a unit after a number: upright, normal space
+            unit_at.add(n)
+            cx += 0.25 * size
+            for ch in letters:
+                items.append((cx, 0, ch, size, "m"))
+                cx += _advance(ch, size, False)
+            prev, prev_prose = "word", False
+            continue
         if piece[0] in "^_" and len(piece) > 1 or piece[0] in "⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ₀₁₂₃₄₅₆₇₈₉₋₊":
             if piece[0] == "^":
                 body, up = piece[1:].strip("()"), True

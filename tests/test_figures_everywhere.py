@@ -1005,3 +1005,45 @@ def test_sign_after_a_binary_operator_is_unary():
     g = [(dx, t) for dx, _dy, t, _k in _glyphs("x - -3")[0]]
     first_gap = next(dx for dx, t in g if t == "\u2212" and dx > 5)  # sanity: the glyphs exist
     assert first_gap > 0
+
+
+def test_units_after_a_number_are_upright_with_a_space():
+    from math_engine.figure_svg import _advance
+
+    for label, unit in (("5 cm", "c"), ("12 km", "k"), ("5cm", "c"), ("3 kg", "k"), ("40 mL", "m")):
+        g = _glyphs(label)[0]
+        kinds = {t: k for _dx, _dy, t, k in g}
+        assert kinds[unit] == "m", (label, g)  # upright, not the italic variable
+        digit_end = max(dx + _advance(t, 17, False) for dx, _dy, t, _k in g if t.isdigit())
+        unit_dx = next(dx for dx, _dy, t, _k in g if t == unit)
+        assert unit_dx - digit_end >= 17 * 0.24, (label, unit_dx - digit_end)  # a normal space
+
+
+def test_variables_and_plain_numbers_are_unchanged_by_the_unit_rule():
+    assert all(k == "i" for _dx, _dy, t, k in _glyphs("lw")[0] if t in "lw")
+    assert next(k for _dx, _dy, t, k in _glyphs("m + s")[0] if t == "m") == "i"  # bare m or s stays a variable
+    g = [(dx, t, k) for dx, _dy, t, k in _glyphs("x = 5")[0]]
+    assert [t for _dx, t, _k in g] == ["x", "=", "5"] and g[0][2] == "i" and g[2][2] == "m"
+
+
+def _kind_of(label, ch, nth=0):
+    return [k for _dx, _dy, t, k in _glyphs(label)[0] if t == ch][nth]
+
+
+def test_unit_needs_a_plain_number_before_it():
+    # a variable next to a digit, an exponent or a subscript stays an italic variable
+    assert _kind_of("A = 2h", "h") == "i"
+    assert _kind_of("t = 3s", "s") == "i"
+    assert _kind_of(r"V = \pi r^2h", "h") == "i"
+    assert _kind_of("x_1 m", "m") == "i"
+    assert _kind_of("x2 m", "m") == "i"
+    # a unit after a number is upright
+    assert _kind_of("5 m", "m") == "m"
+    assert _kind_of("3 s", "s") == "m"
+    assert _kind_of("5cm", "c") == "m"
+    assert _kind_of("40mL", "L") == "m"
+    assert _kind_of("-2.5 kg", "k") == "m"
+
+
+def test_rate_unit_m_per_s_is_upright_on_both_sides_of_the_slash():
+    assert _kind_of("2 m/s", "m") == "m" and _kind_of("2 m/s", "s") == "m"
