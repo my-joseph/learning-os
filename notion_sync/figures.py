@@ -155,7 +155,11 @@ def centred_figure_image(block: dict, children_of: Callable[[dict], list[dict]])
     if len(columns) != 3 or any(c.get("type") != "column" for c in columns):
         return None
     ratios = [(c.get("column") or {}).get("width_ratio") for c in columns]
-    if any(not isinstance(r, (int, float)) or abs(r - want) > 1e-3 for r, want in zip(ratios, CENTRE_RATIOS)):
+    # A read-back may leave `width_ratio` out: then the structure below decides. A ratio that is present must match.
+    if any(
+        r is not None and (not isinstance(r, (int, float)) or abs(r - want) > 1e-3)
+        for r, want in zip(ratios, CENTRE_RATIOS)
+    ):
         return None
     left, middle, right = (children_of(c) or [] for c in columns)
     if not (len(left) == len(right) == len(middle) == 1):

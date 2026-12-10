@@ -13,6 +13,11 @@ from math_engine.figure_builder import (
 )
 
 
+def _visible(svg: str) -> str:
+    """The text a viewer reads from an SVG: no style block, no tags, no spaces (spaces are glyph positions)."""
+    return re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", re.sub(r"<style>.*?</style>", "", svg, flags=re.S)))
+
+
 class TestFigureBuilder(unittest.TestCase):
     def test_rectangle_figure_spec(self):
         fig = build_rectangle_figure(12, 5, label_w="12\\text{ m}", label_h="5\\text{ m}")
@@ -24,7 +29,9 @@ class TestFigureBuilder(unittest.TestCase):
         svg = figure_to_svg(fig)
         self.assertIn("<svg", svg)
         self.assertIn("<polygon", svg)
-        self.assertIn("12 m", re.sub(r"<[^>]+>", "", svg))  # LaTeX labels become plain text (tspans) for Notion
+        self.assertIn(
+            "12m", _visible(svg)
+        )  # LaTeX labels become glyph tspans for Notion (spaces are placed, not typed)
 
     def test_right_triangle_figure_spec(self):
         fig = build_right_triangle_figure(6, 8, label_hypot="10")
@@ -50,7 +57,7 @@ class TestFigureBuilder(unittest.TestCase):
         self.assertTrue(fig["grid"])
         self.assertEqual(len(fig["plots"]), 3)  # 2 dashed projections + 1 point
         svg = figure_to_svg(fig)
-        self.assertIn("P(3, 4)", re.sub(r"<[^>]+>", "", svg))
+        self.assertIn("P(3,4)", _visible(svg))
 
     def test_cartesian_line_figure_spec(self):
         fig = build_cartesian_line_figure(2, -4, x_range=(-4, 6), y_range=(-6, 8))
