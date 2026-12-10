@@ -156,10 +156,9 @@ def _check_math_blocks(blocks: list[dict]) -> list[tuple[str, str]]:
 def _fetch_blocks_for_audit(pid: str, token: str, *, fetch_children: bool) -> list[dict]:
     """Fetch top-level blocks; for MTH-/PHY- pages also load nested children outside My Implementation."""
     from notion_sync.client import get_all_blocks
+    from notion_sync.figures import WRAPPER_TYPES
 
     blocks = get_all_blocks(pid, token)
-    if not fetch_children:
-        return blocks
 
     def attach_children(items: list[dict]) -> None:
         for b in items:
@@ -168,6 +167,8 @@ def _fetch_blocks_for_audit(pid: str, token: str, *, fetch_children: bool) -> li
             btype = b.get("type", "")
             if btype in ("code", "equation", "image", "child_page", "child_database"):
                 continue
+            if not fetch_children and btype not in WRAPPER_TYPES:
+                continue  # without full loading only the figure centring wrapper is opened
             kids = get_all_blocks(b["id"], token)
             b.setdefault(btype, {})["children"] = kids
             attach_children(kids)
@@ -228,9 +229,9 @@ def _common(blocks: list[dict], props: dict, required_props: tuple[str, ...], wa
         found.append(("FAIL", "no callout at the top (objective, prerequisites, resource)"))
     elif not any(r.get("type") == "mention" for r in _rich(callouts[0])):
         found.append(("WARN", "top callout has no page mentions; write prerequisites and the Resource as [[CODE]]"))
-    from notion_sync.figures import check_plain_math
+    from notion_sync.figures import check_plain_math, images_in_order
 
-    for n, img in enumerate([b for b in blocks if b.get("type") == "image"], 1):
+    for n, (_, img) in enumerate(images_in_order(blocks, _children_of), 1):
         cap = img.get("image", {}).get("caption", [])
         plain = "".join(r.get("plain_text", "") for r in cap if r.get("type") == "text")
         try:
@@ -257,6 +258,8 @@ def _has_code_block(blocks: list[dict]) -> bool:
 
 
 def audit_unit(blocks: list[dict], props: dict, *, prg: bool = False) -> list[tuple[str, str]]:
+    from notion_sync.figures import images_in_order
+
     wanted = PRG_UNIT_SECTIONS if prg else UNIT_SECTIONS
     found = _common(blocks, props, UNIT_PROPS, wanted)
     secs = sections(blocks)
@@ -264,7 +267,7 @@ def audit_unit(blocks: list[dict], props: dict, *, prg: bool = False) -> list[tu
     if prg:
         if core and not _has_code_block(core):
             found.append(("WARN", "no code block in section 1; add a runnable snippet or trace"))
-    elif core and not any(b.get("type") == "image" for b in core):
+    elif core and not images_in_order(core, _children_of):
         found.append(
             (
                 "WARN",
