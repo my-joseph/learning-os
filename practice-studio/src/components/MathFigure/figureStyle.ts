@@ -34,10 +34,10 @@ export const LAB = {
 } as const;
 
 export const LAB_THEMES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
-  indigo: { line: "#4f46e5", ink: "#4338ca", fill: 0.14 },
-  emerald: { line: "#059669", ink: "#047857", fill: 0.14 },
-  amber: { line: "#d97706", ink: "#b45309", fill: 0.16 },
-  rose: { line: "#e11d48", ink: "#be123c", fill: 0.14 },
+  indigo: { line: "#4f46e5", ink: "#4338ca", fill: 0.15 },
+  emerald: { line: "#059669", ink: "#047857", fill: 0.15 },
+  amber: { line: "#d97706", ink: "#b45309", fill: 0.15 },
+  rose: { line: "#e11d48", ink: "#be123c", fill: 0.15 },
 };
 
 export function labTheme(theme: FigureTheme | undefined) {
@@ -86,9 +86,12 @@ export function isDroppedNote(note: string | undefined): boolean {
 }
 
 /** A spec colour (theme name, hex, or "currentColor") as a drawn colour; the theme line colour by default. */
-export function resolveColor(color: string | undefined, theme: FigureTheme | undefined): string {
+export function resolveColor(color: string | undefined, theme: FigureTheme | undefined, dashed = false): string {
   if (!color || color === "currentColor") return labTheme(theme).line;
-  if (color === "#94a3b8") return LAB.mid; // old slate helper lines: the Lab dashed-helper grey
+  // Legacy builder colours (same map as math_engine/figure_svg.py): slate helper lines are mid when dashed, edge when solid.
+  if (color === "#94a3b8") return dashed ? LAB.mid : LAB.edge;
+  if (color === "#6366f1") return LAB_THEMES.indigo.line;
+  if (color === "#ea580c") return LAB_THEMES.amber.line;
   if (color in LAB_THEMES) return LAB_THEMES[color as FigureTheme].line;
   return color;
 }

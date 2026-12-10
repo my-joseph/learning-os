@@ -107,7 +107,11 @@ assert.equal(tickText(-4), "−4");
 assert.equal(tickText(2.5), "2.5");
 assert.equal(dashOf("9 9"), "1.5 3");
 assert.equal(dashOf(undefined), undefined);
-assert.equal(tint("#4f46e5", 0.14), "#e6e5fb");
+assert.equal(tint("#4f46e5", 0.15), "#e5e3fb");
+assert.equal(resolveColor("#94a3b8", "indigo", true), LAB.mid);
+assert.equal(resolveColor("#94a3b8", "indigo"), LAB.edge);
+assert.equal(resolveColor("#6366f1", "rose"), "#4f46e5");
+assert.equal(resolveColor("#ea580c", "rose"), "#d97706");
 assert.equal(resolveColor("amber", "indigo"), "#d97706");
 assert.equal(resolveColor(undefined, "rose"), "#e11d48");
 // Chevron: two 7px arms at ±150° from the tip.

@@ -119,7 +119,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 key={`poly-${idx}`}
                 points={ptsStr}
                 {...LINE_PROPS}
-                stroke={resolveColor(shape.stroke, spec.theme)}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
                 fill={shape.fill ? fillColor : "none"}
                 strokeDasharray={dashOf(shape.strokeDasharray)}
               />
@@ -131,7 +131,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
             const p2 = getPt(shape.to);
             if (!p1 || !p2) return null;
 
-            const segColor = resolveColor(shape.stroke, spec.theme);
+            const segColor = resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray);
 
             return (
               <g key={`seg-${idx}`}>
@@ -167,7 +167,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 cy={center[1]}
                 r={rSvg}
                 {...LINE_PROPS}
-                stroke={resolveColor(shape.stroke, spec.theme)}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
                 fill={shape.fill ? fillColor : "none"}
                 strokeDasharray={dashOf(shape.strokeDasharray)}
               />
@@ -188,7 +188,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 rx={rxSvg}
                 ry={rySvg}
                 {...LINE_PROPS}
-                stroke={resolveColor(shape.stroke, spec.theme)}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
                 fill={shape.fill ? fillColor : "none"}
                 strokeDasharray={dashOf(shape.strokeDasharray)}
               />

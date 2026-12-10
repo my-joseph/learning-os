@@ -534,8 +534,8 @@ const PlotRenderer: React.FC<{
   toSvgY: (yw: number) => number;
   defaultColor: string;
 }> = ({ plot, theme, xMin, xMax, toSvgX, toSvgY, defaultColor }) => {
-  const line = (color?: string) => ({
-    stroke: resolveColor(color, theme) || defaultColor,
+  const line = (color?: string, dashed = false) => ({
+    stroke: resolveColor(color, theme, dashed) || defaultColor,
     ...LINE_PROPS,
   });
 
@@ -571,7 +571,7 @@ const PlotRenderer: React.FC<{
       ""
     );
 
-    return <path d={pathD} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
+    return <path d={pathD} {...line(plot.color, !!plot.strokeDasharray)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
   }
 
   if (plot.type === "curve") {
@@ -579,7 +579,7 @@ const PlotRenderer: React.FC<{
     const d = plot.points
       .map(([x, y], i) => `${i === 0 ? "M" : "L"} ${toSvgX(x)} ${toSvgY(y)}`)
       .join(" ");
-    return <path d={d} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
+    return <path d={d} {...line(plot.color, !!plot.strokeDasharray)} strokeDasharray={dashOf(plot.strokeDasharray)} />;
   }
 
   if (plot.type === "segment") {
@@ -592,7 +592,7 @@ const PlotRenderer: React.FC<{
 
     return (
       <g>
-        <line x1={ax} y1={ay} x2={bx} y2={by} {...line(plot.color)} strokeDasharray={dashOf(plot.strokeDasharray)} />
+        <line x1={ax} y1={ay} x2={bx} y2={by} {...line(plot.color, !!plot.strokeDasharray)} strokeDasharray={dashOf(plot.strokeDasharray)} />
         {plot.arrow && <path d={chevronPath(bx, by, Math.atan2(by - ay, bx - ax))} {...line(plot.color)} />}
       </g>
     );
