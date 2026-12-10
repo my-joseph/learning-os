@@ -950,3 +950,19 @@ def test_axes_crossing_away_from_origin_label_both_values():
     fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3, vlines="10")
     labels = _tick_values(figure_to_svg(fig))
     assert labels.count(2) == 2 and labels.count(0) == 1  # x crossing "2" plus the y tick 2; y crossing "0"
+
+
+def test_origin_zero_stays_clear_of_the_line_y_equals_x():
+    import math
+    import re
+
+    fig = fb.build_function_graph_figure("x", x_min=-5, x_max=5, y_min=-5, y_max=5)
+    svg = figure_to_svg(fig)
+    zeros = re.findall(r'<text class="tick" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">0</text>', svg)
+    assert len(zeros) == 1
+    x, y, anchor = float(zeros[0][0]), float(zeros[0][1]) - 4, zeros[0][2]
+    ox, oy = (56 + 440) / 2, (36 + 336) / 2  # the plot centre: where the axes cross
+    gx = x + (-3.5 if anchor == "end" else 3.5)  # the glyph centre, about 7px wide
+    slope = 300 / 384  # screen pixels of y per pixel of x on the line y = x (5:4 plot)
+    dist = abs((gx - ox) * slope + (y - oy)) / math.hypot(slope, 1)
+    assert dist > 7, (gx, y, dist)  # the line must not cross the "0"

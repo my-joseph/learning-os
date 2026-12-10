@@ -1,5 +1,5 @@
 {
-  "_doc": "Figure style 'Lab' tokens. Source of truth for math_engine/figure_svg.py; the Studio MathFigure imports the same values. Rules: rules/03_stem.md section 3.",
+  "_doc": "Figure style 'Lab' tokens. Source of truth for math_engine/figure_svg.py; the Studio mirrors it in practice-studio/src/components/MathFigure/figureStyle.ts, and a parity test fails when they differ. Rules: rules/03_stem.md section 3.",
   "size": {"width": 480, "height": 384},
   "color": {
     "plate": "#ffffff",

@@ -809,12 +809,34 @@ def _cartesian(fig: dict, stroke: str, fill: str, w: int, h: int) -> str:
                 cands.reverse()
             box, anchor = best(cands)
             out.append(_tick_text(box[2] if anchor == "end" else box[0], ty, v, anchor))
-        # where the axes cross: one "0" at a real origin, else the crossing value of each axis
+
+        # where the axes cross: one "0" at a real origin, else the crossing value of each axis.
+        # Each number takes the corner of the crossing (not on an axis) that is furthest from the curve.
+        def corner(v: float, vert: str):
+            nw = num_width(v)
+            cy_ = oy + 12 if vert == "b" else oy - 12
+            cands = []
+            for side in ("l", "r"):
+                bx = (ox - 8 - nw, ox - 8) if side == "l" else (ox + 8, ox + 8 + nw)
+                cands.append(((bx[0], cy_ - 7, bx[1], cy_ + 7), side))
+            box, side = best(cands)
+            out.append(_tick_text(box[2] if side == "l" else box[0], cy_, v, "end" if side == "l" else "start"))
+
         if abs(cross_x) < 1e-9 and abs(cross_y) < 1e-9:
-            out.append(_tick_text(ox - 8, oy + 12, 0, "end"))
+            below = [
+                ((ox - 8 - num_width(0), oy + 5, ox - 8, oy + 19), "bl"),
+                ((ox + 8, oy + 5, ox + 8 + num_width(0), oy + 19), "br"),
+            ]
+            above = [
+                ((ox - 8 - num_width(0), oy - 19, ox - 8, oy - 5), "al"),
+                ((ox + 8, oy - 19, ox + 8 + num_width(0), oy - 5), "ar"),
+            ]
+            box, where = best(below + above)
+            left = where[1] == "l"
+            out.append(_tick_text(box[2] if left else box[0], (box[1] + box[3]) / 2, 0, "end" if left else "start"))
         else:
-            out.append(_tick_text(ox - 8, oy + 12, cross_x, "end"))
-            out.append(_tick_text(ox - 8, oy - 12, cross_y, "end"))
+            corner(cross_x, "b")
+            corner(cross_y, "a")
 
     lines: list[str] = []
     top_layer: list[str] = []
