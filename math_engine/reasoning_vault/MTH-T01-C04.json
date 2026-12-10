@@ -177,7 +177,7 @@
       "archetypeKey": "c04-mixed-number-regrouping-subtraction",
       "level": 3,
       "name": "Mixed Number Subtraction with Denominator Regrouping",
-      "coreConcept": "Subtracting fractional values requiring decomposition of whole integer units into equivalent fractional parts. L3 problem form: show a worked solution that makes the mistake 'Adding instead of subtracting the fractional lengths (tag `c04-subtraction-inversion-on-regrouping`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Subtracting fractional values requiring decomposition of whole integer units into equivalent fractional parts.",
       "mentalModel": [
         "1. Express measurements as improper fractions or regrouped mixed units.",
         "2. Subtract numerators over the common denominator.",
@@ -205,13 +205,14 @@
         "carpentry_timber_beam_trimming"
       ],
       "unitCode": "MTH-T01-C04-U01",
-      "figureNone": "Fraction arithmetic; the work is symbolic and a picture adds nothing."
+      "figureNone": "Fraction arithmetic; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: reverse with a real measurement limit (the largest piece that can be cut from a stock length, so a regrouped candidate longer than the stock is ruled out); a bolted-on fit clause is rejected, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c04-complex-fraction-simplification",
       "level": 3,
       "name": "Complex Fraction Compound Reduction",
-      "coreConcept": "Simplifying rational expressions where both numerator and denominator contain fractions: (a/b) / (c/d) = (ad) / (bc). L3 problem form: show a worked solution that makes the mistake 'Multiplying directly without inverting the denominator fraction (tag `c04-nested-fraction-inversion-slip`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Simplifying rational expressions where both numerator and denominator contain fractions: (a/b) / (c/d) = (ad) / (bc).",
       "mentalModel": [
         "1. Identify the primary division bar separating numerator and denominator fractions.",
         "2. Multiply the numerator fraction by the reciprocal of the denominator fraction.",
@@ -239,7 +240,8 @@
         "electrical_network_conductance_ratio"
       ],
       "unitCode": "MTH-T01-C04-U05",
-      "figureNone": "Fraction arithmetic; the work is symbolic and a picture adds nothing."
+      "figureNone": "Fraction arithmetic; the work is symbolic and a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: strategy=choose: simplify by invert-and-multiply or by clearing the inner denominators with their common multiple, in a prompt that offers a longer route that also works."
     },
     {
       "archetypeKey": "c04-fraction-one-step-linear-equation",

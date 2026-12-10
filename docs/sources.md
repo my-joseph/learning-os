@@ -101,7 +101,7 @@ When an item cap leaves eligible pages, the plan records its last selected page 
 
 Plans list carried card IDs before new extraction. A registered chapter in `laterUnit` routes the card to every registered child unit. Gap reports also list existing bridge archetypes for each exact set of bridge candidate units.
 
-Math card levels follow the reasoning move. Direct computation is L1–L2 and chain is L2. Translate and reverse start at L2. Case-check, diagnose, multi-relation, model, and generalise start at L3. Diagnose cards require `flawForm`, an object with source-free `step` and `error` descriptions of the flawed transformation and why it is wrong. Only diagnose cards may use this field. Stored legacy cards remain readable and can be retagged without applying the new move bounds. New extraction batches must meet the current rules.
+Math card levels follow the reasoning move. Direct computation is L1–L2 and chain is L2. Translate and reverse start at L2. Case-check, diagnose, multi-relation, model, and generalise start at L3. Diagnose cards require `flawForm`, an object with source-free `step` and `error` descriptions of the flawed transformation and why it is wrong. Only diagnose cards may use this field. Stored legacy cards remain readable and can be retagged without applying the new move bounds. New extraction batches must meet the current rules. A diagnose card records what the source asks and cannot become a diagnose-form drill problem or Similar (rule of 2026-12-09, `rules/06` §2.3); write it as a compute or reverse problem.
 
 For progress-free audits, pass `--no-progress` to `scripts.source_gap`. The report still lists bridge candidates and leaves their eligibility unassessed.
 

@@ -53,6 +53,7 @@ from math_engine.ai_drill_ingest import (
     validate_step_detail,
 )
 from math_engine.ai_drill_ingest import autofill_problem_figure as autofill_problem_figure
+from math_engine.ai_drill_ingest import has_diagnose_form as has_diagnose_form
 from math_engine.ai_drill_ingest import require_figure_decision as require_figure_decision
 from math_engine.ai_drill_ingest import require_figure_if_declared as require_figure_if_declared
 from math_engine.ai_drill_ingest import validate_against_vault as validate_against_vault
@@ -958,6 +959,11 @@ def reverify_quarantined_variants(
         prob["id"] = vid
         prob.setdefault("verificationLevel", "partial")
         _run_problem_gates(prob, vault_archs, unit_code, active_rules, errors=item_errors)
+        if has_diagnose_form(prob):
+            # Frozen legacy diagnose items may stay in the bank, but restoring one would serve it as a new Similar.
+            item_errors.append(
+                f"[{vid}] Diagnose-form variants stay quarantined: --reverify cannot restore them (rules/06 §2.3)."
+            )
         if "review" not in prob:
             try:
                 validate_review(prob)

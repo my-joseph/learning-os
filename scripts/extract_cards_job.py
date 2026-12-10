@@ -284,7 +284,9 @@ def build_worker_prompt(
             "   - Direct computation can be L1 or L2; reverse and translate start at L2. Case-check, diagnose, "
             "multi-relation, model, and generalise start at L3. Generalise requires an argument, and any card "
             "labelled L5 requires an invented strategy. A case-check must rule out a candidate.",
-            "   - Diagnose must ask the learner to find the first wrong step in given work. Use `flawForm` "
+            "   - Diagnose must ask the learner to find the first wrong step in given work. A diagnose card only "
+            "records what the source asks; it may not become a diagnose-form drill problem or Similar "
+            "(`rules/06` §2.3, rule of 2026-12-09). Use `flawForm` "
             "as an object with two descriptions: `step` names the flawed transformation in the given work, "
             "and `error` explains what makes that transformation wrong. Use at least two words in each. "
             "Do not reproduce any source steps or add `flawForm` to other moves.",

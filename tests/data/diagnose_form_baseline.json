@@ -1,0 +1,94 @@
+{
+  "drills": {
+    "DRL-MTH-T01-C04-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T01-C04-02": [
+      "Q05"
+    ],
+    "DRL-MTH-T01-C04-03": [
+      "Q03"
+    ],
+    "DRL-MTH-T01-C07-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T02-C01-U01-09": [
+      "Q07",
+      "Q09"
+    ],
+    "DRL-MTH-T02-C01-U02-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T02-C01-U03-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T02-C02-U01-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T02-C02-U02-01": [
+      "Q05"
+    ],
+    "DRL-MTH-T02-C02-U03-01": [
+      "Q03"
+    ],
+    "DRL-MTH-T02-C05-U01-01": [
+      "Q05"
+    ]
+  },
+  "variants": {
+    "MTH-T01-C04": [
+      "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-01",
+      "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-02",
+      "VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-03",
+      "VAR-MTH-T01-C04-c04-complex-fraction-simplification-01",
+      "VAR-MTH-T01-C04-c04-complex-fraction-simplification-02",
+      "VAR-MTH-T01-C04-c04-complex-fraction-simplification-03"
+    ],
+    "MTH-T01-C07": [
+      "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-01",
+      "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-02",
+      "VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-03"
+    ],
+    "MTH-T02-C01-U01": [
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-01",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-02",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-03",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-01",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-02",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-03",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-01",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-02",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-03",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-04",
+      "VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-04"
+    ],
+    "MTH-T02-C01-U02": [
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-01",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-02",
+      "VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-03"
+    ],
+    "MTH-T02-C01-U03": [
+      "VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-03"
+    ],
+    "MTH-T02-C02-U01": [
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-01",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-02",
+      "VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-03"
+    ],
+    "MTH-T02-C02-U02": [
+      "VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-01"
+    ],
+    "MTH-T02-C02-U03": [
+      "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03"
+    ],
+    "MTH-T02-C02-U05": [
+      "VAR-MTH-T02-C02-U05-t02-c02-u05-read-and-apply-transformation-03",
+      "VAR-MTH-T02-C02-U05-t02-c02-u05-combine-transformations-03"
+    ],
+    "MTH-T02-C05-U01": [
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-01",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-02",
+      "VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-03"
+    ]
+  }
+}

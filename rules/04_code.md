@@ -69,6 +69,7 @@ Every problem generated must adhere to its archetype structural contract:
    - Must provide a Reproducer Test case reproducing the failure.
    - Must provide Anti-Regression test cases verifying unaffected legacy behavior.
    - Fix must resolve the reproducer test without modifying test suites.
+   - The 2026-12-09 no-diagnose-form rule covers maths only (`rules/06` §2.3). PRG find-the-bug items stay allowed; the math gate in `math_engine/ai_drill_ingest.py` never runs on them.
 3. **Code Tracing Blueprint:**
    - Must provide deterministic multi-step snippet (e.g. event loop queue, closure scope).
    - Must specify exact expected stdout tokens or execution sequence.

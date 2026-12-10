@@ -117,7 +117,7 @@
       "archetypeKey": "c11-fraction-clearing-lcd",
       "level": 3,
       "name": "Clearing Fractions in Linear Equations via LCD Multiplication",
-      "coreConcept": "Multiply every term on both sides by the least common denominator to convert rational coefficients to integers. L3 problem form: show a worked solution that makes the mistake 'forget to multiply integer term (tag `c11-forget-to-multiply-integer-term-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiply every term on both sides by the least common denominator to convert rational coefficients to integers.",
       "mentalModel": "Rescaling all measurements to a common denominator grid.",
       "governingRelation": "\\text{LCD} \\cdot \\left(\\frac{x}{a} + b\\right) = \\text{LCD} \\cdot c",
       "cognitiveTraps": [
@@ -133,13 +133,14 @@
         "pipe_inflow_reservoir_filling"
       ],
       "unitCode": "MTH-T01-C11-U04",
-      "figureNone": "Linear equations solved symbolically; a picture adds nothing."
+      "figureNone": "Linear equations solved symbolically; a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: reverse (find the constant that makes a given solution work) or strategy=choose (clear with the LCD or isolate first); numeric denominators give no extraneous root, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c11-decimal-clearing-equations",
       "level": 3,
       "name": "Clearing Decimal Coefficients via Powers of Ten",
-      "coreConcept": "Multiply all terms by 10^k corresponding to the greatest number of decimal places to ensure exact integer arithmetic. L3 problem form: show a worked solution that makes the mistake 'unequal decimal shift (tag `c11-unequal-decimal-shift-trap`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Multiply all terms by 10^k corresponding to the greatest number of decimal places to ensure exact integer arithmetic.",
       "mentalModel": "Shifting currency units from dollars to exact cents.",
       "governingRelation": "10^k \\cdot (ax + b) = 10^k \\cdot c",
       "cognitiveTraps": [
@@ -155,7 +156,8 @@
         "sales_tax_billing_calculation"
       ],
       "unitCode": "MTH-T01-C11-U04",
-      "figureNone": "Linear equations solved symbolically; a picture adds nothing."
+      "figureNone": "Linear equations solved symbolically; a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: reverse (find the decimal coefficient that gives a stated solution) or strategy=choose (clear by a power of ten or work in decimals); no natural edge case, so L3 may be unreachable without diagnose-form."
     },
     {
       "archetypeKey": "c11-literal-equations-rearrangement",

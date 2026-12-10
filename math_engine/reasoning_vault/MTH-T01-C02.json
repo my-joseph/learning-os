@@ -211,7 +211,7 @@
       "archetypeKey": "c02-two-variable-formula-evaluation",
       "level": 3,
       "name": "Bivariate Geometric/Physical Formula Evaluation",
-      "coreConcept": "Evaluating multi-variable expressions where distinct parameters govern orthogonal dimensions: P = 2L + 2W. L3 problem form: show a worked solution that makes the mistake 'Summing length and width without doubling, yielding half the perimeter (tag `c02-semi-perimeter-underestimate`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Evaluating multi-variable expressions where distinct parameters govern orthogonal dimensions: P = 2L + 2W.",
       "mentalModel": [
         "1. Map each measured physical input to its assigned variable.",
         "2. Multiply each variable by its respective geometric formula coefficient.",
@@ -239,13 +239,14 @@
         "perimeter_fence_construction"
       ],
       "unitCode": "MTH-T01-C02-U02",
-      "figureNone": "Symbolic expressions and one-step equations; a picture adds nothing."
+      "figureNone": "Symbolic expressions and one-step equations; a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: reverse with check=edge: given the perimeter and one side, find the other, or the largest width within a perimeter budget; a non-positive or over-budget side is ruled out."
     },
     {
       "archetypeKey": "c02-nested-distributive-simplification",
       "level": 3,
       "name": "Nested Distributive and Like Terms Simplification",
-      "coreConcept": "Expanding multiple grouped linear binomials and collecting like terms systematically: a(x + b) + c(x + d). L3 problem form: show a worked solution that makes the mistake 'Adding group coefficients directly to variables without multiplying constants (tag `c02-distributive-coefficient-omission`)'; the prompt shows the work as 'Line N: $...$' lines and the learner picks the first wrong line (answerSpec `choice` with `verify.flaw`; asking for the corrected value lets the learner just recompute, 06 §2.3).",
+      "coreConcept": "Expanding multiple grouped linear binomials and collecting like terms systematically: a(x + b) + c(x + d).",
       "mentalModel": [
         "1. Distribute each external multiplier across its respective binomial group.",
         "2. Group variable terms together and constant terms together.",
@@ -273,7 +274,8 @@
         "telecom_bandwidth_tier_pricing"
       ],
       "unitCode": "MTH-T01-C10-U03",
-      "figureNone": "Symbolic expressions and one-step equations; a picture adds nothing."
+      "figureNone": "Symbolic expressions and one-step equations; a picture adds nothing.",
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose (collect a shared grouped binomial instead of expanding every bracket) or reverse (find the coefficient that makes the like terms cancel); no natural edge case, so the blind solve must tag it L3 or the archetype cannot hold L3 without diagnose-form."
     },
     {
       "archetypeKey": "c02-constrained-perimeter-unknown-model",

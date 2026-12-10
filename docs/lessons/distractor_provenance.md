@@ -20,6 +20,6 @@ The individual `--check` runs also found an unrelated originality failure in `DR
 - Give every wrong choice exactly one `trapTag` from that problem's archetype vault traps. The correct choice has no distractor tag.
 - Make each trap a single, recognizable misconception. Explain the wrong operation in `provenance` and provide an evaluable expression that uses problem givens/constants and produces that option's value. Prose alone does not prove the value.
 - On each choice problem, include a distractor carrying `commonTrapTag`; its value must equal `trapValue`. Derive `trapValue` from the misconception and verify that it differs from the correct answer.
-- For a diagnose/flaw option, provide provenance for every wrong line/value option as well; naming a flaw does not establish how its value was produced.
+- (Legacy) For an existing diagnose/flaw option, provenance is required for every wrong line/value option as well. New items may not be diagnose-form (rules/06 §2.3).
 - Do not use string-only `cognitiveTraps` in a new vault. Store trap objects with a clear misconception description and a SymPy-evaluable `trapFormula`, so the gate can verify the operational result. Existing string-only traps make verification unverifiable.
 - Run `python -m math_engine.ai_drill_ingest --ingest-file <draft.json> --check` and resolve every error and unverifiable warning before review or ingest.
