@@ -557,7 +557,11 @@ def _geometry(fig: dict, stroke: str, fill: str, w: int, h: int) -> str:
             else:
                 nx, ny = _unit(-(y2 - y1), x2 - x1)
                 mx, my = mx + nx * off, my + ny * off
-            out.append(_text(mx, my, lb.get("text", "")))
+            # a label to the left or right of a segment grows away from it, so wide text never touches the line
+            anchor = {"left": "end", "right": "start"}.get(side, "middle")
+            if side in ("left", "right"):
+                mx = (x1 + x2) / 2 + (-10 if side == "left" else 10)
+            out.append(_text(mx, my, lb.get("text", ""), anchor=anchor))
         elif t == "free" and lb.get("coord"):
             x, y = sv(lb["coord"])
             out.append(_text(x, y, lb.get("text", "")))
@@ -594,29 +598,25 @@ def _pt_seg_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: floa
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
-def _skip_tick_label(
+def _tick_cost(
     box: tuple[float, float, float, float],
     dashed_segs: list[tuple[float, float, float, float]],
     label_boxes: list[tuple[float, float, float, float]],
-    axis: str,
-    tick_coord: float,
-    margin: float = 10.0,
-) -> bool:
+    curve_px: list[tuple[float, float]],
+    margin: float = 6.0,
+) -> float:
+    """How bad a spot for a tick number is: collisions with dashed lines or chips, then closeness to the curve.
+    A number is never dropped; the caller takes the cheapest side."""
     left_x, top_y, right_x, bot_y = box
-    cx, cy = (left_x + right_x) / 2, (top_y + bot_y) / 2
+    cost = 0.0
     for x1, y1, x2, y2 in dashed_segs:
-        if _pt_seg_dist(cx, cy, x1, y1, x2, y2) <= margin:
-            return True
-        if axis == "x" and abs(x1 - x2) <= 1.5 and abs(tick_coord - x1) <= margin:
-            if max(y1, y2) >= top_y - 16 and min(y1, y2) <= bot_y + 4:
-                return True
-        if axis == "y" and abs(y1 - y2) <= 1.5 and abs(tick_coord - y1) <= margin:
-            if max(x1, x2) >= left_x - 4 and min(x1, x2) <= right_x + 16:
-                return True
+        pts = [(x1 + (x2 - x1) * k / 12, y1 + (y2 - y1) * k / 12) for k in range(13)]
+        if _box_gap(box, pts) <= margin:
+            cost += 100
     for pl, pt, pr, pb in label_boxes:
         if right_x >= pl - margin and left_x <= pr + margin and bot_y >= pt - margin and top_y <= pb + margin:
-            return True
-    return False
+            cost += 100
+    return cost - min(_box_gap(box, curve_px), 40.0) if curve_px else cost
 
 
 def _box_gap(box: tuple[float, float, float, float], points: list[tuple[float, float]]) -> float:
@@ -701,16 +701,6 @@ def _cartesian(fig: dict, stroke: str, fill: str, w: int, h: int) -> str:
         out.append(_text(ox + 10, ye + 2, labels[1], anchor="start"))
 
     plots = fig.get("plots", [])
-    vlines = [
-        p
-        for p in plots
-        if p.get("type") == "segment" and _dashed(p) and p.get("from", [0, 0])[0] == p.get("to", [0, 0])[0]
-    ]
-    hlines = [
-        p
-        for p in plots
-        if p.get("type") == "segment" and _dashed(p) and p.get("from", [0, 0])[1] == p.get("to", [0, 0])[1]
-    ]
     dashed_segs = [
         (
             sx(p.get("from", [0, 0])[0]),
@@ -741,43 +731,50 @@ def _cartesian(fig: dict, stroke: str, fill: str, w: int, h: int) -> str:
     def num_width(v: float) -> float:
         return len(f"{v:g}") * TOKENS["tick"]["size"] * 0.62 + 2
 
+    def best(cands: list[tuple[tuple[float, float, float, float], str]]):
+        return min(cands, key=lambda c: _tick_cost(c[0], dashed_segs, chip_boxes, curve_px))
+
+    cross_x = min(max(0.0, x0), x1)
+    cross_y = min(max(0.0, y0), y1)
     for v in _ticks(x0, x1, xs):
-        if show_y and abs(sx(v) - ox) < 18 or any(abs(v - p["from"][0]) < xs * 0.04 for p in vlines):
-            continue
-        if abs(v) > 1e-9 or not show_y:
-            tx = sx(v)
-            out.append(
-                f'<path d="M{tx:.1f},{oy - tick:.1f} L{tx:.1f},{oy + tick:.1f}" fill="none" stroke="{EDGE}" {_ln()}/>'
-            )
-            hw = num_width(v) / 2
-            below = (tx - hw, oy + 6, tx + hw, oy + 18)
-            above = (tx - hw, oy - 18, tx + hw, oy - 6)
-            box = below
-            if above[1] > 4 and (below[3] > h - 4 or _box_gap(above, curve_px) > _box_gap(below, curve_px) + 2):
-                box = above
-            if not _skip_tick_label(box, dashed_segs, chip_boxes, "x", tx):
-                out.append(_tick_text(tx, (box[1] + box[3]) / 2, v, "middle"))
+        if show_y and abs(v - cross_x) < 1e-9:
+            continue  # the crossing is labelled below
+        tx = sx(v)
+        out.append(
+            f'<path d="M{tx:.1f},{oy - tick:.1f} L{tx:.1f},{oy + tick:.1f}" fill="none" stroke="{EDGE}" {_ln()}/>'
+        )
+        hw = num_width(v) / 2
+        cands = [((tx - hw, oy + 6, tx + hw, oy + 18), "b")]
+        if oy - 18 > 4:
+            cands.append(((tx - hw, oy - 18, tx + hw, oy - 6), "a"))
+        if cands[0][0][3] > h - 4 and len(cands) > 1:
+            cands.reverse()
+        box, _ = best(cands)
+        out.append(_tick_text(tx, (box[1] + box[3]) / 2, v, "middle"))
     if show_y:
         for v in _ticks(y0, y1, ys):
-            if any(abs(v - p["from"][1]) < ys * 0.04 for p in hlines):
+            if abs(v - cross_y) < 1e-9:
                 continue
-            if abs(v) > 1e-9:
-                ty = sy(v)
-                out.append(
-                    f'<path d="M{ox - tick:.1f},{ty:.1f} L{ox + tick:.1f},{ty:.1f}" fill="none" stroke="{EDGE}" {_ln()}/>'
-                )
-                nw = num_width(v)
-                lbox = (ox - 8 - nw, ty - 7, ox - 8, ty + 7)
-                rbox = (ox + 8, ty - 7, ox + 8 + nw, ty + 7)
-                box, anchor = lbox, "end"
-                if rbox[2] < w - 4 and (lbox[0] < 4 or _box_gap(rbox, curve_px) > _box_gap(lbox, curve_px) + 2):
-                    box, anchor = rbox, "start"
-                if not _skip_tick_label(box, dashed_segs, chip_boxes, "y", ty):
-                    out.append(_tick_text(box[2] if anchor == "end" else box[0], ty, v, anchor))
-        if x0 < 0 < x1 and y0 < 0 < y1:
-            obox = (ox - 8 - 8, oy + 6, ox - 8, oy + 18)
-            if not _skip_tick_label(obox, dashed_segs, chip_boxes, "origin", ox):
-                out.append(_tick_text(ox - 8, (obox[1] + obox[3]) / 2, 0, "end"))
+            ty = sy(v)
+            out.append(
+                f'<path d="M{ox - tick:.1f},{ty:.1f} L{ox + tick:.1f},{ty:.1f}" fill="none" stroke="{EDGE}" {_ln()}/>'
+            )
+            nw = num_width(v)
+            lbox = (ox - 8 - nw, ty - 7, ox - 8, ty + 7)
+            rbox = (ox + 8, ty - 7, ox + 8 + nw, ty + 7)
+            cands = [(lbox, "end")]
+            if rbox[2] < w - 4:
+                cands.append((rbox, "start"))
+            if lbox[0] < 4 and len(cands) > 1:
+                cands.reverse()
+            box, anchor = best(cands)
+            out.append(_tick_text(box[2] if anchor == "end" else box[0], ty, v, anchor))
+        # where the axes cross: one "0" at a real origin, else the crossing value of each axis
+        if abs(cross_x) < 1e-9 and abs(cross_y) < 1e-9:
+            out.append(_tick_text(ox - 8, oy + 12, 0, "end"))
+        else:
+            out.append(_tick_text(ox - 8, oy + 12, cross_x, "end"))
+            out.append(_tick_text(ox - 8, oy - 12, cross_y, "end"))
 
     lines: list[str] = []
     top_layer: list[str] = []

@@ -382,13 +382,32 @@ def test_open_box_sheet_builder_marks_unknown_dimensions():
     assert 'stroke-dasharray="1.5 3"' in svg
 
 
-def test_graph_tick_labels_skip_axis_and_dashed_lines():
+def _tick_values(svg):
+    import re
+
+    return sorted(float(t.replace("\u2212", "-")) for t in re.findall(r'<text class="tick"[^>]*>([^<]+)</text>', svg))
+
+
+def test_graph_tick_labels_are_never_dropped():
     fig = fb.build_function_graph_figure("x", x_min=-4, x_max=6, y_min=-4, y_max=6, vlines="2", hlines="4")
+    labels = _tick_values(figure_to_svg(fig))
+    # every tick number stays, also under the dashed lines; a real origin has one "0"
+    assert labels.count(0) == 1
+    assert {2, 4, 6, -2, -4}.issubset(set(labels))
+
+
+def test_graph_tick_at_dashed_vline_is_kept():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3, vlines="10")
+    labels = _tick_values(figure_to_svg(fig))
+    assert 10 in labels and 12 in labels
+
+
+def test_graph_crossing_value_is_labelled_when_axes_do_not_meet_at_zero():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3)
     svg = figure_to_svg(fig)
-    # The x=0 tick on the x axis (it sits on the y axis) and the labels at dashed x=2 / y=4 are omitted.
-    # Positive tick numbers left: x axis 4, 6; y axis 2, 6; and the single origin 0.
-    labels = sorted(float(t) for t in __import__("re").findall(r'<text class="tick"[^>]*>(\d+(?:\.\d+)?)</text>', svg))
-    assert labels == [0, 2, 4, 6, 6]
+    labels = _tick_values(svg)
+    assert 2 in labels  # the y axis crosses at x = 2, so "2" is shown
+    assert 0 in labels  # the x axis crosses at y = 0
 
 
 def test_figure_builder_default_titles_are_neutral():
@@ -891,3 +910,20 @@ def test_lab_tick_numbers_stay_off_the_curve():
         for m in re.findall(r'<text class="tick" x="([\d.]+)" y="([\d.]+)" text-anchor="middle">([^<]+)</text>', svg)
     }  # text-anchor middle = the x-axis numbers
     assert ys["−4"] < ys["4"]
+
+
+def test_bare_question_mark_gets_equal_relation_spaces():
+    from math_engine.figure_svg import _advance
+
+    glyphs = {t: dx for dx, _dy, t, _k in _glyphs("l = ?")[0]}
+    before = glyphs["="] - (glyphs["l"] + _advance("l", 17, True))
+    after = glyphs["?"] - (glyphs["="] + _advance("=", 17, False))
+    # a "?" is an ordinary symbol, not closing punctuation: the spaces around "=" are equal
+    assert before > 3 and abs(before - after) < 0.5
+
+
+def test_renderer_never_changes_title_case():
+    fig = {"kind": "geometry_2d", "title": "Three-Sided Enclosure", "shapes": [], "labels": []}
+    svg = figure_to_svg(fig)
+    assert "Three-Sided Enclosure" in svg
+    assert "THREE-SIDED" not in svg and "text-transform" not in svg
