@@ -1,3 +1,5 @@
+import { LAB } from "@/components/MathFigure/figureStyle";
+
 export interface PointLabelPlacement {
   x: number;
   y: number;
@@ -28,7 +30,7 @@ function estimateLabelPillWidth(label: string): number {
     .replace(/\\[a-zA-Z]+/g, "X")
     .replace(/[{}]/g, "");
   const charCount = Math.max(1, stripped.trim().length);
-  return Math.min(140, Math.max(36, Math.round(charCount * 7.2 + 14)));
+  return Math.min(170, Math.max(40, Math.round(charCount * 8.4 + 2 * LAB.chipPadX)));
 }
 
 /**
@@ -61,7 +63,7 @@ export function placePointLabel(params: {
   } = params;
 
   const width = estimateLabelPillWidth(label);
-  const height = 22;
+  const height: number = LAB.chipHeight;
 
   let align: "left" | "center" | "right" = "left";
   let left: number;

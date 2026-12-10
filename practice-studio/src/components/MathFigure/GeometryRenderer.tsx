@@ -3,22 +3,18 @@
 import React, { useMemo } from "react";
 import {
   Geometry2DSpec,
-  FigureTheme,
   GeometryRightAngleMarker,
   GeometryAngleArcMarker,
 } from "@/types/figure";
 import { FormattedText } from "../FormattedText";
+import type { FigureTheme } from "@/types/figure";
+import { LAB, LAB_THEMES, LINE_PROPS, chevronPath, dashOf, labelMath, resolveColor, tint } from "./figureStyle";
 
-const THEME_STYLES: Record<
-  FigureTheme,
-  {
-    primaryClass: string;
-  }
-> = {
-  indigo: { primaryClass: "text-indigo-600 dark:text-indigo-400" },
-  emerald: { primaryClass: "text-emerald-700 dark:text-emerald-400" },
-  amber: { primaryClass: "text-amber-700 dark:text-amber-400" },
-  rose: { primaryClass: "text-rose-600 dark:text-rose-400" },
+const THEME_STYLES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
+  indigo: { ...LAB_THEMES.indigo },
+  emerald: { ...LAB_THEMES.emerald },
+  amber: { ...LAB_THEMES.amber },
+  rose: { ...LAB_THEMES.rose },
 };
 
 interface GeometryRendererProps {
@@ -28,11 +24,12 @@ interface GeometryRendererProps {
 export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
   const theme = spec.theme || "indigo";
   const colors = THEME_STYLES[theme] || THEME_STYLES.indigo;
+  const fillColor = tint(colors.line, colors.fill);
 
   // Viewport setup
-  const svgWidth = 380;
-  const svgHeight = 240;
-  const padding = 42; // generous padding for external labels
+  const svgWidth = LAB.width;
+  const svgHeight = LAB.height;
+  const padding = 56; // generous padding for external labels
 
   // 1. Calculate World Bounding Box
   const { minX, minY, scale, offsetX, offsetY } = useMemo(() => {
@@ -103,26 +100,10 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
     <div className="relative w-full flex flex-col items-center select-none overflow-hidden">
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className={`w-full h-auto overflow-visible ${colors.primaryClass}`}
-        style={{ maxHeight: "380px" }}
+        className="w-full h-auto overflow-visible"
+        style={{ maxHeight: "420px" }}
+        data-figure-style="lab"
       >
-        <defs>
-          <marker
-            id="geo-arrow"
-            viewBox="0 0 10 10"
-            refX="8"
-            refY="5"
-            markerUnits="userSpaceOnUse"
-            markerWidth="11"
-            markerHeight="11"
-            orient="auto-start-reverse"
-          >
-            <path d="M 0 1 L 9 5 L 0 9 z" fill="context-stroke" />
-          </marker>
-          <filter id="badge-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodOpacity="0.1" />
-          </filter>
-        </defs>
 
         {/* 1. Shapes (Polygons, Segments, Circles) */}
         {(spec.shapes || []).map((shape, idx) => {
@@ -137,13 +118,10 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
               <polygon
                 key={`poly-${idx}`}
                 points={ptsStr}
-                stroke={shape.stroke || "currentColor"}
-                strokeWidth={shape.strokeWidth || 2.2}
-                fill={shape.fill ? "currentColor" : "none"}
-                fillOpacity={shape.fill ? 0.09 : undefined}
-                strokeLinejoin="round"
-                strokeDasharray={shape.strokeDasharray}
-                className="transition-colors"
+                {...LINE_PROPS}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
+                fill={shape.fill ? fillColor : "none"}
+                strokeDasharray={dashOf(shape.strokeDasharray)}
               />
             );
           }
@@ -153,18 +131,27 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
             const p2 = getPt(shape.to);
             if (!p1 || !p2) return null;
 
+            const segColor = resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray);
+
             return (
-              <line
-                key={`seg-${idx}`}
-                x1={p1[0]}
-                y1={p1[1]}
-                x2={p2[0]}
-                y2={p2[1]}
-                stroke={shape.stroke || "currentColor"}
-                strokeWidth={shape.strokeWidth || 2}
-                strokeDasharray={shape.strokeDasharray}
-                markerEnd={shape.arrow ? "url(#geo-arrow)" : undefined}
-              />
+              <g key={`seg-${idx}`}>
+                <line
+                  x1={p1[0]}
+                  y1={p1[1]}
+                  x2={p2[0]}
+                  y2={p2[1]}
+                  {...LINE_PROPS}
+                  stroke={segColor}
+                  strokeDasharray={dashOf(shape.strokeDasharray)}
+                />
+                {shape.arrow && (
+                  <path
+                    d={chevronPath(p2[0], p2[1], Math.atan2(p2[1] - p1[1], p2[0] - p1[0]))}
+                    {...LINE_PROPS}
+                    stroke={segColor}
+                  />
+                )}
+              </g>
             );
           }
 
@@ -179,11 +166,10 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 cx={center[0]}
                 cy={center[1]}
                 r={rSvg}
-                stroke={shape.stroke || "currentColor"}
-                strokeWidth={shape.strokeWidth || 2}
-                fill={shape.fill ? "currentColor" : "none"}
-                fillOpacity={shape.fill ? 0.09 : undefined}
-                strokeDasharray={shape.strokeDasharray}
+                {...LINE_PROPS}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
+                fill={shape.fill ? fillColor : "none"}
+                strokeDasharray={dashOf(shape.strokeDasharray)}
               />
             );
           }
@@ -201,11 +187,10 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 cy={center[1]}
                 rx={rxSvg}
                 ry={rySvg}
-                stroke={shape.stroke || "currentColor"}
-                strokeWidth={shape.strokeWidth || 2}
-                fill={shape.fill ? "currentColor" : "none"}
-                fillOpacity={shape.fill ? 0.09 : undefined}
-                strokeDasharray={shape.strokeDasharray}
+                {...LINE_PROPS}
+                stroke={resolveColor(shape.stroke, spec.theme, !!shape.strokeDasharray)}
+                fill={shape.fill ? fillColor : "none"}
+                strokeDasharray={dashOf(shape.strokeDasharray)}
               />
             );
           }
@@ -221,7 +206,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 key={`m-ra-${idx}`}
                 marker={marker}
                 getPt={getPt}
-                strokeColor="currentColor"
+                strokeColor={LAB.hi}
               />
             );
           }
@@ -232,7 +217,8 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 key={`m-arc-${idx}`}
                 marker={marker}
                 getPt={getPt}
-                strokeColor="currentColor"
+                strokeColor={colors.line}
+                inkColor={colors.ink}
               />
             );
           }
@@ -250,9 +236,11 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
               key={`dot-${key}`}
               cx={pt[0]}
               cy={pt[1]}
-              r={3.5}
-              className="fill-zinc-900 dark:fill-white stroke-white dark:stroke-zinc-900"
-              strokeWidth={1.5}
+              r={LAB.vertexRadius}
+              fill={LAB.hi}
+              stroke={LAB.plate}
+              strokeWidth={LAB.ring}
+              vectorEffect="non-scaling-stroke"
             />
           );
         })}
@@ -276,8 +264,8 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 className="overflow-visible pointer-events-none"
               >
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                    <FormattedText text={textStr.startsWith("$") ? textStr : `$${textStr}$`} />
+                  <span style={{ fontSize: LAB.labelFontSize, color: LAB.hi }}>
+                    <FormattedText text={labelMath(textStr)} />
                   </span>
                 </div>
               </foreignObject>
@@ -318,27 +306,33 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
             }
 
             const isHighlight = label.highlight;
-            const formatted = label.text.startsWith("$") ? label.text : `$${label.text}$`;
+            const formatted = labelMath(label.text);
+            // A label beside a mostly vertical edge starts (or ends) at the gap instead of sitting centred on the line.
+            const shiftX = targetX - midX;
+            const shiftY = targetY - midY;
+            const sideways = Math.abs(shiftX) > Math.abs(shiftY) * 1.5 ? Math.sign(shiftX) : 0;
+            const boxX = sideways === 0 ? targetX - 55 : sideways > 0 ? targetX - 6 : targetX + 6 - 110;
 
             return (
               <foreignObject
                 key={`lbl-seg-${idx}`}
-                x={targetX - 55}
+                x={boxX}
                 y={targetY - 14}
                 width={110}
                 height={28}
                 className="overflow-visible pointer-events-none"
               >
-                <div className="w-full h-full flex items-center justify-center">
-                  <div
-                    className={`px-1.5 py-0.5 rounded text-xs font-semibold backdrop-blur-[2px] ${
-                      isHighlight
-                        ? "bg-amber-100/90 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 font-semibold shadow-sm"
-                        : "bg-white/70 dark:bg-zinc-900/70 text-zinc-800 dark:text-zinc-200"
-                    }`}
+                <div
+                  className={`w-full h-full flex items-center ${
+                    sideways > 0 ? "justify-start" : sideways < 0 ? "justify-end" : "justify-center"
+                  }`}
+                >
+                  <span
+                    className="whitespace-nowrap"
+                    style={{ fontSize: LAB.labelFontSize, color: isHighlight ? colors.ink : LAB.hi }}
                   >
                     <FormattedText text={formatted} />
-                  </div>
+                  </span>
                 </div>
               </foreignObject>
             );
@@ -356,8 +350,8 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
                 className="overflow-visible pointer-events-none"
               >
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                    <FormattedText text={label.text.startsWith("$") ? label.text : `$${label.text}$`} />
+                  <span style={{ fontSize: LAB.labelFontSize, color: LAB.hi }}>
+                    <FormattedText text={labelMath(label.text)} />
                   </span>
                 </div>
               </foreignObject>
@@ -391,7 +385,7 @@ const RightAngleMarkerSvg: React.FC<{
   const u1 = [v1[0] / len1, v1[1] / len1];
   const u2 = [v2[0] / len2, v2[1] / len2];
 
-  const s = marker.size || 12; // 12px marker size
+  const s = LAB.rightAngle; // 14px square corner
 
   const p1 = [v[0] + u1[0] * s, v[1] + u1[1] * s];
   const corner = [v[0] + (u1[0] + u2[0]) * s, v[1] + (u1[1] + u2[1]) * s];
@@ -400,10 +394,8 @@ const RightAngleMarkerSvg: React.FC<{
   return (
     <polyline
       points={`${p1[0]},${p1[1]} ${corner[0]},${corner[1]} ${p2[0]},${p2[1]}`}
-      fill="none"
+      {...LINE_PROPS}
       stroke={strokeColor}
-      strokeWidth={1.6}
-      strokeLinecap="square"
     />
   );
 };
@@ -413,13 +405,14 @@ const AngleArcMarkerSvg: React.FC<{
   marker: GeometryAngleArcMarker;
   getPt: (key: string) => [number, number] | null;
   strokeColor: string;
-}> = ({ marker, getPt, strokeColor }) => {
+  inkColor: string;
+}> = ({ marker, getPt, strokeColor, inkColor }) => {
   const v = getPt(marker.vertex);
   const a = getPt(marker.arm1);
   const b = getPt(marker.arm2);
   if (!v || !a || !b) return null;
 
-  const r = marker.radius || 24;
+  const r = marker.radius || 28;
 
   const angleA = Math.atan2(a[1] - v[1], a[0] - v[0]);
   const angleB = Math.atan2(b[1] - v[1], b[0] - v[0]);
@@ -446,9 +439,8 @@ const AngleArcMarkerSvg: React.FC<{
     <g>
       <path
         d={`M ${pStart[0]} ${pStart[1]} A ${r} ${r} 0 0 ${sweepFlag} ${pEnd[0]} ${pEnd[1]}`}
-        fill="none"
+        {...LINE_PROPS}
         stroke={strokeColor}
-        strokeWidth={1.6}
       />
       {marker.label && (
         <foreignObject
@@ -459,10 +451,8 @@ const AngleArcMarkerSvg: React.FC<{
           className="overflow-visible pointer-events-none"
         >
           <div className="w-full h-full flex items-center justify-center">
-            <span className="text-[11px] font-sans tabular-nums font-semibold text-amber-700 dark:text-amber-400">
-              <FormattedText
-                text={marker.label.startsWith("$") ? marker.label : `$${marker.label}$`}
-              />
+            <span style={{ fontSize: LAB.labelFontSize, color: inkColor }}>
+<FormattedText text={labelMath(marker.label)} />
             </span>
           </div>
         </foreignObject>
