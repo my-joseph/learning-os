@@ -162,12 +162,13 @@ def plain(text: Any) -> str:
 # function names upright (KaTeX_Main), single-letter variables italic (KaTeX_Math). Every glyph gets its own x from
 # KaTeX's advance widths, so spacing does not depend on the viewer's text engine. Prose words (rare) use the sans font.
 MATH_WORDS = {"sin", "cos", "tan", "cot", "sec", "csc", "ln", "log", "exp", "lim", "max", "min", "Re", "Im", "mod"}
+_STOP = {"is", "of", "to", "in", "on", "at", "or", "and", "not", "the", "for", "cut", "if", "by", "as"}
 _M = TOKENS["math"]
 _ADV = TOKENS["advanceEm"]
 _SUP_BACK = dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ", "0123456789−+n"))
 _SUB_BACK = dict(zip("₀₁₂₃₄₅₆₇₈₉₋₊", "0123456789−+"))
 _RELATIONS = set("=≤≥≠≈∈∉⊂→⇒⇔")
-_BINARY = set("+−×±·∪∩")
+_BINARY = set("+−×÷±·∪∩")
 _PIECE = re.compile(
     r"[A-Za-z\u0370-\u03ff]+\u0304?|\^\([^()]*\)|\^.|_[A-Za-z0-9]+|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ]+|[₀₁₂₃₄₅₆₇₈₉₋₊]+|\s+|.",
     re.S,
@@ -187,6 +188,9 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
     items: list[Item] = []
     cx, prev, prev_prose, space = 0.0, None, False, False
     pieces = _PIECE.findall(s)
+    words = [w.rstrip("\u0304") for w in pieces if w and w[0].isalpha()]
+    # a label with a real word in it is prose; without one, a short run such as lw, bh, xy is a product of variables
+    wordy = any(w.isascii() and w not in MATH_WORDS and (len(w) >= 4 or w.lower() in _STOP) for w in words)
     for n, piece in enumerate(pieces):
         nxt = pieces[n + 1] if n + 1 < len(pieces) else ""
         if piece.isspace():
@@ -194,7 +198,13 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
             continue
         letters = piece.rstrip("\u0304")
         is_word = bool(letters) and letters[0].isalpha()
-        prose = is_word and letters not in MATH_WORDS and len(letters) > 1 and letters.isascii()
+        prose = (
+            is_word
+            and letters not in MATH_WORDS
+            and len(letters) > 1
+            and letters.isascii()
+            and (wordy or len(letters) > 3)
+        )
         if space and (prose or prev_prose) and prev is not None:
             cx += 0.28 * size
         space = False
@@ -242,7 +252,7 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
         if ch in _RELATIONS:
             pad = _M["relationEm"] * size
         elif ch in _BINARY:
-            unary = ch in "+\u2212\u00b1" and (prev in (None, "(", ",", "[") or prev in _RELATIONS)
+            unary = ch in "+\u2212\u00b1" and (prev in (None, "(", ",", "[") or prev in _RELATIONS or prev in _BINARY)
             pad = 0.0 if unary else _M["binaryEm"] * size
         cx += pad
         items.append((cx, 0, ch, size, "m"))
@@ -412,6 +422,12 @@ def _unit(dx: float, dy: float) -> tuple[float, float]:
     return dx / d, dy / d
 
 
+def _drop_not_to_scale(note: str) -> str:
+    """Remove only the "not to scale" phrase (with its "is"/"are", punctuation and spaces); keep the rest of the note."""
+    out = re.sub(r"[\s,;:\-\u2013\u2014]*\b(?:(?:is|are|drawn)\s+)?not\s+to\s+scale\b[\s.,;:]*", " ", note, flags=re.I)
+    return re.sub(r"\s+", " ", out).strip(" ,;:-\u2013\u2014")
+
+
 def figure_to_svg(figure: dict, width: int = WIDTH, height: int = HEIGHT) -> str:
     """A self-contained SVG string with an explicit size (Notion needs one). A `note` is the one summary line under
     the drawing; the old "Not to scale" note is dropped."""
@@ -420,8 +436,7 @@ def figure_to_svg(figure: dict, width: int = WIDTH, height: int = HEIGHT) -> str
     if kind == "cartesian_graph" and figure.get("yAxis") is False:
         height = min(height, 110)  # a number line is one row
     note = str(figure.get("note") or "").strip()
-    if re.fullmatch(r"not to scale\.?", note, re.I):
-        note = ""
+    note = _drop_not_to_scale(note)
     drawing_h = height - (NOTE_H if note else 0)
     if kind == "geometry_2d":
         body = _geometry(figure, stroke, fill, width, drawing_h)

@@ -966,3 +966,42 @@ def test_origin_zero_stays_clear_of_the_line_y_equals_x():
     slope = 300 / 384  # screen pixels of y per pixel of x on the line y = x (5:4 plot)
     dist = abs((gx - ox) * slope + (y - oy)) / math.hypot(slope, 1)
     assert dist > 7, (gx, y, dist)  # the line must not cross the "0"
+
+
+def test_note_keeps_text_around_not_to_scale():
+    def drawn(note):
+        import re
+
+        fig = {"kind": "geometry_2d", "title": "t", "shapes": [], "labels": [], "note": note}
+        svg = re.sub(r"<style.*?</style>|<title>.*?</title>", "", figure_to_svg(fig), flags=re.S)
+        return re.sub(r"<[^>]+>|\s", "", svg)
+
+    assert "Schematic" in drawn("Schematic; cut size x is not to scale.")
+    assert "scale" not in drawn("Schematic; cut size x is not to scale.").lower()
+    assert "scale" not in drawn("Not to scale").lower()  # nothing left: the note is dropped
+    assert drawn("a + b = 90").count("90") == 1
+
+
+def test_multi_letter_variable_runs_are_italic_math_letters():
+    for label, letters in (("lw", "lw"), ("bh = 12", "bh"), ("xy", "xy")):
+        glyphs = _glyphs(label)[0]
+        kinds = {t: k for _dx, _dy, t, k in glyphs}
+        assert all(kinds[c] == "i" for c in letters), (label, glyphs)
+    assert {k for _dx, _dy, _t, k in _glyphs("cut size x")[0] if k == "s"}  # real words stay in the sans font
+
+
+def test_sign_after_a_binary_operator_is_unary():
+    from math_engine.figure_svg import _advance
+
+    def space_after_second_minus(label):
+        g = [(dx, t) for dx, _dy, t, _k in _glyphs(label)[0]]
+        minus = [dx for dx, t in g if t == "\u2212"]
+        three = next(dx for dx, t in g if t == "3")
+        return three - (minus[1] + _advance("\u2212", 17, False))
+
+    # the second minus is a sign, so no binary space follows it; the first one keeps its spaces
+    assert space_after_second_minus("x - -3") < 0.5
+    assert space_after_second_minus("2 + -3".replace("+", "-")) < 0.5
+    g = [(dx, t) for dx, _dy, t, _k in _glyphs("x - -3")[0]]
+    first_gap = next(dx for dx, t in g if t == "\u2212" and dx > 5)  # sanity: the glyphs exist
+    assert first_gap > 0
