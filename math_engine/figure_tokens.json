@@ -28,6 +28,7 @@
     "fractionSize": 13,
     "supScale": 0.7,
     "supRaise": 0.42,
+    "radicalBarEm": 0.88,
     "subLower": 0.15,
     "relationEm": 0.2778,
     "binaryEm": 0.2222,

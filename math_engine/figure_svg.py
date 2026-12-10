@@ -253,27 +253,67 @@ def _layout_plain(s: str, size: float) -> tuple[list[Item], float]:
     return items, cx
 
 
+def _find_radicals(raw: str) -> list[tuple[int, int, str, str]]:
+    """Radicals in a label source: \\sqrt{..}, \\sqrt[3]{..}, sqrt(..), cbrt(..) -> (start, end, sign, radicand)."""
+    out, i = [], 0
+    pat = re.compile(r"\\sqrt\[3\]\{|\\sqrt\{|\b(?:sqrt|cbrt)\(")
+    while m := pat.search(raw, i):
+        opener = raw[m.end() - 1]
+        closer = "}" if opener == "{" else ")"
+        depth, j = 1, m.end()
+        while j < len(raw) and depth:
+            depth += (raw[j] == opener) - (raw[j] == closer)
+            j += 1
+        if depth:
+            break
+        cube = "[3]" in m.group(0) or m.group(0).startswith("cbrt")
+        out.append((m.start(), j, "\u221b" if cube else "\u221a", raw[m.end() : j - 1]))
+        i = j
+    return out
+
+
 def _layout(src: Any, size: float) -> tuple[list[Item], float]:
     """Glyph positions of a label, with stacked fractions (numerator, 1px bar, denominator)."""
     raw = str(src or "").replace("\\$", "\x00")
     items: list[Item] = []
     cx, last = 0.0, 0
     fsize = size * _M["fractionSize"] / _M["size"]
-    for m in list(_FRAC.finditer(raw)) + [None]:
-        seg = raw[last : m.start()] if m else raw[last:]
+    events = sorted(
+        [(m.start(), m.end(), "frac", m) for m in _FRAC.finditer(raw)]
+        + [(st, en, "rad", (kind, body)) for st, en, kind, body in _find_radicals(raw)],
+        key=lambda e: e[0],
+    )
+    todo = []
+    for ev in events:  # a radical or fraction nested inside another is laid out by the recursive call
+        if not todo or ev[0] >= todo[-1][1]:
+            todo.append(ev)
+    for st, en, what, data in todo:
+        seg = raw[last:st]
         if seg:
             part, w = _layout_plain(to_unicode(seg.replace("\x00", "$")), size)
             items += [(cx + dx, dy, *rest) for dx, dy, *rest in part]
             cx += w
-        if m is None:
-            break
-        (ni, nw), (di, dw) = (_layout_plain(to_unicode(g), fsize) for g in m.groups())
-        fw = max(nw, dw) + 6
-        items += [(cx + (fw - nw) / 2 + dx, dy - 0.53 * size, *rest) for dx, dy, *rest in ni]
-        items += [(cx + (fw - dw) / 2 + dx, dy + 0.38 * size, *rest) for dx, dy, *rest in di]
-        items.append((cx + 1, -0.32 * size, fw - 2, 0, "bar"))
-        cx += fw + 2
-        last = m.end()
+        if what == "frac":
+            (ni, nw), (di, dw) = (_layout_plain(to_unicode(g), fsize) for g in data.groups())
+            fw = max(nw, dw) + 6
+            items += [(cx + (fw - nw) / 2 + dx, dy - 0.53 * size, *rest) for dx, dy, *rest in ni]
+            items += [(cx + (fw - dw) / 2 + dx, dy + 0.38 * size, *rest) for dx, dy, *rest in di]
+            items.append((cx + 1, -0.32 * size, fw - 2, 0, "bar"))
+            cx += fw + 2
+        else:  # radical: the sign, then the radicand under a bar (vinculum), no added brackets
+            kind, body = data
+            items.append((cx, 0, kind, size, "m"))
+            cx += _advance(kind, size, False)
+            inner, iw = _layout(body, size)
+            items += [(cx + dx, dy, *rest) for dx, dy, *rest in inner]
+            items.append((cx, -_M["radicalBarEm"] * size, iw + 1, 0, "bar"))
+            cx += iw + 1
+        last = en
+    seg = raw[last:]
+    if seg:
+        part, w = _layout_plain(to_unicode(seg.replace("\x00", "$")), size)
+        items += [(cx + dx, dy, *rest) for dx, dy, *rest in part]
+        cx += w
     return items, cx
 
 

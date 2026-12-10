@@ -927,3 +927,26 @@ def test_renderer_never_changes_title_case():
     svg = figure_to_svg(fig)
     assert "Three-Sided Enclosure" in svg
     assert "THREE-SIDED" not in svg and "text-transform" not in svg
+
+
+def test_radical_has_bar_over_radicand_and_no_brackets():
+    import re
+
+    from math_engine.figure_svg import _layout
+
+    for src in ("sqrt(x - 3)", r"\sqrt{x - 3}", "$\\sqrt{x-3}$"):
+        items, _w = _layout(src, 17)
+        glyphs = [(dx, t) for dx, _dy, t, _s, k in items if k != "bar"]
+        assert "\u221a" in [t for _dx, t in glyphs] and not {"(", ")"} & {t for _dx, t in glyphs}
+        bars = [it for it in items if it[4] == "bar"]
+        assert len(bars) == 1
+        x_dx = next(dx for dx, t in glyphs if t == "x")
+        assert abs(bars[0][0] - x_dx) < 1.5 and bars[0][2] > 20  # the bar starts at the radicand and spans it
+    svg = figure_to_svg(fb.build_function_graph_figure("sqrt(x-3)", label="y = sqrt(x - 3)", x_min=3, x_max=6))
+    assert "(" not in "".join(re.findall(r">([^<>]*)</tspan>", svg))
+
+
+def test_axes_crossing_away_from_origin_label_both_values():
+    fig = fb.build_function_graph_figure("sqrt(x-3)", x_min=2, x_max=12, y_min=-3, y_max=3, vlines="10")
+    labels = _tick_values(figure_to_svg(fig))
+    assert labels.count(2) == 2 and labels.count(0) == 1  # x crossing "2" plus the y tick 2; y crossing "0"
