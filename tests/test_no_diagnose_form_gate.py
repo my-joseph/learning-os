@@ -115,6 +115,107 @@ def test_legacy_diagnose_baseline_covers_all_merged_items() -> None:
 
     assert found_drills == baseline["drills"]
     assert found_variants == baseline["variants"]
+    # Pinned: the allowlist is frozen. Shrinking needs a conscious edit here; growing is never allowed.
+    assert sum(len(ids) for ids in baseline["drills"].values()) == 12
+    assert sum(len(ids) for ids in baseline["variants"].values()) == 34
+
+
+def test_legacy_diagnose_items_match_pinned_fingerprints() -> None:
+    expected = json.loads((ROOT / "tests" / "data" / "diagnose_form_fingerprints.json").read_text(encoding="utf-8"))
+    baseline = ai_drill_ingest.load_diagnose_form_baseline(ROOT)
+    actual: dict[str, str] = {}
+    for drill_id, ids in baseline["drills"].items():
+        path = next((ROOT / "drills" / "data").glob(f"MTH-*/{drill_id}.json"))
+        by_id = {p["id"]: p for p in json.loads(path.read_text(encoding="utf-8"))["problems"]}
+        for pid in ids:
+            actual[f"drill {drill_id} {pid}"] = ai_drill_ingest.problem_diagnose_fingerprint(by_id[pid])
+    for unit, ids in baseline["variants"].items():
+        doc = json.loads((ROOT / "drills" / "variants" / f"{unit}.json").read_text(encoding="utf-8"))
+        by_id = {v["variantId"]: v for v in doc["variants"]}
+        for vid in ids:
+            actual[f"variant {unit} {vid}"] = ai_drill_ingest.problem_diagnose_fingerprint(by_id[vid])
+    assert len(expected) == 46
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Which line contains the first error? Line 1: $2x=4$.",
+        "Which step is wrong in the work below, and what is the result?",
+        "A student found $x=3$ but the first wrong move gives a different value. Find $x$.",
+        "Something went wrong in the solution for $2x+1=7$. Find $x$.",
+        "The student made a slip while solving $2x+1=7$. What is $x$?",
+        "The student made a mistake solving $2x+1=7$. What is $x$?",
+        "The student made an error solving $2x+1=7$. What is $x$?",
+        "WHICH STEP did the student get wrong? Solve $2x+1=7$.",
+        "Solve $2x+1=7$.\nStep 2: $2x=6$\nStep 3: $x=3$",
+    ],
+    ids=[
+        "which-line",
+        "which-step",
+        "first-wrong",
+        "went-wrong",
+        "made-a-slip",
+        "made-a-mistake",
+        "made-an-error",
+        "uppercase",
+        "step-n-colon",
+    ],
+)
+def test_wording_only_diagnose_with_numeric_answer_is_rejected(prompt: str) -> None:
+    draft = _template_draft()
+    prob = copy.deepcopy(draft["problems"][1])
+    prob["prompt"] = prompt
+    assert ai_drill_ingest.has_diagnose_form(prob)
+    draft["problems"] = [prob]
+    errors = ai_drill_ingest.check_ai_drill(draft, vault_dir=str(TEMPLATE_DIR))
+    assert any("Diagnose form" in err for err in errors), errors
+
+
+def test_blind_solve_task_is_lowercased_before_check() -> None:
+    prob = copy.deepcopy(_template_draft()["problems"][1])
+    prob["blindSolve"] = {"task": "Diagnose "}
+    assert ai_drill_ingest.has_diagnose_form(prob)
+
+
+@pytest.mark.parametrize("form", ["diagnoze", "translation", "Direct", "", 3])
+def test_new_problem_form_must_be_direct_reverse_or_choose(form) -> None:
+    prob = copy.deepcopy(_template_draft()["problems"][1])
+    prob["form"] = form
+    with pytest.raises(ai_drill_ingest.AiContractError, match="'form' must be one of direct, reverse, choose"):
+        ai_drill_ingest.validate_problem_form(prob)
+
+
+def test_form_enum_accepts_allowed_values_and_frozen_legacy_translation() -> None:
+    prob = copy.deepcopy(_template_draft()["problems"][1])
+    for form in ("direct", "reverse", "choose"):
+        prob["form"] = form
+        ai_drill_ingest.validate_problem_form(prob)
+    prob.pop("form")
+    ai_drill_ingest.validate_problem_form(prob)
+    prob["form"] = "translation"
+    prob["id"] = "Q04"
+    ai_drill_ingest.validate_problem_form(prob, drill_id="DRL-MTH-T02-C04-U01-01")
+    prob["id"] = "Q99"
+    with pytest.raises(ai_drill_ingest.AiContractError):
+        ai_drill_ingest.validate_problem_form(prob, drill_id="DRL-MTH-T02-C04-U01-01")
+
+
+def test_reverify_never_restores_quarantined_diagnose_variants() -> None:
+    report = variant_bank.reverify_quarantined_variants("MTH-T02-C02-U05", check_originality=False)
+    failing = {e["variantId"]: e["errors"] for e in report["failing"]}
+    for vid in ("read-and-apply-transformation-03", "combine-transformations-03"):
+        key = f"VAR-MTH-T02-C02-U05-t02-c02-u05-{vid}"
+        assert key in failing, sorted(failing)
+        assert any("cannot restore" in err for err in failing[key]), failing[key]
+
+
+def test_gate_is_math_only_prg_find_the_bug_stays_allowed() -> None:
+    from code_engine import ai_drill_ingest as code_ingest
+
+    for name in ("has_diagnose_form", "validate_no_diagnose_form", "validate_problem_form"):
+        assert not hasattr(code_ingest, name)
 
 
 def test_load_diagnose_form_baseline_rejects_malformed_and_duplicates(tmp_path: Path) -> None:

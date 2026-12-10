@@ -179,7 +179,7 @@
       ],
       "unitCode": "MTH-T01-C13-U03",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: strategy=choose: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works."
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose only with a genuine longer direct route: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works."
     },
     {
       "archetypeKey": "c13-factoring-greatest-common-factor",

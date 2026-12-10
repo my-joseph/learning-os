@@ -292,9 +292,33 @@ def is_find_the_flaw(prob: Dict[str, Any]) -> bool:
     return spec.get("type") == "choice" and isinstance((prob.get("verify") or {}).get("flaw"), dict)
 
 
+# Wording that turns a problem into "find the wrong line" even when form/verify/blindSolve look clean.
+_DIAGNOSE_WORDING_RE = re.compile(
+    r"which\s+(?:line|step)\b"
+    r"|first\s+wrong\b"
+    r"|went\s+wrong\b"
+    r"|made\s+(?:a\s+slip|a\s+mistake|an\s+error)\b"
+    r"|^\s*(?:line|step)\s+\d+\s*:",
+    re.IGNORECASE | re.MULTILINE,
+)
+ALLOWED_PROBLEM_FORMS = ("direct", "reverse", "choose")
+# Merged items that carry the retired form "translation"; frozen by id, never extended.
+LEGACY_TRANSLATION_FORM: Dict[str, Dict[str, Tuple[str, ...]]] = {
+    "drills": {"DRL-MTH-T02-C04-U01-01": ("Q04",)},
+    "variants": {
+        "MTH-T02-C04-U01": (
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-01",
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-02",
+            "VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-03",
+        )
+    },
+}
+
+
 def has_diagnose_form(prob: Dict[str, Any]) -> bool:
     """True for any diagnose-form problem or Similar (find-the-wrong-line): ``form == "diagnose"``,
-    any ``verify.flaw``, a find-the-flaw choice, or a blind solve that reported ``task == "diagnose"``."""
+    any ``verify.flaw``, a find-the-flaw choice, a blind solve that reported ``task == "diagnose"``
+    (case-insensitive), or a prompt that asks which line/step is wrong or shows ``Line N:`` / ``Step N:`` work."""
     if is_find_the_flaw(prob):
         return True
     if str(prob.get("form") or "").strip().lower() == "diagnose":
@@ -303,7 +327,10 @@ def has_diagnose_form(prob: Dict[str, Any]) -> bool:
     if isinstance(verify, dict) and verify.get("flaw") is not None:
         return True
     blind = prob.get("blindSolve")
-    return isinstance(blind, dict) and blind.get("task") == "diagnose"
+    if isinstance(blind, dict) and str(blind.get("task") or "").strip().lower() == "diagnose":
+        return True
+    prompt = prob.get("prompt")
+    return isinstance(prompt, str) and _DIAGNOSE_WORDING_RE.search(prompt) is not None
 
 
 def story_text(prob: Dict[str, Any]) -> str:
@@ -2020,6 +2047,28 @@ def validate_no_diagnose_form(
     )
 
 
+def validate_problem_form(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+) -> None:
+    """``form`` is an enum for new math items: ``direct``, ``reverse`` or ``choose`` (missing means ``direct``).
+    ``diagnose`` is reported by ``validate_no_diagnose_form``; merged ``translation`` items are frozen by id."""
+    form = prob.get("form")
+    if form is None or str(form).strip().lower() == "diagnose":
+        return
+    if isinstance(form, str) and form in ALLOWED_PROBLEM_FORMS:
+        return
+    pid = str(prob.get("variantId") or prob.get("id") or "?")
+    if form == "translation":
+        if drill_id and pid in LEGACY_TRANSLATION_FORM["drills"].get(drill_id, ()):
+            return
+        if bank_unit and pid in LEGACY_TRANSLATION_FORM["variants"].get(bank_unit, ()):
+            return
+    raise AiContractError(f"[{pid}] 'form' must be one of {', '.join(ALLOWED_PROBLEM_FORMS)} (got {form!r}).")
+
+
 def collect_short_l2_problems(repo_root: Path) -> Tuple[Dict[str, List[Tuple[str, int]]], int]:
     """Return ``({drillId: [(qid, real_step_count), ...]}, total_l2_count)`` for canonical math drills."""
     from code_engine.sandbox import assert_safe_contained_path
@@ -2137,6 +2186,13 @@ def check_l2_step_floor_gate(repo_root: Optional[Path] = None) -> Tuple[bool, st
 def problem_step_fingerprint(prob: Dict[str, Any]) -> str:
     """Fingerprint the given math and the exact steps subject to the detail gate."""
     content = {key: prob.get(key) for key in ("display", "prompt", "steps")}
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def problem_diagnose_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint a frozen legacy diagnose item: its prompt, answer spec, flaw record, form and blind-solve tags."""
+    content = {key: prob.get(key) for key in ("prompt", "answerSpec", "verify", "form", "blindSolve")}
     encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -2445,6 +2501,7 @@ def _run_problem_gates(
             prob, drill_id, bank_unit, math_period_baseline
         )
         validate_no_diagnose_form(prob, drill_id=drill_id, bank_unit=bank_unit)
+        validate_problem_form(prob, drill_id=drill_id, bank_unit=bank_unit)
         validate_ai_problem_contract(
             prob,
             legacy_work=legacy_work,
