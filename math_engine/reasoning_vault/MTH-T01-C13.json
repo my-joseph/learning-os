@@ -291,7 +291,7 @@
       "archetypeKey": "c13-factoring-monic-trinomial",
       "level": 1,
       "name": "Factoring Monic Quadratic Trinomials",
-      "coreConcept": "Factor a monic quadratic trinomial x^2 + bx + c into (x + p)(x + q) by finding integers p and q whose product is c and whose sum is b, handling both same-sign and opposite-sign constant terms.",
+      "coreConcept": "Factor a monic quadratic trinomial x^2 + bx + c into (x + p)(x + q) by finding integers p and q whose product is c and whose sum is b, handling both same-sign and opposite-sign constant terms. When no pair is obvious, split the middle term as px + qx and group in pairs: the split is the expansion run backwards.",
       "mentalModel": "Reversing FOIL by matching the constant product and linear sum simultaneously.",
       "governingRelation": "x^2 + (p + q)x + pq = (x + p)(x + q)",
       "cognitiveTraps": [
@@ -307,7 +307,8 @@
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-03",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-04"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-04",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-05"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -330,7 +331,8 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: mathsgenie",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-07"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-14"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -353,7 +355,8 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: mathematics-vision-project",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261208T055627Z-B01-08",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-02"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -839,7 +842,9 @@
       "source": "OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra",
       "sourceCards": [
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-02",
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-07"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-07",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-02"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1091,7 +1096,8 @@
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-16",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-17",
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-20",
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-21"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-21",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1775,7 +1781,7 @@
       "archetypeKey": "c13-gcf-multivariable-trinomials",
       "level": 2,
       "name": "Factor a GCF with Several Variables",
-      "coreConcept": "Pull out the numeric GCF and each letter present in every term at its lowest power, then divide each term by it.",
+      "coreConcept": "Pull out the numeric GCF and each letter present in every term at its lowest power, then divide each term by it. The same move works on binomials with powers of letters: take the numeric highest common factor and each shared letter at its lowest power, then check that nothing common remains inside.",
       "mentalModel": "Divide each term by the GCF and keep what is left inside.",
       "governingRelation": "GCF\\cdot(t_1/GCF+t_2/GCF+\\dots)",
       "cognitiveTraps": [
@@ -1788,6 +1794,11 @@
           "trapTag": "c13-partial-gcf-taken-trap",
           "description": "Pulls out a common factor but not the greatest.",
           "trapFormula": "c*(a+b)"
+        },
+        {
+          "trapTag": "c13-letter-not-shared-taken-trap",
+          "description": "Takes out a letter that is missing from one term.",
+          "trapFormula": "x*y*(a+b)"
         }
       ],
       "versatileDomains": [
@@ -1803,7 +1814,11 @@
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-04",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-05",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-06",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-07"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-08",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -1875,19 +1890,19 @@
       "archetypeKey": "c13-combine-like-terms-one-variable",
       "level": 1,
       "name": "Combine Like Terms in One Variable",
-      "coreConcept": "Add and subtract the coefficients of identical variable terms, treating a bare variable as having coefficient 1.",
+      "coreConcept": "Add and subtract the coefficients of identical variable terms, treating a bare variable as having coefficient 1. Only one letter and its powers appear here; sorting into several families is the next archetype.",
       "mentalModel": "Like terms are the same letter and power; only their coefficients combine.",
       "governingRelation": "ax+bx=(a+b)x",
       "cognitiveTraps": [
         {
           "trapTag": "c13-bare-variable-coefficient-zero-trap",
           "description": "Treats a bare x as coefficient 0 or ignores it.",
-          "trapFormula": "a*x+x=a*x"
+          "trapFormula": "a*x"
         },
         {
           "trapTag": "c13-unlike-powers-combined-trap",
           "description": "Combines x and x^2 terms into one term.",
-          "trapFormula": "x+x**2=2*x**3"
+          "trapFormula": "2*x**3"
         }
       ],
       "versatileDomains": [
@@ -1909,7 +1924,7 @@
       "archetypeKey": "c13-combine-like-terms-two-variables",
       "level": 2,
       "name": "Collect Like Terms in Two Variables",
-      "coreConcept": "Sort terms by variable family, combine each family's coefficients with their signs, and keep a constant separate.",
+      "coreConcept": "Sort terms by variable family, combine each family's coefficients with their signs, and keep a constant separate. This extends one-variable combining: sort the terms into families (x terms, y terms, constants) first, then combine inside each family.",
       "mentalModel": "Group by family, combine within a family, never across families.",
       "governingRelation": "ax+by+cx+dy=(a+c)x+(b+d)y",
       "cognitiveTraps": [
@@ -1952,7 +1967,7 @@
       "archetypeKey": "c13-combine-like-terms-powers-and-products",
       "level": 2,
       "name": "Like Terms with Squared and Product Terms",
-      "coreConcept": "Squared terms, linear terms and two-letter product terms are three different families; combine only within each.",
+      "coreConcept": "Squared terms, linear terms and two-letter product terms are three different families; combine only within each. Unlike plain adding of polynomials, the family sort here includes powers of one letter and two-letter product terms.",
       "mentalModel": "Same letters with the same powers means like terms.",
       "governingRelation": "ax^2+bx+cx^2=(a+c)x^2+bx",
       "cognitiveTraps": [
@@ -1963,8 +1978,8 @@
         },
         {
           "trapTag": "c13-product-term-split-trap",
-          "description": "Treats xy as two separate letters and combines with x.",
-          "trapFormula": "x*y+x"
+          "description": "Treats xy and x as like terms and writes 2xy.",
+          "trapFormula": "2*x*y"
         }
       ],
       "versatileDomains": [
@@ -1992,12 +2007,12 @@
         {
           "trapTag": "c13-minus-bracket-sign-lost-trap",
           "description": "Changes only the first term inside a subtracted bracket.",
-          "trapFormula": "ab+ac-de+df"
+          "trapFormula": "a*b+a*c-d*e+d*f"
         },
         {
           "trapTag": "c13-merge-before-distribute-trap",
           "description": "Combines terms across brackets before distributing.",
-          "trapFormula": "(a-d)(...)"
+          "trapFormula": "(a-d)*(b+c+e+f)"
         }
       ],
       "versatileDomains": [
@@ -2031,12 +2046,12 @@
         {
           "trapTag": "c13-third-factor-skipped-trap",
           "description": "Multiplies only part of the first expansion by the third factor.",
-          "trapFormula": "(x**2+...)*x"
+          "trapFormula": "(x**2+(a+b)*x+a*b)*x"
         },
         {
           "trapTag": "c13-constant-sign-error-trap",
           "description": "Gets the sign of the constant term wrong with mixed-sign factors.",
-          "trapFormula": "a*b*c"
+          "trapFormula": "-a*b*c"
         }
       ],
       "versatileDomains": [
@@ -2060,27 +2075,27 @@
       ]
     },
     {
-      "archetypeKey": "c13-expand-to-match-identity",
+      "archetypeKey": "c13-find-constants-to-match-identity",
       "level": 2,
-      "name": "Expand Factors to Match a Stated Expansion",
-      "coreConcept": "Multiply out the factored side and compare coefficients with the stated polynomial to confirm they match.",
-      "mentalModel": "Both sides expand to the same coefficients.",
-      "governingRelation": "\\text{expand LHS},\\; \\text{compare coefficients with RHS}",
+      "name": "Find Unknown Constants That Make an Identity True",
+      "coreConcept": "Given an identity with unknown constants, expand the factored side and equate the coefficients of like powers to find the constants.",
+      "mentalModel": "An identity holds for every x, so each power of x must match on both sides.",
+      "governingRelation": "(x+a)(x+b)=x^2+(a+b)x+ab,\\ \\ x^2+px+q:\\ a+b=p,\\ ab=q",
       "cognitiveTraps": [
         {
-          "trapTag": "c13-compare-only-leading-trap",
-          "description": "Compares only the leading coefficient.",
-          "trapFormula": "a_n=b_n"
+          "trapTag": "c13-equal-constants-assumed-trap",
+          "description": "Assumes both unknown constants are equal and takes half the middle coefficient.",
+          "trapFormula": "p/2"
         },
         {
-          "trapTag": "c13-expansion-stopped-early-trap",
-          "description": "Stops expanding after two factors.",
-          "trapFormula": "(x+a)(x+b)"
+          "trapTag": "c13-constant-term-dropped-trap",
+          "description": "Stops matching after the middle term and never uses the constant term.",
+          "trapFormula": "x**2+(a+b)*x"
         }
       ],
       "versatileDomains": [
-        "verification_by_recomputation",
-        "equation_matching"
+        "equation_matching",
+        "parameter_fitting"
       ],
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U03",
@@ -2096,7 +2111,7 @@
       "archetypeKey": "c13-scientific-notation-missing-factor",
       "level": 3,
       "name": "Find a Missing Factor in Scientific Notation",
-      "coreConcept": "Divide the product by the known factor: divide the coefficients and subtract the exponents of ten.",
+      "coreConcept": "Divide the product by the known factor: divide the coefficients and subtract the exponents of ten. Here the product is given and one factor is unknown; the neighbouring divide archetype starts from two known numbers.",
       "mentalModel": "Undo the multiplication with division in both ledgers.",
       "governingRelation": "\\frac{c\\times10^{p}}{a\\times10^{q}}=\\frac{c}{a}\\times10^{p-q}",
       "cognitiveTraps": [
@@ -2130,7 +2145,7 @@
       "name": "Add and Subtract in Scientific Notation",
       "coreConcept": "Rewrite both quantities with the same power of ten, then add or subtract the coefficients and renormalise.",
       "mentalModel": "Only quantities in the same units of ten can be added directly.",
-      "governingRelation": "a\\times10^{p}\\pm b\\times10^{p}=(a\\pm b)\\times10^{p}",
+      "governingRelation": "a\\times10^{p}\\pm b\\times10^{q}=\\left(a\\pm b\\times10^{q-p}\\right)\\times10^{p}",
       "cognitiveTraps": [
         {
           "trapTag": "c13-exponents-added-sci-sum-trap",
@@ -2139,13 +2154,13 @@
         },
         {
           "trapTag": "c13-exponent-not-aligned-trap",
-          "description": "Adds coefficients without matching the powers of ten.",
+          "description": "Adds the coefficients while the powers of ten differ, keeping the first power.",
           "trapFormula": "(a+b)*10**p"
         },
         {
           "trapTag": "c13-renormalise-forgotten-sum-trap",
-          "description": "Leaves a sum coefficient of 10 or more.",
-          "trapFormula": "(a+b)*10**p"
+          "description": "Divides a sum of 10 or more by 10 to get a mantissa below 10 but forgets to raise the power of ten.",
+          "trapFormula": "(a+b)/10*10**p"
         }
       ],
       "versatileDomains": [
@@ -2166,14 +2181,14 @@
       "archetypeKey": "c13-scientific-notation-normalise-and-order",
       "level": 2,
       "name": "Normalise Then Order Scientific Values",
-      "coreConcept": "Rewrite every value with a coefficient between 1 and 10, then order by the exponent first and the coefficient second.",
+      "coreConcept": "Rewrite every value with a coefficient between 1 and 10, then order by the exponent first and the coefficient second. This starts from values already written with a power of ten and fixes a coefficient outside 1 to 10 before ordering; translating from words is the neighbouring archetype.",
       "mentalModel": "Normalise first so values are comparable.",
       "governingRelation": "a\\times10^{p}\\;\\text{with}\\;1\\le a<10",
       "cognitiveTraps": [
         {
           "trapTag": "c13-order-by-coefficient-only-trap",
           "description": "Orders by coefficient while ignoring unequal exponents.",
-          "trapFormula": "a<b"
+          "trapFormula": "a-b"
         },
         {
           "trapTag": "c13-normalise-shift-wrong-way-trap",
@@ -2210,9 +2225,9 @@
           "trapFormula": "a**n*10**p"
         },
         {
-          "trapTag": "c13-rounding-before-normalising-trap",
-          "description": "Rounds before writing the answer in standard form.",
-          "trapFormula": "round(a)*10**p"
+          "trapTag": "c13-power-of-ten-shifted-not-scaled-trap",
+          "description": "Adds n to the power of ten instead of multiplying it by n.",
+          "trapFormula": "a**n*10**(p+n)"
         }
       ],
       "versatileDomains": [
@@ -2236,17 +2251,17 @@
       "name": "Find an Unknown Exponent by Matching Bases",
       "coreConcept": "Rewrite both sides with the same base, then set the exponents equal and solve.",
       "mentalModel": "Same base on both sides means the exponents must match.",
-      "governingRelation": "a^m=a^n\\Rightarrow m=n",
+      "governingRelation": "(a^{k})^{x}=a^{n}\\Rightarrow kx=n\\Rightarrow x=\\frac{n}{k}",
       "cognitiveTraps": [
         {
           "trapTag": "c13-bases-not-matched-trap",
-          "description": "Equates exponents while the bases still differ.",
-          "trapFormula": "m=n"
+          "description": "Equates the exponents while the bases still differ and answers x = n.",
+          "trapFormula": "n"
         },
         {
           "trapTag": "c13-exponent-rules-misapplied-trap",
-          "description": "Adds exponents when a power of a power needs multiplying.",
-          "trapFormula": "m+n"
+          "description": "Adds the exponents k and x instead of multiplying them.",
+          "trapFormula": "n-k"
         }
       ],
       "versatileDomains": [
@@ -2262,40 +2277,6 @@
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B06-02",
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B07-02",
         "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B08-02"
-      ]
-    },
-    {
-      "archetypeKey": "c13-factor-fully-binomials-with-letters",
-      "level": 2,
-      "name": "Factorise Fully a Binomial with Several Letters and Powers",
-      "coreConcept": "Take the numeric highest common factor and each shared letter at its lowest power, so nothing common remains inside.",
-      "mentalModel": "Check inside the bracket: if a common factor remains, you are not done.",
-      "governingRelation": "ab+ac=a(b+c)",
-      "cognitiveTraps": [
-        {
-          "trapTag": "c13-partial-factor-only-trap",
-          "description": "Takes out a common factor but not the highest.",
-          "trapFormula": "c*(...)"
-        },
-        {
-          "trapTag": "c13-letter-not-shared-taken-trap",
-          "description": "Takes out a letter that is missing from one term.",
-          "trapFormula": "xy*(...)"
-        }
-      ],
-      "versatileDomains": [
-        "shared_resource_splitting",
-        "bulk_grouping"
-      ],
-      "usedContexts": [],
-      "unitCode": "MTH-T01-C13-U06",
-      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.6; cores: mathsgenie",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-03",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-05",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-08",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13"
       ]
     },
     {
@@ -2371,7 +2352,7 @@
       "name": "Pull Out the GCF, Then Spot a Special Pattern",
       "coreConcept": "Remove the GCF (a number, a letter, or negative one) so the remainder is a difference of squares or a perfect-square trinomial, then factor that pattern.",
       "mentalModel": "A hidden pattern shows up only after the common factor is out.",
-      "governingRelation": "k(a^2-b^2)=k(a-b)(a+b),\\ k(a\\pm b)^2",
+      "governingRelation": "k(a^2-b^2)=k(a-b)(a+b)",
       "cognitiveTraps": [
         {
           "trapTag": "c13-gcf-skipped-before-pattern-trap",
@@ -2380,8 +2361,8 @@
         },
         {
           "trapTag": "c13-sum-of-squares-misread-trap",
-          "description": "Treats a^2+b^2 as if it factored like a difference.",
-          "trapFormula": "k*(a**2+b**2)"
+          "description": "Treats a^2+b^2 as the square (a+b)^2.",
+          "trapFormula": "k*(a+b)**2"
         }
       ],
       "versatileDomains": [
@@ -2432,38 +2413,6 @@
       ]
     },
     {
-      "archetypeKey": "c13-rebuild-product-by-splitting-middle-term",
-      "level": 2,
-      "name": "Split the Middle Term to Rebuild a Product",
-      "coreConcept": "Write the middle term of a monic trinomial as the sum of two terms whose product is the constant, then group in pairs to land on the product of binomials.",
-      "mentalModel": "Splitting the middle term is the expansion run backwards.",
-      "governingRelation": "x^2+(p+q)x+pq=x^2+px+qx+pq=(x+p)(x+q)",
-      "cognitiveTraps": [
-        {
-          "trapTag": "c13-sum-product-swapped-trap",
-          "description": "Swaps the roles of sum and product when choosing the split.",
-          "trapFormula": "x**2+(p*q)*x+(p+q)"
-        },
-        {
-          "trapTag": "c13-split-pair-wrong-sign-trap",
-          "description": "Uses a split pair with the wrong sign so the middle term fails.",
-          "trapFormula": "x**2-(p+q)*x+p*q"
-        }
-      ],
-      "versatileDomains": [
-        "rectangle_dimensions_from_area",
-        "tile_arrangements"
-      ],
-      "usedContexts": [],
-      "unitCode": "MTH-T01-C13-U06",
-      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
-      "levelNote": "L3/L4: reverse route. Given the trinomial, find the pair, split, and group; or compute: expand (x+p)(x+q) and read off p+q and pq.",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-05"
-      ]
-    },
-    {
       "archetypeKey": "c13-factor-fully-choosing-method-or-pair-search",
       "level": 3,
       "name": "Choose a Method, Then Factor Fully",
@@ -2473,12 +2422,12 @@
       "cognitiveTraps": [
         {
           "trapTag": "c13-pair-search-stops-early-trap",
-          "description": "Stops testing integer pairs after the first few and declares the trinomial prime.",
-          "trapFormula": "a*x**2+b*x+c"
+          "description": "Takes the first pair with product ac without checking its sum equals b, and writes a(x+m)(x+n).",
+          "trapFormula": "a*(x+m)*(x+n)"
         },
         {
           "trapTag": "c13-method-ignores-term-count-trap",
-          "description": "Applies the wrong factoring method for the number of terms.",
+          "description": "Uses the monic sum-product method and ignores a.",
           "trapFormula": "(x+m)*(x+n)"
         }
       ],
@@ -2493,7 +2442,8 @@
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
       "sourceCards": [
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-02",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-11"
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T021423Z-B05-01"
       ]
     },
     {
@@ -2507,12 +2457,12 @@
         {
           "trapTag": "c13-divisor-not-inverted-trap",
           "description": "Multiplies by the divisor instead of its reciprocal.",
-          "trapFormula": "u**n*v/w"
+          "trapFormula": "a**n*x**(p*n)*v/w"
         },
         {
           "trapTag": "c13-outer-power-multiplied-in-trap",
           "description": "Multiplies the base by the outer exponent rather than raising it.",
-          "trapFormula": "u*n*w/v"
+          "trapFormula": "a*n*x**(p*n)*w/v"
         }
       ],
       "versatileDomains": [
@@ -2521,12 +2471,11 @@
       ],
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U04",
-      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra, SmartMathPro",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.4; cores: tyler-wallace-algebra, SmartMathPro",
       "levelNote": "L3/L4: compute route. Simplify to one fraction; or reverse: choose the divisor so the result equals a stated monomial.",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-05",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01"
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-05"
       ]
     },
     {
@@ -2577,7 +2526,7 @@
         {
           "trapTag": "c13-coefficient-flipped-with-power-trap",
           "description": "Flips the coefficient along with the variable factor.",
-          "trapFormula": "x**(n-m)+c*x**m"
+          "trapFormula": "x**(m-n)+c/x**m"
         },
         {
           "trapTag": "c13-clearing-power-incomplete-trap",
