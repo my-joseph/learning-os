@@ -138,21 +138,45 @@ def centred_figure(image: dict) -> dict:
     }
 
 
+def _is_empty_paragraph(block: dict) -> bool:
+    if block.get("type") != "paragraph":
+        return False
+    rich = (block.get("paragraph") or {}).get("rich_text") or []
+    return not "".join(r.get("plain_text") or (r.get("text") or {}).get("content", "") for r in rich).strip()
+
+
+def centred_figure_image(block: dict, children_of: Callable[[dict], list[dict]]) -> dict | None:
+    """The image of `block` when it is exactly OUR centring wrapper (`centred_figure`): a column_list of three
+    columns with ratios 0.2 / 0.6 / 0.2, one empty paragraph in each side column and one image in the middle.
+    Any other column_list (the learner's, or hand-made) returns None, so it is never opened or counted."""
+    if block.get("type") != "column_list":
+        return None
+    columns = children_of(block) or []
+    if len(columns) != 3 or any(c.get("type") != "column" for c in columns):
+        return None
+    ratios = [(c.get("column") or {}).get("width_ratio") for c in columns]
+    if any(not isinstance(r, (int, float)) or abs(r - want) > 1e-3 for r, want in zip(ratios, CENTRE_RATIOS)):
+        return None
+    left, middle, right = (children_of(c) or [] for c in columns)
+    if not (len(left) == len(right) == len(middle) == 1):
+        return None
+    if not (_is_empty_paragraph(left[0]) and _is_empty_paragraph(right[0]) and middle[0].get("type") == "image"):
+        return None
+    return middle[0]
+
+
 def images_in_order(blocks: list[dict], children_of: Callable[[dict], list[dict]]) -> list[tuple[int, dict]]:
-    """The page's images in document order as `(top-level index, image block)`, including images inside a
-    centring wrapper (`column_list` > `column`). Images in toggles or lists are not top-level and not listed."""
+    """The page's images in document order as `(top-level index, image block)`: bare top-level images and the
+    image inside our centring wrapper (`centred_figure_image`). Images in toggles, lists or other layouts are
+    not listed, so `--recaption N` and the page audit number the same images."""
     found: list[tuple[int, dict]] = []
-
-    def walk(items: list[dict], top: int | None) -> None:
-        for i, b in enumerate(items):
-            index = i if top is None else top
-            kind = b.get("type")
-            if kind == "image":
-                found.append((index, b))
-            elif kind in WRAPPER_TYPES:
-                walk(children_of(b) or [], index)
-
-    walk(blocks, None)
+    for index, b in enumerate(blocks):
+        if b.get("type") == "image":
+            found.append((index, b))
+        elif b.get("type") == "column_list":
+            image = centred_figure_image(b, children_of)
+            if image is not None:
+                found.append((index, image))
     return found
 
 

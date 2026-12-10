@@ -538,9 +538,9 @@ def _wrap(image_id: str, caption: str = "") -> list[dict]:
     image = {"id": image_id, "type": "image", "image": {"caption": [{"type": "text", "plain_text": caption}]}}
     return [
         {"id": "wrap-" + image_id, "type": "column_list", "has_children": True, "column_list": {}},
-        {"id": "colL-" + image_id, "type": "column", "has_children": True, "column": {}},
-        {"id": "colM-" + image_id, "type": "column", "has_children": True, "column": {}},
-        {"id": "colR-" + image_id, "type": "column", "has_children": True, "column": {}},
+        {"id": "colL-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.2}},
+        {"id": "colM-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.6}},
+        {"id": "colR-" + image_id, "type": "column", "has_children": True, "column": {"width_ratio": 0.2}},
         image,
     ]
 
@@ -634,3 +634,96 @@ def test_dry_run_of_a_figure_spec_stays_valid_json():
     assert blocks[0]["column_list"]["children"][1]["column"]["children"][0]["image"]["file_upload"]["id"].startswith(
         "dry-run-"
     )
+
+
+def _hand_made_two_columns(prefix: str, with_image: bool = True) -> tuple[dict, dict]:
+    """A 2-column layout (not ours) holding an image; returns the column_list and its children by id."""
+    lst = {"id": prefix, "type": "column_list", "has_children": True, "column_list": {}}
+    cols = [
+        {"id": f"{prefix}-c{i}", "type": "column", "has_children": True, "column": {"width_ratio": 0.5}} for i in (1, 2)
+    ]
+    img = {"id": f"{prefix}-img", "type": "image", "image": {"caption": []}}
+    kids = {prefix: cols, f"{prefix}-c1": [img] if with_image else [], f"{prefix}-c2": []}
+    return lst, kids
+
+
+def test_audit_and_image_at_number_the_same_images_with_a_learner_layout(monkeypatch):
+    """Probe page: A wrapped (section 1), L the learner's 2-column layout (section 6), B and C bare (section 7)."""
+    import scripts.page_audit as pa
+
+    def head(i, text):
+        return {"id": i, "type": "heading_2", "heading_2": {"rich_text": [{"plain_text": text, "type": "text"}]}}
+
+    w = _wrap("imgA", "wrapped")
+    learner_list, learner_kids = _hand_made_two_columns("L")
+    bad = {"type": "image", "image": {"caption": [{"type": "text", "plain_text": "Squaring sqrt(x + 2) = x"}]}}
+    page = [
+        head("h1", "1. Core Concepts"),
+        w[0],
+        head("h6", "6. My Implementation & Mistake Log"),
+        learner_list,
+        head("h7", "7. Completion Checklist"),
+        {"id": "imgB", "type": "image", "image": {"caption": [{"type": "text", "plain_text": "B"}]}},
+        {"id": "imgC", **bad},
+    ]
+    kids = {
+        "p": page,
+        "wrap-imgA": [w[1], w[2], w[3]],
+        "colL-imgA": [{"id": "e1", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        "colM-imgA": [w[4]],
+        "colR-imgA": [{"id": "e2", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        **learner_kids,
+    }
+    # the audit sees the page the way the CLI loads it: children attached outside the learner's section
+    audit_page = [dict(b) for b in page]
+
+    def attach(items):
+        skip = False
+        for b in items:
+            if b.get("type") == "heading_2":
+                skip = "my implementation" in b["heading_2"]["rich_text"][0]["plain_text"].lower()
+            if skip or not b.get("has_children"):
+                continue
+            sub = [dict(k) for k in kids[b["id"]]]
+            b[b["type"]] = {**b.get(b["type"], {}), "children": sub}
+            attach(sub)
+
+    attach(audit_page)
+    _, found = pa.audit_page("MTH-T09-C01-U01", audit_page, {})
+    suggested = [int(m.split("--recaption ")[1].split("=")[0]) for _, m in found if "--recaption" in m]
+    assert suggested == [3]
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    assert up._image_at("U", suggested[0], "t", {"U": {"id": "p"}})["id"] == "imgC"
+
+
+def test_hand_made_column_list_outside_the_learner_section_does_not_shift_the_count(monkeypatch):
+    page, kids = _wrapped_page()
+    hand, hand_kids = _hand_made_two_columns("H")
+    page.insert(2, hand)  # between our wrapper and the bare image, still before the learner's section
+    kids.update(hand_kids)
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    ids = {"U": {"id": "p"}}
+    assert [up._image_at("U", n, "t", ids)["id"] for n in (1, 2)] == ["imgA", "imgB"]
+    with pytest.raises(ValueError, match="learner's section"):
+        up._image_at("U", 3, "t", ids)
+    assert nf.centred_figure_image(hand, lambda b: kids.get(b["id"], [])) is None
+
+
+def test_only_our_exact_wrapper_counts_as_a_centred_figure():
+    (block,) = up.spec_to_blocks([{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}}], {})
+    lookup = {}
+
+    def mat(b, bid):
+        """Index a payload as if Notion returned it: children fetched by id."""
+        body = b[b["type"]]
+        kids = body.get("children") or []
+        b2 = {"id": bid, "type": b["type"], b["type"]: {k: v for k, v in body.items() if k != "children"}}
+        b2["has_children"] = bool(kids)
+        lookup[bid] = [mat(k, f"{bid}.{i}") for i, k in enumerate(kids)]
+        return b2
+
+    wrapper = mat(block, "w")
+    children = lambda b: lookup.get(b["id"], [])  # noqa: E731
+    assert nf.centred_figure_image(wrapper, children)["type"] == "image"
+    lookup["w.0"] = [{"id": "x", "type": "paragraph", "paragraph": {"rich_text": [{"plain_text": "text"}]}}]
+    assert nf.centred_figure_image(wrapper, children) is None  # a side column with text is not our wrapper

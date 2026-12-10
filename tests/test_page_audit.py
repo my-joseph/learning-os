@@ -613,10 +613,18 @@ def test_main_fetches_nested_children_only_for_math_and_skips_my_implementation(
 
 
 def _wrapped_figure_page(caption_text="ok"):
-    """The page's figure sits in a centring wrapper: column_list > column > image (children attached)."""
+    """The page's figure sits in OUR centring wrapper: column_list > 3 columns (0.2/0.6/0.2) > image (children attached)."""
     image = {"type": "image", "image": {"caption": [{"type": "text", "plain_text": caption_text}]}}
-    column = {"type": "column", "has_children": True, "column": {"children": [image]}}
-    wrapper = {"type": "column_list", "has_children": True, "column_list": {"children": [column]}}
+    empty = {"type": "paragraph", "paragraph": {"rich_text": []}}
+
+    def col(ratio, child):
+        return {"type": "column", "has_children": True, "column": {"width_ratio": ratio, "children": [child]}}
+
+    wrapper = {
+        "type": "column_list",
+        "has_children": True,
+        "column_list": {"children": [col(0.2, empty), col(0.6, image), col(0.2, dict(empty))]},
+    }
     page = unit_page(figure=False)
     at = next(
         i

@@ -248,10 +248,23 @@ def check_target(code: str, mode: str, after: str | None, existing: list[dict]) 
 
 def _image_at(code: str, number: int, token: str, id_map: dict) -> dict:
     """The page's `number`-th top-level image (1-based, document order; an image inside a centring wrapper
-    counts like a bare one); refuses one in the learner's section."""
+    counts like a bare one; other column layouts are never opened); refuses one in the learner's section."""
     blocks = get_all_blocks(id_map[code]["id"], token)
     learner = next((i for i, b in enumerate(blocks) if LEARNER_SECTION.lower() in heading_text(b).lower()), None)
-    images = images_in_order(blocks, lambda b: get_all_blocks(b["id"], token) if b.get("has_children") else [])
+    # the audit never loads the learner's section, so a layout there is not opened here either
+    private: set[str] = set()
+    if learner is not None:
+        for b in blocks[learner + 1 :]:
+            if b.get("type") == "heading_2":
+                break
+            private.add(b.get("id", ""))
+
+    def children_of(b: dict) -> list[dict]:
+        if not b.get("has_children") or b.get("id") in private:
+            return []
+        return get_all_blocks(b["id"], token)
+
+    images = images_in_order(blocks, children_of)
     if not 1 <= number <= len(images):
         raise ValueError(f"{code} has {len(images)} image(s); --recaption number must be 1..{len(images)}")
     idx, block = images[number - 1]
