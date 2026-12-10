@@ -117,12 +117,55 @@ def check_plain_math(text: str, where: str = "text") -> None:
         )
 
 
-def figure_block(item: dict, uploader: Uploader, name: str = "figure", id_map: dict | None = None) -> dict:
-    """Build, render and upload one figure; returns the Notion image block."""
+# The Notion API has no image alignment, so a figure is centred by sitting in the middle column of a
+# 3-column layout (rules/03 §5). `width_ratio` values must sum to 1; a column needs at least one child.
+CENTRE_RATIOS = (0.2, 0.6, 0.2)
+WRAPPER_TYPES = ("column_list", "column")
+
+
+def centred_figure(image: dict) -> dict:
+    """Wrap an image block in a 3-column layout (side 0.2 | image 0.6 | side 0.2) so it shows centred."""
+
+    def column(ratio: float, child: dict) -> dict:
+        return {"object": "block", "type": "column", "column": {"width_ratio": ratio, "children": [child]}}
+
+    empty = {"object": "block", "type": "paragraph", "paragraph": {"rich_text": []}}
+    left, middle, right = CENTRE_RATIOS
+    return {
+        "object": "block",
+        "type": "column_list",
+        "column_list": {"children": [column(left, dict(empty)), column(middle, image), column(right, dict(empty))]},
+    }
+
+
+def images_in_order(blocks: list[dict], children_of: Callable[[dict], list[dict]]) -> list[tuple[int, dict]]:
+    """The page's images in document order as `(top-level index, image block)`, including images inside a
+    centring wrapper (`column_list` > `column`). Images in toggles or lists are not top-level and not listed."""
+    found: list[tuple[int, dict]] = []
+
+    def walk(items: list[dict], top: int | None) -> None:
+        for i, b in enumerate(items):
+            index = i if top is None else top
+            kind = b.get("type")
+            if kind == "image":
+                found.append((index, b))
+            elif kind in WRAPPER_TYPES:
+                walk(children_of(b) or [], index)
+
+    walk(blocks, None)
+    return found
+
+
+def figure_block(
+    item: dict, uploader: Uploader, name: str = "figure", id_map: dict | None = None, centre: bool = True
+) -> dict:
+    """Build, render and upload one figure; returns the Notion block: the image in a centring wrapper, or the
+    bare image block with `centre=False` (inside a toggle or list item the wrapper would nest too deep)."""
     caption = item.get("caption", "")
     check_plain_math(caption, "figure caption")  # before uploading anything
     svg = figure_to_svg(figure_from_spec(item))
-    return image_block(uploader(svg, f"{name}.svg"), caption, id_map)
+    image = image_block(uploader(svg, f"{name}.svg"), caption, id_map)
+    return centred_figure(image) if centre else image
 
 
 def dry_run_uploader(svg: str, filename: str) -> str:

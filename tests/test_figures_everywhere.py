@@ -156,8 +156,9 @@ def test_page_spec_figure_block_uploads_once_per_figure():
     ]
     blocks = up.spec_to_blocks(spec, {}, lambda svg, name: sent.append((svg, name)) or f"id{len(sent)}", "U9")
     assert [n for _, n in sent] == ["U9-1.svg", "U9-2.svg"]
-    assert blocks[1]["image"]["file_upload"] == {"id": "id1"}
-    assert [r["text"]["content"] for r in blocks[1]["image"]["caption"]] == ["Closed"]
+    image = blocks[1]["column_list"]["children"][1]["column"]["children"][0]["image"]
+    assert image["file_upload"] == {"id": "id1"}
+    assert [r["text"]["content"] for r in image["caption"]] == ["Closed"]
     assert blocks[2]["toggle"]["children"][0]["image"]["file_upload"]["id"] == "id2"
     with pytest.raises(ValueError, match="build_"):
         up.spec_to_blocks([{"type": "figure", "fn": "os.system"}], {})
@@ -259,7 +260,8 @@ def test_new_page_with_only_an_empty_paragraph_counts_as_empty():
 def test_captions_render_math_and_plain_math_is_refused():
     fig = {"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}, "caption": "Area $A = \\pi r^2$."}
     (block,) = up.spec_to_blocks([fig], {})
-    assert [r["type"] for r in block["image"]["caption"]] == ["text", "equation", "text"]
+    image = block["column_list"]["children"][1]["column"]["children"][0]["image"]
+    assert [r["type"] for r in image["caption"]] == ["text", "equation", "text"]
     with pytest.raises(ValueError, match="wrap it in"):
         up.spec_to_blocks([{**fig, "caption": "Squaring sqrt(x + 2) = x gives x + 2 = x^2"}], {})
     with pytest.raises(ValueError, match="wrap it in"):
@@ -526,3 +528,109 @@ def test_python_ts_figure_theme_contract_parity():
                 fig_dump = json.dumps(fig)
                 for hx in removed_hex:
                     assert hx not in fig_dump, f"{path} [{pid}] still uses removed blue/purple hex {hx}"
+
+
+# --- centred figures (rules/03 §5): the API has no image alignment, so a 3-column wrapper centres them ---
+
+
+def _wrap(image_id: str, caption: str = "") -> list[dict]:
+    """A centring wrapper as Notion returns it: the columns are separate blocks fetched by id."""
+    image = {"id": image_id, "type": "image", "image": {"caption": [{"type": "text", "plain_text": caption}]}}
+    return [
+        {"id": "wrap-" + image_id, "type": "column_list", "has_children": True, "column_list": {}},
+        {"id": "colL-" + image_id, "type": "column", "has_children": True, "column": {}},
+        {"id": "colM-" + image_id, "type": "column", "has_children": True, "column": {}},
+        {"id": "colR-" + image_id, "type": "column", "has_children": True, "column": {}},
+        image,
+    ]
+
+
+def _fake_children(page_kids: dict):
+    return lambda pid, token: page_kids[pid]
+
+
+def _wrapped_page():
+    """h1, a wrapped image, a bare (older) image, then the learner's section with an image of its own."""
+    w = _wrap("imgA", "wrapped")
+    page = [
+        {"id": "h1", "type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "1. Core Concepts"}]}},
+        w[0],
+        {"id": "imgB", "type": "image", "image": {"caption": [{"type": "text", "plain_text": "bare"}]}},
+        {
+            "id": "h6",
+            "type": "heading_2",
+            "heading_2": {"rich_text": [{"plain_text": "6. My Implementation & Mistake Log"}]},
+        },
+        {"id": "imgC", "type": "image", "image": {}},
+    ]
+    kids = {
+        "p": page,
+        "wrap-imgA": [w[1], w[2], w[3]],
+        "colL-imgA": [{"id": "e1", "type": "paragraph", "paragraph": {"rich_text": []}}],
+        "colM-imgA": [w[4]],
+        "colR-imgA": [{"id": "e2", "type": "paragraph", "paragraph": {"rich_text": []}}],
+    }
+    return page, kids
+
+
+def test_spec_writes_the_figure_in_a_centred_three_column_wrapper():
+    (block,) = up.spec_to_blocks([{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}}], {})
+    assert block["type"] == "column_list"
+    columns = block["column_list"]["children"]
+    ratios = [c["column"]["width_ratio"] for c in columns]
+    assert ratios == [0.2, 0.6, 0.2] and sum(ratios) == pytest.approx(1)
+    assert all(len(c["column"]["children"]) == 1 for c in columns)  # a column needs at least one child
+    assert [c["column"]["children"][0]["type"] for c in columns] == ["paragraph", "image", "paragraph"]
+
+
+def test_figure_nested_in_a_toggle_stays_a_bare_image():
+    spec = [{"type": "toggle", "text": "Why", "children": [{"type": "figure", "figure": fb.build_circle_figure(2)}]}]
+    (toggle,) = up.spec_to_blocks(spec, {})
+    assert toggle["toggle"]["children"][0]["type"] == "image"  # the wrapper would nest past two levels
+
+
+def test_image_at_counts_wrapped_and_bare_images_in_document_order(monkeypatch):
+    page, kids = _wrapped_page()
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    ids = {"U": {"id": "p"}}
+    assert up._image_at("U", 1, "t", ids)["id"] == "imgA"
+    assert up._image_at("U", 2, "t", ids)["id"] == "imgB"
+    with pytest.raises(ValueError, match="learner's section"):
+        up._image_at("U", 3, "t", ids)
+
+
+def test_recaption_and_refigure_work_on_wrapped_and_unwrapped_images(monkeypatch):
+    page, kids = _wrapped_page()
+    sent = []
+    monkeypatch.setattr(up, "get_all_blocks", _fake_children(kids))
+    monkeypatch.setattr(up, "upload_svg", lambda svg, name, token: sent.append(("upload", name)) or "new-file")
+    monkeypatch.setattr(up, "notion_request", lambda m, e, t, p=None: sent.append((m, e, p)) or {})
+    ids = {"U": {"id": "p"}}
+    up.recaption("U", 1, "Wrapped $x$.", "t", ids)
+    up.recaption("U", 2, "Bare.", "t", ids)
+    assert [(m, e) for m, e, *_ in [x for x in sent if x[0] != "upload"]] == [
+        ("PATCH", "blocks/imgA"),
+        ("PATCH", "blocks/imgB"),
+    ]
+    sent.clear()
+    item = {"fn": "build_circle_figure", "args": {"radius": 2}}
+    assert up.refigure("U", 1, item, "t", ids) == "redrew image 1 of U"  # stays in its wrapper, same block
+    assert up.refigure("U", 2, item, "t", ids) == "redrew image 2 of U"
+    assert [(x[0], x[1]) for x in sent if x[0] != "upload"] == [("PATCH", "blocks/imgA"), ("PATCH", "blocks/imgB")]
+    assert sent[1][2]["image"]["caption"] == [{"type": "text", "plain_text": "wrapped"}]
+
+
+def test_snapshot_shows_a_wrapped_figure_without_extra_indent(monkeypatch):
+    page, kids = _wrapped_page()
+    children_map = {k: v for k, v in kids.items() if k != "p"}
+    lines = up._render_snapshot_block(page[1], children_map)
+    assert lines == ["[Figure: wrapped]"]
+
+
+def test_dry_run_of_a_figure_spec_stays_valid_json():
+    spec = [{"type": "figure", "fn": "build_circle_figure", "args": {"radius": 1}, "caption": "Circle"}]
+    blocks = up.spec_to_blocks(spec, {})
+    assert json.loads(json.dumps(blocks)) == blocks
+    assert blocks[0]["column_list"]["children"][1]["column"]["children"][0]["image"]["file_upload"]["id"].startswith(
+        "dry-run-"
+    )

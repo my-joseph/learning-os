@@ -610,3 +610,25 @@ def test_main_fetches_nested_children_only_for_math_and_skips_my_implementation(
     assert "toggle-s6" not in fetched  # My Implementation subtree skipped
     assert "prg-toggle-q0" not in fetched  # PRG does not fetch nested children
     assert "Unrendered child: x^2 + 1" in out
+
+
+def _wrapped_figure_page(caption_text="ok"):
+    """The page's figure sits in a centring wrapper: column_list > column > image (children attached)."""
+    image = {"type": "image", "image": {"caption": [{"type": "text", "plain_text": caption_text}]}}
+    column = {"type": "column", "has_children": True, "column": {"children": [image]}}
+    wrapper = {"type": "column_list", "has_children": True, "column_list": {"children": [column]}}
+    page = unit_page(figure=False)
+    at = next(
+        i
+        for i, b in enumerate(page)
+        if b["type"] == "heading_2" and "Key Formulas" in b["heading_2"]["rich_text"][0].get("plain_text", "")
+    )
+    page.insert(at, wrapper)
+    return page
+
+
+def test_wrapped_figure_counts_as_the_core_figure_and_its_caption_is_checked():
+    _, found = pa.audit_page("MTH-T09-C01-U01", _wrapped_figure_page(), PROPS)
+    assert found == []  # no "no figure in section 1" warning
+    _, found = pa.audit_page("MTH-T09-C01-U01", _wrapped_figure_page("Squaring sqrt(x + 2) = x"), PROPS)
+    assert any("image 1 caption has math as plain text" in m for _, m in found)
