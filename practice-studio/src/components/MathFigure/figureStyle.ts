@@ -95,3 +95,12 @@ export function resolveColor(color: string | undefined, theme: FigureTheme | und
   if (color in LAB_THEMES) return LAB_THEMES[color as FigureTheme].line;
   return color;
 }
+
+/**
+ * Label text as KaTeX math. A bare "?" becomes an ordinary symbol ("{?}"): KaTeX treats it as
+ * closing punctuation, which swallows the space after "=" ("l =?" instead of "l = ?").
+ */
+export function labelMath(text: string): string {
+  const wrapped = text.startsWith("$") ? text : `$${text}$`;
+  return wrapped.replace(/(?<!\\)(?<!\{)\?(?!\})/g, "{?}");
+}

@@ -6,7 +6,6 @@ import { FormattedText } from "../FormattedText";
 import { toMathText } from "@/lib/mathText";
 import {
   placePointLabel,
-  shouldSkipTickLabel,
   type PointLabelPlacement,
   type RectBox,
   type SvgSegment,
@@ -17,6 +16,7 @@ import {
   LAB_THEMES,
   LINE_PROPS,
   chevronPath,
+  labelMath,
   dashOf,
   labTheme,
   resolveColor,
@@ -184,7 +184,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
   }, [xMin, xMax, yMin, yMax, effectiveXStep, effectiveYStep, spec.grid, spec.plots, showY, axisX, toSvgX, toSvgY, padding, svgWidth, svgHeight]);
 
   // Dashed reference segments and point label placements (used to avoid tick/label collisions)
-  const { dashedSegments, pointPlacements, pointLabelBoxes } = useMemo(() => {
+  const { pointPlacements, pointLabelBoxes } = useMemo(() => {
     const dashed: SvgSegment[] = [];
     const placements = new Map<number, PointLabelPlacement>();
     const boxes: RectBox[] = [];
@@ -220,65 +220,54 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
       }
     });
 
-    return { dashedSegments: dashed, pointPlacements: placements, pointLabelBoxes: boxes };
+    return { pointPlacements: placements, pointLabelBoxes: boxes };
   }, [spec.plots, toSvgX, toSvgY, axisX, axisY, showY, svgWidth, svgHeight, padding]);
 
-  // Tick marks on axes. Numbers sit on the side away from the curve, so they never sit on a line.
+  // A real origin: both axes cross at (0, 0). Only then does the single "0" stand in for both ticks.
+  const realOrigin = showY && xMin <= 0 && xMax >= 0 && yMin <= 0 && yMax >= 0;
+  // Where the axes cross in world units (0, or the nearest range edge when 0 is out of range).
+  const crossX = Math.max(xMin, Math.min(xMax, 0));
+  const crossY = Math.max(yMin, Math.min(yMax, 0));
+
+  // Tick marks on axes. A number is never dropped: when its first side is taken by a curve,
+  // a dashed line or a point label, it moves to the other side of the axis.
   const ticks = useMemo(() => {
-    const list: { text: string; x: number; y: number; isX: boolean; showLabel: boolean; side: 1 | -1 }[] = [];
-    const startX = Math.ceil(xMin / effectiveXStep) * effectiveXStep;
-    for (let x = startX; x <= xMax; x += effectiveXStep) {
+    const list: { text: string; x: number; y: number; isX: boolean; side: 1 | -1; cross: boolean }[] = [];
+    const taken = (box: RectBox) =>
+      curveHitsBox(curves, box) ||
+      pointLabelBoxes.some((b) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top);
+    const values = (min: number, max: number, step: number, cross: number, withCross: boolean): number[] => {
+      const out: number[] = [];
+      const start = Math.ceil(min / step) * step;
+      for (let v = start; v <= max + 1e-9; v += step) out.push(Math.round(v * 1000) / 1000);
+      if (withCross && !out.some((v) => Math.abs(v - cross) < 1e-6)) out.push(cross);
+      return out;
+    };
+
+    for (const x of values(xMin, xMax, effectiveXStep, crossX, showY && !realOrigin)) {
+      if (Math.abs(x) < 1e-6 && realOrigin) continue; // the single "0" is drawn at the origin
       const tx = toSvgX(x);
-      const dashedX = (spec.plots || []).some(
-        (p) =>
-          p.type === "segment" &&
-          p.strokeDasharray &&
-          p.from[0] === p.to[0] &&
-          Math.abs(x - p.from[0]) < effectiveXStep * 0.04
-      );
-      if ((showY && Math.abs(tx - axisX) < 18) || dashedX) continue;
-      if (Math.abs(x) < 1e-6 && showY) continue;
-      const text = tickText(Math.round(x * 1000) / 1000);
+      const cross = showY && Math.abs(tx - axisX) < 1;
+      const text = tickText(x);
       const hw = tickBoxWidth(text) / 2;
-      const below: RectBox = { left: tx - hw, top: axisY + 5, right: tx + hw, bottom: axisY + 17 };
-      const above: RectBox = { left: tx - hw, top: axisY - 17, right: tx + hw, bottom: axisY - 5 };
-      const side: 1 | -1 = curveHitsBox(curves, below) && !curveHitsBox(curves, above) ? -1 : 1;
-      const showLabel = !shouldSkipTickLabel({
-        labelBox: side === 1 ? below : above,
-        dashedSegments,
-        pointLabelBoxes,
-        axis: "x",
-        tickCoord: tx,
-      });
-      list.push({ text, x: tx, y: axisY, isX: true, showLabel, side });
+      const cx = cross ? tx - hw - 6 : tx;
+      const below: RectBox = { left: cx - hw, top: axisY + 5, right: cx + hw, bottom: axisY + 17 };
+      const above: RectBox = { left: cx - hw, top: axisY - 17, right: cx + hw, bottom: axisY - 5 };
+      const side: 1 | -1 = taken(below) && !taken(above) ? -1 : 1;
+      list.push({ text, x: tx, y: axisY, isX: true, side, cross });
     }
     if (!showY) return list;
 
-    const startY = Math.ceil(yMin / effectiveYStep) * effectiveYStep;
-    for (let y = startY; y <= yMax; y += effectiveYStep) {
+    for (const y of values(yMin, yMax, effectiveYStep, crossY, !realOrigin)) {
+      if (Math.abs(y) < 1e-6 && yMin <= 0 && yMax >= 0) continue; // the x axis itself
       const ty = toSvgY(y);
-      const dashedY = (spec.plots || []).some(
-        (p) =>
-          p.type === "segment" &&
-          p.strokeDasharray &&
-          p.from[1] === p.to[1] &&
-          Math.abs(y - p.from[1]) < effectiveYStep * 0.04
-      );
-      if (dashedY) continue;
-      if (Math.abs(y) < 1e-6) continue;
-      const text = tickText(Math.round(y * 1000) / 1000);
+      const cross = Math.abs(ty - axisY) < 1;
+      const text = tickText(y);
       const w = tickBoxWidth(text);
       const left: RectBox = { left: axisX - 8 - w, top: ty - 6, right: axisX - 6, bottom: ty + 6 };
       const right: RectBox = { left: axisX + 6, top: ty - 6, right: axisX + 8 + w, bottom: ty + 6 };
-      const side: 1 | -1 = curveHitsBox(curves, left) && !curveHitsBox(curves, right) ? -1 : 1;
-      const showLabel = !shouldSkipTickLabel({
-        labelBox: side === 1 ? left : right,
-        dashedSegments,
-        pointLabelBoxes,
-        axis: "y",
-        tickCoord: ty,
-      });
-      list.push({ text, x: axisX, y: ty, isX: false, showLabel, side });
+      const side: 1 | -1 = taken(left) && !taken(right) ? -1 : 1;
+      list.push({ text, x: axisX, y: ty, isX: false, side, cross });
     }
     return list;
   }, [
@@ -289,34 +278,18 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     effectiveXStep,
     effectiveYStep,
     showY,
+    realOrigin,
+    crossX,
+    crossY,
     axisX,
     axisY,
     toSvgX,
     toSvgY,
-    spec.plots,
     curves,
-    dashedSegments,
     pointLabelBoxes,
   ]);
 
-  const showOriginZero =
-    showY &&
-    xMin < 0 &&
-    xMax > 0 &&
-    yMin < 0 &&
-    yMax > 0 &&
-    !shouldSkipTickLabel({
-      labelBox: {
-        left: originX - 14,
-        top: originY + 5,
-        right: originX - 6,
-        bottom: originY + 17,
-      },
-      dashedSegments,
-      pointLabelBoxes,
-      axis: "origin",
-      tickCoord: originX,
-    });
+  const showOriginZero = realOrigin;
 
   const xEnd = svgWidth - padding + 14;
   const yEnd = padding - 12;
@@ -383,21 +356,25 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                 stroke={LAB.edge}
                 {...LINE_PROPS}
               />
-              {t.showLabel &&
-                (t.isX ? (
-                  <text x={t.x} y={t.side === 1 ? t.y + 16 : t.y - 8} textAnchor="middle" style={TICK_STYLE}>
-                    {t.text}
-                  </text>
-                ) : (
-                  <text
-                    x={t.side === 1 ? t.x - 8 : t.x + 8}
-                    y={t.y + 4}
-                    textAnchor={t.side === 1 ? "end" : "start"}
-                    style={TICK_STYLE}
-                  >
-                    {t.text}
-                  </text>
-                ))}
+              {t.isX ? (
+                <text
+                  x={t.cross ? t.x - 8 : t.x}
+                  y={t.side === 1 ? t.y + 16 : t.y - 8}
+                  textAnchor={t.cross ? "end" : "middle"}
+                  style={TICK_STYLE}
+                >
+                  {t.text}
+                </text>
+              ) : (
+                <text
+                  x={t.cross || t.side === 1 ? t.x - 8 : t.x + 8}
+                  y={t.cross ? t.y - 6 : t.y + 4}
+                  textAnchor={t.cross || t.side === 1 ? "end" : "start"}
+                  style={TICK_STYLE}
+                >
+                  {t.text}
+                </text>
+              )}
             </g>
           ))}
 
@@ -466,7 +443,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                       }}
                       data-figure-part="chip"
                     >
-                      <FormattedText text={toMathText(plot.label)} />
+                      <FormattedText text={labelMath(toMathText(plot.label))} />
                     </div>
                   </foreignObject>
                 )}
@@ -501,7 +478,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                     className="whitespace-nowrap"
                     style={{ fontSize: LAB.labelFontSize, color: plot.color ? resolveColor(plot.color, spec.theme) : colors.ink }}
                   >
-                    <FormattedText text={toMathText(plot.text)} />
+                    <FormattedText text={labelMath(toMathText(plot.text))} />
                   </span>
                 </div>
               </foreignObject>

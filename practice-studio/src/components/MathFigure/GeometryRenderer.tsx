@@ -8,7 +8,7 @@ import {
 } from "@/types/figure";
 import { FormattedText } from "../FormattedText";
 import type { FigureTheme } from "@/types/figure";
-import { LAB, LAB_THEMES, LINE_PROPS, chevronPath, dashOf, resolveColor, tint } from "./figureStyle";
+import { LAB, LAB_THEMES, LINE_PROPS, chevronPath, dashOf, labelMath, resolveColor, tint } from "./figureStyle";
 
 const THEME_STYLES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
   indigo: { ...LAB_THEMES.indigo },
@@ -265,7 +265,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
               >
                 <div className="w-full h-full flex items-center justify-center">
                   <span style={{ fontSize: LAB.labelFontSize, color: LAB.hi }}>
-                    <FormattedText text={textStr.startsWith("$") ? textStr : `$${textStr}$`} />
+                    <FormattedText text={labelMath(textStr)} />
                   </span>
                 </div>
               </foreignObject>
@@ -306,7 +306,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
             }
 
             const isHighlight = label.highlight;
-            const formatted = label.text.startsWith("$") ? label.text : `$${label.text}$`;
+            const formatted = labelMath(label.text);
             // A label beside a mostly vertical edge starts (or ends) at the gap instead of sitting centred on the line.
             const shiftX = targetX - midX;
             const shiftY = targetY - midY;
@@ -351,7 +351,7 @@ export const GeometryRenderer: React.FC<GeometryRendererProps> = ({ spec }) => {
               >
                 <div className="w-full h-full flex items-center justify-center">
                   <span style={{ fontSize: LAB.labelFontSize, color: LAB.hi }}>
-                    <FormattedText text={label.text.startsWith("$") ? label.text : `$${label.text}$`} />
+                    <FormattedText text={labelMath(label.text)} />
                   </span>
                 </div>
               </foreignObject>
@@ -452,9 +452,7 @@ const AngleArcMarkerSvg: React.FC<{
         >
           <div className="w-full h-full flex items-center justify-center">
             <span style={{ fontSize: LAB.labelFontSize, color: inkColor }}>
-              <FormattedText
-                text={marker.label.startsWith("$") ? marker.label : `$${marker.label}$`}
-              />
+<FormattedText text={labelMath(marker.label)} />
             </span>
           </div>
         </foreignObject>

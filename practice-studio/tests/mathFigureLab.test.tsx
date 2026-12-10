@@ -9,7 +9,7 @@ import { JSDOM } from "jsdom";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MathFigure } from "../src/components/MathFigure";
-import { LAB, chevronPath, dashOf, resolveColor, tickText, tint } from "../src/components/MathFigure/figureStyle";
+import { LAB, chevronPath, dashOf, labelMath, resolveColor, tickText, tint } from "../src/components/MathFigure/figureStyle";
 import type { CartesianGraphSpec, Geometry2DSpec } from "../src/types/figure";
 
 const graph: CartesianGraphSpec = {
@@ -121,6 +121,41 @@ assert.equal(resolveColor(undefined, "rose"), "#e11d48");
   assert.ok(Math.abs(Math.hypot(ax - 100, ay - 100) - 7) < 0.1);
   assert.ok(Math.abs(Math.hypot(bx - 100, by - 100) - 7) < 0.1);
   assert.ok(ax < 100 && bx < 100, "arms trail behind a tip pointing right");
+}
+
+// Never drop a tick number: the x range starts at 2 (axes cross at x = 2) and a dashed vline sits at x = 10.
+{
+  const sqrt: CartesianGraphSpec = {
+    kind: "cartesian_graph",
+    theme: "indigo",
+    xRange: [2, 12],
+    yRange: [-4, 4],
+    xStep: 2,
+    yStep: 2,
+    plots: [
+      { type: "function", fn: "sqrt(x - 3)", domain: [3, 12] },
+      { type: "segment", from: [10, 0], to: [10, 2.65], strokeDasharray: "4 4" },
+    ],
+  };
+  const doc = render(sqrt);
+  const nums = Array.from(doc.querySelectorAll("[data-figure-part='ticks'] text")).map((t) => t.textContent);
+  for (const n of ["2", "4", "6", "8", "10", "12"]) assert.ok(nums.includes(n), `x tick ${n} is drawn`);
+  assert.ok(!nums.includes("0"), "no origin 0 when the axes cross at x = 2");
+  // A real origin gets one "0".
+  const origin = Array.from(render(graph).querySelectorAll("[data-figure-part='ticks'] text")).filter(
+    (t) => t.textContent === "0"
+  );
+  assert.equal(origin.length, 1);
+}
+
+// A bare "?" is an ordinary symbol, so "=" keeps its spaces; a title is never case-changed.
+assert.equal(labelMath("l = ?"), "$l = {?}$");
+assert.equal(labelMath("$w = ?$"), "$w = {?}$");
+assert.equal(labelMath("$x = {?}$"), "$x = {?}$");
+{
+  const doc = render({ ...geometry, title: "Three-Sided Enclosure" });
+  assert.match(doc.body.innerHTML, />Three-Sided Enclosure</);
+  assert.ok(!/uppercase|capitalize/.test(doc.body.innerHTML), "no case transform");
 }
 
 console.log("mathFigureLab: ok");
