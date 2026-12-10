@@ -5,11 +5,13 @@
  */
 
 import assert from "node:assert/strict";
+import katex from "katex";
 import { JSDOM } from "jsdom";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MathFigure } from "../src/components/MathFigure";
-import { LAB, chevronPath, dashOf, labelMath, resolveColor, tickText, tint } from "../src/components/MathFigure/figureStyle";
+import { LAB, chevronPath, dashOf, labelMath, noteText, resolveColor, tickText, tint } from "../src/components/MathFigure/figureStyle";
+import { placePointLabel } from "../src/lib/figureLayout";
 import type { CartesianGraphSpec, Geometry2DSpec } from "../src/types/figure";
 
 const graph: CartesianGraphSpec = {
@@ -156,6 +158,67 @@ assert.equal(labelMath("$x = {?}$"), "$x = {?}$");
   const doc = render({ ...geometry, title: "Three-Sided Enclosure" });
   assert.match(doc.body.innerHTML, />Three-Sided Enclosure</);
   assert.ok(!/uppercase|capitalize/.test(doc.body.innerHTML), "no case transform");
+}
+
+// Label size: KaTeX scales text by 1.21em, so 17px rendered means a CSS size of 17 / 1.21.
+assert.equal(LAB.mathSize, 17);
+assert.ok(Math.abs(LAB.labelFontSize * LAB.katexScale - 17) < 1e-9);
+{
+  const doc = render(geometry);
+  const sizes = Array.from(doc.querySelectorAll("foreignObject span[style*='font-size']")).map((e) =>
+    parseFloat(/font-size:\s*([\d.]+)px/.exec(e.getAttribute("style") ?? "")?.[1] ?? "0")
+  );
+  assert.ok(sizes.length > 0 && sizes.every((v) => Math.abs(v * LAB.katexScale - 17) < 0.05), "labels render at 17px");
+  const chip = render(graph).querySelector("[data-figure-part='chip']") as HTMLElement;
+  assert.match(chip.getAttribute("style") ?? "", /font-size:\s*14\.0\d*px/);
+}
+
+// Chip height is the token (24), not a local number.
+assert.equal(LAB.chipHeight, 24);
+assert.equal(
+  placePointLabel({ sx: 200, sy: 150, label: "(1, 2)", axisX: 48, axisY: 336, showY: true, svgWidth: 480, svgHeight: 384, padding: 48 }).height,
+  24
+);
+
+// The origin "0" is never dropped and never sits on a line through the origin (y = x crosses quadrants I and III).
+{
+  const diag: CartesianGraphSpec = {
+    kind: "cartesian_graph",
+    theme: "indigo",
+    xRange: [-6, 6],
+    yRange: [-6, 6],
+    xStep: 2,
+    yStep: 2,
+    plots: [{ type: "function", fn: "x" }],
+  };
+  const o = render(diag).querySelector("[data-figure-part='origin']") as Element;
+  assert.ok(o, "origin 0 is drawn on y = x");
+  const x = parseFloat(o.getAttribute("x") ?? "0");
+  const y = parseFloat(o.getAttribute("y") ?? "0");
+  // Origin is at (240, 192). Quadrant III (below-left) is on the line: the label must be above-left or below-right.
+  const left = o.getAttribute("text-anchor") === "end";
+  const below = y > 192;
+  assert.ok(left !== below, `0 left/below mismatch: x=${x} y=${y}`);
+}
+
+// Notes: only the "Not to scale" phrase goes; any other text in the note stays.
+assert.equal(noteText("Not to scale"), "");
+assert.equal(noteText("not to scale."), "");
+assert.equal(noteText(undefined), "");
+assert.equal(noteText("Diagram only. Not to scale."), "Diagram only.");
+assert.equal(noteText("Not to scale; cut size x is marked"), "cut size x is marked");
+assert.equal(noteText("Schematic; cut size x is not to scale."), "Schematic; cut size x is");
+assert.equal(noteText("Cut size x"), "Cut size x");
+{
+  const kept = render({ ...geometry, note: "Cut size x is the unknown. Not to scale." }).body.innerHTML;
+  assert.match(kept, /Cut size x is the unknown\./);
+  assert.ok(!/not to scale/i.test(kept));
+}
+
+// A sign right after a binary operator is unary in KaTeX already (no extra space): "x - -3".
+{
+  const html = katex.renderToString("x - -3");
+  assert.equal((html.match(/class="mbin"/g) ?? []).length, 1, "only the first minus is a binary operator");
 }
 
 console.log("mathFigureLab: ok");

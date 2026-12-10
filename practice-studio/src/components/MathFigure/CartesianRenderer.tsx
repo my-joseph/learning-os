@@ -43,7 +43,7 @@ const TICK_STYLE: React.CSSProperties = {
 const AXIS_LETTER_STYLE: React.CSSProperties = {
   fontFamily: "KaTeX_Math, 'Times New Roman', serif",
   fontStyle: "italic",
-  fontSize: 17,
+  fontSize: LAB.mathSize,
   fill: LAB.hi,
 };
 
@@ -289,7 +289,27 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
     pointLabelBoxes,
   ]);
 
-  const showOriginZero = realOrigin;
+  // The single "0" at a real origin goes in the first free quadrant: a line through the origin
+  // (y = x) takes two of them, so it moves to a side the curve does not cross.
+  const originZero = useMemo(() => {
+    if (!realOrigin) return null;
+    const hw = tickBoxWidth("0");
+    const spots = [
+      { sx: -1, sy: 1 },
+      { sx: -1, sy: -1 },
+      { sx: 1, sy: 1 },
+      { sx: 1, sy: -1 },
+    ].map(({ sx, sy }) => {
+      const left = sx < 0 ? originX - 6 - hw : originX + 6;
+      const top = sy > 0 ? originY + 5 : originY - 17;
+      const box: RectBox = { left, top, right: left + hw, bottom: top + 12 };
+      const hit =
+        curveHitsBox(curves, box) ||
+        pointLabelBoxes.some((b) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top);
+      return { sx, sy, hit };
+    });
+    return spots.find((s) => !s.hit) ?? spots[0];
+  }, [realOrigin, originX, originY, curves, pointLabelBoxes]);
 
   const xEnd = svgWidth - padding + 14;
   const yEnd = padding - 12;
@@ -379,8 +399,14 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
           ))}
 
           {/* Origin 0 label */}
-          {showOriginZero && (
-            <text x={originX - 8} y={originY + 16} textAnchor="end" style={TICK_STYLE}>
+          {originZero && (
+            <text
+              x={originZero.sx < 0 ? originX - 8 : originX + 8}
+              y={originZero.sy > 0 ? originY + 16 : originY - 8}
+              textAnchor={originZero.sx < 0 ? "end" : "start"}
+              style={TICK_STYLE}
+              data-figure-part="origin"
+            >
               0
             </text>
           )}
@@ -439,7 +465,7 @@ export const CartesianRenderer: React.FC<CartesianRendererProps> = ({ spec }) =>
                         border: `1px solid ${LAB.lo}`,
                         borderRadius: LAB.chipRadius,
                         color: LAB.hi,
-                        fontSize: 13,
+                        fontSize: LAB.labelFontSize,
                       }}
                       data-figure-part="chip"
                     >

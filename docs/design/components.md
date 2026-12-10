@@ -133,7 +133,7 @@ Use these shared controls when working on the Studio shell.
 
 ## Figure style (Lab)
 
-Problem figures (`practice-studio/src/components/MathFigure`) use the Lab figure style (learner decision 2026-12-10). Tokens live in `figureStyle.ts` and equal `math_engine/figure_svg.py`; the spec is `STYLE.md` in the shared `learningos/figure-style` folder.
+Problem figures (`practice-studio/src/components/MathFigure`) use the Lab figure style (learner decision 2026-12-10). The rule is `rules/03_stem.md` §3; the sample spec is `STYLE.md` in the shared `learningos/figure-style` folder. Tokens live in `figureStyle.ts` and equal `math_engine/figure_svg.py`. Math labels, chip text and axis letters render at 17 px; KaTeX scales its text by 1.21em, so the CSS size is 17 / 1.21 (`LAB.labelFontSize`). Chips are 24 px high with 8 px side padding. The origin "0" moves to a quadrant the curve does not cross.
 
 - Every drawn line is 1.5 with round caps and joins and `vector-effect: non-scaling-stroke`; grid hairlines are 1 px `lo`. A `strokeWidth` in a spec is accepted and ignored; any dash becomes `1.5 3`.
 - Card: white, 1 px `lo` border, radius 12. Zinc neutrals; theme line 600, text ink 700, fill the line colour at 14–16% as a solid tint.

@@ -30,7 +30,14 @@ export const LAB = {
   tickHalf: 3,
   tickFontSize: 11,
   tickLetterSpacing: ".04em",
-  labelFontSize: 15,
+  /** Rendered size of a math label, as in math_engine/figure_tokens.json (math.size). */
+  mathSize: 17,
+  /** KaTeX scales its text by 1.21em, so the CSS size is the rendered size divided by it. */
+  katexScale: 1.21,
+  /** CSS font-size that makes KaTeX render at mathSize. */
+  labelFontSize: 17 / 1.21,
+  chipHeight: 24,
+  chipPadX: 8,
 } as const;
 
 export const LAB_THEMES: Record<FigureTheme, { line: string; ink: string; fill: number }> = {
@@ -80,9 +87,22 @@ export function dashOf(spec: string | undefined): string | undefined {
   return spec ? LAB.dash : undefined;
 }
 
-/** Prose-free math labels keep their words out of the way: strip the old "Not to scale" note. */
+/**
+ * A figure note as drawn: only the old "Not to scale" phrase (with its own punctuation and spaces) is removed,
+ * the rest of the note stays. Returns "" when nothing is left (then no note is drawn).
+ */
+export function noteText(note: string | undefined): string {
+  if (!note) return "";
+  return note
+    .replace(/\s*\bnot\s+to\s+scale\b\s*[.,;:!]?/gi, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.,;:!-]+/, "")
+    .replace(/[\s,;:-]+$/, "")
+    .trim();
+}
+
 export function isDroppedNote(note: string | undefined): boolean {
-  return !note || /not\s+to\s+scale/i.test(note);
+  return noteText(note) === "";
 }
 
 /** A spec colour (theme name, hex, or "currentColor") as a drawn colour; the theme line colour by default. */

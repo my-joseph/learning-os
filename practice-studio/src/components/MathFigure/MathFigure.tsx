@@ -6,7 +6,7 @@ import { MathFigureSpec } from "@/types/figure";
 import { VisualSpec } from "@/types/drill";
 import { GeometryRenderer } from "./GeometryRenderer";
 import { CartesianRenderer } from "./CartesianRenderer";
-import { LAB, isDroppedNote } from "./figureStyle";
+import { LAB, isDroppedNote, noteText } from "./figureStyle";
 
 const VisualRenderer = dynamic(
   () => import("../VisualRenderer").then((mod) => mod.VisualRenderer),
@@ -49,7 +49,7 @@ export const MathFigure: React.FC<MathFigureProps> = ({
         {/* "Not to scale" is dropped from every figure (Lab style); other notes stay as one plain line. */}
         {!isDroppedNote(figure.note) && (
           <div className="w-full text-right px-1 mt-1 text-xs" style={{ color: LAB.edge }}>
-            {figure.note}
+            {noteText(figure.note)}
           </div>
         )}
       </div>
