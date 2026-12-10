@@ -7,7 +7,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import katex from "katex";
 import { LAB, LAB_THEMES } from "../src/components/MathFigure/figureStyle";
+import { UNITS, UNIT_SPACE_EM, toMathText } from "../src/lib/mathText";
 
 const file = path.resolve(__dirname, "../../math_engine/figure_tokens.json");
 const t = JSON.parse(readFileSync(file, "utf8"));
@@ -55,5 +57,15 @@ eq("fonts.mono", LAB.tickFont, t.fonts.mono);
 // Label size: the rendered px matches the JSON; the CSS size is that divided by KaTeX's 1.21em scale.
 eq("math.size", LAB.mathSize, t.math.size);
 assert.ok(Math.abs(LAB.labelFontSize * LAB.katexScale - t.math.size) < 1e-9, "labelFontSize * katexScale must equal math.size");
+
+// Units after a number: the Studio list equals `_UNITS` in math_engine/figure_svg.py, and the gap is 0.25em.
+const py = readFileSync(path.resolve(__dirname, "../../math_engine/figure_svg.py"), "utf8");
+const unitsMatch = /^_UNITS\s*=\s*\{([^}]*)\}/m.exec(py);
+assert.ok(unitsMatch, "_UNITS not found in math_engine/figure_svg.py");
+const engineUnits = [...unitsMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+eq("units", [...UNITS].sort(), engineUnits);
+eq("unit space em", UNIT_SPACE_EM, 0.25);
+const html = katex.renderToString(toMathText("5 cm").slice(1, -1), { throwOnError: true, strict: "error" });
+assert.match(html, /margin-right:\s*0\.25em/, "rendered unit gap must be exactly 0.25em in the KaTeX DOM");
 
 console.log("figureTokens: ok");
