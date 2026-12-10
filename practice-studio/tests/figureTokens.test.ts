@@ -49,7 +49,9 @@ eq("tick.size", LAB.tickFontSize, t.tick.size);
 eq("tick.letterSpacingEm", LAB.tickLetterSpacing, `${t.tick.letterSpacingEm}em`.replace(/^0\./, "."));
 eq("tick.font", LAB.tickFont, t.tick.font);
 eq("tick.weight", LAB.tickWeight, t.tick.weight);
+eq("fonts.mono", LAB.tickFont, t.fonts.mono);
 
+// Chip text and axis letters are KaTeX text, so they are compared as rendered px, not CSS px.
 // Label size: the rendered px matches the JSON; the CSS size is that divided by KaTeX's 1.21em scale.
 eq("math.size", LAB.mathSize, t.math.size);
 assert.ok(Math.abs(LAB.labelFontSize * LAB.katexScale - t.math.size) < 1e-9, "labelFontSize * katexScale must equal math.size");

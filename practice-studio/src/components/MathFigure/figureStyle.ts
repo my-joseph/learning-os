@@ -95,12 +95,12 @@ export function dashOf(spec: string | undefined): string | undefined {
  */
 export function noteText(note: string | undefined): string {
   if (!note) return "";
-  return note
-    .replace(/\s*(?:\b(?:is|are)\s+)?\bnot\s+to\s+scale\b\s*[.,;:!]?/gi, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s.,;:!-]+/, "")
-    .replace(/[\s,;:-]+$/, "")
-    .trim();
+  // Same rule as math_engine/figure_svg.py _drop_not_to_scale: the phrase with a leading is/are/drawn,
+  // the dashes, commas and spaces before it and the punctuation after it.
+  const out = note
+    .trim()
+    .replace(/[\s,;:\-\u2013\u2014]*\b(?:(?:is|are|drawn)\s+)?not\s+to\s+scale\b[\s.,;:]*/gi, " ");
+  return out.replace(/\s+/g, " ").replace(/^[\s,;:\-\u2013\u2014]+|[\s,;:\-\u2013\u2014]+$/g, "");
 }
 
 export function isDroppedNote(note: string | undefined): boolean {
