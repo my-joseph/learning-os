@@ -1161,7 +1161,8 @@
         "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261209T160730Z-B01-21",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-01",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-04"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-04",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-07"
       ],
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
     },
@@ -2003,7 +2004,9 @@
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-21",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-02",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-08",
-        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-13"
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-13",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-05",
+        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-19"
       ]
     },
     {
@@ -2048,9 +2051,7 @@
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-18",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-22",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-04",
-        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-05",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-11",
-        "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-19",
         "CORE-MTH-T01-C13-U01-RMTH-T01-C13-U01-b1-20261210T014327Z-B01-09"
       ]
     },
@@ -2164,37 +2165,7 @@
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-41",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-42",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-43",
-        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-44"
-      ]
-    },
-    {
-      "archetypeKey": "c13-find-constants-to-match-identity",
-      "level": 2,
-      "name": "Find Unknown Constants That Make an Identity True",
-      "coreConcept": "Given a cubic identity whose factors contain unknown constants, expand the three-factor product and match the coefficients of x^2, x and the constant term to find the unknown constants.",
-      "mentalModel": "An identity holds for every x, so each power of x must match on both sides.",
-      "governingRelation": "(x+a)(x+b)(x+c)\\equiv x^3+px^2+qx+r\\Rightarrow a+b+c=p,\\ ab+ac+bc=q,\\ abc=r",
-      "cognitiveTraps": [
-        {
-          "trapTag": "c13-unknown-constant-sign-trap",
-          "description": "Gets the sign of the unknown constant wrong when the constant term r is negative.",
-          "trapFormula": "-r/(a*b)"
-        },
-        {
-          "trapTag": "c13-constant-term-as-sum-trap",
-          "description": "Matches the constant term to a sum of the constants instead of their product.",
-          "trapFormula": "r-a-b"
-        }
-      ],
-      "versatileDomains": [
-        "equation_matching",
-        "parameter_fitting"
-      ],
-      "usedContexts": [],
-      "unitCode": "MTH-T01-C13-U03",
-      "source": "UK GCSE booklets (mathsgenie); OpenStax Prealgebra 2e §10.3; cores: mathsgenie",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-44",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-45",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-46",
         "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T014327Z-B01-47"
@@ -2335,8 +2306,7 @@
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-15",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-16",
         "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-19",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-23",
-        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T013705Z-B01-07"
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T014327Z-B01-23"
       ]
     },
     {
