@@ -94,7 +94,7 @@ export function dashOf(spec: string | undefined): string | undefined {
 export function noteText(note: string | undefined): string {
   if (!note) return "";
   return note
-    .replace(/\s*\bnot\s+to\s+scale\b\s*[.,;:!]?/gi, " ")
+    .replace(/\s*(?:\b(?:is|are)\s+)?\bnot\s+to\s+scale\b\s*[.,;:!]?/gi, " ")
     .replace(/\s+/g, " ")
     .replace(/^[\s.,;:!-]+/, "")
     .replace(/[\s,;:-]+$/, "")

@@ -207,7 +207,7 @@ assert.equal(noteText("not to scale."), "");
 assert.equal(noteText(undefined), "");
 assert.equal(noteText("Diagram only. Not to scale."), "Diagram only.");
 assert.equal(noteText("Not to scale; cut size x is marked"), "cut size x is marked");
-assert.equal(noteText("Schematic; cut size x is not to scale."), "Schematic; cut size x is");
+assert.equal(noteText("Schematic; cut size x is not to scale."), "Schematic; cut size x");
 assert.equal(noteText("Cut size x"), "Cut size x");
 {
   const kept = render({ ...geometry, note: "Cut size x is the unknown. Not to scale." }).body.innerHTML;
