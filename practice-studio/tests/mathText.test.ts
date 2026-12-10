@@ -31,6 +31,16 @@ assert(toMathText("y = sqrt(x - 3)") === "$y = \\sqrt{x - 3}$", `sqrt label: ${t
 assert(toMathText("y = -cbrt(x)") === "$y = -\\sqrt[3]{x}$", "cbrt label");
 assert(toMathText("$A$") === "$A$", "dollar label unchanged");
 assert(toMathText("P") === "$P$", "plain label wrapped");
+assert(toMathText("5 cm") === "$5\\,\\mathrm{cm}$", `unit 5 cm: ${toMathText("5 cm")}`);
+assert(toMathText("12 km") === "$12\\,\\mathrm{km}$", "unit 12 km");
+assert(toMathText("2.5m") === "$2.5\\,\\mathrm{m}$", "unit without space");
+assert(toMathText("30 min") === "$30\\,\\mathrm{min}$", "min is not m");
+assert(toMathText("lw") === "$lw$", "lw stays italic");
+assert(toMathText("bh") === "$bh$" && toMathText("xy") === "$xy$", "bh and xy stay italic");
+assert(toMathText("m") === "$m$" && toMathText("s") === "$s$", "bare m and s stay variables");
+assert(toMathText("x = 5") === "$x = 5$", "x = 5 unchanged");
+assert(toMathText("2m + 3s") === "$2\\,\\mathrm{m} + 3\\,\\mathrm{s}$", "units after numbers only");
+assert(toMathText("x2 m") === "$x2 m$", "digit that is part of a name is not a number");
 
 // Bare English words safety net (must match math_engine/latex_guard.py)
 const unchangedCases = [

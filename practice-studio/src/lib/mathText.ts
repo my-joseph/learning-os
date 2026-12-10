@@ -37,12 +37,19 @@ export function unescapeDollar(plain: string): string {
   return plain.replace(/\\\$/g, "$");
 }
 
+/**
+ * Units that render upright with a thin space when they directly follow a number ("5 cm" -> 5\,\mathrm{cm}).
+ * Same list as rules/03_stem.md section 3. Longer units come first so "min" never reads as "m".
+ */
+const UNIT_AFTER_NUMBER = /(?<![\w^_{.])(\d+(?:\.\d+)?)\s*(mm|cm|km|kg|ms|min|mL|Pa|rad|m|g|s|h|L|N|J|W)(?![A-Za-z0-9])/g;
+
 /** Plain-text math in figure labels (`y = sqrt(x - 3)`) as `$...$` LaTeX, like math_engine/figure_builder.py. */
 export function toMathText(raw: string): string {
   if (raw.startsWith("$")) return raw;
   const tex = raw
     .replace(/\bcbrt\(([^()]*)\)/g, "\\sqrt[3]{$1}")
-    .replace(/\bsqrt\(([^()]*)\)/g, "\\sqrt{$1}");
+    .replace(/\bsqrt\(([^()]*)\)/g, "\\sqrt{$1}")
+    .replace(UNIT_AFTER_NUMBER, "$1\\,\\mathrm{$2}");
   return `$${tex}$`;
 }
 
