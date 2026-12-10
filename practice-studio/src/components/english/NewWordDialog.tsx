@@ -61,7 +61,7 @@ export function NewWordButton({ variant = "outline", size = "sm", onAdded, onOpe
 /** Window event sent after the header "+" saves a word, so an open My words page reloads its plan. */
 export const WORD_ADDED_EVENT = "english:word-added";
 
-/** Icon-only "+" for the Studio header: opens the same dialog. 44px target, label and tooltip "New word". */
+/** Icon-only "+" for the Studio header: opens the same dialog. Primary look, same size as the neighbouring header controls; label and tooltip "New word". */
 export function NewWordIconButton({ onAdded, onOpenChange }: AddedProps & { onOpenChange?: (open: boolean) => void }) {
   const announce = (result: NewWordResult) => {
     onAdded?.(result);
@@ -70,7 +70,7 @@ export function NewWordIconButton({ onAdded, onOpenChange }: AddedProps & { onOp
   return <Tooltip>
     <NewWordDialog onAdded={announce} onOpenChange={onOpenChange} trigger={
       <TooltipTrigger asChild>
-        <Button type="button" variant="headerUtility" size="headerIcon" aria-label="New word" className="min-h-touch min-w-touch">
+        <Button type="button" variant="headerPrimary" size="headerIcon" aria-label="New word">
           <Plus aria-hidden="true" className="size-space-4" />
         </Button>
       </TooltipTrigger>

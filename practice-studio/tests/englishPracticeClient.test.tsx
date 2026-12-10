@@ -152,7 +152,7 @@ it("late commit: the lost answer is retried with the same body and counted once;
   assert.deepEqual(answers[1], answers[0], "the retry sends the very same answer");
   assert.match(ui.el.textContent ?? "", /Correct/);
   await ui.click("Next question");
-  assert.match(ui.el.textContent ?? "", /question 2 of 2/);
+  assert.match(ui.el.textContent ?? "", /Question 2 of 2/);
   assert.equal(calls.filter((call) => call.body?.cmd === "answer").length, 2, "no extra answer was sent");
 });
 
@@ -198,7 +198,7 @@ it("combined practice scores reading and writing on separate axes", async () => 
   await ui.click("Check answer");
   assert.ok(ui.button("Continue to writing"));
   await ui.click("Continue to writing");
-  assert.match(ui.el.textContent ?? "", /Writing: question 1 of 1/);
+  assert.match(ui.el.textContent ?? "", /Question 2 of 2/);
   await ui.type(ui.el.querySelector("#typed-answer")!, "from");
   await ui.click("Check answer");
   await ui.click("See results");

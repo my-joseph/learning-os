@@ -9,7 +9,7 @@ import {
   resolveTreeKeyAction,
   type TreeNavKey,
 } from "@/lib/drillGrouping";
-import { buildEnglishTree, ENGLISH_PINNED, englishRowIdForPath } from "@/lib/english/studioTree";
+import { buildEnglishSearchEntries, buildEnglishTree, ENGLISH_PINNED, englishRowIdForPath } from "@/lib/english/studioTree";
 import { isEnglishHref, saveLastEnglishHref } from "@/lib/english/lastOpened";
 import { parsePracticeParams, saveLastPractice } from "@/lib/english/practiceTarget";
 import { useEnglishTreeData } from "@/hooks/useEnglishTree";
@@ -23,16 +23,25 @@ import { CurriculumTreeGroups, type TreeBranchKind } from "@/components/shell/Cu
 import { StudioHeaderFrame, StudioRightPanelToggle, StudioSidebarOpeners } from "@/components/shell/StudioHeader";
 import { StudioRightPanelFrame, useShellPanels } from "@/components/shell/StudioPanels";
 import { StudioSidebarFrame } from "@/components/shell/StudioSidebar";
+import { StudioSearchPalette, StudioSearchTrigger, useStudioSearchShortcut } from "@/components/shell/StudioSearchPalette";
+import type { SearchType } from "@/lib/studioSearch";
+import type { EnglishTree } from "@/lib/english/studioTree";
+import type { EnglishTreeData } from "@/hooks/useEnglishTree";
 import { NewWordIconButton } from "./NewWordDialog";
 
 const PINNED_ICONS = { "eng:practice": BookOpen, "eng:words": Library, "eng:sentences": PenLine } as const;
 const RIGHT_PANEL_LABEL = "Side panel";
+const ENGLISH_SEARCH_TYPES: readonly { value: SearchType; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "drill", label: "Practice" },
+  { value: "unit", label: "Units" },
+];
 
 /** Sidebar body: pinned rows, then the Topic -> Chapter -> Unit tree (the same shared tree Math and Programming use). */
-function EnglishSidebarBody({ currentRowId, onNavigate }: { currentRowId: string; onNavigate: () => void }) {
+function EnglishSidebarBody({ currentRowId, onNavigate, data, tree, searchShortcut, onOpenSearch }: {
+  currentRowId: string; onNavigate: () => void; data: EnglishTreeData; tree: EnglishTree; searchShortcut: string; onOpenSearch: () => void;
+}) {
   const router = useRouter();
-  const data = useEnglishTreeData();
-  const tree = useMemo(() => buildEnglishTree(data.catalog, data.units, currentRowId), [data.catalog, data.units, currentRowId]);
   const [expandedTopics, setExpandedTopics] = useState<Set<string>>(new Set());
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
   const [expandedUnits, setExpandedUnits] = useState<Set<string>>(new Set());
@@ -110,7 +119,10 @@ function EnglishSidebarBody({ currentRowId, onNavigate }: { currentRowId: string
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <nav aria-label="English sections" className="shrink-0 space-y-space-0_5 px-space-2_5 pt-space-2_5">
+      <div className="shrink-0 pl-space-2_5 pr-space-3_5 pt-space-2_5">
+        <StudioSearchTrigger shortcut={searchShortcut} onClick={onOpenSearch} />
+      </div>
+      <nav aria-label="English sections" className="shrink-0 space-y-space-0_5 px-space-2_5 pt-space-1">
         {ENGLISH_PINNED.map((row) => {
           const Icon = PINNED_ICONS[row.id as keyof typeof PINNED_ICONS];
           const current = currentRowId === row.id;
@@ -183,6 +195,20 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
   }, [pathname, target.unit, target.channel]);
   useEffect(() => setDrawerOpen(false), [pathname]);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const router = useRouter();
+  const data = useEnglishTreeData();
+  const tree = useMemo(() => buildEnglishTree(data.catalog, data.units, currentRowId), [data.catalog, data.units, currentRowId]);
+  const searchEntries = useMemo(() => buildEnglishSearchEntries(tree), [tree]);
+  // The same search as Math: the shared trigger in the sidebar, Cmd/Ctrl K, and the shared palette.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchPrevFocus = useRef<HTMLElement | null>(null);
+  const openSearch = useCallback(() => {
+    if (searchOpen) return;
+    searchPrevFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDrawerOpen(false);
+    setSearchOpen(true);
+  }, [searchOpen]);
+  const searchShortcut = useStudioSearchShortcut(openSearch);
 
   return (
     <TooltipProvider>
@@ -194,7 +220,7 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
           mathHref={hrefs.mathHref}
           codeHref={hrefs.codeHref}
         >
-          <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} />
+          <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} data={data} tree={tree} searchShortcut={searchShortcut} onOpenSearch={openSearch} />
         </StudioSidebarFrame>
 
         <div className="flex-1 min-w-0 flex flex-col lg:h-full lg:overflow-hidden">
@@ -254,10 +280,32 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
               mathHref={hrefs.mathHref}
               codeHref={hrefs.codeHref}
             >
-              <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} />
+              <EnglishSidebarBody currentRowId={currentRowId} onNavigate={closeDrawer} data={data} tree={tree} searchShortcut={searchShortcut} onOpenSearch={openSearch} />
             </StudioSidebarFrame>
           </DrawerContent>
         </Drawer>
+
+        <StudioSearchPalette
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const previous = searchPrevFocus.current;
+            searchPrevFocus.current = null;
+            if (previous?.isConnected) previous.focus();
+          }}
+          workspace="english"
+          entries={searchEntries}
+          dueIds={[]}
+          loading={data.status === "loading"}
+          loadError={data.status === "error"}
+          dueLoading={false}
+          dueError={false}
+          typeOptions={ENGLISH_SEARCH_TYPES}
+          placeholder="Search English units and practice"
+          browse
+          onNavigate={(href) => router.push(href)}
+        />
       </div>
     </TooltipProvider>
   );

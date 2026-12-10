@@ -90,7 +90,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
           {unit.items.map((item, index) => {
             const result = results?.results.find((entry) => entry.id === item.id);
             return <fieldset key={item.id} disabled={checking} className="space-y-2">
-              <legend className="mb-2 text-sm font-semibold">{index + 1}. {item.prompt}</legend>
+              <legend className="mb-2 space-y-1 text-sm"><span className="block font-sans tabular-nums text-foreground-secondary">Question {index + 1}</span><span className="block font-semibold">{item.prompt}</span></legend>
               {item.skill === "reading-evidence" ? <label className="block space-y-1.5 text-sm">
                 <span className="sr-only">{item.prompt}</span>
                 <input aria-label={item.prompt} value={typeof answers[index] === "string" ? answers[index] as string : ""} maxLength={500} onChange={(event) => updateAnswer(index, event.target.value)}

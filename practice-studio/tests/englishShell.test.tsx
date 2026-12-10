@@ -3,7 +3,7 @@ import { beforeEach, it } from "node:test";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
 import { buildEnglishCatalog } from "../src/lib/english/curriculum";
-import { buildEnglishTree, englishRowIdForPath, ENGLISH_PINNED } from "../src/lib/english/studioTree";
+import { buildEnglishSearchEntries, buildEnglishTree, englishRowIdForPath, ENGLISH_PINNED } from "../src/lib/english/studioTree";
 import { isEnglishHref } from "../src/lib/english/lastOpened";
 import { parsePracticeParams } from "../src/lib/english/practiceTarget";
 
@@ -281,8 +281,9 @@ it("the header + is icon-only, labelled and opens the New word dialog", async ()
   const plus = el.querySelector<HTMLButtonElement>('header button[aria-label="New word"]')!;
   assert.ok(plus, "+ button is in the header");
   assert.equal(plus.textContent?.trim(), "", "icon only: no visible text");
-  assert.match(plus.className, /min-h-touch/);
-  assert.match(plus.className, /min-w-touch/);
+  assert.match(plus.className, /size-touch/);
+  assert.match(plus.className, /lg:size-control-sm/);
+  assert.match(plus.className, /bg-accent-primary/, "primary look");
   assert.equal(dom.window.document.querySelector('[role="dialog"]'), null);
   await act(async () => plus.click());
   const dialog = dom.window.document.querySelector('[role="dialog"]');
@@ -374,4 +375,42 @@ it("the header + announces a saved word so an open My words page reloads its pla
   assert.match(words, /addEventListener\(WORD_ADDED_EVENT/);
   assert.match(words, /removeEventListener\(WORD_ADDED_EVENT/);
   assert.equal((words.match(/<NewWordButton variant="outline"/g) ?? []).length, 0, "no second New word button in the page header");
+});
+
+it("search entries cover the pinned rows, Topic, Chapter, Unit and the skills; greyed ones open nothing", () => {
+  const entries = buildEnglishSearchEntries(buildEnglishTree(catalog(), WITH_QUESTIONS));
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  assert.equal(byId.get("eng:words")?.href, "/english/words");
+  assert.equal(byId.get("ENG-T01")?.title, "English A1 — Beginner");
+  assert.equal(byId.get("ENG-T01")?.href, "/english/practice?unit=ENG-T01-C01-U01&channel=reading", "a Topic opens its first available page");
+  assert.equal(byId.get("ENG-T01-C01")?.title, "I am …");
+  assert.equal(byId.get("ENG-T01-C01-U01")?.href, "/english/practice?unit=ENG-T01-C01-U01&channel=reading");
+  assert.equal(byId.get("eng-skill:ENG-T01-C01-U01:mixed")?.href, "/english/practice?unit=ENG-T01-C01-U01&channel=mixed");
+  assert.equal(byId.get("eng-skill:ENG-T01-C01-U01:listening")?.disabled, true);
+  assert.equal(byId.get("eng-skill:ENG-T01-C01-U01:listening")?.href, "");
+  assert.equal(byId.get("ENG-T01-C01-U02")?.disabled, true, "a unit with no questions is greyed");
+  assert.equal(byId.get("eng-drill:ENG-T01-C01-U04")?.href, "/english/ENG-T01-C01-U04");
+  assert.equal(byId.get("eng-drill:ENG-T01-C01-U04")?.title, "Write a profile · Writing · Write a profile");
+  assert.ok(entries.every((e) => e.workspace === "english"));
+});
+
+it("the sidebar Search opens the shared palette with English results; a result navigates and a greyed one does not", async () => {
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  const { el, pushed, unmount } = await mountShell();
+  const trigger = Array.from(el.querySelectorAll<HTMLElement>("aside button")).find((b) => /Search/.test(b.textContent ?? ""))!;
+  assert.ok(trigger, "the shared Search trigger is in the sidebar");
+  await act(async () => trigger.click());
+  const doc = dom.window.document;
+  assert.ok(doc.querySelector('[role="dialog"]'), "palette opens");
+  const options = () => Array.from(doc.querySelectorAll<HTMLElement>('[role="option"]'));
+  const named = (text: string) => options().find((o) => (o.textContent ?? "").includes(text))!;
+  assert.ok(named("Sentence Builder") && named("Say where you're from · Reading"), "English entries are listed");
+  const listening = named("Say where you're from · Listening");
+  assert.equal(listening.getAttribute("aria-disabled"), "true");
+  await act(async () => listening.click());
+  assert.deepEqual(pushed, [], "a greyed result opens nothing");
+  await act(async () => named("Say where you're from · Mixed").click());
+  assert.deepEqual(pushed, ["/english/practice?unit=ENG-T01-C01-U01&channel=mixed"]);
+  await unmount();
 });

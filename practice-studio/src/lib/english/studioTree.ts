@@ -1,4 +1,5 @@
 import type { PickerChapterEntry, PickerSetEntry, PickerChapterGroup, PickerItem, PickerTopicGroup } from "@/lib/drillGrouping";
+import type { SearchEntry } from "@/lib/studioSearch";
 import type { EnglishCatalog } from "./curriculum";
 import type { UnitRow } from "./practiceTypes";
 import {
@@ -135,4 +136,48 @@ export function buildEnglishTree(catalog: EnglishCatalog | null, units: readonly
     };
   });
   return { groups, hrefById };
+}
+
+/**
+ * Search entries for the shared Studio search palette: the pinned rows, then Topic, Chapter, Unit and every skill row
+ * (and the Writing drill leaf) of the tree. A Topic, Chapter or Unit opens the first available page inside it; anything
+ * with nothing to open (Listening, an empty unit) is `disabled`, so the palette shows it greyed and never navigates.
+ */
+export function buildEnglishSearchEntries(tree: EnglishTree): SearchEntry[] {
+  const entries: SearchEntry[] = ENGLISH_PINNED.map((row) => ({
+    id: row.id, title: row.label, kind: "drill", context: "", chapterCode: "", workspace: "english", href: row.href,
+  }));
+  const hrefOf = (id: string) => tree.hrefById.get(id);
+  const firstHref = (set: PickerSetEntry[]): string | undefined => {
+    for (const entry of set) {
+      const own = entry.children ? firstHref(entry.children) : entry.disabled ? undefined : hrefOf(entry.item.id);
+      if (own) return own;
+    }
+    return undefined;
+  };
+  const add = (id: string, title: string, kind: SearchEntry["kind"], context: string, chapterCode: string, href: string | undefined) =>
+    entries.push({ id, title, kind, context, chapterCode, workspace: "english", href: href ?? "", ...(href ? {} : { disabled: true }) });
+  for (const topic of tree.groups) {
+    const topicSets: PickerSetEntry[] = [];
+    for (const chapter of topic.chapters) for (const entry of chapter.entries) if (entry.kind === "unit-group") topicSets.push(...entry.items);
+    add(topic.topicCode, topic.topicTitle, "unit", topic.topicCode, "", firstHref(topicSets));
+    for (const chapter of topic.chapters) {
+      const chapterSets: PickerSetEntry[] = [];
+      for (const entry of chapter.entries) if (entry.kind === "unit-group") chapterSets.push(...entry.items);
+      add(chapter.chapterCode, chapter.chapterTitle, "unit", chapter.chapterCode, chapter.chapterCode, firstHref(chapterSets));
+      for (const entry of chapter.entries) {
+        if (entry.kind !== "unit-group") continue;
+        add(entry.unitCode, entry.unitTitle, "unit", entry.unitCode, chapter.chapterCode, firstHref(entry.items));
+        for (const skill of entry.items) {
+          const leaves = skill.children ?? [skill];
+          for (const leafEntry of leaves) {
+            const label = skill.children ? `${skill.setLabel} · ${leafEntry.setLabel}` : skill.setLabel;
+            const href = skill.disabled ? undefined : hrefOf(leafEntry.item.id);
+            add(leafEntry.item.id, `${entry.unitTitle} · ${label}`, "drill", entry.unitCode, chapter.chapterCode, href);
+          }
+        }
+      }
+    }
+  }
+  return entries;
 }

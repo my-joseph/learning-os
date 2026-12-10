@@ -27,6 +27,10 @@ interface Run {
   item: PublicItem | null;
   cursor: number;
   total: number;
+  /** Questions in earlier sessions of a combined run, so the numbering is one run (Question 1, 2, 3…). */
+  offset: number;
+  /** Questions in the whole run, across both sessions of a combined run. */
+  grand: number;
 }
 interface PendingAnswer { sessionId: string; itemId: string; payload: AnswerPayload }
 interface Totals { reading?: SessionSummary; writing?: SessionSummary }
@@ -138,6 +142,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         const next: Run = {
           mode, unitCode, sessions: [{ channel: "reading", sessionId: reading.sessionId }, { channel: "writing", sessionId: writing.sessionId }],
           index: reading.done ? 1 : 0, item: first.item, cursor: first.cursor, total: first.totalItems,
+          offset: reading.done ? reading.totalItems : 0, grand: reading.totalItems + writing.totalItems,
         };
         setRun(next);
         if (first.done) await showSummary(next);
@@ -146,7 +151,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         const reply = await post<SessionStart>({ cmd: "start", unitCode, skillChannel: mode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const start = reply.data;
-        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems };
+        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
         setRun(next);
         if (start.done) await showSummary(next);
         else setPhase("item");
@@ -236,7 +241,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
       const writing = current.sessions[1];
       const reply = await post<{ item: PublicItem | null; cursor: number; totalItems: number; done: boolean }>({ cmd: "item", sessionId: writing.sessionId }, timeoutMs);
       if (!reply.ok) return void (await showSavedCounts());
-      const next = { ...current, index: 1, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems };
+      const next = { ...current, index: 1, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems, offset: current.total };
       setRun(next);
       setAnswered(null);
       setDraft("");
@@ -266,10 +271,9 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     void begin();
   }
 
-  const sessionChannel = run?.sessions[run.index]?.channel;
   const title = phase === "summary" ? "Session finished"
     : phase === "gone" ? "This practice has moved on"
-      : run && sessionChannel && phase !== "failed" ? `${LABEL[sessionChannel]}: question ${Math.min(run.cursor + 1, run.total)} of ${run.total}`
+      : run && phase !== "failed" ? `Question ${run.offset + Math.min(run.cursor + 1, run.total)} of ${run.grand}`
         : `${LABEL[mode]} practice`;
 
   return <main className="text-foreground">
