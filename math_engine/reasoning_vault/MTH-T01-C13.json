@@ -67,7 +67,10 @@
         "display_pixel_buffer_scaling"
       ],
       "unitCode": "MTH-T01-C13-U02",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-01"
+      ]
     },
     {
       "archetypeKey": "c13-adding-polynomials",
@@ -133,7 +136,10 @@
         "rectangular_warehouse_extension"
       ],
       "unitCode": "MTH-T01-C13-U03",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-02"
+      ]
     },
     {
       "archetypeKey": "c13-multiplying-binomials-foil",
@@ -179,7 +185,11 @@
       ],
       "unitCode": "MTH-T01-C13-U03",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose only with a genuine longer direct route: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works."
+      "levelNote": "No diagnose-form (rule of 2026-12-09). L3 route: AT RISK: strategy=choose only with a genuine longer direct route: spot the sum-and-difference pair so the middle terms vanish instead of using FOIL, with a longer direct route that also works.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-07",
+        "CORE-MTH-T01-C13-U03-RMTH-T01-C13-U03-b1-20261210T013705Z-B01-10"
+      ]
     },
     {
       "archetypeKey": "c13-factoring-greatest-common-factor",
@@ -397,7 +407,52 @@
       "usedContexts": [],
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-10",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-13",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-15"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factoring-by-grouping-signs-and-rearranging",
+      "level": 3,
+      "name": "Grouping When Signs or Order Block the Match",
+      "coreConcept": "When the two pairs do not yield the same binomial at first, choose the sign of the second pair's common factor, flip a reversed difference, or reorder the terms, then factor out the shared binomial.",
+      "mentalModel": "Making the two binomial blocks identical before pulling them out.",
+      "governingRelation": "ax+ay-bx-by=a(x+y)-b(x+y)=(a-b)(x+y), \\quad c(p-q)=-c(q-p)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-grouping-sign-mismatch-trap",
+          "description": "Leaves the inner binomials with opposite signs (x+y and -x-y) and stops, or flips only one term.",
+          "trapFormula": "a*(x+y)-b*(x-y)"
+        },
+        {
+          "trapTag": "c13-grouping-fixed-order-trap",
+          "description": "Insists on the given order of terms and calls the expression prime instead of regrouping.",
+          "trapFormula": "a*x+a*y+b*(x+y)"
+        }
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "cubic_polynomial_decomposition"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-12",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-14",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-16"
+      ],
+      "levelNote": "L3/L4: compute or reverse route. Factor the four-term polynomial completely, choosing the sign of the second group factor or regrouping the terms; or reverse: expand a given product of two binomials and compare with a four-term polynomial built from it.",
+      "operations": [
+        "choose-sign-or-reorder",
+        "group-pairs",
+        "extract-binomial-gcf"
+      ]
     },
     {
       "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
@@ -475,7 +530,8 @@
       "source": "OpenStax Prealgebra 2e §10.2; objective: simplify expressions with exponents",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
       "sourceCards": [
-        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261209T160730Z-B01-08"
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B05-03",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T014327Z-B03-05"
       ]
     },
     {
@@ -1517,8 +1573,8 @@
       "cognitiveTraps": [
         {
           "trapTag": "c13-columns-misaligned-trap",
-          "description": "Places partial products in the wrong degree column.",
-          "trapFormula": "row1+row2"
+          "description": "Shifts the second partial product one column too far, so the rows are added at the wrong degree.",
+          "trapFormula": "P*q1+x*P*q2"
         },
         {
           "trapTag": "c13-row-sign-error-trap",
@@ -1726,7 +1782,7 @@
         {
           "trapTag": "c13-quotient-term-dropped-trap",
           "description": "Omits a term that equals the GCF (its quotient is 1).",
-          "trapFormula": "GCF*(a+b)"
+          "trapFormula": "g*a"
         },
         {
           "trapTag": "c13-partial-gcf-taken-trap",
@@ -1791,9 +1847,9 @@
       "governingRelation": "ab+ac=a(b+c)\\ \\text{and}\\ a(b+c)=ab+ac",
       "cognitiveTraps": [
         {
-          "trapTag": "c13-cross-terms-forgotten-trap",
-          "description": "Forgets the cross terms when expanding to check, writing a^2+b^2 for (a+b)^2.",
-          "trapFormula": "a**2+b**2"
+          "trapTag": "c13-check-partial-distribution-trap",
+          "description": "When expanding to check, multiplies the factor into only the first term, so a(b+c) becomes ab+c.",
+          "trapFormula": "a*b+c"
         },
         {
           "trapTag": "c13-gcf-incomplete-trap",
