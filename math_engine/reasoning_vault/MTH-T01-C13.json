@@ -2297,6 +2297,306 @@
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-08",
         "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T014327Z-B01-13"
       ]
+    },
+    {
+      "archetypeKey": "c13-factor-gcf-then-nonmonic-split",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Split a Non-Monic Trinomial",
+      "coreConcept": "Remove the monomial GCF first, then split the middle term of the remaining non-monic quadratic into two terms whose product is a*c and whose sum is b, and group.",
+      "mentalModel": "Peel the common factor off, then crack the leftover trinomial open at the middle term.",
+      "governingRelation": "k(ax^2+bx+c)=k(px+q)(rx+s),\\ pr=a,\\ qs=c,\\ ps+qr=b",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-dropped-after-split-trap",
+          "description": "Factors the trinomial but forgets the GCF outside.",
+          "trapFormula": "(p*x+q)*(r*x+s)"
+        },
+        {
+          "trapTag": "c13-split-pair-sign-trap",
+          "description": "Picks a split pair with the wrong sign when b or c is negative.",
+          "trapFormula": "k*(p*x-q)*(r*x+s)"
+        }
+      ],
+      "versatileDomains": [
+        "rectangular_plot_dimensions",
+        "projectile_height_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor fully and then expand one level to confirm the middle coefficient; or reverse: build a cubic from a stated GCF and two binomials and name the middle term.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-01",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-10",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-13"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-trinomials-in-two-variables",
+      "level": 2,
+      "name": "Factor Trinomials with Two Letters",
+      "coreConcept": "Find the integer pair for the numeric coefficients, then write each binomial with both letters, the second letter riding on the constant slot.",
+      "mentalModel": "The numbers factor the same way as in one variable; the letters just come along in each binomial.",
+      "governingRelation": "ax^2+bxy+cy^2=(px+qy)(rx+sy)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-letter-dropped-from-binomial-trap",
+          "description": "Drops the second letter from a binomial.",
+          "trapFormula": "(p*x+q)*(r*x+s)"
+        },
+        {
+          "trapTag": "c13-two-letter-split-sign-trap",
+          "description": "Uses the wrong sign on the second-letter terms.",
+          "trapFormula": "(p*x-q*y)*(r*x-s*y)"
+        }
+      ],
+      "versatileDomains": [
+        "rectangle_area_two_dimensions",
+        "price_times_quantity_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor fully, or reverse: given two binomials in two letters, expand to find the trinomial's cross coefficient.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-03",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-04"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-gcf-then-special-pattern",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Spot a Special Pattern",
+      "coreConcept": "Remove the GCF (a number, a letter, or negative one) so the remainder is a difference of squares or a perfect-square trinomial, then factor that pattern.",
+      "mentalModel": "A hidden pattern shows up only after the common factor is out.",
+      "governingRelation": "k(a^2-b^2)=k(a-b)(a+b),\\ k(a\\pm b)^2",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-skipped-before-pattern-trap",
+          "description": "Applies the pattern without taking out the GCF first.",
+          "trapFormula": "(a-b)*(a+b)"
+        },
+        {
+          "trapTag": "c13-sum-of-squares-misread-trap",
+          "description": "Treats a^2+b^2 as if it factored like a difference.",
+          "trapFormula": "k*(a**2+b**2)"
+        }
+      ],
+      "versatileDomains": [
+        "square_tile_layouts",
+        "scaled_area_differences"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor completely and then expand to confirm; or reverse: expand k(a-b)(a+b) or k(a-b)^2 and identify the pattern.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-06",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-07",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-12"
+      ]
+    },
+    {
+      "archetypeKey": "c13-grouping-after-gcf",
+      "level": 2,
+      "name": "Pull Out the GCF, Then Group Four Terms",
+      "coreConcept": "Extract the monomial GCF from all four terms, then pair the terms, take each pair's factor and pull out the matching binomial.",
+      "mentalModel": "Common factor first, then grouping on what is left.",
+      "governingRelation": "k(ax+ay+bx+by)=k(a+b)(x+y)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-gcf-dropped-before-grouping-trap",
+          "description": "Groups correctly but omits the outer GCF.",
+          "trapFormula": "(a+b)*(x+y)"
+        },
+        {
+          "trapTag": "c13-second-pair-sign-trap",
+          "description": "Flips the sign of one pair so the binomials no longer match.",
+          "trapFormula": "k*(a+b)*(x-y)"
+        }
+      ],
+      "versatileDomains": [
+        "multi_stage_cost_breakdown",
+        "area_of_composite_regions"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor completely, then expand to confirm; or reverse: expand k(a+b)(x+y) and recognise the four-term shape.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-09"
+      ]
+    },
+    {
+      "archetypeKey": "c13-rebuild-product-by-splitting-middle-term",
+      "level": 2,
+      "name": "Split the Middle Term to Rebuild a Product",
+      "coreConcept": "Write the middle term of a monic trinomial as the sum of two terms whose product is the constant, then group in pairs to land on the product of binomials.",
+      "mentalModel": "Splitting the middle term is the expansion run backwards.",
+      "governingRelation": "x^2+(p+q)x+pq=x^2+px+qx+pq=(x+p)(x+q)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-sum-product-swapped-trap",
+          "description": "Swaps the roles of sum and product when choosing the split.",
+          "trapFormula": "x**2+(p*q)*x+(p+q)"
+        },
+        {
+          "trapTag": "c13-split-pair-wrong-sign-trap",
+          "description": "Uses a split pair with the wrong sign so the middle term fails.",
+          "trapFormula": "x**2-(p+q)*x+p*q"
+        }
+      ],
+      "versatileDomains": [
+        "rectangle_dimensions_from_area",
+        "tile_arrangements"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: reverse route. Given the trinomial, find the pair, split, and group; or compute: expand (x+p)(x+q) and read off p+q and pq.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-05"
+      ]
+    },
+    {
+      "archetypeKey": "c13-factor-fully-choosing-method-or-pair-search",
+      "level": 3,
+      "name": "Choose a Method, Then Factor Fully",
+      "coreConcept": "Count the terms after removing a common factor to pick GCF, pattern or grouping; for a non-monic trinomial, search integer pairs with product ac and sum b, then factor or report that no integer pair exists.",
+      "mentalModel": "Method choice follows the term count; the pair search settles non-monic trinomials.",
+      "governingRelation": "mn=ac,\\ m+n=b\\ \\Rightarrow\\ ax^2+mx+nx+c=(px+q)(rx+s)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-pair-search-stops-early-trap",
+          "description": "Stops testing integer pairs after the first few and declares the trinomial prime.",
+          "trapFormula": "a*x**2+b*x+c"
+        },
+        {
+          "trapTag": "c13-method-ignores-term-count-trap",
+          "description": "Applies the wrong factoring method for the number of terms.",
+          "trapFormula": "(x+m)*(x+n)"
+        }
+      ],
+      "versatileDomains": [
+        "design_of_open_boxes",
+        "multi_step_dimension_models"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.6; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Factor the polynomial fully, choosing the method from its shape; or reverse: choose integers m and n with mn=ac and m+n=b and build the factorable trinomial. Never accept/reject only.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-02",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T015524Z-B04-11"
+      ]
+    },
+    {
+      "archetypeKey": "c13-divide-by-a-fraction-then-simplify",
+      "level": 2,
+      "name": "Divide by a Fraction, Then Simplify with Exponents",
+      "coreConcept": "Distribute the outer power over the grouped monomial, invert the divisor fraction, multiply, then combine exponents on like bases.",
+      "mentalModel": "Dividing by a fraction is multiplying by its flip; exponents then add or subtract on each base.",
+      "governingRelation": "\\frac{(ax^p)^n}{\\;v/w\\;}=\\frac{a^n x^{pn}\\,w}{v}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-divisor-not-inverted-trap",
+          "description": "Multiplies by the divisor instead of its reciprocal.",
+          "trapFormula": "u**n*v/w"
+        },
+        {
+          "trapTag": "c13-outer-power-multiplied-in-trap",
+          "description": "Multiplies the base by the outer exponent rather than raising it.",
+          "trapFormula": "u*n*w/v"
+        }
+      ],
+      "versatileDomains": [
+        "unit_rate_scaling",
+        "compound_growth_ratios"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U04",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Simplify to one fraction; or reverse: choose the divisor so the result equals a stated monomial.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-05",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-01"
+      ]
+    },
+    {
+      "archetypeKey": "c13-prime-base-rewrite-and-combine",
+      "level": 2,
+      "name": "Rewrite Composite Bases as Prime Powers, Then Combine",
+      "coreConcept": "Factor each composite base into primes, apply the outer power to each prime factor, flip a fraction raised to a negative power, and combine like prime bases into one positive-exponent form.",
+      "mentalModel": "Everything shares a prime base once it is factored, so exponents can finally combine.",
+      "governingRelation": "(p^a q^b)^n=p^{an}q^{bn},\\ (u/v)^{-k}=(v/u)^k",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-fraction-not-flipped-trap",
+          "description": "Leaves the fraction unflipped under a negative power.",
+          "trapFormula": "(u/v)**k"
+        },
+        {
+          "trapTag": "c13-power-not-distributed-trap",
+          "description": "Applies the outer power to only one prime factor.",
+          "trapFormula": "p**(a*n)*q**b"
+        }
+      ],
+      "versatileDomains": [
+        "scaling_ratios",
+        "repeated_halving_and_doubling"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra, SmartMathPro",
+      "levelNote": "L3/L4: compute route. Write the result as one prime power; or reverse: find the exponent that completes a stated equality of prime powers.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-03",
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-04",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-01",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-02",
+        "CORE-MTH-T01-C13-U02-RMTH-T01-C13-U02-b1-20261210T015524Z-B01-03",
+        "CORE-MTH-T01-C13-U04-RMTH-T01-C13-U04-b1-20261210T015524Z-B01-04"
+      ]
+    },
+    {
+      "archetypeKey": "c13-clear-negative-exponents-in-a-sum",
+      "level": 2,
+      "name": "Clear Negative Exponents in a Sum",
+      "coreConcept": "Rewrite a sum with negative exponents as fractions, then multiply numerator and denominator by the common power of the variable to remove every negative exponent.",
+      "mentalModel": "Multiply by the power that cancels every negative exponent at once.",
+      "governingRelation": "\\frac{x^{-n}+c}{x^{-m}}=x^{m-n}+c\\,x^{m}",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-coefficient-flipped-with-power-trap",
+          "description": "Flips the coefficient along with the variable factor.",
+          "trapFormula": "x**(n-m)+c*x**m"
+        },
+        {
+          "trapTag": "c13-clearing-power-incomplete-trap",
+          "description": "Multiplies by too small a power so a negative exponent remains.",
+          "trapFormula": "x**(m-n)+c"
+        }
+      ],
+      "versatileDomains": [
+        "rate_expressions",
+        "reciprocal_formulas"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U05",
+      "source": "Algebra exercise sets (structure only); OpenStax Prealgebra 2e §10.5; cores: tyler-wallace-algebra",
+      "levelNote": "L3/L4: compute route. Simplify to a fraction with no negative exponents; or reverse: choose the clearing power from a stated simplified result.",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U05-RMTH-T01-C13-U05-b1-20261210T015524Z-B01-02"
+      ]
     }
   ]
 }
