@@ -415,46 +415,6 @@
       ]
     },
     {
-      "archetypeKey": "c13-factoring-by-grouping-signs-and-rearranging",
-      "level": 3,
-      "name": "Grouping When Signs or Order Block the Match",
-      "coreConcept": "When the two pairs do not yield the same binomial at first, choose the sign of the second pair's common factor, flip a reversed difference, or reorder the terms, then factor out the shared binomial.",
-      "mentalModel": "Making the two binomial blocks identical before pulling them out.",
-      "governingRelation": "ax+ay-bx-by=a(x+y)-b(x+y)=(a-b)(x+y), \\quad c(p-q)=-c(q-p)",
-      "cognitiveTraps": [
-        {
-          "trapTag": "c13-grouping-sign-mismatch-trap",
-          "description": "Leaves the inner binomials with opposite signs (x+y and -x-y) and stops, or flips only one term.",
-          "trapFormula": "a*(x+y)-b*(x-y)"
-        },
-        {
-          "trapTag": "c13-grouping-fixed-order-trap",
-          "description": "Insists on the given order of terms and calls the expression prime instead of regrouping.",
-          "trapFormula": "a*x+a*y+b*(x+y)"
-        }
-      ],
-      "versatileDomains": [
-        "symbolic_polynomial_simplification",
-        "cubic_polynomial_decomposition"
-      ],
-      "usedContexts": [],
-      "unitCode": "MTH-T01-C13-U06",
-      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
-      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
-      "sourceCards": [
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-11",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-12",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-14",
-        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-16"
-      ],
-      "levelNote": "L3/L4: compute or reverse route. Factor the four-term polynomial completely, choosing the sign of the second group factor or regrouping the terms; or reverse: expand a given product of two binomials and compare with a four-term polynomial built from it.",
-      "operations": [
-        "choose-sign-or-reorder",
-        "group-pairs",
-        "extract-binomial-gcf"
-      ]
-    },
-    {
       "archetypeKey": "c13-factoring-nonmonic-trinomial-ac",
       "level": 2,
       "name": "Factoring Non-Monic Quadratic Trinomials via AC Grouping",
@@ -501,6 +461,46 @@
       "unitCode": "MTH-T01-C13-U06",
       "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro, mathsgenie",
       "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing."
+    },
+    {
+      "archetypeKey": "c13-factoring-by-grouping-signs-and-rearranging",
+      "level": 3,
+      "name": "Grouping When Signs or Order Block the Match",
+      "coreConcept": "When the two pairs do not yield the same binomial at first, choose the sign of the second pair's common factor, flip a reversed difference, or reorder the terms, then factor out the shared binomial.",
+      "mentalModel": "Making the two binomial blocks identical before pulling them out.",
+      "governingRelation": "ax+ay-bx-by=a(x+y)-b(x+y)=(a-b)(x+y), \\quad c(p-q)=-c(q-p)",
+      "cognitiveTraps": [
+        {
+          "trapTag": "c13-grouping-sign-mismatch-trap",
+          "description": "Leaves the inner binomials with opposite signs (x+y and -x-y) and stops, or flips only one term.",
+          "trapFormula": "a*(x+y)-b*(x-y)"
+        },
+        {
+          "trapTag": "c13-grouping-fixed-order-trap",
+          "description": "Insists on the given order of terms and calls the expression prime instead of regrouping.",
+          "trapFormula": "a*x+a*y+b*(x+y)"
+        }
+      ],
+      "versatileDomains": [
+        "symbolic_polynomial_simplification",
+        "cubic_polynomial_decomposition"
+      ],
+      "usedContexts": [],
+      "unitCode": "MTH-T01-C13-U06",
+      "source": "OpenStax Prealgebra 2e §10.6; cores: smartmathpro",
+      "figureNone": "Polynomial algebra; the work is symbolic and a picture adds nothing.",
+      "sourceCards": [
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-11",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-12",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-14",
+        "CORE-MTH-T01-C13-U06-RMTH-T01-C13-U06-b1-20261210T013705Z-B01-16"
+      ],
+      "levelNote": "L3/L4: compute or reverse route. Factor the four-term polynomial completely, choosing the sign of the second group factor or regrouping the terms; or reverse: expand a given product of two binomials and compare with a four-term polynomial built from it. Case-check move (B01-14): decide whether reversed inner differences can be matched by factoring out the opposite of the GCF. Model move (B01-16): choose a rearrangement of the terms so the pairs share a factor when the given order does not group.",
+      "operations": [
+        "choose-sign-or-reorder",
+        "group-pairs",
+        "extract-binomial-gcf"
+      ]
     },
     {
       "archetypeKey": "c13-exponent-expand-and-evaluate",
