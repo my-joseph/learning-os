@@ -24,7 +24,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from english_engine import archetype_vault, progress_files, skill_channels, unified_items, unified_results
+from english_engine import (
+    archetype_vault,
+    progress_files,
+    skill_channels,
+    unified_items,
+    unified_results,
+    unified_review,
+)
 from english_engine import word_stages as ws
 
 SESSION_STORE_VERSION = 1
@@ -39,6 +46,7 @@ _ANSWERED_REQ_KEYS = frozenset({"attemptId", "outcome"})
 _ANSWERED_ALL_KEYS = frozenset({"attemptId", "outcome", "trapTag"})
 _ANSWERED_OUTCOMES = (*unified_results.GRADED_OUTCOMES, "self_checked")
 BRIDGE_CHANNELS = ("reading", "writing")
+REVIEW_UNIT = "review"  # session key `review:<channel>`: a mixed-unit review session, one channel
 _SEED_RE = re.compile(r"\A[A-Za-z0-9_-]{1,64}\Z")
 _UNIT_CODE_RE = re.compile(r"\AENG-T[0-9]{2}-C[0-9]{2}-U[0-9]{2}\Z")
 
@@ -50,6 +58,9 @@ _ALLOWED_CMD_KEYS: dict[str, frozenset[str]] = {
     "answer": frozenset({"cmd", "sessionId", "itemId", "answer", "checks"}),
     "summary": frozenset({"cmd", "sessionId"}),
     "combined_summary": frozenset({"cmd", "readingSessionId", "writingSessionId"}),
+    "review_due": frozenset({"cmd"}),
+    "wrong_list": frozenset({"cmd", "unitCode"}),
+    "review_practice": frozenset({"cmd", "skillChannel", "fresh"}),
 }
 _MISSING: Any = object()
 
@@ -67,6 +78,7 @@ _EXIT = {
     "channel_unavailable": 7,
     "channel_not_ready": 8,
     "corrupt_store": 9,
+    "nothing_to_review": 10,
 }
 
 
@@ -142,7 +154,7 @@ def validate_session_store(store: Any) -> None:
         u_code, channel = skey.split(":", 1)
         if not isinstance(sess, dict) or set(sess) != _SESSION_KEYS:
             raise ValueError("session entry has invalid keys")
-        if sess["unitCode"] != u_code or not _UNIT_CODE_RE.fullmatch(u_code):
+        if sess["unitCode"] != u_code or not (u_code == REVIEW_UNIT or _UNIT_CODE_RE.fullmatch(u_code)):
             raise ValueError("session unitCode is invalid")
         if sess["skillChannel"] != channel or channel not in skill_channels.CHANNELS:
             raise ValueError("session skillChannel is invalid")
@@ -566,6 +578,7 @@ def answer(
 
     sessions_path = unified_results._assert_in_english_dir(session_store_path())
     results_path = unified_results._assert_in_english_dir(unified_results.store_path())
+    review_path = unified_results._assert_in_english_dir(unified_review.store_path())
     archetypes, known_formats, items = _load_bank_context()
     items_by_id = {it["itemId"]: it for it in items}
 
@@ -617,6 +630,7 @@ def answer(
         # Check results store under the same single lock to reconcile crash/late-commit.
         try:
             results_store = unified_results.load_store(results_path)
+            review_store = unified_review.load_store(review_path)
         except ValueError:
             raise CorruptStoreError(unified_results._CORRUPT) from None
 
@@ -632,6 +646,15 @@ def answer(
             }
             if "trapTag" in existing_attempt:
                 ans_entry["trapTag"] = existing_attempt["trapTag"]
+            # A crash between the results write and the review write is repaired here (idempotent by attemptId).
+            try:
+                fed = unified_review.apply_attempt(
+                    review_store, existing_attempt, archetypes_by_key=archetypes, known_formats=known_formats
+                )
+            except ValueError:
+                fed = False  # the archetype or trap was retired since; the old attempt just stays unreviewed
+            if fed:
+                unified_review.write_store_unlocked(review_store, review_path)
             session["answered"][item_id] = ans_entry
             _advance_cursor(session)
             _save_session_store_unlocked(sessions_store, sessions_path)
@@ -701,6 +724,10 @@ def answer(
             unified_results.validate_store(results_store)
             results_payload = unified_results._serialize_store(results_store)
             progress_files.atomic_write(results_path, results_payload)
+        if unified_review.apply_attempt(
+            review_store, stored_attempt, archetypes_by_key=archetypes, known_formats=known_formats
+        ):
+            unified_review.write_store_unlocked(review_store, review_path)
 
         ans_entry = {
             "attemptId": stored_attempt["attemptId"],
@@ -750,6 +777,95 @@ def summary(*, session_id: Any = None, today: str | None = None) -> dict[str, An
     return {**results_report, "sessionSummary": session_summary}
 
 
+def review_due(*, today: str | None = None) -> dict[str, Any]:
+    """What is due today: counts per channel and the due rows (plain names, no answers, no item ids)."""
+    day = _resolve_today(today)
+    archetypes = unified_items.load_chapter_archetypes()
+    try:
+        store = unified_review.load_store()
+    except ValueError:
+        raise CorruptStoreError(unified_review._CORRUPT) from None
+    return unified_review.due_report(store, archetypes, day)
+
+
+def wrong_list(*, unit_code: Any = None, today: str | None = None) -> dict[str, Any]:
+    """ "What I get wrong": ranked recurring misses with plain archetype names (no answers, no item text)."""
+    day = _resolve_today(today)
+    if unit_code is not None and not (isinstance(unit_code, str) and _UNIT_CODE_RE.fullmatch(unit_code)):
+        raise BridgeError("bad_request")
+    archetypes = unified_items.load_chapter_archetypes()
+    try:
+        store = unified_review.load_store()
+    except ValueError:
+        raise CorruptStoreError(unified_review._CORRUPT) from None
+    return unified_review.wrong_report(store, archetypes, day, unit_code=unit_code)
+
+
+def review_practice(skill_channel: Any, *, today: str | None = None, fresh: Any = False) -> dict[str, Any]:
+    """Start or resume today's review session (up to 8 items, one channel) through the normal answer path.
+
+    Items come only from reviewed archetypes that have a review entry, from the existing banks, never from
+    listening or speaking, and never from guided self-check items. An unfinished same-day review session
+    is always resumed.
+    """
+    day = _resolve_today(today)
+    if type(fresh) is not bool:
+        raise BridgeError("bad_request")
+    archetypes, known_formats, items = _load_bank_context()
+    channel = _check_start_channel(skill_channel, known_formats)
+    items_by_id = {it["itemId"]: it for it in items}
+    sessions_path = unified_results._assert_in_english_dir(session_store_path())
+    review_path = unified_results._assert_in_english_dir(unified_review.store_path())
+
+    with progress_files.locked():
+        unified_results.sweep_stale_temps(sessions_path.parent)
+        store = load_session_store(sessions_path)
+        try:
+            review_store = unified_review.load_store(review_path)
+        except ValueError:
+            raise CorruptStoreError(unified_review._CORRUPT) from None
+        skey = f"{REVIEW_UNIT}:{channel}"
+        existing = store["sessions"].get(skey)
+        if existing is not None and existing["date"] == day and existing["cursor"] < len(existing["itemIds"]):
+            session, resumed, mode = existing, True, None
+        else:
+            existing_ids = {s["sessionId"] for s in store["sessions"].values()}
+            while True:
+                sid = ws.opaque_id("session", secrets.token_hex(16))
+                if sid not in existing_ids:
+                    break
+            seed = secrets.token_hex(16)
+            mode, chosen = unified_review.select_review_items(
+                review_store,
+                archetypes,
+                items,
+                channel=channel,
+                day=day,
+                seed=seed,
+                recent_item_ids=store["recentItemIds"],
+            )
+            if not chosen:
+                raise BridgeError("nothing_to_review")
+            ids = [it["itemId"] for it in chosen]
+            session = {
+                "sessionId": sid,
+                "unitCode": REVIEW_UNIT,
+                "skillChannel": channel,
+                "date": day,
+                "seed": seed,
+                "itemIds": ids,
+                "cursor": 0,
+                "answered": {},
+            }
+            store["sessions"][skey] = session
+            store["recentItemIds"] = (store["recentItemIds"] + ids)[-MAX_RECENT_ITEM_IDS:]
+            resumed = False
+            _save_session_store_unlocked(store, sessions_path)
+    payload = _start_payload(session, resumed, items_by_id)
+    payload["mode"] = mode
+    return payload
+
+
 def dispatch(req: dict[str, Any], *, today: str | None = None) -> dict[str, Any]:
     """Validate and execute one JSON bridge request without leaking learner values.
 
@@ -793,6 +909,14 @@ def dispatch(req: dict[str, Any], *, today: str | None = None) -> dict[str, Any]
             if "sessionId" in req and sid_arg is None:
                 raise BridgeError("bad_request")
             return summary(session_id=sid_arg, today=today)
+        if cmd == "review_due":
+            return review_due(today=today)
+        if cmd == "wrong_list":
+            return wrong_list(unit_code=req["unitCode"] if "unitCode" in req else None, today=today)
+        if cmd == "review_practice":
+            if "skillChannel" not in req:
+                raise BridgeError("bad_request")
+            return review_practice(req["skillChannel"], today=today, fresh=req.get("fresh", False))
         if cmd == "combined_summary":
             if "readingSessionId" not in req or "writingSessionId" not in req:
                 raise BridgeError("bad_request")
