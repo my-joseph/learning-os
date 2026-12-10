@@ -173,6 +173,92 @@ def test_wording_only_diagnose_with_numeric_answer_is_rejected(prompt: str) -> N
     assert any("Diagnose form" in err for err in errors), errors
 
 
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Which line is steeper: $y=2x+1$ or $y=3x-4$?",
+        "Which line passes through $(2,3)$: $y=x+1$ or $y=2x$?",
+        "Which step of the staircase is at height $1.2$ m? The first step is $0.2$ m.",
+        "Step 1: Write the equation of the model.\nStep 2: Solve for $t$.",
+        "A scale made an error of $0.4$ kg on a $20$ kg load. What is the percent error?",
+        "Mali made a mistake and bought $3$ extra pens at $12$ baht each. How much extra did she pay?",
+        "Bus routes are listed.\nLine 1: 15 baht\nLine 2: 20 baht\nWhat is the total fare?",
+        "The delivery went wrong and $40\\%$ of $250$ boxes were lost. How many remain?",
+        "Follow the plan. Step 1: find the slope.",
+        "Find the error in using $3.14$ for $\\pi$ when $r=2$.",
+    ],
+    ids=[
+        "which-line-steeper",
+        "which-line-passes",
+        "staircase-step",
+        "scaffold",
+        "scale-error",
+        "bought-extra",
+        "line-data",
+        "delivery",
+        "inline-step",
+        "approximation-error",
+    ],
+)
+def test_ordinary_maths_prompts_are_not_flagged(prompt: str) -> None:
+    assert ai_drill_ingest.diagnose_wording_match(prompt) is None
+    assert not ai_drill_ingest.has_diagnose_form({"prompt": prompt})
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Spot the error in the work below, then give the corrected value of $x$.",
+        "Where did she go wrong while solving $2x+1=7$? Enter the step number.",
+        "Find the mistake in the solution of $2x+1=7$ and give $x$.",
+        "Which lines of the solution contain an error? Enter how many.",
+        "Which of the steps is incorrect? Enter its number.",
+        "The student made one error solving $2x+1=7$. What is $x$?",
+        "The student made two mistakes in the working. How many lines are fine?",
+        "Locate the earliest error in the solution of $2x+1=7$.",
+        "Enter the number of the incorrect move in the work below.",
+        "Line 1 \u2014 $2x=6$\nLine 2 \u2014 $x=3$",
+        "Line 1: add $3$.\nLine 2: this step is wrong. Which one?",
+        "\u0e1c\u0e34\u0e14\u0e17\u0e35\u0e48\u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e44\u0e2b\u0e19",
+        "\u0e02\u0e31\u0e49\u0e19\u0e15\u0e2d\u0e19\u0e43\u0e14\u0e1c\u0e34\u0e14",
+        "\u0e1a\u0e23\u0e23\u0e17\u0e31\u0e14\u0e43\u0e14\u0e1c\u0e34\u0e14",
+    ],
+    ids=[
+        "spot-the-error",
+        "where-did-she-go-wrong",
+        "find-the-mistake",
+        "which-lines",
+        "which-of-the-steps",
+        "made-one-error",
+        "made-two-mistakes",
+        "earliest-error",
+        "incorrect-move",
+        "line-dash-no-colon",
+        "line-with-error-cue",
+        "thai-step-which",
+        "thai-step-which-wrong",
+        "thai-line-which-wrong",
+    ],
+)
+def test_easy_diagnose_rewordings_are_flagged(prompt: str) -> None:
+    assert ai_drill_ingest.diagnose_wording_match(prompt) is not None, prompt
+
+
+def test_error_message_names_the_matched_phrase() -> None:
+    prob = {"id": "Q09", "prompt": "Which step is wrong in the work below? Enter its number."}
+    with pytest.raises(ai_drill_ingest.AiContractError, match=r"Diagnose form \(prompt wording 'Which step is wrong"):
+        ai_drill_ingest.validate_no_diagnose_form(prob)
+
+
+def test_fingerprint_covers_learner_visible_fields_but_not_bookkeeping() -> None:
+    base = {"prompt": "p", "display": "d", "steps": [], "givens": {}, "level": 3, "context": "c"}
+    ref = ai_drill_ingest.problem_diagnose_fingerprint(base)
+    for key, value in (("display", "e"), ("steps", [1]), ("givens", {"a": 1}), ("level", 4), ("context", "x")):
+        assert ai_drill_ingest.problem_diagnose_fingerprint(base | {key: value}) != ref, key
+    for key in ("status", "quarantineReason", "since", "review", "qualityGates", "fingerprint"):
+        assert ai_drill_ingest.problem_diagnose_fingerprint(base | {key: "x"}) == ref, key
+
+
 def test_blind_solve_task_is_lowercased_before_check() -> None:
     prob = copy.deepcopy(_template_draft()["problems"][1])
     prob["blindSolve"] = {"task": "Diagnose "}

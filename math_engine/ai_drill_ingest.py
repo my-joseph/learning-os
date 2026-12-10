@@ -293,13 +293,55 @@ def is_find_the_flaw(prob: Dict[str, Any]) -> bool:
 
 
 # Wording that turns a problem into "find the wrong line" even when form/verify/blindSolve look clean.
-_DIAGNOSE_WORDING_RE = re.compile(
-    r"which\s+(?:line|step)\b"
-    r"|first\s+wrong\b"
-    r"|went\s+wrong\b"
-    r"|made\s+(?:a\s+slip|a\s+mistake|an\s+error)\b"
-    r"|^\s*(?:line|step)\s+\d+\s*:",
-    re.IGNORECASE | re.MULTILINE,
+# Each phrase needs a wrongness word or a solving context, so ordinary maths ("Which line is steeper?",
+# "A scale made an error of 0.4 kg", "The delivery went wrong") passes.
+_WORK = r"(?:solution|work|working|steps?|lines?|derivation|calculation|reasoning|simplification)"
+_ERR_WORD = r"(?:wrong|errors?|incorrect|mistakes?|invalid)"
+_DIAGNOSE_PHRASES: Tuple[re.Pattern, ...] = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        # "Which line/step/lines/of the steps ... is wrong"
+        rf"which\s+(?:of\s+the\s+)?(?:lines?|steps?)\b[^?.\n]*\b{_ERR_WORD}\b",
+        # "the first wrong ...", "the incorrect move", "wrong step"
+        r"\bfirst\s+(?:wrong|incorrect|erroneous|faulty)\b",
+        r"\b(?:wrong|incorrect|erroneous)\s+(?:lines?|steps?|moves?)\b",
+        # "spot/locate the (first|earliest) error", "find the mistake"
+        r"\b(?:spot|locate|identify|detect)\s+the\s+(?:first\s+|earliest\s+)?(?:errors?|mistakes?|slips?|flaws?)\b",
+        r"\bfind\s+the\s+(?:first\s+|earliest\s+)?(?:mistakes?|slips?|flaws?)\b",
+        rf"\bfind\s+the\s+(?:first\s+|earliest\s+)?errors?\s+in\s+(?:the|his|her|their|this|that)\s+{_WORK}\b",
+        # "where did she go wrong", "went wrong in the solution"
+        r"\bwhere\s+(?:did|does|do|has|have)?\s*\S+(?:\s+\S+)?\s+(?:go|went|gone)\s+wrong\b",
+        rf"\b(?:went|go|goes|gone)\s+wrong\s+(?:in|at|on|with)\s+(?:the|his|her|their|this|that)?\s*{_WORK}\b",
+        # "made a slip/mistake/error while solving ...", "made one error in step 3"
+        r"\bmade\s+(?:a|an|one|two|three|\d+)\s+(?:slips?|mistakes?|errors?)\s+(?:(?:in|while|when|during|at)\s+)?"
+        r"(?:the\s+)?(?:solv|simplif|comput|evaluat|work|expand|factor|calculat|deriv|step|line)",
+        # Thai: ผิดที่ขั้นตอนไหน / ขั้นตอนใดผิด / บรรทัดใดผิด
+        r"ผิด(?:ที่|ตรง)?(?:ขั้น(?:ตอน)?|บรรทัด)(?:ไหน|ใด)",
+        r"(?:ขั้น(?:ตอน)?|บรรทัด)(?:ไหน|ใด)(?:ที่)?ผิด",
+    )
+)
+_SHOWN_WORK_N_RE = re.compile(r"^[ \t]*(?:line|step)[ \t]*\d+[ \t]*[:\-–—]", re.IGNORECASE | re.MULTILINE)
+_SHOWN_WORK_ERR_CUE_RE = re.compile(r"\b(?:wrong|errors?|incorrect|mistakes?|invalid|slips?|flaws?)\b", re.IGNORECASE)
+
+
+def diagnose_wording_match(prompt: str) -> Optional[str]:
+    """Return a short description of the diagnose wording found in ``prompt`` (None when the prompt is clean)."""
+    for pattern in _DIAGNOSE_PHRASES:
+        found = pattern.search(prompt)
+        if found:
+            return f"prompt wording '{' '.join(found.group(0).split())[:60]}'"
+    lines = [ln for ln in prompt.splitlines() if _SHOWN_WORK_N_RE.match(ln)]
+    if lines:
+        if sum("=" in ln for ln in lines) >= 2:
+            return "shown work lines ('Line N:' / 'Step N:' with 2 or more equations)"
+        cue = _SHOWN_WORK_ERR_CUE_RE.search(prompt)
+        if cue:
+            return f"shown work lines ('Line N:' / 'Step N:') with error cue '{cue.group(0)}'"
+    return None
+
+
+DIAGNOSE_FINGERPRINT_SKIP_KEYS = frozenset(
+    {"status", "quarantineReason", "since", "review", "qualityGates", "fingerprint"}
 )
 ALLOWED_PROBLEM_FORMS = ("direct", "reverse", "choose")
 # Merged items that carry the retired form "translation"; frozen by id, never extended.
@@ -315,22 +357,27 @@ LEGACY_TRANSLATION_FORM: Dict[str, Dict[str, Tuple[str, ...]]] = {
 }
 
 
-def has_diagnose_form(prob: Dict[str, Any]) -> bool:
-    """True for any diagnose-form problem or Similar (find-the-wrong-line): ``form == "diagnose"``,
+def diagnose_form_reason(prob: Dict[str, Any]) -> Optional[str]:
+    """Why a problem or Similar is diagnose-form (find-the-wrong-line), or None: ``form == "diagnose"``,
     any ``verify.flaw``, a find-the-flaw choice, a blind solve that reported ``task == "diagnose"``
-    (case-insensitive), or a prompt that asks which line/step is wrong or shows ``Line N:`` / ``Step N:`` work."""
+    (case-insensitive), or prompt wording that asks which line/step is wrong or shows ``Line N:`` work."""
     if is_find_the_flaw(prob):
-        return True
+        return "find-the-flaw choice"
     if str(prob.get("form") or "").strip().lower() == "diagnose":
-        return True
+        return "form 'diagnose'"
     verify = prob.get("verify")
     if isinstance(verify, dict) and verify.get("flaw") is not None:
-        return True
+        return "verify.flaw"
     blind = prob.get("blindSolve")
     if isinstance(blind, dict) and str(blind.get("task") or "").strip().lower() == "diagnose":
-        return True
+        return "blindSolve task 'diagnose'"
     prompt = prob.get("prompt")
-    return isinstance(prompt, str) and _DIAGNOSE_WORDING_RE.search(prompt) is not None
+    return diagnose_wording_match(prompt) if isinstance(prompt, str) else None
+
+
+def has_diagnose_form(prob: Dict[str, Any]) -> bool:
+    """True for any diagnose-form problem or Similar (see ``diagnose_form_reason``)."""
+    return diagnose_form_reason(prob) is not None
 
 
 def story_text(prob: Dict[str, Any]) -> str:
@@ -2030,7 +2077,8 @@ def validate_no_diagnose_form(
     ``tests/data/diagnose_form_baseline.json`` and stay valid; a new draft has no ``drillId`` and a new
     Similar gets a fresh ``variantId``, so neither can match the allowlist.
     """
-    if not has_diagnose_form(prob):
+    reason = diagnose_form_reason(prob)
+    if reason is None:
         return
     pid = str(prob.get("variantId") or prob.get("id") or "?")
     if drill_id or bank_unit:
@@ -2040,8 +2088,7 @@ def validate_no_diagnose_form(
         if bank_unit and pid in base.get("variants", {}).get(bank_unit, ()):
             return
     raise AiContractError(
-        f"[{pid}] Diagnose form (find-the-wrong-line, form='diagnose', verify.flaw, blindSolve task 'diagnose') "
-        f"is no longer allowed in new math drills or Similars (rule of 2026-12-09, rules/06 §2.3). "
+        f"[{pid}] Diagnose form ({reason}) is no longer allowed in new math drills or Similars (rule of 2026-12-09, rules/06 §2.3). "
         f"Rewrite it in compute or reverse form and earn the level with setup/strategy/check "
         f"(for example check='edge' on an extraneous or out-of-domain case)."
     )
@@ -2191,8 +2238,8 @@ def problem_step_fingerprint(prob: Dict[str, Any]) -> str:
 
 
 def problem_diagnose_fingerprint(prob: Dict[str, Any]) -> str:
-    """Fingerprint a frozen legacy diagnose item: its prompt, answer spec, flaw record, form and blind-solve tags."""
-    content = {key: prob.get(key) for key in ("prompt", "answerSpec", "verify", "form", "blindSolve")}
+    """Fingerprint a frozen legacy diagnose item: every field except bookkeeping keys."""
+    content = {key: value for key, value in prob.items() if key not in DIAGNOSE_FINGERPRINT_SKIP_KEYS}
     encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
