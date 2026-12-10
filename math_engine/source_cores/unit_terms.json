@@ -3166,5 +3166,109 @@
       "log",
       "lessons"
     ]
+  },
+  "MTH-T01-C13-U01": {
+    "title": "Add and Subtract Polynomials",
+    "terms": [
+      "polynomial",
+      "monomial",
+      "binomial",
+      "trinomial",
+      "like terms",
+      "degree of a polynomial",
+      "combine like terms",
+      "add polynomials",
+      "subtract polynomials",
+      "พหุนาม",
+      "เอกนาม",
+      "ทวินาม",
+      "พจน์คล้าย",
+      "ดีกรี",
+      "บวกพหุนาม",
+      "ลบพหุนาม"
+    ]
+  },
+  "MTH-T01-C13-U02": {
+    "title": "Use Multiplication Properties of Exponents",
+    "terms": [
+      "product property",
+      "power property",
+      "power of a power",
+      "power of a product",
+      "exponent rules",
+      "laws of exponents",
+      "product of powers",
+      "multiply monomials",
+      "เลขยกกำลัง",
+      "สมบัติของเลขยกกำลัง",
+      "คูณเอกนาม",
+      "กำลังของกำลัง"
+    ]
+  },
+  "MTH-T01-C13-U03": {
+    "title": "Multiply Polynomials",
+    "terms": [
+      "multiply polynomials",
+      "FOIL",
+      "distributive property",
+      "multiply binomials",
+      "multiply a polynomial by a monomial",
+      "product of binomials",
+      "special products",
+      "difference of squares",
+      "square of a binomial",
+      "คูณพหุนาม",
+      "การแจกแจง",
+      "กระจาย",
+      "ผลคูณพหุนาม",
+      "กำลังสองสมบูรณ์"
+    ]
+  },
+  "MTH-T01-C13-U04": {
+    "title": "Divide Monomials",
+    "terms": [
+      "divide monomials",
+      "quotient property",
+      "zero exponent",
+      "negative exponent",
+      "quotient of powers",
+      "power of a quotient",
+      "simplify exponent expressions",
+      "หารเอกนาม",
+      "สมบัติการหารเลขยกกำลัง",
+      "เลขชี้กำลังศูนย์",
+      "เลขชี้กำลังลบ",
+      "a^0"
+    ]
+  },
+  "MTH-T01-C13-U05": {
+    "title": "Integer Exponents and Scientific Notation",
+    "terms": [
+      "integer exponents",
+      "negative exponents",
+      "zero exponent",
+      "scientific notation",
+      "standard form",
+      "power of ten",
+      "convert to scientific notation",
+      "เลขชี้กำลังจำนวนเต็ม",
+      "สัญกรณ์วิทยาศาสตร์",
+      "รูปทั่วไป",
+      "เลขชี้กำลังลบ",
+      "10 ยกกำลัง"
+    ]
+  },
+  "MTH-T01-C13-U06": {
+    "title": "Introduction to Factoring Polynomials",
+    "terms": [
+      "factoring",
+      "greatest common factor",
+      "GCF",
+      "factor by grouping",
+      "factoring polynomials",
+      "factorise",
+      "แยกตัวประกอบ",
+      "ดึงตัวร่วม"
+    ]
   }
 }
