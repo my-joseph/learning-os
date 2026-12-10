@@ -244,6 +244,16 @@ def test_easy_diagnose_rewordings_are_flagged(prompt: str) -> None:
     assert ai_drill_ingest.diagnose_wording_match(prompt) is not None, prompt
 
 
+def test_two_equation_step_scaffold_is_rejected() -> None:
+    prompt = "Step 1: Let $x = 5$.\nStep 2: Then $y = 2x + 1$.\nFind $y$."
+    assert ai_drill_ingest.diagnose_wording_match(prompt) is not None
+
+
+def test_one_equation_step_scaffold_passes() -> None:
+    prompt = "Step 1: Let $x = 5$.\nStep 2: Compute twice $x$ plus one.\nFind the result."
+    assert ai_drill_ingest.diagnose_wording_match(prompt) is None
+
+
 def test_error_message_names_the_matched_phrase() -> None:
     prob = {"id": "Q09", "prompt": "Which step is wrong in the work below? Enter its number."}
     with pytest.raises(ai_drill_ingest.AiContractError, match=r"Diagnose form \(prompt wording 'Which step is wrong"):
