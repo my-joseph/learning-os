@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   Code2,
+  BookOpen,
   Search,
   Sigma,
 } from "lucide-react";
@@ -29,23 +30,23 @@ import { SegmentedChips } from "@/components/ui/shadcn/Tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/shadcn/Tooltip";
 import { cn } from "@/lib/cn";
 import { readRecentDrillIds } from "@/lib/lastDrillStorage";
-import type { Workspace } from "@/lib/routes";
 import {
   findSearchEntries,
   searchWorkspaceLabel,
   type SearchEntry,
   type SearchType,
+  type SearchWorkspace,
 } from "@/lib/studioSearch";
 import { DrillRowActions } from "./DrillRowActions";
 
-const types = [
+const types: readonly { value: SearchType; label: string }[] = [
   { value: "all", label: "All" },
   { value: "drill", label: "Drills" },
   { value: "lab", label: "Labs" },
   { value: "unit", label: "Units" },
-] as const;
+];
 
-const workspaceIcons = { math: Sigma, code: Code2 };
+const workspaceIcons = { math: Sigma, code: Code2, english: BookOpen };
 
 export function useStudioSearchShortcut(onOpen: () => void) {
   const [isMac, setIsMac] = useState(false);
@@ -135,15 +136,21 @@ interface StudioSearchPaletteProps {
   open: boolean;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
-  workspace: Workspace;
+  workspace: SearchWorkspace;
   entries: SearchEntry[];
   dueIds: readonly string[];
   loading: boolean;
   loadError: boolean;
   dueLoading: boolean;
   dueError: boolean;
-  reviewHref: string;
-  switchHref: string | null;
+  /** Omit (English) to hide the Daily review action. */
+  reviewHref?: string;
+  switchHref?: string | null;
+  /** Result-type chips; default is Math/Programming's All, Drills, Labs, Units. */
+  typeOptions?: readonly { value: SearchType; label: string }[];
+  placeholder?: string;
+  /** List every entry before anything is typed (English has no due or recent lists). */
+  browse?: boolean;
   onReviewSync?: () => void;
   onNavigate: (href: string) => void;
   onResetDrill?: (id: string) => void;
@@ -160,7 +167,10 @@ function SearchResults({
   dueLoading,
   dueError,
   reviewHref,
-  switchHref,
+  switchHref = null,
+  typeOptions = types,
+  placeholder = "Search drills, labs, and units",
+  browse = false,
   onReviewSync,
   onNavigate,
   onResetDrill,
@@ -171,7 +181,7 @@ function SearchResults({
   const [selectedId, setSelectedId] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const otherWorkspace = workspace === "math" ? "code" : "math";
-  const [recentIds] = useState(() => [
+  const [recentIds] = useState(() => workspace === "english" ? [] : [
     ...readRecentDrillIds(workspace),
     ...readRecentDrillIds(otherWorkspace),
   ]);
@@ -192,7 +202,7 @@ function SearchResults({
     return entry && !dueSet.has(id) && entry.kind !== "unit" ? [entry] : [];
   });
   const seen = new Set([...due, ...recents].map((entry) => entry.id));
-  const results = search || type !== "all"
+  const results = search || type !== "all" || browse
     ? matches.filter((entry) => !seen.has(entry.id))
     : [];
 
@@ -203,7 +213,7 @@ function SearchResults({
 
   const actions: SearchAction[] = [];
   if (!search && type === "all") {
-    actions.push({
+    if (reviewHref) actions.push({
       id: "daily-review",
       title: "Daily review",
       icon: CalendarDays,
@@ -230,9 +240,9 @@ function SearchResults({
     }
   }
 
-  const ids = [...due, ...recents, ...results, ...actions].map((entry) => entry.id);
+  const ids = [...due, ...recents, ...results, ...actions].filter((entry) => !("disabled" in entry && entry.disabled)).map((entry) => entry.id);
   const selected = ids.includes(selectedId) ? selectedId : ids[0] ?? "";
-  const resultsLabel = type === "all" ? "Results" : types.find(({ value }) => value === type)?.label;
+  const resultsLabel = type === "all" ? "Results" : typeOptions.find(({ value }) => value === type)?.label;
 
   const selectType = (next: SearchType) => {
     setType(next);
@@ -249,7 +259,8 @@ function SearchResults({
       <CommandItem
         key={entry.id}
         value={entry.id}
-        onSelect={() => navigate(entry.href)}
+        disabled={entry.disabled}
+        onSelect={() => { if (!entry.disabled) navigate(entry.href); }}
         selected={rowActive}
         label={isCurriculumId(entry.title) ? <span className="font-mono">{entry.title}</span> : entry.title}
         leading={<Icon aria-hidden="true" className="size-space-4 shrink-0" />}
@@ -297,8 +308,8 @@ function SearchResults({
         if (query && (event.target !== input || input?.selectionStart !== edge ||
             input.selectionEnd !== edge)) return;
         event.preventDefault();
-        const index = types.findIndex(({ value }) => value === type);
-        selectType(types[(index + delta + types.length) % types.length].value);
+        const index = typeOptions.findIndex(({ value }) => value === type);
+        selectType(typeOptions[(index + delta + typeOptions.length) % typeOptions.length].value);
       }}
     >
       <div className="flex min-h-control-lg shrink-0 items-center gap-space-3 pl-space-5 pr-space-12">
@@ -306,7 +317,7 @@ function SearchResults({
         <CommandInput
           ref={inputRef}
           autoComplete="off"
-          placeholder="Search drills, labs, and units"
+          placeholder={placeholder}
           value={query}
           onValueChange={(value) => {
             setQuery(value);
@@ -316,7 +327,7 @@ function SearchResults({
       </div>
       <SegmentedChips
         label="Result type"
-        options={types}
+        options={typeOptions}
         value={type}
         onValueChange={selectType}
         className="border-b border-border px-space-3 pb-space-2"

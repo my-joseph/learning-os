@@ -579,6 +579,32 @@ def is_guided(item: dict[str, Any]) -> bool:
     return item.get("responseType") == "short-writing" and "rubric" in item
 
 
+# --- Served forms (testing phase) ---------------------------------------------------------------------------------------
+# THE SWITCH. Only items whose form is listed here are served by the session bridge (start, start_combined,
+# review_practice, item, answer, review counts). Other forms stay in the banks and in stored results; they are
+# hidden, not removed. To turn a form back on, add its name here (one line) and run the tests.
+# Form names: every ``responseType`` ("mc", "gap-fill", "matching", "structured-fields", "ordering", "edit",
+# "short-writing") plus "short-writing-guided" for a short-writing item WITH a rubric (the self-check).
+SERVED_RESPONSE_FORMS: frozenset[str] = frozenset({"mc", "gap-fill", "short-writing"})
+
+GUIDED_FORM = "short-writing-guided"
+
+
+def served_form(item: dict[str, Any]) -> str:
+    """The switch name of ``item``: its responseType, or ``short-writing-guided`` for a rubric item."""
+    return GUIDED_FORM if is_guided(item) else str(item.get("responseType"))
+
+
+def is_served(item: dict[str, Any]) -> bool:
+    """True when the item's form is currently switched on (reads the constant at call time)."""
+    return served_form(item) in SERVED_RESPONSE_FORMS
+
+
+def served_only(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Items whose form is switched on, in the original order."""
+    return [it for it in items if is_served(it)]
+
+
 def select_reading_items(
     unit_code: str,
     *,

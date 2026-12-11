@@ -20,55 +20,33 @@ import { StudioSearchTrigger } from "./StudioSearchPalette";
 
 const noop = () => {};
 
-export interface StudioSidebarProps {
+export interface StudioSidebarFrameProps {
   isOpen?: boolean;
   onToggle?: () => void;
-  workspace: Workspace;
-  pillWorkspace: Workspace;
-  onSelectWorkspace: (workspace: Workspace) => void;
+  embedded?: boolean;
+  /** Id of the current subject in the picker (`math`, `code` or `english`). */
+  current: string;
   mathHref: string | null;
   codeHref: string | null;
-  currentDrill: DrillDocument | null;
-  drills: DrillListItem[];
-  labs?: LabListItem[];
-  dueUnitCodes?: readonly string[];
-  selectedDrillId: string;
-  searchShortcut: string;
-  onOpenSearch: () => void;
-  onSelectDrill: (drillId: string) => void;
-  onResetDrill?: (drillId: string) => void;
-  onDeleteDrill?: (drillId: string) => void;
-  embedded?: boolean;
-  onCloseDrawer?: () => void;
+  onSelectSubject?: (id: string) => void;
+  /** Everything under the subject picker: search trigger and tree. */
+  children: React.ReactNode;
 }
 
-/** Full-height flat left navigation sidebar (287px open <-> 0px closed on desktop, plus embedded mobile drawer mode). */
-export const StudioSidebar: React.FC<StudioSidebarProps> = ({
+/**
+ * The sidebar chrome shared by every subject: collapse button, subject picker, the 287px
+ * open/closed animation and the Ctrl/Cmd+B shortcut. The tree goes in `children`.
+ */
+export const StudioSidebarFrame: React.FC<StudioSidebarFrameProps> = ({
   isOpen = true,
   onToggle,
-  workspace,
-  pillWorkspace,
-  onSelectWorkspace,
+  embedded = false,
+  current,
   mathHref,
   codeHref,
-  currentDrill,
-  drills,
-  labs = [],
-  dueUnitCodes = [],
-  selectedDrillId,
-  searchShortcut,
-  onOpenSearch,
-  onSelectDrill,
-  onResetDrill,
-  onDeleteDrill,
-  embedded = false,
-  onCloseDrawer,
+  onSelectSubject,
+  children,
 }) => {
-  const switcherRef = useRef<HTMLDivElement | null>(null);
-  // Only drill subjects (math, code) are Studio workspaces; other subjects (English) just navigate.
-  const handleSelectSubject = (id: string) => {
-    if (id === "math" || id === "code") onSelectWorkspace(id);
-  };
   const [settledClosed, setSettledClosed] = useState(!isOpen);
 
   useEffect(() => {
@@ -118,34 +96,14 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
       <div className="w-full h-full flex flex-col overflow-hidden bg-surface-panel">
         <div className="min-h-space-14 shrink-0 px-space-3 pr-space-14 flex items-center justify-between border-b border-border/80 dark:border-border">
           <SubjectPicker
-            current={pillWorkspace}
+            current={current}
             mathHref={mathHref}
             codeHref={codeHref}
-            onSelectSubject={handleSelectSubject}
+            onSelectSubject={onSelectSubject}
             className="min-w-0"
           />
         </div>
-        <div className="shrink-0 pl-space-2_5 pr-space-3_5 pt-space-2_5">
-          <StudioSearchTrigger shortcut={searchShortcut} onClick={onOpenSearch} />
-        </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <DrillSwitcher
-            mode="sidebar"
-            isOpen={true}
-            onToggle={noop}
-            onClose={onCloseDrawer ?? noop}
-            switcherRef={switcherRef}
-            workspace={workspace}
-            currentDrill={currentDrill}
-            drills={drills}
-            labs={labs}
-            dueUnitCodes={dueUnitCodes}
-            selectedDrillId={selectedDrillId}
-            onSelectDrill={onSelectDrill}
-            onResetDrill={onResetDrill}
-            onDeleteDrill={onDeleteDrill}
-          />
-        </div>
+        {children}
       </div>
     );
   }
@@ -188,37 +146,101 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           </Tooltip>
 
           <SubjectPicker
-            current={pillWorkspace}
+            current={current}
             mathHref={mathHref}
             codeHref={codeHref}
-            onSelectSubject={handleSelectSubject}
+            onSelectSubject={onSelectSubject}
             className="min-w-0"
           />
         </div>
 
-        {/* Curriculum Tree body */}
-        <div className="shrink-0 pl-space-2_5 pr-space-3_5 pt-space-2_5">
-          <StudioSearchTrigger shortcut={searchShortcut} onClick={onOpenSearch} />
-        </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <DrillSwitcher
-            mode="sidebar"
-            isOpen={isOpen}
-            onToggle={noop}
-            onClose={noop}
-            switcherRef={switcherRef}
-            workspace={workspace}
-            currentDrill={currentDrill}
-            drills={drills}
-            labs={labs}
-            dueUnitCodes={dueUnitCodes}
-            selectedDrillId={selectedDrillId}
-            onSelectDrill={onSelectDrill}
-            onResetDrill={onResetDrill}
-            onDeleteDrill={onDeleteDrill}
-          />
-        </div>
+        {children}
       </div>
     </m.aside>
+  );
+};
+
+export interface StudioSidebarProps {
+  isOpen?: boolean;
+  onToggle?: () => void;
+  workspace: Workspace;
+  pillWorkspace: Workspace;
+  onSelectWorkspace: (workspace: Workspace) => void;
+  mathHref: string | null;
+  codeHref: string | null;
+  currentDrill: DrillDocument | null;
+  drills: DrillListItem[];
+  labs?: LabListItem[];
+  dueUnitCodes?: readonly string[];
+  selectedDrillId: string;
+  searchShortcut: string;
+  onOpenSearch: () => void;
+  onSelectDrill: (drillId: string) => void;
+  onResetDrill?: (drillId: string) => void;
+  onDeleteDrill?: (drillId: string) => void;
+  embedded?: boolean;
+  onCloseDrawer?: () => void;
+}
+
+/** Full-height flat left navigation sidebar (287px open <-> 0px closed on desktop, plus embedded mobile drawer mode). */
+export const StudioSidebar: React.FC<StudioSidebarProps> = ({
+  isOpen = true,
+  onToggle,
+  workspace,
+  pillWorkspace,
+  onSelectWorkspace,
+  mathHref,
+  codeHref,
+  currentDrill,
+  drills,
+  labs = [],
+  dueUnitCodes = [],
+  selectedDrillId,
+  searchShortcut,
+  onOpenSearch,
+  onSelectDrill,
+  onResetDrill,
+  onDeleteDrill,
+  embedded = false,
+  onCloseDrawer,
+}) => {
+  const switcherRef = useRef<HTMLDivElement | null>(null);
+  // Only drill subjects (math, code) are Studio workspaces; other subjects (English) just navigate.
+  const handleSelectSubject = (id: string) => {
+    if (id === "math" || id === "code") onSelectWorkspace(id);
+  };
+
+  return (
+    <StudioSidebarFrame
+      isOpen={isOpen}
+      onToggle={onToggle}
+      embedded={embedded}
+      current={pillWorkspace}
+      mathHref={mathHref}
+      codeHref={codeHref}
+      onSelectSubject={handleSelectSubject}
+    >
+      <div className="shrink-0 pl-space-2_5 pr-space-3_5 pt-space-2_5">
+        <StudioSearchTrigger shortcut={searchShortcut} onClick={onOpenSearch} />
+      </div>
+      <div className="flex-1 min-h-0 flex flex-col">
+        <DrillSwitcher
+          mode="sidebar"
+          isOpen={embedded ? true : isOpen}
+          onToggle={noop}
+          onClose={embedded ? onCloseDrawer ?? noop : noop}
+          switcherRef={switcherRef}
+          workspace={workspace}
+          currentDrill={currentDrill}
+          drills={drills}
+          labs={labs}
+          dueUnitCodes={dueUnitCodes}
+          selectedDrillId={selectedDrillId}
+          onSelectDrill={onSelectDrill}
+          onResetDrill={onResetDrill}
+          onDeleteDrill={onDeleteDrill}
+        />
+      </div>
+    </StudioSidebarFrame>
   );
 };

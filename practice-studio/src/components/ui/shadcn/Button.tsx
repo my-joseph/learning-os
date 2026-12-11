@@ -29,6 +29,8 @@ export const buttonVariants = cva(
         outline: `${standardButton} border border-zinc-300 bg-transparent text-foreground hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800`,
         ghost: `${standardButton} bg-transparent text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800`,
         headerUtility: `${actionBase} rounded-lg bg-transparent text-muted hover:bg-surface-hover hover:text-foreground data-[selected=true]:bg-accent-tint data-[selected=true]:text-accent`,
+        /** Primary (blue) header action; same size as headerUtility neighbours via size="headerIcon". */
+        headerPrimary: `${actionBase} rounded-lg bg-accent-primary text-accent-on-primary hover:bg-accent-primary-hover`,
         destructive: `${standardButton} ${DESTRUCTIVE_BUTTON_CLS}`,
         answerNav: `${footerAction} bg-transparent font-semibold text-foreground`,
         answerNavReview: `${footerAction} bg-transparent font-normal text-foreground-answer-detail`,

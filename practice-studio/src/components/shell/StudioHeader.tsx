@@ -28,7 +28,7 @@ import {
 import { useTheme } from "@/hooks/useTheme";
 import { StudioSearchTrigger } from "./StudioSearchPalette";
 
-function StudioHeaderFrame({
+export function StudioHeaderFrame({
   leading,
   beforeTheme,
   afterPlayground,
@@ -85,6 +85,121 @@ export function StudioPlaygroundHeader() {
         }
       />
     </TooltipProvider>
+  );
+}
+
+/** Mobile "open sidebar" button plus the desktop "expand sidebar" button shown while the sidebar is collapsed. */
+export function StudioSidebarOpeners({
+  isSidebarOpen,
+  onOpenDesktopSidebar,
+  onOpenSidebarDrawer,
+}: {
+  isSidebarOpen: boolean;
+  onOpenDesktopSidebar: () => void;
+  onOpenSidebarDrawer: () => void;
+}) {
+  return (
+    <>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <IconButton
+          tone="secondary"
+          hitArea="sidebarToggle"
+          onClick={onOpenSidebarDrawer}
+          aria-label="Open navigation sidebar"
+          className="lg:hidden dark:hover:bg-surface-hover"
+        >
+          <PanelLeft className="size-space-4" aria-hidden="true" />
+        </IconButton>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Open sidebar</TooltipContent>
+    </Tooltip>
+
+    <AnimatePresence initial={false}>
+      {!isSidebarOpen && (
+        <m.div
+          key="desktop-expand-sidebar"
+          initial={{ opacity: 0, width: 0 }}
+          animate={{ opacity: 1, width: "auto", transition: quick }}
+          exit={{
+            opacity: 0,
+            width: 0,
+            transition: { duration: 0.14, ease: EASE_OUT },
+          }}
+          className="hidden lg:flex items-center overflow-hidden shrink-0"
+        >
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                tone="secondary"
+                hitArea="sidebarToggle"
+                onClick={onOpenDesktopSidebar}
+                aria-label="Expand sidebar"
+              >
+                <PanelLeft className="size-space-4" aria-hidden="true" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Open sidebar</TooltipContent>
+          </Tooltip>
+        </m.div>
+      )}
+    </AnimatePresence>
+    </>
+  );
+}
+
+/** Divider plus the right-panel toggle button. `label` names the panel; `count` adds a dot while the panel is closed. */
+export function StudioRightPanelToggle({
+  label,
+  isOpen,
+  count = 0,
+  onClick,
+  className,
+}: {
+  label: string;
+  isOpen: boolean;
+  count?: number;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={cn("hidden sm:block mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800", className)}
+      />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="iconSm"
+            onClick={onClick}
+            aria-label={label}
+            aria-pressed={isOpen}
+            className={cn(
+              "relative min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-8 lg:w-8 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800",
+              isOpen &&
+                "lg:text-zinc-800 lg:dark:text-zinc-100 lg:bg-zinc-200/50 lg:dark:bg-zinc-800/60",
+              className
+            )}
+          >
+            <List className="w-4 h-4" aria-hidden="true" />
+            {count > 0 && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute top-2.5 right-2.5 lg:top-1.5 lg:right-1.5 w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400",
+                  isOpen && "lg:hidden"
+                )}
+              />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">
+          {count > 0 ? `${label} (${count})` : label}
+        </TooltipContent>
+      </Tooltip>
+    </>
   );
 }
 
@@ -154,50 +269,11 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
       onToggleTheme={onToggleTheme}
       leading={(
         <>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <IconButton
-                tone="secondary"
-                hitArea="sidebarToggle"
-                onClick={onOpenSidebarDrawer}
-                aria-label="Open navigation sidebar"
-                className="lg:hidden dark:hover:bg-surface-hover"
-              >
-                <PanelLeft className="size-space-4" aria-hidden="true" />
-              </IconButton>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Open sidebar</TooltipContent>
-          </Tooltip>
-
-          <AnimatePresence initial={false}>
-            {!isSidebarOpen && (
-              <m.div
-                key="desktop-expand-sidebar"
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: "auto", transition: quick }}
-                exit={{
-                  opacity: 0,
-                  width: 0,
-                  transition: { duration: 0.14, ease: EASE_OUT },
-                }}
-                className="hidden lg:flex items-center overflow-hidden shrink-0"
-              >
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <IconButton
-                      tone="secondary"
-                      hitArea="sidebarToggle"
-                      onClick={onOpenDesktopSidebar}
-                      aria-label="Expand sidebar"
-                    >
-                      <PanelLeft className="size-space-4" aria-hidden="true" />
-                    </IconButton>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">Open sidebar</TooltipContent>
-                </Tooltip>
-              </m.div>
-            )}
-          </AnimatePresence>
+          <StudioSidebarOpeners
+            isSidebarOpen={isSidebarOpen}
+            onOpenDesktopSidebar={onOpenDesktopSidebar}
+            onOpenSidebarDrawer={onOpenSidebarDrawer}
+          />
 
           {onOpenSearch && (
             <StudioSearchTrigger
@@ -252,42 +328,12 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
       )}
       afterPlayground={showRightPanelToggle && (
           <>
-            <span
-              aria-hidden="true"
-              className="hidden sm:block mx-1 h-4 w-px bg-zinc-200 dark:bg-zinc-800"
+            <StudioRightPanelToggle
+              label="Due today & What I get wrong"
+              isOpen={isRightPanelOpen}
+              count={sidePanelCount}
+              onClick={handleRightPanelClick}
             />
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="iconSm"
-                  onClick={handleRightPanelClick}
-                  aria-label="Due today & What I get wrong"
-                  aria-pressed={isRightPanelOpen}
-                  className={cn(
-                    "relative min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-8 lg:w-8 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/60 dark:hover:bg-zinc-800",
-                    isRightPanelOpen &&
-                      "lg:text-zinc-800 lg:dark:text-zinc-100 lg:bg-zinc-200/50 lg:dark:bg-zinc-800/60"
-                  )}
-                >
-                  <List className="w-4 h-4" aria-hidden="true" />
-                  {sidePanelCount > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-2.5 right-2.5 lg:top-1.5 lg:right-1.5 w-1.5 h-1.5 rounded-full bg-indigo-600 dark:bg-indigo-400",
-                        isRightPanelOpen && "lg:hidden"
-                      )}
-                    />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {sidePanelCount > 0
-                  ? `Due today & What I get wrong (${sidePanelCount})`
-                  : "Due today & What I get wrong"}
-              </TooltipContent>
-            </Tooltip>
           </>
       )}
     />

@@ -37,9 +37,11 @@ async function mount(handler: (call: Call) => unknown) {
   }) as typeof fetch;
   const { createRoot } = await import("react-dom/client");
   const { WordSessionClient } = await import("../src/components/english/WordSessionClient");
+  const { ReviewGateProvider, useReviewGate } = await import("../src/components/english/ReviewGate");
+  const GateProbe = () => <i data-gate={String(useReviewGate().questionOpen)} />;
   const el = window.document.getElementById("root")!;
   const root = createRoot(el);
-  await act(async () => { root.render(<WordSessionClient />); });
+  await act(async () => { root.render(<ReviewGateProvider><GateProbe /><WordSessionClient /></ReviewGateProvider>); });
   const settle = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
   await settle();
   const button = (label: RegExp | string) => Array.from(el.querySelectorAll<HTMLButtonElement>("button")).find((b) => (typeof label === "string" ? b.textContent === label : label.test(b.textContent ?? "")));
@@ -63,6 +65,27 @@ const base = (call: Call, extra: Record<string, unknown> = {}) => {
 };
 
 describe("My words page", () => {
+  it("tells the side panel to close What I get wrong while a question is open, and opens it after the answer", async () => {
+    const t = await mount((call) => {
+      const summary = base(call);
+      if (summary) return summary;
+      if (call.method === "GET") return plan({ due: [{ wordId: w("1"), itemId: i("1") }] });
+      const b = call.body!;
+      if (b.action === "item") return { item: { ...CHOICE, wordId: b.wordId }, card: null };
+      if (b.action === "answer") return { result: "correct", note: "exact", recorded: "recorded", stageBefore: 1, stageAfter: 2, stageChanged: true };
+      return undefined;
+    });
+    try {
+      const open = () => t.el.querySelector("[data-gate]")?.getAttribute("data-gate");
+      assert.equal(open(), "false", "nothing is open on the home view");
+      await t.click("Start session");
+      assert.equal(open(), "true", "a question is open");
+      await t.pick("a tool for a garden");
+      await t.click("Check");
+      assert.equal(open(), "false", "answered: the list may open");
+    } finally { await t.cleanup(); }
+  });
+
   it("runs due recall, requeues a wrong answer and meets a new word, sending only what the server needs", async () => {
     const t = await mount((call) => {
       const summary = base(call);

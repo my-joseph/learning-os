@@ -71,5 +71,9 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
 --test tests/englishPracticeClient.test.tsx
 --test tests/curriculumTree.test.tsx
+--test tests/englishShell.test.tsx
+--test tests/headerControlSize.test.tsx
+NODE_OPTIONS=--conditions=react-server --test tests/englishCurriculumApi.test.ts
 tests/mathFigureLab.test.tsx
 tests/figureTokens.test.ts
+--test tests/englishReviewPanel.test.tsx

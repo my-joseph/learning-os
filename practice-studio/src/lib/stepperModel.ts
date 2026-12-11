@@ -31,6 +31,8 @@ export interface StepItem {
   title: string;
   result: StepResult;
   ariaLabel: string;
+  /** Not open yet (ENG practice: a question that has not been served). Shown, not clickable. */
+  disabled?: boolean;
 }
 
 export interface ReviewStepMeta {

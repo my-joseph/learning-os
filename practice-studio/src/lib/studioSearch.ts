@@ -6,6 +6,8 @@ import type { LabListItem } from "./labModel";
 
 export type SearchKind = "drill" | "lab" | "unit";
 export type SearchType = "all" | SearchKind;
+/** Math and Programming are the Studio workspaces; English reuses the same palette with its own entries. */
+export type SearchWorkspace = Workspace | "english";
 
 export interface SearchEntry {
   id: string;
@@ -13,8 +15,10 @@ export interface SearchEntry {
   kind: SearchKind;
   context: string;
   chapterCode: string;
-  workspace: Workspace;
+  workspace: SearchWorkspace;
   href: string;
+  /** Greyed: shown in results but never navigates (English: Listening, empty units). */
+  disabled?: boolean;
 }
 
 export function buildSearchEntries(
@@ -67,7 +71,7 @@ export function findSearchEntries(
   entries: readonly SearchEntry[],
   query: string,
   type: SearchType,
-  workspace: Workspace
+  workspace: SearchWorkspace
 ): SearchEntry[] {
   const candidates = type === "all"
     ? entries

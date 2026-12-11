@@ -283,6 +283,11 @@
     "rules/01_arch.md",
     "CLAUDE.md"
   ],
+  "practice-studio/src/app/api/english/curriculum/**": [
+    "docs/studio_design.md",
+    "rules/01_arch.md",
+    "CLAUDE.md"
+  ],
   "practice-studio/src/app/api/english/practice/**": [
     "docs/english_unified_practice.md",
     "docs/studio_design.md",
@@ -292,6 +297,21 @@
   "practice-studio/src/components/english/Practice*": [
     "docs/english_unified_practice.md",
     "docs/studio_design.md",
+    "rules/01_arch.md"
+  ],
+  "practice-studio/src/components/english/Review*": [
+    "docs/english_unified_practice.md",
+    "docs/studio_design.md",
+    "rules/01_arch.md"
+  ],
+  "practice-studio/src/lib/english/review*.ts": [
+    "docs/english_unified_practice.md",
+    "docs/studio_design.md",
+    "rules/01_arch.md"
+  ],
+  "practice-studio/src/components/english/EnglishShell.tsx": [
+    "docs/studio_design.md",
+    "docs/design/components.md",
     "rules/01_arch.md"
   ],
   "practice-studio/src/app/english/practice/**": [

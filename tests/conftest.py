@@ -74,3 +74,36 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if item.path.name.startswith(_PRG_TEST_PREFIXES):
             item.add_marker(pytest.mark.prg)
+
+
+_ALL_FORMS_TEST_FILES = ("test_english_unified_", "test_english_c02_banks", "test_english_c01")
+_SERVED_FORMS_TEST_FILES = ("test_english_unified_served_forms",)
+
+
+@pytest.fixture(autouse=True)
+def _english_all_forms_on(request, monkeypatch):
+    """English bank/engine tests exercise every answer form, so they switch all forms on.
+
+    The served-forms tests (default switch) opt out by file name. The switch is
+    english_engine.unified_items.SERVED_RESPONSE_FORMS.
+    """
+    name = request.node.path.name
+    if name.startswith(_ALL_FORMS_TEST_FILES) and not name.startswith(_SERVED_FORMS_TEST_FILES):
+        from english_engine import unified_items
+
+        monkeypatch.setattr(
+            unified_items,
+            "SERVED_RESPONSE_FORMS",
+            frozenset(
+                {
+                    "mc",
+                    "gap-fill",
+                    "matching",
+                    "structured-fields",
+                    "ordering",
+                    "edit",
+                    "short-writing",
+                    "short-writing-guided",
+                }
+            ),
+        )

@@ -50,6 +50,13 @@ export interface PickerSetEntry {
   item: PickerItem;
   setLabel: string;
   setNumber: number | null;
+  /**
+   * Skill rows of a subject with a deeper tree (English: Unit -> skill -> Set). A skill with `children` is a branch
+   * that holds those leaves; a `disabled` skill is greyed and never selectable. Math and Programming never set these.
+   */
+  branchCode?: string;
+  children?: PickerSetEntry[];
+  disabled?: boolean;
 }
 
 export type PickerChapterEntry =
@@ -804,7 +811,7 @@ export function clampKeyboardIndex(
   return autoSelectFirst ? 0 : -1;
 }
 
-export type DrillTypeIconKind = "math-unit" | "code-unit" | "chapter-mixed" | "lab";
+export type DrillTypeIconKind = "math-unit" | "code-unit" | "english-unit" | "chapter-mixed" | "lab";
 
 /** Return true when `unitCode` represents a chapter-level mixed drill (no `-U##` unit suffix). */
 export function isChapterMixedUnitCode(unitCode: string): boolean {
@@ -819,9 +826,9 @@ export function classifyPickerItemType(
   if (isChapterMixedUnitCode(item.unitCode) || isBridgeScopeCode(item.unitCode)) {
     return "chapter-mixed";
   }
-  if (item.subject === "PRG" || item.unitCode.trim().toUpperCase().startsWith("PRG-")) {
-    return "code-unit";
-  }
+  const unit = item.unitCode.trim().toUpperCase();
+  if (item.subject === "ENG" || unit.startsWith("ENG-")) return "english-unit";
+  if (item.subject === "PRG" || unit.startsWith("PRG-")) return "code-unit";
   return "math-unit";
 }
 
@@ -908,9 +915,25 @@ export type VisibleTreeRow =
       treeIndex: number;
     }
   | {
+      kind: "skill";
+      nodeId: string;
+      level: 4;
+      parentNodeId: string;
+      topicCode: string;
+      chapterCode: string;
+      unitCode: string;
+      branchCode: string;
+      title: string;
+      itemCount: number;
+      expandable: true;
+      expanded: boolean;
+      containsCurrent: boolean;
+      treeIndex: number;
+    }
+  | {
       kind: "leaf";
       nodeId: string;
-      level: 1 | 3 | 4;
+      level: 1 | 3 | 4 | 5;
       parentNodeId: string | null;
       topicCode: string;
       chapterCode: string;
@@ -956,7 +979,7 @@ export function buildVisibleTreeRows(options: {
   const pushLeaf = (
     item: PickerItem,
     label: string,
-    level: 3 | 4,
+    level: 3 | 4 | 5,
     parentNodeId: string,
     topicCode: string,
     chapterCode: string
@@ -1076,6 +1099,33 @@ export function buildVisibleTreeRows(options: {
         if (!isUnitExpanded) continue;
 
         for (const setEntry of entry.items) {
+          // Greyed skill rows are display-only: no tree row, so arrow keys and Tab skip them.
+          if (setEntry.disabled) continue;
+          if (setEntry.children?.length && setEntry.branchCode) {
+            const skillNodeId = `${nodeIdPrefix}skill:${setEntry.branchCode}`;
+            const isSkillExpanded = expandedUnits.has(setEntry.branchCode);
+            rows.push({
+              kind: "skill",
+              nodeId: skillNodeId,
+              level: 4,
+              parentNodeId: unitNodeId,
+              topicCode: topic.topicCode,
+              chapterCode: chapter.chapterCode,
+              unitCode: entry.unitCode,
+              branchCode: setEntry.branchCode,
+              title: setEntry.setLabel,
+              itemCount: setEntry.children.length,
+              expandable: true,
+              expanded: isSkillExpanded,
+              containsCurrent: setEntry.children.some((child) => child.item.id === currentId),
+              treeIndex: rows.length,
+            });
+            if (!isSkillExpanded) continue;
+            for (const child of setEntry.children) {
+              pushLeaf(child.item, child.setLabel, 5, skillNodeId, topic.topicCode, chapter.chapterCode);
+            }
+            continue;
+          }
           pushLeaf(
             setEntry.item,
             setEntry.setLabel,
@@ -1107,7 +1157,13 @@ function branchCodeOf(
 ): string {
   if (row.kind === "topic") return row.topicCode;
   if (row.kind === "chapter") return row.chapterCode;
+  if (row.kind === "skill") return row.branchCode;
   return row.unitCode;
+}
+
+/** A skill branch toggles through the same expanded-set as a unit, keyed by its own code. */
+function branchKindOf(row: Extract<VisibleTreeRow, { expandable: true }>): "topic" | "chapter" | "unit" {
+  return row.kind === "skill" ? "unit" : row.kind;
 }
 
 /** Resolve WAI-ARIA tree keyboard navigation (`ArrowUp/Down/Left/Right`, `Enter`) on flattened rows. */
@@ -1135,7 +1191,7 @@ export function resolveTreeKeyAction(
   if (key === "ArrowRight") {
     if (!row.expandable) return { type: "none" };
     if (!row.expanded) {
-      return { type: "expand", nodeKind: row.kind, code: branchCodeOf(row) };
+      return { type: "expand", nodeKind: branchKindOf(row), code: branchCodeOf(row) };
     }
     const next = rows[idx + 1];
     if (next && next.parentNodeId === row.nodeId) {
@@ -1146,7 +1202,7 @@ export function resolveTreeKeyAction(
 
   if (key === "ArrowLeft") {
     if (row.expandable && row.expanded) {
-      return { type: "collapse", nodeKind: row.kind, code: branchCodeOf(row) };
+      return { type: "collapse", nodeKind: branchKindOf(row), code: branchCodeOf(row) };
     }
     if (row.parentNodeId) {
       return { type: "focus", nodeId: row.parentNodeId };
@@ -1158,7 +1214,7 @@ export function resolveTreeKeyAction(
   if (row.kind === "leaf") {
     return { type: "select", itemId: row.item.id };
   }
-  return { type: "toggle", nodeKind: row.kind, code: branchCodeOf(row) };
+  return { type: "toggle", nodeKind: branchKindOf(row), code: branchCodeOf(row) };
 }
 
 /** Find the first visible leaf nodeId (used to auto-target first search match on Enter). */
