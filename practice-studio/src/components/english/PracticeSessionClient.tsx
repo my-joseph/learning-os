@@ -8,7 +8,8 @@ import { Card } from "@/components/ui/shadcn/Card";
 import { PracticeFeedback, PracticeItemCard } from "@/components/english/PracticeItemCard";
 import { useReviewGate } from "@/components/english/ReviewGate";
 import type { ReviewChannel } from "@/lib/english/reviewRows";
-import { QuestionNav, answeredStep, earlierStep, lockedStep, openStep } from "@/components/english/QuestionNav";
+import { PracticeQuestionTimer } from "@/components/english/PracticeQuestionTimer";
+import { QuestionNav } from "@/components/english/QuestionNav";
 import type {
   AnswerPayload, AnswerResult, ItemReply, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
 } from "@/lib/english/practiceTypes";
@@ -30,7 +31,7 @@ interface Run {
   item: PublicItem | null;
   cursor: number;
   total: number;
-  /** Questions per session, so a number in the strip maps to a session and a place in it. */
+  /** Questions per session, so a position maps to a session and a place in it. */
   sizes: number[];
   /** Questions in earlier sessions of a combined run, so the numbering is one run (Question 1, 2, 3…). */
   offset: number;
@@ -118,6 +119,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const [totals, setTotals] = useState<Totals>({});
   const [counts, setCounts] = useState<ResultsCounts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
   /** Item ids of the whole run in order (null = not known yet), the answered ones, fetched questions and unsent drafts. */
   const ids = useRef<Array<string | null>>([]);
   const doneIds = useRef(new Set<string>());
@@ -130,7 +132,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const started = useRef(false);
   const heading = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId]);
+  useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId, viewing]);
 
   // Tell the side panel when a question is open (its list of misses stays closed) and when an answer has changed the numbers.
   const { setQuestionOpen, refresh } = useReviewGate();
@@ -163,7 +165,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     else void resolveTarget();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const busy = phase === "starting" || phase === "submitting";
+  const busy = phase === "starting" || phase === "submitting" || opening;
   /** An answer that may or may not have been recorded: nothing may restart the session until it is settled. */
   const unsettled = phase === "submitting" || phase === "lost";
 
@@ -353,6 +355,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     let item = cache.current.get(id) ?? null;
     if (!item) {
       inFlight.current = true;
+      setOpening(true);
       try {
         const reply = await post<ItemReply>({ cmd: "item", sessionId: run.sessions[session].sessionId, itemId: id }, timeoutMs);
         if (!reply.ok) {
@@ -363,6 +366,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         item = reply.data.item;
       } finally {
         inFlight.current = false;
+        setOpening(false);
       }
       if (!item) { setNotice("That question is already answered."); return; }
       cache.current.set(id, item);
@@ -403,34 +407,29 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
 
   const title = phase === "summary" ? "Session finished"
     : phase === "gone" ? "This practice has moved on"
-      : viewing !== null && run ? `Question ${viewing! + 1} of ${run.grand}`
-      : run && phase !== "failed" ? `Question ${run.offset + Math.min(run.cursor + 1, run.total)} of ${run.grand}`
-        : review ? `${LABEL[mode]} review` : `${LABEL[mode]} practice`;
+      : review ? `${LABEL[mode]} review` : `${LABEL[mode]} practice`;
 
-  /**
-   * The strip is shown while a question is open or just answered, and every number in it can be opened in any order:
-   * an unanswered one opens as a live question, an answered one is read again (read-only). Question numbers run across a
-   * combined run. A question answered before this page was opened shows as "answered earlier" (the server never sends
-   * answers back, so it cannot be re-read). A question whose id is not known yet stays closed.
-   */
-  const navigable = Boolean(run) && (phase === "item" || phase === "submitting" || phase === "lost" || phase === "feedback");
   const live = run ? run.offset + run.cursor : 0;
   const entryAt = (k: number) => history.find((entry) => entry.index === k);
   const shown = viewing ?? live;
-  const steps = run ? Array.from({ length: run.grand }, (_, k) => {
-    const entry = entryAt(k);
-    if (entry) return answeredStep(k + 1, entry.result.outcome);
-    const id = ids.current[k] ?? null;
-    if (id !== null && doneIds.current.has(id)) return earlierStep(k + 1);
-    return id === null ? lockedStep(k + 1) : openStep(k + 1);
-  }) : [];
-  const unanswered = run ? ids.current.filter((id) => id === null || !doneIds.current.has(id)).length : 0;
+  const view = viewing !== null ? entryAt(viewing) : undefined;
+  const shownItem = view?.item ?? run?.item;
+  const navigable = run && shownItem && (phase === "item" || unsettled || phase === "feedback");
+  // An earlier answer can only be read if the attempt happened during this visit.
+  function adjacentQuestion(direction: -1 | 1): number | null {
+    const order = ids.current;
+    for (let position = shown + direction; position >= 0 && position < order.length; position += direction) {
+      const id = order[position];
+      if (entryAt(position) || (id !== null && !doneIds.current.has(id))) return position;
+    }
+    return null;
+  }
   const go = (index: number) => {
+    if (inFlight.current) return;
     if (index === live && run?.item && !doneIds.current.has(run.item.itemId)) return setViewing(null);
     if (entryAt(index)) return index === live && phase === "feedback" ? setViewing(null) : setViewing(index);
     void open(index);
   };
-  const view = viewing !== null ? entryAt(viewing) : undefined;
   const lastLabel = answered && run ? (() => {
     const target = nextUnanswered(live);
     if (target === null) return "See results";
@@ -438,10 +437,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   })() : "";
 
   return <main className="text-foreground">
-    <div className="mx-auto flex max-w-practice flex-col gap-6">
-      <header className="space-y-2">
-        <Heading className="text-2xl sm:text-3xl">Practice</Heading>
-      </header>
+    <div className="mx-auto flex max-w-practice flex-col gap-space-4">
       {phase === "resolving" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
       {phase === "units-error" && <div role="alert" className="space-y-2">
         <p className="text-sm text-foreground-secondary">Could not load practice.</p>
@@ -449,11 +445,17 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
       </div>}
       {phase === "none" && <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>}
       {phase !== "resolving" && phase !== "units-error" && phase !== "none" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
-        <Heading variant="section" className="text-xl"><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>
-        {navigable && <QuestionNav steps={steps} current={shown} enabled={phase === "item" || phase === "feedback"} onGo={go} />}
-        {navigable && run && run.grand > 1 && unanswered > 0 && <p className="text-sm text-foreground-secondary">{unanswered} unanswered</p>}
+        {navigable ? (
+          <div className="flex items-center justify-between gap-space-2 text-xs font-normal text-muted">
+            <h1 className="min-w-0 truncate font-sans tabular-nums">
+              <span ref={heading} tabIndex={-1} className="focus:outline-none">Question {shown + 1} of {run.grand}</span>
+            </h1>
+            <PracticeQuestionTimer shownId={shownItem.itemId} activeId={phase === "item" && !opening && viewing === null ? shownItem.itemId : null} />
+          </div>
+        ) : <Heading><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>}
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
         {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
+        {opening && <p role="status" className="text-sm text-foreground-secondary">Opening question…</p>}
         {phase === "failed" && !notice?.includes("no questions") && !notice?.includes("Nothing to review") && <Button onClick={() => void begin()}>Try again</Button>}
 
         {view && <PracticeFeedback item={view.item} outcome={view.result.outcome} reveal={view.result.reveal}
@@ -462,7 +464,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         {/* The live question stays mounted while an earlier one is read, so a half-made choice or draft is kept. */}
         <div hidden={viewing !== null} className="space-y-5">
         {(phase === "item" || phase === "submitting" || phase === "lost") && run?.item && <>
-          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft}
+          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item" || opening} onSubmit={submit} draft={draft} onDraft={setDraft}
             saved={forms.current.get(run.item.itemId)} onSave={(value) => forms.current.set(run.item!.itemId, value)} />
           {phase === "submitting" && <p role="status" className="text-sm text-foreground-secondary">Saving your answer…</p>}
           {phase === "lost" && <div role="alert" className="space-y-2">
@@ -474,7 +476,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         {phase === "feedback" && answered && <>
           <PracticeFeedback item={answered.item} outcome={answered.result.outcome} reveal={answered.result.reveal}
             explanation={answered.result.explanation} feedback={answered.result.feedback} draft={draft} />
-          <Button onClick={() => void next()}>{lastLabel}</Button>
+          <Button disabled={opening} onClick={() => void next()}>{lastLabel}</Button>
         </>}
         </div>
 
@@ -496,6 +498,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
           <Button variant="outline" disabled={unsettled} onClick={again}>{review ? "Review again" : "Practise this again"}</Button>
         </div>}
       </Card>}
+      {navigable && <QuestionNav
+        previous={adjacentQuestion(-1)}
+        next={adjacentQuestion(1)}
+        enabled={!unsettled && !opening}
+        onGo={go}
+      />}
     </div>
   </main>;
 }

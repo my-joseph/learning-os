@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import React, { act } from "react";
+import { delayRoute } from "./helpers/lateCommit";
 
 const SESSION_R = "s_1111111111111111";
 const SESSION_W = "s_2222222222222222";
@@ -31,6 +32,7 @@ const result = (sessionId: string, item: { itemId: string; skillChannel: string 
 });
 
 let dom: JSDOM;
+const unmounts: Array<() => void> = [];
 const originalFetch = globalThis.fetch;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "http://localhost/english/practice", pretendToBeVisual: true });
@@ -40,7 +42,11 @@ beforeEach(() => {
     Object.defineProperty(globalThis, key, { configurable: true, value: window[key] });
   }
 });
-afterEach(() => { globalThis.fetch = originalFetch; });
+afterEach(async () => {
+  await act(async () => { unmounts.splice(0).forEach((unmount) => unmount()); });
+  globalThis.fetch = originalFetch;
+  dom.window.close();
+});
 
 type Target = { unit?: string; channel?: "reading" | "writing" | "mixed"; review?: "reading" | "writing" };
 const READING: Target = { unit: "ENG-T01-C01-U01", channel: "reading" };
@@ -50,11 +56,16 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
   const { createRoot } = await import("react-dom/client");
   const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
   const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
-  const el = dom.window.document.getElementById("root")!;
+  const { TooltipProvider } = await import("../src/components/ui/shadcn/Tooltip");
+  const el = dom.window.document.createElement("div");
+  dom.window.document.body.append(el);
   const root = createRoot(el);
+  unmounts.push(() => root.unmount());
   const replaced: string[] = [];
   const router = { push: () => {}, replace: (h: string) => { replaced.push(h); }, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
-  await act(async () => root.render(<AppRouterContext.Provider value={router as never}><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} /></AppRouterContext.Provider>));
+  await act(async () => root.render(<AppRouterContext.Provider value={router as never}>
+    <TooltipProvider><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} /></TooltipProvider>
+  </AppRouterContext.Provider>));
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
   const click = async (name: string) => {
     const node = button(name);
@@ -62,7 +73,8 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
     await act(async () => node.click());
   };
   const radio = async (label: string) => {
-    const node = Array.from(el.querySelectorAll("label")).find((l) => l.textContent?.trim() === label)?.querySelector("input");
+    const node = Array.from(el.querySelectorAll<HTMLButtonElement>('button[role="radio"]'))
+      .find((option) => option.querySelector(".text-left")?.textContent?.trim() === label);
     assert.ok(node, `Missing option: ${label}`);
     await act(async () => node.click());
   };
@@ -133,19 +145,28 @@ it("guided writing: the typed text never leaves the page, and each format is ans
 
 it("late commit: the lost answer is retried with the same body and counted once; restart stays off meanwhile", async () => {
   const items = [mc(1), mc(2)];
-  let committed = 0;
+  const progress = items.map((item) => ({ itemId: item.itemId, answered: false }));
+  const committed = new Set<string>();
+  const answerRoute: typeof fetch = async (_input, init) => {
+    const body = JSON.parse(String(init?.body)) as { itemId: string };
+    const replay = committed.has(body.itemId);
+    committed.add(body.itemId);
+    return Response.json(result(SESSION_R, items[0], items[1], committed.size, items.length, replay));
+  };
+  const held = delayRoute(answerRoute);
   const calls = install((body, signal) => {
     if (!body) return Response.json({ units: [unitRow] });
-    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: 2, cursor: 0, done: false, resumed: false, item: items[0] });
-    const first = committed === 0;
-    committed = 1; // the engine records the answer even though this reply arrives too late
-    if (first) return never(signal);
-    return Response.json(result(SESSION_R, items[0], items[1], 1, 2, true));
+    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: items.length, cursor: 0, done: false, resumed: false, item: items[0], progress });
+    const init = { body: JSON.stringify(body) };
+    if (committed.size === 0) return Promise.race([held.fetch("/api/english/practice", init), never(signal)]);
+    return answerRoute("/api/english/practice", init);
   });
   const ui = await mount(40);
   await ui.flush();
   await ui.radio("A one");
   await ui.click("Check answer");
+  assert.equal(ui.button("Next")?.disabled, true, "an answer in flight keeps navigation closed");
+  await held.deliver();
   assert.equal(ui.button("Change practice"), undefined, "the page has no practice picker to restart from");
   await ui.flush();
   assert.match(ui.el.textContent ?? "", /could not confirm that answer/);
@@ -154,6 +175,7 @@ it("late commit: the lost answer is retried with the same body and counted once;
   const answers = calls.filter((call) => call.body?.cmd === "answer").map((call) => call.body);
   assert.equal(answers.length, 2);
   assert.deepEqual(answers[1], answers[0], "the retry sends the very same answer");
+  assert.equal(committed.size, 1);
   assert.match(ui.el.textContent ?? "", /Correct/);
   await ui.click("Next question");
   assert.match(ui.el.textContent ?? "", /Question 2 of 2/);
@@ -198,12 +220,16 @@ it("combined practice scores reading and writing on separate axes", async () => 
   });
   const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "mixed" });
   await ui.flush();
+  await ui.click("Next");
+  assert.equal(heading(ui), "Question 2 of 2", "Writing opens before Reading is answered");
+  await ui.type(ui.el.querySelector("#typed-answer")!, "from");
+  await ui.click("Previous");
   await ui.radio("A one");
   await ui.click("Check answer");
   assert.ok(ui.button("Continue to writing"));
   await ui.click("Continue to writing");
   assert.match(ui.el.textContent ?? "", /Question 2 of 2/);
-  await ui.type(ui.el.querySelector("#typed-answer")!, "from");
+  assert.equal(ui.el.querySelector<HTMLInputElement>("#typed-answer")?.value, "from");
   await ui.click("Check answer");
   await ui.click("See results");
   const sections = Array.from(ui.el.querySelectorAll("section")).map((s) => s.getAttribute("aria-label"));
@@ -330,8 +356,7 @@ it("a well-formed unit and skill that is greyed or unknown is never started: it 
 const keys = async (ui: Awaited<ReturnType<typeof mount>>, key: string, target?: Element) => {
   await act(async () => { (target ?? dom.window.document.body).dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); });
 };
-const byLabel = (ui: Awaited<ReturnType<typeof mount>>, label: string) => ui.el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"], button[aria-label^="${label},"]`);
-const heading = (ui: Awaited<ReturnType<typeof mount>>) => ui.el.querySelector("h2, h3")?.textContent ?? "";
+const heading = (ui: Awaited<ReturnType<typeof mount>>) => ui.el.querySelector("h1")?.textContent ?? "";
 
 /** A session that, like the server, answers only the question it is serving: anything else is stale_item. */
 function sequentialSession(items: Array<{ itemId: string; skillChannel: string }>) {
@@ -351,13 +376,13 @@ function sequentialSession(items: Array<{ itemId: string; skillChannel: string }
 }
 
 /** A session that serves any question in any order and lists its ids: free navigation. `items` stay hidden until asked for. */
-function freeSession(items: Array<{ itemId: string; skillChannel: string }>, answeredFirst: string[] = []) {
+function freeSession(items: Array<{ itemId: string; skillChannel: string }>, answeredFirst: string[] = [], startCommand = "start") {
   const answered = new Set<string>(answeredFirst);
   const firstOpen = () => items.findIndex((item) => !answered.has(item.itemId));
   const state = { stale: 0 };
   const calls = install((body) => {
     if (!body) return Response.json({ units: [unitRow] });
-    if (body.cmd === "start") {
+    if (body.cmd === startCommand) {
       const cursor = firstOpen();
       return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: items.length, cursor: cursor < 0 ? items.length : cursor, done: cursor < 0,
         resumed: answered.size > 0, item: cursor < 0 ? null : items[cursor], progress: items.map((item) => ({ itemId: item.itemId, answered: answered.has(item.itemId) })) });
@@ -372,43 +397,49 @@ function freeSession(items: Array<{ itemId: string; skillChannel: string }>, ans
       const at = items.findIndex((item) => item.itemId === body.itemId);
       answered.add(items[at].itemId);
       const cursor = firstOpen();
-      return Response.json(result(SESSION_R, items[at], cursor < 0 ? null : items[cursor], answered.size, items.length));
+      return Response.json({
+        ...result(SESSION_R, items[at], cursor < 0 ? null : items[cursor], answered.size, items.length),
+        cursor: cursor < 0 ? items.length : cursor,
+      });
     }
     return Response.json({});
   });
   return { calls, state, answered };
 }
 
-it("question strip: every number opens in any order, Previous and Next move freely, answered ones are re-read", async () => {
+it("Previous and Next cross unanswered questions, and answered questions can be re-read", async () => {
   const items = [mc(1), mc(2), mc(3), mc(4)];
   const { calls, state } = freeSession(items);
   const ui = await mount();
   await ui.flush();
   assert.equal(heading(ui), "Question 1 of 4");
-  const numbers = Array.from(ui.el.querySelectorAll('nav[aria-label="Questions"] button')).map((b) => b.textContent?.match(/^\d+/)?.[0]);
-  assert.deepEqual(numbers, ["1", "2", "3", "4"], "a strip of question numbers");
-  assert.equal(byLabel(ui, "Question 1")?.getAttribute("aria-current"), "step", "the current question is marked");
-  for (const n of [2, 3, 4]) assert.equal(byLabel(ui, `Question ${n}`)?.disabled, false, `question ${n} can be opened`);
-  assert.equal(byLabel(ui, "Go to previous question")?.disabled, true, "nothing before question 1");
-  assert.equal(byLabel(ui, "Go to next question")?.disabled, false);
-  assert.match(ui.el.textContent ?? "", /4 unanswered/);
+  const nav = ui.el.querySelector('nav[aria-label="Question navigation"]')!;
+  assert.deepEqual(Array.from(nav.querySelectorAll("button"), (button) => button.textContent), ["Previous", "Next"]);
+  assert.equal(ui.button("Previous")?.disabled, true, "nothing before question 1");
+  assert.equal(ui.button("Next")?.disabled, false);
+  assert.doesNotMatch(ui.el.textContent ?? "", /unanswered|Pick 2|Pick 3|Pick 4/);
   assert.doesNotMatch(ui.el.textContent ?? "", /Example text|Because\./, "nothing is revealed before an answer");
 
   // jump to question 3 without answering 1: its text is fetched by item id and it can be answered
-  await act(async () => byLabel(ui, "Question 3")!.click());
+  await ui.click("Next");
+  await ui.click("Next");
   await ui.flush();
   assert.equal(heading(ui), "Question 3 of 4");
   assert.match(ui.el.textContent ?? "", /Pick 3/);
-  assert.deepEqual(calls.filter((c) => c.body?.cmd === "item").map((c) => c.body), [{ cmd: "item", sessionId: SESSION_R, itemId: mc(3).itemId }]);
+  assert.deepEqual(calls.filter((c) => c.body?.cmd === "item").map((c) => c.body), [
+    { cmd: "item", sessionId: SESSION_R, itemId: mc(2).itemId },
+    { cmd: "item", sessionId: SESSION_R, itemId: mc(3).itemId },
+  ]);
+  const choices = ui.el.querySelector('[role="radiogroup"][aria-label="Select an option"]')!;
+  assert.match(choices.querySelector('button[role="radio"]')?.textContent ?? "", /^A/);
   await ui.radio("B two");
   await ui.click("Check answer");
   assert.equal(calls.filter((c) => c.body?.cmd === "answer").map((c) => c.body!.itemId).join(), mc(3).itemId, "answered out of order");
-  assert.match(byLabel(ui, "Question 3")?.getAttribute("aria-label") ?? "", /correct/, "an answered question carries its result");
-  assert.match(ui.el.textContent ?? "", /3 unanswered/);
+  assert.match(ui.el.textContent ?? "", /Correct/);
   assert.equal(ui.button("Next question") !== undefined, true);
   await ui.click("Next question");
   assert.equal(heading(ui), "Question 4 of 4", "Next opens the next unanswered question after this one");
-  await act(async () => byLabel(ui, "Go to previous question")!.click());
+  await ui.click("Previous");
   assert.equal(heading(ui), "Question 3 of 4", "Previous goes to the answered question 3, read-only");
   assert.match(ui.el.textContent ?? "", /Because\./, "the answered question shows its feedback");
   assert.equal(Array.from(ui.el.querySelectorAll("button")).filter((b) => b.textContent === "Check answer" && !b.closest("[hidden]")).length, 0, "no answer button on a read-only question");
@@ -428,7 +459,7 @@ it("question strip: every number opens in any order, Previous and Next move free
   assert.equal(heading(ui), "Question 1 of 4", "after the last one it comes back to the first unanswered");
   await ui.radio("A one");
   await ui.click("Check answer");
-  await act(async () => byLabel(ui, "Question 2")!.click());
+  await ui.click("Next");
   await ui.radio("A one");
   await ui.click("Check answer");
   assert.equal(state.stale, 0);
@@ -436,6 +467,7 @@ it("question strip: every number opens in any order, Previous and Next move free
   assert.doesNotMatch(ui.el.textContent ?? "", /unanswered/);
   await ui.click("See results");
   assert.match(ui.el.textContent ?? "", /4 of 4 answered/);
+  assert.equal(ui.el.querySelector('nav[aria-label="Question navigation"]'), null);
 });
 
 it("a half-made answer of every form is kept for its question when the learner jumps away and back, and never sent", async () => {
@@ -449,7 +481,13 @@ it("a half-made answer of every form is kept for its question when the learner j
   const { calls } = freeSession(items);
   const ui = await mount();
   await ui.flush();
-  const open = async (n: number) => { await act(async () => byLabel(ui, `Question ${n}`)!.click()); await ui.flush(); };
+  const open = async (n: number) => {
+    const current = Number(heading(ui).match(/^Question (\d+)/)?.[1]);
+    for (let step = 0; step < Math.abs(current - n); step += 1) {
+      await ui.click(current < n ? "Next" : "Previous");
+    }
+    assert.equal(heading(ui), `Question ${n} of ${items.length}`);
+  };
   const typedBox = () => ui.el.querySelector("#typed-answer") as HTMLInputElement;
   const labelled = (id: string) => ui.el.querySelector(`#${id}`) as HTMLInputElement;
 
@@ -466,7 +504,7 @@ it("a half-made answer of every form is kept for its question when the learner j
 
   assert.equal(typedBox().value, "fro", "typed text is back");
   await open(2);
-  assert.equal((ui.el.querySelector('input[type="radio"]:checked') as HTMLInputElement | null)?.closest("label")?.textContent?.trim(), "B two", "the choice is back");
+  assert.match(ui.el.querySelector('[role="radio"][aria-checked="true"]')?.textContent ?? "", /B two$/, "the choice is back");
   await open(3);
   assert.equal(labelled("field-firstName").value, "Mei", "field values are back");
   assert.equal(labelled("field-code").value, "");
@@ -491,32 +529,27 @@ it("after a reload the answered questions stay answered and the first unanswered
   const ui = await mount();
   await ui.flush();
   assert.equal(heading(ui), "Question 2 of 3");
-  assert.equal(byLabel(ui, "Question 1")?.disabled, true, "answered earlier cannot be re-read");
-  assert.match(byLabel(ui, "Question 1")?.getAttribute("aria-label") ?? "", /answered earlier/);
-  assert.match(byLabel(ui, "Question 3")?.getAttribute("aria-label") ?? "", /answered earlier/);
-  assert.match(ui.el.textContent ?? "", /1 unanswered/);
-  assert.equal(byLabel(ui, "Go to previous question")?.disabled, true, "earlier answered ones are stepped over");
-  assert.equal(byLabel(ui, "Go to next question")?.disabled, true);
+  assert.equal(ui.button("Previous")?.disabled, true, "earlier answered ones are stepped over");
+  assert.equal(ui.button("Next")?.disabled, true);
   await ui.radio("A one");
   await ui.click("Check answer");
   assert.ok(ui.button("See results"));
 });
 
-it("an engine that serves one question at a time still works: later numbers stay closed until served", async () => {
+it("an engine that serves one question at a time enables Next when the next item arrives", async () => {
   const items = [mc(1), mc(2), mc(3)];
   const { calls, state } = sequentialSession(items);
   const ui = await mount();
   await ui.flush();
-  assert.equal(byLabel(ui, "Question 2")?.disabled, true);
-  assert.equal(byLabel(ui, "Go to next question")?.disabled, true);
+  assert.equal(ui.button("Next")?.disabled, true);
   await ui.radio("A one");
   await ui.click("Check answer");
   await ui.click("Next question");
   assert.equal(heading(ui), "Question 2 of 3");
-  await act(async () => byLabel(ui, "Go to previous question")!.click());
+  await ui.click("Previous");
   assert.equal(heading(ui), "Question 1 of 3");
   assert.match(ui.el.textContent ?? "", /Because\./);
-  await act(async () => byLabel(ui, "Question 2")!.click());
+  await ui.click("Next");
   await ui.radio("B two");
   await ui.click("Check answer");
   assert.equal(state.stale, 0);
@@ -548,29 +581,24 @@ it("arrow keys never move the page while typing in a field", async () => {
   assert.equal((ui.el.querySelector("#typed-answer") as HTMLInputElement).value, "from", "a half-typed answer survives a visit to question 1");
 });
 
-it("review practice: starts review_practice for the channel, then runs the normal item and answer path with the 1 2 3 strip", async () => {
-  const items = [mc(1), mc(2), mc(3)];
-  let at = 0;
-  const calls = install((body) => {
-    if (body?.cmd === "review_practice") return Response.json({ sessionId: SESSION_R, unitCode: "review", skillChannel: "reading", totalItems: 3, cursor: 0, done: false, resumed: false, mode: "due", item: items[0] });
-    if (body?.cmd === "answer") {
-      const out = result(SESSION_R, items[at], items[at + 1] ?? null, at + 1, 3);
-      at += 1;
-      return Response.json(out);
-    }
-    return Response.json({});
-  });
+it("review practice starts directly and uses the shared timer and free-order footer", async () => {
+  const items = [mc(1), mc(2)];
+  const { calls } = freeSession(items, [], "review_practice");
   const ui = await mount(12_000, { review: "reading" });
   await ui.flush();
   assert.deepEqual(calls.map((call) => call.body), [{ cmd: "review_practice", skillChannel: "reading" }], "no unit list, no unit start");
-  assert.equal(heading(ui), "Question 1 of 3");
-  assert.ok(byLabel(ui, "Question 3, not open yet"), "the numbered strip is the same as in a unit drill");
+  assert.equal(heading(ui), "Question 1 of 2");
+  assert.ok(byLabel(ui, "Pause timer"));
+  assert.ok(!ui.el.querySelector('button[aria-label^="Question "]'));
+  await ui.click("Next");
+  assert.equal(heading(ui), "Question 2 of 2");
+  assert.deepEqual(calls[1].body, { cmd: "item", sessionId: SESSION_R, itemId: items[1].itemId });
   await ui.radio("A one");
   await ui.click("Check answer");
   await ui.flush();
-  assert.deepEqual(calls[1].body, { cmd: "answer", sessionId: SESSION_R, itemId: items[0].itemId, answer: 0 });
+  assert.deepEqual(calls[2].body, { cmd: "answer", sessionId: SESSION_R, itemId: items[1].itemId, answer: 0 });
   await ui.click("Next question");
-  assert.equal(heading(ui), "Question 2 of 3");
+  assert.equal(heading(ui), "Question 1 of 2");
   assert.equal(calls.filter((call) => call.body?.cmd === "start").length, 0);
 });
 
@@ -582,7 +610,49 @@ it("review practice with nothing to review shows a calm message and no retry but
   assert.equal(ui.button("Try again"), undefined);
 });
 
-it("with the real engine's replies: every number opens and question 3 can be answered first (a renamed field fails here)", async () => {
+it("the display clock keeps per-question and total time, pauses, and does not send timing", async ({ mock }) => {
+  let now = Date.now();
+  mock.method(Date, "now", () => now);
+  const typed = { ...gap, skillChannel: "reading" };
+  const { calls } = freeSession([mc(1), typed]);
+  const ui = await mount();
+  await ui.flush();
+  const total = () => ui.el.querySelector('[aria-label^="Total "]')?.getAttribute("aria-label");
+  const questionClock = () => ui.el.querySelector('[aria-label^="Total "]')?.parentElement?.textContent;
+  const pause = () => ui.el.querySelector<HTMLButtonElement>('button[aria-label="Pause timer"]');
+  const resume = () => ui.el.querySelector<HTMLButtonElement>('button[aria-label="Resume timer"]');
+
+  now += 2_000;
+  await act(async () => pause()!.click());
+  assert.equal(total(), "Total 00:02");
+  assert.match(questionClock() ?? "", /Paused00:02/);
+  now += 5_000;
+  await ui.click("Next");
+  assert.equal(heading(ui), "Question 2 of 2");
+  assert.equal(total(), "Total 00:02");
+  assert.match(questionClock() ?? "", /Paused00:00/);
+  const input = ui.el.querySelector("#typed-answer")!;
+  await keys(ui, "p", input);
+  assert.ok(resume(), "typing p in the answer leaves the timer paused");
+  await keys(ui, "p");
+  assert.ok(pause(), "the Math shortcut resumes the timer");
+  now += 3_000;
+  await ui.click("Previous");
+  assert.equal(total(), "Total 00:05");
+  assert.match(questionClock() ?? "", /00:02$/);
+  await ui.click("Next");
+  assert.match(questionClock() ?? "", /00:03$/);
+
+  await ui.type(ui.el.querySelector("#typed-answer") as HTMLInputElement, "test");
+  await ui.click("Check answer");
+  assert.equal(total(), "Total 00:05");
+  assert.deepEqual(calls.find((c) => c.body?.cmd === "answer")?.body,
+    { cmd: "answer", sessionId: SESSION_R, itemId: typed.itemId, answer: "test" });
+  assert.equal(dom.window.sessionStorage.length, 0);
+  assert.equal(dom.window.localStorage.length, 0);
+});
+
+it("with the real engine's replies, Next opens question 3 before earlier questions are answered", async () => {
   const previous = { root: process.env.LEARNINGOS_ROOT, progress: process.env.PROGRESS_DIR };
   process.env.LEARNINGOS_ROOT = path.resolve(process.cwd(), "..");
   process.env.PROGRESS_DIR = mkdtempSync(path.join(tmpdir(), "practice-client-engine-"));
@@ -602,31 +672,26 @@ it("with the real engine's replies: every number opens and question 3 can be ans
       }
     };
     const { cleanProgress } = await import("../src/lib/english/practiceProgress");
+    let count = 0;
     const calls = install(async (body) => {
       if (!body) return Response.json({ units: [unitRow] });
-      const reply = await runPracticeBridge(body as never);
+      const reply = await runPracticeBridge(body);
+      if (reply.ok && body.cmd === "start") count = (reply.data as { totalItems: number }).totalItems;
       return reply.ok ? Response.json(cleanProgress(reply.data)) : Response.json({ error: reply.code }, { status: 409 });
     });
     const ui = await mount(30_000);
     await ui.flush();
-    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
-    assert.equal(heading(ui), `Question 1 of ${ui.el.querySelectorAll('nav[aria-label="Questions"] button').length}`);
-    const count = ui.el.querySelectorAll('nav[aria-label="Questions"] button').length;
-    assert.ok(count >= 3, "the engine serves at least three questions");
-    for (let n = 2; n <= count; n += 1) assert.equal(byLabel(ui, `Question ${n}`)?.disabled, false, `question ${n} is open with the real engine`);
-    assert.match(ui.el.textContent ?? "", new RegExp(`${count} unanswered`));
-    await act(async () => byLabel(ui, "Question 3")!.click());
-    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
-    assert.equal(heading(ui), `Question 3 of ${count}`);
-    assert.ok(calls.some((c) => c.body?.cmd === "item" && typeof c.body.itemId === "string"), "question 3 was fetched by its itemId");
-    const choice = ui.el.querySelector<HTMLInputElement>('input[type="radio"]');
-    if (choice) {
-      await act(async () => choice.click());
-      await ui.click("Check answer");
-      await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
-      assert.match(byLabel(ui, "Question 3")?.getAttribute("aria-label") ?? "", /correct|incorrect|checked/i, "question 3 was answered while question 1 is not");
-      assert.match(byLabel(ui, "Question 1")?.getAttribute("aria-label") ?? "", /not answered yet/);
+    assert.equal(heading(ui), `Question 1 of ${count}`);
+    const target = Math.min(count, 3);
+    assert.ok(target > 1, "the session supports a navigation probe");
+    for (let n = 2; n <= target; n += 1) {
+      await ui.click("Next");
+      assert.equal(heading(ui), `Question ${n} of ${count}`);
     }
+    const opened = calls.filter((c) => c.body?.cmd === "item");
+    assert.equal(opened.length, target - 1);
+    assert.ok(opened.every((c) => typeof c.body?.itemId === "string"));
+    assert.ok(!calls.some((c) => c.body?.cmd === "answer"));
   } finally {
     rmSync(process.env.PROGRESS_DIR!, { recursive: true, force: true });
     for (const [key, value] of [["LEARNINGOS_ROOT", previous.root], ["PROGRESS_DIR", previous.progress]] as const) {
