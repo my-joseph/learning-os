@@ -65,20 +65,53 @@ def _session(unit: str = UNIT, channel: str = "writing") -> tuple[str, list[str]
     return st["sessionId"], _ids(st["sessionId"])
 
 
-def test_answer_3_then_1_then_2_and_done_only_when_all_answered():
+@pytest.fixture
+def three_gap_items(monkeypatch):
+    """Give the ordering probes three eligible questions independently of the authored bank."""
+    key = "synthetic-free-order"
+    trap = "synthetic-miss"
+    binding = {"formatId": "grammar-typed-gap", "role": "use", "content": "grammar"}
+    archetypes = {
+        key: {
+            "unitCode": UNIT,
+            "name": "Synthetic free-order archetype",
+            "status": "reviewed",
+            "formats": [binding],
+            "errorPatterns": [{"trapTag": trap}],
+        }
+    }
+    items = [
+        {
+            **binding,
+            "itemId": unified_results.make_public_item_id(key, binding["formatId"], f"fixture-{index}"),
+            "unitCode": UNIT,
+            "archetypeKey": key,
+            "skillChannel": "writing",
+            "responseType": "gap-fill",
+            "context": "Synthetic context",
+            "instruction": "Fill the gap.",
+            "prompt": f"Synthetic item {index}",
+            "template": f"Item {index}: ____",
+            "accepted": [f"fixture answer {index}"],
+            "caseSensitive": False,
+            "defaultTrapTag": trap,
+            "explanation": "Synthetic explanation",
+        }
+        for index in range(1, 4)
+    ]
+    monkeypatch.setattr(unified_items, "load_chapter_archetypes", lambda: archetypes)
+    monkeypatch.setattr(unified_items, "load_reading_bank", lambda **kwargs: [])
+    monkeypatch.setattr(unified_items, "load_writing_bank", lambda **kwargs: items)
+
+
+def test_answer_3_then_1_then_2_and_done_only_when_all_answered(three_gap_items):
     sid, ids = _session()
-    assert len(ids) >= 3
-    first = _answer(sid, ids[2], right=True)
-    assert first["cursor"] == 0 and first["done"] is False and first["nextItem"]["itemId"] == ids[0]
-    second = _answer(sid, ids[0], right=True)
+    first_id, second_id, third_id = ids
+    first = _answer(sid, third_id, right=True)
+    assert first["cursor"] == 0 and first["done"] is False and first["nextItem"]["itemId"] == first_id
+    second = _answer(sid, first_id, right=True)
     assert second["cursor"] == 1 and second["done"] is False
-    third = _answer(sid, ids[1], right=True)
-    # Item 4 (if any) is still open: cursor is the first unanswered index.
-    expect_cursor = 3 if len(ids) > 3 else 4
-    assert third["cursor"] == min(expect_cursor, len(ids))
-    assert third["done"] is (len(ids) == 3)
-    for iid in ids[3:]:
-        last = _answer(sid, iid, right=True)
+    last = _answer(sid, second_id, right=True)
     assert last["done"] is True and last["cursor"] == len(ids) and last["nextItem"] is None
     assert unified_session.item(sid, today=D1)["done"] is True
 
@@ -179,20 +212,20 @@ def test_order_does_not_change_what_is_stored(tmp_path, monkeypatch):
     assert straight[1]["entries"], "the wrong answers should have produced review entries"
 
 
-def test_review_session_out_of_order():
+def test_review_session_out_of_order(three_gap_items):
     sid0, ids0 = _session()
     for iid in ids0:
         _answer(sid0, iid, right=False)
     started = unified_session.review_practice("writing", today=D2)
     sid = started["sessionId"]
     ids = _ids(sid)
-    assert started["unitCode"] == "review" and len(ids) >= 2
+    assert started["unitCode"] == "review" and set(ids) == set(ids0)
     assert started["progress"][0]["itemId"] == ids[0]
     last = _answer(sid, ids[-1], right=True, day=D2)
     assert last["cursor"] == 0 and last["done"] is False
     assert unified_session.item(sid, ids[-1], today=D2)["item"]["itemId"] == ids[-1]
     with pytest.raises(BE, match="stale_item"):
-        unified_session.item(sid, next(i for i in ids0 if i not in ids), today=D2)
+        unified_session.item(sid, "i_0123456789abcdef", today=D2)
     for iid in ids[:-1]:
         out = _answer(sid, iid, right=True, day=D2)
     assert out["done"] is True

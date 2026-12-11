@@ -56,6 +56,7 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
   const { createRoot } = await import("react-dom/client");
   const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
   const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
+  const { ReviewGateProvider, useReviewGate } = await import("../src/components/english/ReviewGate");
   const { TooltipProvider } = await import("../src/components/ui/shadcn/Tooltip");
   const el = dom.window.document.createElement("div");
   dom.window.document.body.append(el);
@@ -63,8 +64,13 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
   unmounts.push(() => root.unmount());
   const replaced: string[] = [];
   const router = { push: () => {}, replace: (h: string) => { replaced.push(h); }, back: () => {}, forward: () => {}, refresh: () => {}, prefetch: () => {} };
+  let gate: ReturnType<typeof useReviewGate> | undefined;
+  const GateProbe = () => { gate = useReviewGate(); return null; };
   await act(async () => root.render(<AppRouterContext.Provider value={router as never}>
-    <TooltipProvider><PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} /></TooltipProvider>
+    <TooltipProvider><ReviewGateProvider>
+      <GateProbe />
+      <PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} />
+    </ReviewGateProvider></TooltipProvider>
   </AppRouterContext.Provider>));
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
   const click = async (name: string) => {
@@ -86,7 +92,7 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
     });
   };
   const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
-  return { el, root, button, click, radio, type, flush, replaced };
+  return { el, root, button, click, radio, type, flush, replaced, gate: () => gate! };
 }
 
 type Call = { method: string; body: Record<string, unknown> | null };
@@ -581,24 +587,29 @@ it("arrow keys never move the page while typing in a field", async () => {
   assert.equal((ui.el.querySelector("#typed-answer") as HTMLInputElement).value, "from", "a half-typed answer survives a visit to question 1");
 });
 
-it("review practice starts directly and uses the shared timer and free-order footer", async () => {
+it("review practice uses the shared timer and free-order footer and gates the mistake list", async () => {
   const items = [mc(1), mc(2)];
   const { calls } = freeSession(items, [], "review_practice");
   const ui = await mount(12_000, { review: "reading" });
   await ui.flush();
   assert.deepEqual(calls.map((call) => call.body), [{ cmd: "review_practice", skillChannel: "reading" }], "no unit list, no unit start");
   assert.equal(heading(ui), "Question 1 of 2");
-  assert.ok(byLabel(ui, "Pause timer"));
+  assert.ok(ui.el.querySelector('button[aria-label="Pause timer"]'));
   assert.ok(!ui.el.querySelector('button[aria-label^="Question "]'));
+  assert.equal(ui.gate().questionOpen, true);
   await ui.click("Next");
   assert.equal(heading(ui), "Question 2 of 2");
+  assert.equal(ui.gate().questionOpen, true);
   assert.deepEqual(calls[1].body, { cmd: "item", sessionId: SESSION_R, itemId: items[1].itemId });
   await ui.radio("A one");
   await ui.click("Check answer");
   await ui.flush();
   assert.deepEqual(calls[2].body, { cmd: "answer", sessionId: SESSION_R, itemId: items[1].itemId, answer: 0 });
+  assert.equal(ui.gate().questionOpen, false);
+  assert.equal(ui.gate().refreshKey, 1);
   await ui.click("Next question");
   assert.equal(heading(ui), "Question 1 of 2");
+  assert.equal(ui.gate().questionOpen, true);
   assert.equal(calls.filter((call) => call.body?.cmd === "start").length, 0);
 });
 
@@ -652,7 +663,7 @@ it("the display clock keeps per-question and total time, pauses, and does not se
   assert.equal(dom.window.localStorage.length, 0);
 });
 
-it("with the real engine's replies, Next opens question 3 before earlier questions are answered", async () => {
+it("with the real engine's replies, Next opens unanswered questions using their opaque IDs", async () => {
   const previous = { root: process.env.LEARNINGOS_ROOT, progress: process.env.PROGRESS_DIR };
   process.env.LEARNINGOS_ROOT = path.resolve(process.cwd(), "..");
   process.env.PROGRESS_DIR = mkdtempSync(path.join(tmpdir(), "practice-client-engine-"));
@@ -672,25 +683,30 @@ it("with the real engine's replies, Next opens question 3 before earlier questio
       }
     };
     const { cleanProgress } = await import("../src/lib/english/practiceProgress");
-    let count = 0;
+    let total = 0;
+    let ids: string[] = [];
     const calls = install(async (body) => {
       if (!body) return Response.json({ units: [unitRow] });
       const reply = await runPracticeBridge(body);
-      if (reply.ok && body.cmd === "start") count = (reply.data as { totalItems: number }).totalItems;
-      return reply.ok ? Response.json(cleanProgress(reply.data)) : Response.json({ error: reply.code }, { status: 409 });
+      if (!reply.ok) return Response.json({ error: reply.code }, { status: 409 });
+      const data = cleanProgress(reply.data);
+      if (body.cmd === "start") {
+        const start = data as { totalItems: number; progress: Array<{ itemId: string }> };
+        total = start.totalItems;
+        ids = start.progress.map((row) => row.itemId);
+      }
+      return Response.json(data);
     });
     const ui = await mount(30_000);
     await ui.flush();
-    assert.equal(heading(ui), `Question 1 of ${count}`);
-    const target = Math.min(count, 3);
-    assert.ok(target > 1, "the session supports a navigation probe");
-    for (let n = 2; n <= target; n += 1) {
+    assert.equal(ids.length, total);
+    assert.equal(heading(ui), `Question 1 of ${total}`);
+    for (let n = 2; n <= total; n += 1) {
       await ui.click("Next");
-      assert.equal(heading(ui), `Question ${n} of ${count}`);
+      assert.equal(heading(ui), `Question ${n} of ${total}`);
     }
     const opened = calls.filter((c) => c.body?.cmd === "item");
-    assert.equal(opened.length, target - 1);
-    assert.ok(opened.every((c) => typeof c.body?.itemId === "string"));
+    assert.deepEqual(opened.map((c) => c.body?.itemId), ids.slice(1));
     assert.ok(!calls.some((c) => c.body?.cmd === "answer"));
   } finally {
     rmSync(process.env.PROGRESS_DIR!, { recursive: true, force: true });
