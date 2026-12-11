@@ -355,19 +355,11 @@ def test_guided_replay_with_different_checks_keeps_the_first_record():
     assert again["attemptId"] == first["attemptId"]
 
 
-def test_stale_item_skip_ahead_and_unknown_ids():
+def test_stale_item_for_unknown_and_foreign_ids():
     bank = _bank()
     started = unified_session.start("ENG-T01-C01-U04", "writing", today=DAY1)
     sid = started["sessionId"]
     ids = unified_session.load_session_store()["sessions"]["ENG-T01-C01-U04:writing"]["itemIds"]
-    ahead = bank[ids[1]]
-    with pytest.raises(unified_session.BridgeError, match="stale_item"):
-        _answer(
-            sid,
-            ahead,
-            unified_items.public_item(ahead, seed="x"),
-            _right(ahead, unified_items.public_item(ahead, seed="x")),
-        )
     with pytest.raises(unified_session.BridgeError, match="stale_item"):
         unified_session.item(sid, today=DAY1) if False else unified_session.answer(
             sid, "i_0123456789abcdef", "x", today=DAY1

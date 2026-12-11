@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { JSDOM } from "jsdom";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import React, { act } from "react";
 
 const SESSION_R = "s_1111111111111111";
@@ -349,7 +353,6 @@ function sequentialSession(items: Array<{ itemId: string; skillChannel: string }
 /** A session that serves any question in any order and lists its ids: free navigation. `items` stay hidden until asked for. */
 function freeSession(items: Array<{ itemId: string; skillChannel: string }>, answeredFirst: string[] = []) {
   const answered = new Set<string>(answeredFirst);
-  const ids = items.map((item) => item.itemId);
   const firstOpen = () => items.findIndex((item) => !answered.has(item.itemId));
   const state = { stale: 0 };
   const calls = install((body) => {
@@ -357,12 +360,13 @@ function freeSession(items: Array<{ itemId: string; skillChannel: string }>, ans
     if (body.cmd === "start") {
       const cursor = firstOpen();
       return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: items.length, cursor: cursor < 0 ? items.length : cursor, done: cursor < 0,
-        resumed: answered.size > 0, item: cursor < 0 ? null : items[cursor], itemIds: ids, answeredIds: Array.from(answered) });
+        resumed: answered.size > 0, item: cursor < 0 ? null : items[cursor], progress: items.map((item) => ({ itemId: item.itemId, answered: answered.has(item.itemId) })) });
     }
     if (body.cmd === "item") {
       const at = items.findIndex((item) => item.itemId === body.itemId);
       if (body.itemId !== undefined && at < 0) { state.stale += 1; return Response.json({ error: "stale_item" }, { status: 409 }); }
-      return Response.json({ sessionId: SESSION_R, totalItems: items.length, cursor: firstOpen(), done: firstOpen() < 0, item: items[at < 0 ? firstOpen() : at] });
+      return Response.json({ sessionId: SESSION_R, totalItems: items.length, cursor: firstOpen(), done: firstOpen() < 0, item: items[at < 0 ? firstOpen() : at],
+        progress: items.map((item) => ({ itemId: item.itemId, answered: answered.has(item.itemId) })) });
     }
     if (body.cmd === "answer") {
       const at = items.findIndex((item) => item.itemId === body.itemId);
@@ -529,4 +533,57 @@ it("review practice with nothing to review shows a calm message and no retry but
   await ui.flush();
   assert.match(ui.el.textContent ?? "", /Nothing to review right now/);
   assert.equal(ui.button("Try again"), undefined);
+});
+
+it("with the real engine's replies: every number opens and question 3 can be answered first (a renamed field fails here)", async () => {
+  const previous = { root: process.env.LEARNINGOS_ROOT, progress: process.env.PROGRESS_DIR };
+  process.env.LEARNINGOS_ROOT = path.resolve(process.cwd(), "..");
+  process.env.PROGRESS_DIR = mkdtempSync(path.join(tmpdir(), "practice-client-engine-"));
+  try {
+    const root = process.env.LEARNINGOS_ROOT!;
+    const python = existsSync(path.join(root, ".venv/bin/python")) ? path.join(root, ".venv/bin/python") : "python3";
+    /** The real engine, one JSON request in and one reply out (what the bridge does), so a renamed field in its replies shows up here. */
+    const runPracticeBridge = async (body: unknown) => {
+      try {
+        const out = execFileSync(python, ["-m", "english_engine.unified_session"], {
+          cwd: root, input: JSON.stringify(body), encoding: "utf8", env: { ...process.env, PYTHONPATH: root },
+        });
+        return { ok: true as const, data: JSON.parse(out) as unknown, code: "" };
+      } catch (error) {
+        const out = String((error as { stdout?: string }).stdout ?? "");
+        return { ok: false as const, data: null, code: (JSON.parse(out || "{}") as { error?: string }).error ?? "internal" };
+      }
+    };
+    const { cleanProgress } = await import("../src/lib/english/practiceProgress");
+    const calls = install(async (body) => {
+      if (!body) return Response.json({ units: [unitRow] });
+      const reply = await runPracticeBridge(body as never);
+      return reply.ok ? Response.json(cleanProgress(reply.data)) : Response.json({ error: reply.code }, { status: 409 });
+    });
+    const ui = await mount(30_000);
+    await ui.flush();
+    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+    assert.equal(heading(ui), `Question 1 of ${ui.el.querySelectorAll('nav[aria-label="Questions"] button').length}`);
+    const count = ui.el.querySelectorAll('nav[aria-label="Questions"] button').length;
+    assert.ok(count >= 3, "the engine serves at least three questions");
+    for (let n = 2; n <= count; n += 1) assert.equal(byLabel(ui, `Question ${n}`)?.disabled, false, `question ${n} is open with the real engine`);
+    assert.match(ui.el.textContent ?? "", new RegExp(`${count} unanswered`));
+    await act(async () => byLabel(ui, "Question 3")!.click());
+    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+    assert.equal(heading(ui), `Question 3 of ${count}`);
+    assert.ok(calls.some((c) => c.body?.cmd === "item" && typeof c.body.itemId === "string"), "question 3 was fetched by its itemId");
+    const choice = ui.el.querySelector<HTMLInputElement>('input[type="radio"]');
+    if (choice) {
+      await act(async () => choice.click());
+      await ui.click("Check answer");
+      await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+      assert.match(byLabel(ui, "Question 3")?.getAttribute("aria-label") ?? "", /correct|incorrect|checked/i, "question 3 was answered while question 1 is not");
+      assert.match(byLabel(ui, "Question 1")?.getAttribute("aria-label") ?? "", /not answered yet/);
+    }
+  } finally {
+    rmSync(process.env.PROGRESS_DIR!, { recursive: true, force: true });
+    for (const [key, value] of [["LEARNINGOS_ROOT", previous.root], ["PROGRESS_DIR", previous.progress]] as const) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
 });

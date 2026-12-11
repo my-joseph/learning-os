@@ -1,3 +1,4 @@
+import { cleanProgress } from "@/lib/english/practiceProgress";
 import { readLocalJson } from "@/lib/english/localJson";
 import { publicDue, publicWrong } from "@/lib/english/reviewRows";
 import { bridgeErrorStatus, runPracticeBridge, type BridgeRequest } from "@/lib/english/words/bridge";
@@ -22,7 +23,7 @@ const bad = () => json({ error: "bad_request" }, 400);
 /** The date is never sent: the engine reads the server clock, and it refuses a `today` key. */
 async function call(request: BridgeRequest) {
   const result = await runPracticeBridge(request);
-  if (result.ok) return json(result.data);
+  if (result.ok) return json(cleanProgress(result.data));
   const code = ERRORS.has(result.code) ? result.code : "internal";
   return json({ error: code }, bridgeErrorStatus(code));
 }
