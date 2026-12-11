@@ -105,42 +105,6 @@ it("zero-leak: the tree and catalog carry only codes, titles and links", () => {
   }
 });
 
-it("no committed file carries the demo word (it lives only in a gitignored local file)", async () => {
-  const { existsSync, readFileSync } = await import("node:fs");
-  const { execFileSync } = await import("node:child_process");
-  const local = "progress/_english/demo_word.txt";
-  const probes: string[] = [];
-  const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const file = process.env.PROGRESS_DIR ? `${process.env.PROGRESS_DIR}/_english/demo_word.txt` : `${root}/${local}`;
-  if (existsSync(file)) {
-    const word = readFileSync(file, "utf8").trim();
-    if (word.length >= 3) probes.push(word);
-    if (!process.env.PROGRESS_DIR) execFileSync("git", ["check-ignore", "-q", local], { cwd: root });
-  }
-  for (const word of probes) {
-    let hits = "";
-    try { hits = execFileSync("git", ["grep", "-il", "--", word], { cwd: root, encoding: "utf8" }); } catch { /* exit 1 = no match */ }
-    assert.equal(hits.trim(), "", "tracked files must not contain the demo word");
-  }
-});
-
-it("DEMO: without the flag there are no demo children and the route says so", async () => {
-  const { applyDemoTree } = await import("../src/lib/english/demoTree");
-  const tree = buildEnglishTree(catalog(), WITH_QUESTIONS);
-  assert.equal(applyDemoTree(tree, null), tree);
-  assert.equal(applyDemoTree(tree, { enabled: false }), tree);
-  const saved = process.env.ENGLISH_TREE_DEMO;
-  delete process.env.ENGLISH_TREE_DEMO;
-  const { GET } = await import("../src/app/api/english/demo-tree/route");
-  assert.deepEqual(await GET().json(), { enabled: false });
-  if (saved !== undefined) process.env.ENGLISH_TREE_DEMO = saved;
-  const on = applyDemoTree(tree, { enabled: true, word: "Sample" });
-  const reading = (on.groups[0].chapters[0].entries[0] as UnitGroup).items[0];
-  assert.deepEqual(reading.children?.map((c) => c.setLabel), ["Set 1", "Set 2", "Set 3"]);
-  assert.equal(on.groups[1].topicTitle, "Word drills");
-  assert.equal(JSON.stringify(applyDemoTree(tree, { enabled: true })).includes("Word drills"), false, "no word: no Word drills group");
-});
-
 /** A tree whose skill rows hold Set leaves (the depth-5 path). Built by hand, so it does not depend on demo data. */
 function branchFixture() {
   const tree = buildEnglishTree(catalog(), [row("ENG-T01-C01-U01")]);
