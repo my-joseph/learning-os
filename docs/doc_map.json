@@ -273,6 +273,11 @@
     "rules/01_arch.md",
     "CLAUDE.md"
   ],
+  "english_engine/unified_review.py": [
+    "docs/english_unified_practice.md",
+    "rules/01_arch.md",
+    "CLAUDE.md"
+  ],
   "english_engine/unified_session.py": [
     "docs/english_unified_practice.md",
     "rules/01_arch.md",
