@@ -20,6 +20,7 @@ import re
 import secrets
 import stat
 import sys
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -358,11 +359,15 @@ def _check_start_channel(skill_channel: Any, known_formats: dict[str, dict[str, 
     return skill_channel
 
 
-def _resumable(existing: dict[str, Any] | None, day: str, served_ids: set[str]) -> bool:
+def _has_unanswered_hidden_item(session: dict[str, Any], served_ids: Collection[str]) -> bool:
+    return any(iid not in served_ids and iid not in session["answered"] for iid in session["itemIds"])
+
+
+def _resumable(existing: dict[str, Any] | None, day: str, served_ids: Collection[str]) -> bool:
     """A same-day unfinished session is resumed, unless it still holds an unanswered item that is now hidden."""
     if existing is None or existing["date"] != day or existing["cursor"] >= len(existing["itemIds"]):
         return False
-    return all(iid in served_ids or iid in existing["answered"] for iid in existing["itemIds"])
+    return not _has_unanswered_hidden_item(existing, served_ids)
 
 
 def _open_session(
@@ -456,9 +461,8 @@ def start(
 ) -> dict[str, Any]:
     """Start or resume today's reading or writing session for ``(unit_code, skill_channel)``.
 
-    ``fresh`` is validated but never discards an unfinished same-day session: that one is always
-    resumed, so a retried answer after a timeout still finds its session. A finished session is
-    replaced by a new one whether or not ``fresh`` is set.
+    An unfinished same-day session is resumed unless it still has an unanswered hidden item.
+    ``fresh`` is validated but does not affect whether the session is resumed.
     """
     day = _resolve_today(today)
     if type(fresh) is not bool:
@@ -630,7 +634,8 @@ def answer(
         if item_id not in session["itemIds"]:
             raise BridgeError("stale_item")
         target_item = items_by_id.get(item_id)
-        if target_item is None:
+        # A session that needs replacing cannot return a visible next item after every answer.
+        if target_item is None or _has_unanswered_hidden_item(session, items_by_id):
             raise BridgeError("stale_item")
 
         guided = unified_items.is_guided(target_item)
@@ -861,7 +866,7 @@ def review_practice(skill_channel: Any, *, today: str | None = None, fresh: Any 
             raise CorruptStoreError(unified_review._CORRUPT) from None
         skey = f"{REVIEW_UNIT}:{channel}"
         existing = store["sessions"].get(skey)
-        if _resumable(existing, day, set(items_by_id)):
+        if _resumable(existing, day, items_by_id):
             session, resumed, mode = existing, True, None
         else:
             existing_ids = {s["sessionId"] for s in store["sessions"].values()}

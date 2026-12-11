@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import collections
 import json
 
 import pytest
 
-from english_engine import unified_items, unified_review, unified_session
+from english_engine import unified_items, unified_results, unified_review, unified_session
 from tests.test_english_unified_free_order import _answer, _bank, _ids
 
 D1 = "2030-06-01"
@@ -32,17 +31,17 @@ def test_default_switch_is_the_three_typed_forms():
     assert unified_items.SERVED_RESPONSE_FORMS == DEFAULT
 
 
-def test_real_served_counts_match_the_decision():
+def test_bank_retains_hidden_forms_and_bridge_loads_only_allowed_forms():
     bank = _bank().values()
-    served = collections.Counter(
-        (it["skillChannel"], unified_items.served_form(it)) for it in unified_items.served_only(bank)
-    )
-    assert served == {("reading", "mc"): 35, ("writing", "gap-fill"): 19, ("writing", "short-writing"): 9}
-    # What the bridge really loads agrees with the filter.
+    expected_ids = {it["itemId"] for it in bank if unified_items.served_form(it) in DEFAULT}
     _a, _f, loaded = unified_session._load_bank_context()
-    assert {it["itemId"] for it in loaded} == {it["itemId"] for it in unified_items.served_only(bank)}
+    assert {it["itemId"] for it in loaded} == expected_ids
+    assert {unified_items.served_form(it) for it in loaded} == DEFAULT
     _a, _f, everything = unified_session._load_bank_context(all_forms=True)
-    assert len(everything) == len(list(bank)) > len(loaded)
+    assert {it["itemId"] for it in everything} == {it["itemId"] for it in bank}
+    assert {"matching", "structured-fields", "ordering", "short-writing-guided"} <= {
+        unified_items.served_form(it) for it in everything
+    }
 
 
 def test_units_list_only_units_with_a_servable_item_and_unready_unit_is_channel_not_ready():
@@ -118,7 +117,13 @@ def test_session_made_with_all_forms_does_not_serve_hidden_items_after_the_switc
             unified_session.item(old["sessionId"], iid, today=D1)
         with pytest.raises(BE, match="stale_item"):
             unified_session.answer(old["sessionId"], iid, 0, today=D1)
-    unified_session.summary(session_id=old["sessionId"], today=D1)  # old attempts still load
+    summary = unified_session.summary(session_id=old["sessionId"], today=D1)
+    assert summary["sessionSummary"]["answeredItems"] == 1
+    visible_id = next(i for i in old_ids if _form_of(i) in DEFAULT)
+    with pytest.raises(BE, match="stale_item"):
+        unified_session.answer(old["sessionId"], visible_id, "synthetic attempt", today=D1)
+    assert unified_session.summary(session_id=old["sessionId"], today=D1) == summary
+    assert {a["itemId"] for a in unified_results.load_store()["attempts"]} == {hidden_in_old[0]}
     fresh = unified_session.start("ENG-T01-C02-U01", "writing", today=D1)
     assert fresh["resumed"] is False and fresh["sessionId"] != old["sessionId"]
     assert {_form_of(i) for i in _ids(fresh["sessionId"])} <= DEFAULT
@@ -149,7 +154,7 @@ def test_old_review_entries_from_hidden_forms_are_left_out_not_crashing(monkeypa
         assert unified_session.review_practice("writing", today=D2)["mode"] == "due"
 
 
-def test_review_practice_serves_only_allowed_forms(monkeypatch):
+def test_review_practice_serves_only_allowed_forms():
     st = unified_session.start("ENG-T01-C02-U01", "writing", today=D1)
     for iid in _ids(st["sessionId"]):
         _answer(st["sessionId"], iid, right=False)
@@ -166,8 +171,9 @@ def test_review_session_resume_skips_a_session_holding_a_now_hidden_item(monkeyp
         for iid in _ids(st["sessionId"]):
             _answer(st["sessionId"], iid, right=False)
         first = unified_session.review_practice("writing", today=D2)
-        assert _ids(first["sessionId"])
+        assert any(_form_of(i) not in DEFAULT for i in _ids(first["sessionId"]))
     again = unified_session.review_practice("writing", today=D2)
+    assert again["resumed"] is False and again["sessionId"] != first["sessionId"]
     assert {_form_of(i) for i in _ids(again["sessionId"])} <= DEFAULT
 
 
