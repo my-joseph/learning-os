@@ -84,7 +84,7 @@ def summarize(lines: list[str]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", default="")
+    ap.add_argument("--requested-model", "--model", default="", help="model ID passed to the worker CLI")
     ap.add_argument("--branch", default="")
     ap.add_argument("--outcome", default="")
     ap.add_argument("--append", default="", help="JSONL file to append the record to")
@@ -97,13 +97,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     record = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "model": args.model,
+        "model": args.requested_model,  # Legacy routing and aggregation key.
+        "requested_model": args.requested_model,
+        # Codex exec's public JSONL schema exposes thread ID and usage, with no provider-returned model ID.
+        "actual_model": None,
         "branch": args.branch,
         "outcome": args.outcome,
         **summarize(lines),
     }
     print(
-        f"[usage] model={record['model']} total={record['total_tokens']} "
+        f"[usage] requested_model={record['requested_model']} actual_model=unverified total={record['total_tokens']} "
         f"in={record['input_tokens']} out={record['output_tokens']} "
         f"think={record['thinking_tokens']} cache={record['cache_read_tokens']} ({record['source']})"
     )

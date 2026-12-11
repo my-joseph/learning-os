@@ -34,8 +34,8 @@
 #                 DONE_FILE=<report path for read-only jobs>,
 #                 USAGE_LOG=<jsonl path; default <main checkout>/pilot/agent-usage.jsonl>
 #
-# Output is Codex JSONL for idle detection. After each model run the recorded model and any
-# reported token usage are appended to USAGE_LOG, also when the watchdog stops the run.
+# After each attempt, append the requested model and reported token usage to USAGE_LOG,
+# including watchdog stops. The public Codex JSONL stream leaves the actual model unverified.
 set -u
 
 if [ $# -ne 4 ]; then
@@ -198,9 +198,9 @@ if [ -z "${USAGE_LOG:-}" ]; then
 fi
 
 # Sum token usage of this run's log segment and record it (works for killed runs too).
-record_usage() { # <model> <start-offset> <outcome>
+record_usage() { # <requested-model> <start-offset> <outcome>
   tail -c +"$(($2 + 1))" "$LOG" | python3 "$SCRIPT_DIR/usage_summary.py" \
-    --model "$1" --branch "$BRANCH" --outcome "$3" --append "$USAGE_LOG" >>"$LOG" 2>&1
+    --requested-model "$1" --branch "$BRANCH" --outcome "$3" --append "$USAGE_LOG" >>"$LOG" 2>&1
 }
 : >>"$LOG"
 PROMPT="$(cat "$PROMPT_FILE")$CLEANUP_NOTE"
@@ -223,7 +223,8 @@ AUTH_BLOCKED=0   # models that failed on auth in this runner invocation
 LIMIT_BLOCKED=0  # models that failed on quota / rate limit
 set -m # background jobs get their own process group, so stop_tree reaches children
 for MODEL in "${MODEL_LIST[@]}"; do
-  log "start model=$MODEL branch=$BRANCH"
+  log "start requested_model=$MODEL branch=$BRANCH"
+  # LEARNINGOS_WORKER_MODEL exposes the requested ID to the worker for its handoff.
   START_OFFSET=$(file_size)
   LEARNINGOS_WORKER_MODEL="$MODEL" PATH="$SHIM_DIR:$PATH" "$CODEX_BIN" exec --json -m "$MODEL" \
     -c model_provider=openai -c model_reasoning_effort="$CODEX_EFFORT" \

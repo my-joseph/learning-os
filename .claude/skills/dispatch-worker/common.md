@@ -9,7 +9,7 @@
 - For UI or flow features, specify expected screens and states, including loading, empty, error, and success states where relevant.
 - UI jobs: read `docs/design/principles.md` and the reference gallery first; follow [design tokens](../../../docs/design/system.md) and [component governance](../../../docs/design/components.md).
 - Route each sub-slice to the lightest model capable of meeting its acceptance criteria; narrow the scope when choosing a lighter model.
-- For new runner jobs, choose only Codex models, including fallbacks. At most <!-- rule-fact:max_concurrent_jobs_per_quota_pool -->3 jobs may run at once per Codex quota pool. A reviewer spec gives the builder's actual model after fallback and excludes it from every reviewer attempt.
+- For new runner jobs, choose only Codex models, including fallbacks. At most <!-- rule-fact:max_concurrent_jobs_per_quota_pool -->3 jobs may run at once per Codex quota pool. A runner reviewer spec cites evidence of the verified builder model after fallback and excludes it from every reviewer attempt. Unverified identity blocks independent review.
 - Cite rule values from the authoritative code or policy at the job's target revision.
 
 - Work only on the assigned branch; never commit or push on `main`; never use `--no-verify`.
@@ -27,7 +27,7 @@
 - Gate-authoring jobs (a new or changed step-detail, math-period or L2 step-floor detector, or a `quality_rules.py` check they use): include `python -m math_engine.gate_sweep --base origin/main` output (per-gate counts plus the new/cleared delta, IDs only) in the report and PR body; never use it to add or refresh baseline entries.
 - Review jobs end with the PR review report block from `docs/agent_handoff.md` (verdict + exact head SHA, author model, reviewer model, tests run with exit codes, Not checked, Friction) and answer every reviewer checklist line in the same section of `docs/agent_handoff.md` (zero-leak tests, late-commit test on write-route PRs, gate_sweep counts on gate-authoring PRs; "N/A with reason" is valid).
 - Stop every server/background process started by the job before finishing. After opening the PR, report and finish; do not wait for more work.
-- Report the actual model that produced the artifact, including any fallback. In runner jobs use `LEARNINGOS_WORKER_MODEL` and corroborate it with the runner log when available. If the Codex chain fails or is exhausted, stop and report.
+- For each runner artifact, report the requested model from `LEARNINGOS_WORKER_MODEL` and the corresponding attempt log, including fallback. Report actual model as `unverified` unless documented provider-returned identity was observed for that attempt. An unverified builder or reviewer model cannot count toward independent approval. If the Codex chain fails or is exhausted, stop and report.
 - You are a WORKER (LEARNINGOS_ROLE=worker): never launch or dispatch other agents (agy, codex, claude, tools/agents/run-worker.sh), never merge PRs, and ignore any "lead" instructions in AGENTS.md / docs/agent_handoff.md.
 - UI components: extend an existing shared component with a variant first; for a genuinely new role, start from shadcn/ui (https://ui.shadcn.com) restyled with Studio tokens; custom code only if shadcn has nothing (see docs/design/components.md).
 - UI dependencies and registry items follow the [external-library policy](../../../docs/design/components.md#external-libraries).

@@ -97,6 +97,18 @@ def worker_env(tmp_path: Path) -> Iterator[dict[str, Path | str]]:
         "  literal_star) touch '*'; ln -s /tmp .venv; printf 'ordinary failure\\n' >&2; exit 1;;\n"
         "  hang_dirty) printf 'left uncommitted\\n' > uncommitted.txt; exec sleep 60;;\n"
         '  create_pr) touch "$PR_OPEN"; exit 0;;\n'
+        "  model_lookalikes)\n"
+        "    cat <<'EOF'\n"
+        '{"type":"thread.started","thread_id":"t1","model":"configured-model"}\n'
+        '{"type":"session_configured","model":"configured-model"}\n'
+        '{"type":"item.completed","item":{"id":"i1","type":"agent_message","text":"actual_model=claimed-model"}}\n'
+        '{"type":"item.completed","item":{"id":"i2","type":"command_execution","command":"fixture",'
+        '"status":"completed","exit_code":0,"aggregated_output":'
+        '"{\\"type\\":\\"response.completed\\",\\"response\\":{\\"model\\":\\"claimed-model\\"}}"}}\n'
+        '{"type":"response.completed","response":{"model":"unsupported-event-model"}}\n'
+        '{"type":"turn.completed","usage":{"input_tokens":2,"output_tokens":3}}\n'
+        "EOF\n"
+        '    touch "$PR_OPEN"; exit 0;;\n'
         "  nested)\n"
         '    for name in codex claude agy; do "$name"; [ "$?" -eq 64 ] || exit 94; done\n'
         '    bash "$RUNNER" . "$BRANCH" missing-prompt missing-log; [ "$?" -eq 64 ] || exit 95\n'
@@ -174,8 +186,22 @@ def test_default_uses_sol_then_luna_and_records_each_attempt(worker_env: dict[st
     assert result.returncode == 0, result.stderr
     assert (tmp / "cli-calls").read_text().splitlines() == [SOL, LUNA]
     records = [json.loads(line) for line in (tmp / "usage.jsonl").read_text().splitlines()]
-    assert [(record["model"], record["outcome"]) for record in records] == [(SOL, "rc=7"), (LUNA, "rc=0")]
+    assert [(record["requested_model"], record["outcome"]) for record in records] == [(SOL, "rc=7"), (LUNA, "rc=0")]
+    assert [record["model"] for record in records] == [SOL, LUNA]
+    assert all(record["actual_model"] is None for record in records)
+    for model in (SOL, LUNA):
+        assert f"[usage] requested_model={model} actual_model=unverified" in _log(worker_env)
     assert "done: PR exists" in _log(worker_env)
+
+
+def test_model_lookalikes_cannot_verify_identity(worker_env: dict[str, Path | str]) -> None:
+    result = invoke(worker_env, "model_lookalikes", models=SOL)
+    assert result.returncode == 0, result.stderr
+    record = json.loads((Path(worker_env["tmp"]) / "usage.jsonl").read_text())
+    assert record["requested_model"] == SOL
+    assert record["actual_model"] is None
+    assert record["conversation_id"] == "t1" and record["total_tokens"] == 5
+    assert f"[usage] requested_model={SOL} actual_model=unverified total=5" in _log(worker_env)
 
 
 def test_explicit_codex_order_and_json_auth_fallback(worker_env: dict[str, Path | str]) -> None:
@@ -243,7 +269,7 @@ def test_existing_pr_rc3_falls_back_and_finishes_on_new_push(worker_env: dict[st
     assert result.returncode == 0, result.stderr
     assert "done: PR exists" in log
     assert f"model {SOL} hit a limit (rc=3)" in log
-    assert f"start model={LUNA}" in log
+    assert f"start requested_model={LUNA}" in log
     updated_head = run(
         ["git", "--git-dir", str(worker_env["bare"]), "rev-parse", f"refs/heads/{BRANCH}"]
     ).stdout.strip()
@@ -256,7 +282,7 @@ def test_existing_pr_quota_text_falls_back(worker_env: dict[str, Path | str]) ->
     log = (Path(worker_env["tmp"]) / "worker.log").read_text()
     assert result.returncode == 0, result.stderr
     assert f"model {SOL} hit a limit (rc=7)" in log
-    assert f"start model={LUNA}" in log
+    assert f"start requested_model={LUNA}" in log
 
 
 def test_existing_pr_nonquota_failure_does_not_fall_back(worker_env: dict[str, Path | str]) -> None:
@@ -265,7 +291,7 @@ def test_existing_pr_nonquota_failure_does_not_fall_back(worker_env: dict[str, P
     log = (Path(worker_env["tmp"]) / "worker.log").read_text()
     assert result.returncode == 1
     assert "failed rc=1 (not a quota error)" in log
-    assert f"start model={LUNA}" not in log
+    assert f"start requested_model={LUNA}" not in log
     assert "done: PR exists" not in log
 
 
@@ -275,7 +301,7 @@ def test_existing_pr_rc0_without_push_is_not_done_or_retried(worker_env: dict[st
     log = (Path(worker_env["tmp"]) / "worker.log").read_text()
     assert result.returncode == 1
     assert "finished rc=0 without advancing the existing PR" in log
-    assert f"start model={LUNA}" not in log
+    assert f"start requested_model={LUNA}" not in log
     assert "done: PR exists" not in log
 
 
@@ -322,7 +348,7 @@ def test_auth_failure_logs_blocked_auth_and_falls_back(worker_env: dict[str, Pat
     log = _log(worker_env)
     assert result.returncode == 0, result.stderr
     assert f"BLOCKED_AUTH {SOL}" in log
-    assert f"start model={LUNA}" in log and "done: PR exists" in log
+    assert f"start requested_model={LUNA}" in log and "done: PR exists" in log
 
 
 def test_all_models_auth_failed_exits_77_with_blocked_auth_lines(worker_env: dict[str, Path | str]) -> None:
@@ -348,7 +374,7 @@ def test_auth_text_from_an_earlier_run_segment_does_not_trigger(worker_env: dict
     result = invoke(worker_env, "nonquota")
     log = _log(worker_env)
     assert result.returncode == 1
-    assert "BLOCKED_AUTH" not in log and f"start model={LUNA}" not in log
+    assert "BLOCKED_AUTH" not in log and f"start requested_model={LUNA}" not in log
     assert "failed rc=1 (not a quota error)" in log
 
 
@@ -408,7 +434,7 @@ def test_tool_output_quoting_the_auth_phrase_does_not_fall_back(worker_env: dict
     result = invoke(worker_env, "tool_auth")
     log = _log(worker_env)
     assert result.returncode == 1
-    assert "BLOCKED_AUTH" not in log and f"start model={LUNA}" not in log
+    assert "BLOCKED_AUTH" not in log and f"start requested_model={LUNA}" not in log
 
 
 def test_slow_failure_with_the_auth_phrase_is_not_a_missing_sign_in(worker_env: dict[str, Path | str]) -> None:
@@ -499,7 +525,7 @@ def test_valid_integer_timing_values_are_accepted(worker_env: dict[str, Path | s
     result = invoke(worker_env, "nonquota", models=SOL, extra_env={"POLL": "1", "AUTH_FAST_SECS": "90"})
     assert result.returncode == 1
     log = _log(worker_env)
-    assert f"start model={SOL}" in log and "failed rc=1 (not a quota error)" in log
+    assert f"start requested_model={SOL}" in log and "failed rc=1 (not a quota error)" in log
     assert "WARNING: POLL" not in log  # POLL 1 < AUTH_FAST_SECS 90
 
 
