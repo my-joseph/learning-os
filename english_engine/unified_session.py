@@ -54,7 +54,7 @@ _ALLOWED_CMD_KEYS: dict[str, frozenset[str]] = {
     "units": frozenset({"cmd"}),
     "start": frozenset({"cmd", "unitCode", "skillChannel", "fresh"}),
     "start_combined": frozenset({"cmd", "unitCode", "fresh"}),
-    "item": frozenset({"cmd", "sessionId"}),
+    "item": frozenset({"cmd", "sessionId", "itemId"}),
     "answer": frozenset({"cmd", "sessionId", "itemId", "answer", "checks"}),
     "summary": frozenset({"cmd", "sessionId"}),
     "combined_summary": frozenset({"cmd", "readingSessionId", "writingSessionId"}),
@@ -400,6 +400,12 @@ def _open_session(
     return session, False, True
 
 
+def _progress(session: dict[str, Any]) -> list[dict[str, Any]]:
+    """Session order with an answered flag per item (opaque ids only), so a client can move freely."""
+    answered = session["answered"]
+    return [{"itemId": iid, "answered": iid in answered} for iid in session["itemIds"]]
+
+
 def _start_payload(session: dict[str, Any], resumed: bool, items_by_id: dict[str, dict[str, Any]]) -> dict[str, Any]:
     cursor = session["cursor"]
     total = len(session["itemIds"])
@@ -421,6 +427,7 @@ def _start_payload(session: dict[str, Any], resumed: bool, items_by_id: dict[str
         "cursor": cursor,
         "done": done,
         "item": public,
+        "progress": _progress(session),
     }
 
 
@@ -500,10 +507,17 @@ def combined_summary(reading_session_id: Any, writing_session_id: Any, *, today:
     }
 
 
-def item(session_id: Any, *, today: str | None = None) -> dict[str, Any]:
-    """Return the current unanswered key-free item for ``session_id`` (or ``done: true``)."""
+def item(session_id: Any, item_id: Any = None, *, today: str | None = None) -> dict[str, Any]:
+    """Return a key-free item for ``session_id``.
+
+    Without ``item_id``: the first unanswered item (or ``done: true``). With ``item_id``: that item, if it
+    belongs to this session (answered or not); any other id is ``stale_item``. ``cursor`` is always the
+    index of the first unanswered item.
+    """
     day = _resolve_today(today)
     if not unified_results._is_id("session", session_id):
+        raise BridgeError("bad_request")
+    if item_id is not None and not unified_results._is_id("itemId", item_id):
         raise BridgeError("bad_request")
 
     _archetypes, _known_formats, items = _load_bank_context()
@@ -516,7 +530,11 @@ def item(session_id: Any, *, today: str | None = None) -> dict[str, Any]:
     cursor = session["cursor"]
     total = len(session["itemIds"])
     done = cursor >= total
-    if done:
+    if item_id is not None:
+        if item_id not in session["itemIds"] or item_id not in items_by_id:
+            raise BridgeError("stale_item")
+        public = unified_items.public_item(items_by_id[item_id], seed=session["seed"])
+    elif done:
         public = None
     else:
         target_id = session["itemIds"][cursor]
@@ -533,6 +551,7 @@ def item(session_id: Any, *, today: str | None = None) -> dict[str, Any]:
         "cursor": cursor,
         "done": done,
         "item": public,
+        "progress": _progress(session),
         "sessionSummary": _session_summary(session),
     }
 
@@ -677,11 +696,7 @@ def answer(
                 "sessionSummary": _session_summary(session),
             }
 
-        # Enforce sequential cursor for new answers.
-        cursor = session["cursor"]
-        if cursor >= len(session["itemIds"]) or session["itemIds"][cursor] != item_id:
-            raise BridgeError("stale_item")
-
+        # Any unanswered item of this session may be answered in any order (membership was checked above).
         if guided:
             graded = unified_items.grade_guided(target_item, checks)
         else:
@@ -893,7 +908,7 @@ def dispatch(req: dict[str, Any], *, today: str | None = None) -> dict[str, Any]
         if cmd == "item":
             if "sessionId" not in req:
                 raise BridgeError("bad_request")
-            return item(req["sessionId"], today=today)
+            return item(req["sessionId"], req["itemId"] if "itemId" in req else None, today=today)
         if cmd == "answer":
             if "sessionId" not in req or "itemId" not in req:
                 raise BridgeError("bad_request")

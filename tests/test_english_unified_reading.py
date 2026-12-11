@@ -489,11 +489,10 @@ def test_session_lifecycle_resume_expiry_fresh_and_stale_item():
     assert s1_resumed["sessionId"] == sid1
     assert s1_resumed["item"]["itemId"] == s1["item"]["itemId"]
 
-    # Out-of-order peek rejected with stale_item
     store_sess = unified_session.load_session_store()["sessions"]["ENG-T01-C01-U04:reading"]
-    second_id = store_sess["itemIds"][1]
+    # An id outside the session is stale_item (out-of-order ids inside it are allowed since the free-order change)
     with pytest.raises(unified_session.BridgeError, match="stale_item"):
-        unified_session.answer(sid1, second_id, 0, today=DAY1)
+        unified_session.answer(sid1, "i_0123456789abcdef", 0, today=DAY1)
 
     # Complete all items in s1
     cur = s1["item"]

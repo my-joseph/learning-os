@@ -58,17 +58,17 @@ async function post<T>(body: Record<string, unknown> | null, timeoutMs: number):
   }
 }
 
-/** Ids of one session, in order. Without a list from the engine only the cursor's id is known; the ones before it count as answered earlier. */
+/** Ids of one session, in order, with the answered ones. Without `progress` only the cursor's id is known; the ones before it count as answered earlier. */
 function sessionIds(start: SessionStart, base: number): { ids: Array<string | null>; done: string[] } {
-  const ids: Array<string | null> = Array.isArray(start.itemIds) && start.itemIds.length === start.totalItems
-    ? [...start.itemIds] : Array.from({ length: start.totalItems }, () => null);
+  const list = start.progress;
+  const known = Array.isArray(list) && list.length === start.totalItems;
+  const ids: Array<string | null> = known ? list.map((row) => row.itemId) : Array.from({ length: start.totalItems }, () => null);
   if (start.item && !start.done && ids[start.cursor] === null) ids[start.cursor] = start.item.itemId;
-  const done = new Set(start.answeredIds ?? []);
-  const known = Array.isArray(start.answeredIds);
+  const done = new Set<string>(known ? list.filter((row) => row.answered).map((row) => row.itemId) : []);
   const upTo = start.done ? start.totalItems : start.cursor;
-  for (let k = 0; k < ids.length; k += 1) {
-    if (ids[k] === null && !known && k < upTo) { ids[k] = `~${base + k}`; done.add(`~${base + k}`); }
-    if (!known && ids[k] !== null && k < upTo) done.add(ids[k]!);
+  for (let k = 0; !known && k < ids.length; k += 1) {
+    if (ids[k] === null && k < upTo) ids[k] = `~${base + k}`;
+    if (ids[k] !== null && k < upTo) done.add(ids[k]!);
   }
   return { ids, done: Array.from(done) };
 }

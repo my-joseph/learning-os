@@ -349,7 +349,6 @@ function sequentialSession(items: Array<{ itemId: string; skillChannel: string }
 /** A session that serves any question in any order and lists its ids: free navigation. `items` stay hidden until asked for. */
 function freeSession(items: Array<{ itemId: string; skillChannel: string }>, answeredFirst: string[] = []) {
   const answered = new Set<string>(answeredFirst);
-  const ids = items.map((item) => item.itemId);
   const firstOpen = () => items.findIndex((item) => !answered.has(item.itemId));
   const state = { stale: 0 };
   const calls = install((body) => {
@@ -357,12 +356,13 @@ function freeSession(items: Array<{ itemId: string; skillChannel: string }>, ans
     if (body.cmd === "start") {
       const cursor = firstOpen();
       return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: items.length, cursor: cursor < 0 ? items.length : cursor, done: cursor < 0,
-        resumed: answered.size > 0, item: cursor < 0 ? null : items[cursor], itemIds: ids, answeredIds: Array.from(answered) });
+        resumed: answered.size > 0, item: cursor < 0 ? null : items[cursor], progress: items.map((item) => ({ itemId: item.itemId, answered: answered.has(item.itemId) })) });
     }
     if (body.cmd === "item") {
       const at = items.findIndex((item) => item.itemId === body.itemId);
       if (body.itemId !== undefined && at < 0) { state.stale += 1; return Response.json({ error: "stale_item" }, { status: 409 }); }
-      return Response.json({ sessionId: SESSION_R, totalItems: items.length, cursor: firstOpen(), done: firstOpen() < 0, item: items[at < 0 ? firstOpen() : at] });
+      return Response.json({ sessionId: SESSION_R, totalItems: items.length, cursor: firstOpen(), done: firstOpen() < 0, item: items[at < 0 ? firstOpen() : at],
+        progress: items.map((item) => ({ itemId: item.itemId, answered: answered.has(item.itemId) })) });
     }
     if (body.cmd === "answer") {
       const at = items.findIndex((item) => item.itemId === body.itemId);
