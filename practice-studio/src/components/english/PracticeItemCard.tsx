@@ -21,10 +21,24 @@ interface FormProps {
   /** Guided writing only: the draft lives in the page component so it can be shown next to the example, and it is never sent. */
   draft: string;
   onDraft: (text: string) => void;
+  /** Half-made input of this question (choice, picks, fields, text, order, ticks), kept by the page for this visit only and never sent. */
+  saved?: unknown;
+  onSave?: (value: unknown) => void;
 }
 
-function Choice({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onSubmit">) {
-  const [choice, setChoice] = useState<number | null>(null);
+/** Form state that starts from what the learner had before leaving this question, and reports every change. */
+function useKept<T>(initial: () => T, props: Pick<FormProps, "saved" | "onSave">, valid: (value: unknown) => value is T): [T, (value: T) => void] {
+  const [value, set] = useState<T>(() => (valid(props.saved) ? props.saved : initial()));
+  return [value, (next) => { set(next); props.onSave?.(next); }];
+}
+const isNum = (v: unknown): v is number | null => v === null || typeof v === "number";
+const isArr = <T,>(ok: (x: unknown) => boolean) => (v: unknown): v is T[] => Array.isArray(v) && v.every(ok);
+const isText = (v: unknown): v is string => typeof v === "string";
+const isRecord = (v: unknown): v is Record<string, string> => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(isText);
+
+function Choice(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave">) {
+  const { item, busy, onSubmit } = props;
+  const [choice, setChoice] = useKept<number | null>(() => null, props, isNum);
   return <>
     {item.passage && <blockquote className="rounded-lg border border-border bg-surface-panel p-4 text-base leading-relaxed"><FormattedText text={item.passage} /></blockquote>}
     {item.statement && <p className="text-base font-medium"><FormattedText text={item.statement} /></p>}
@@ -39,10 +53,12 @@ function Choice({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onS
   </>;
 }
 
-function Matching({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onSubmit">) {
+function Matching(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave">) {
+  const { item, busy, onSubmit } = props;
   const left = item.left ?? [];
   const right = item.right ?? [];
-  const [picks, setPicks] = useState<Array<number | null>>(() => left.map(() => null));
+  const [picks, setPicks] = useKept<Array<number | null>>(() => left.map(() => null), props,
+    (v): v is Array<number | null> => isArr<number | null>(isNum)(v) && v.length === left.length);
   const chosen = picks.filter((pick): pick is number => pick !== null);
   const ready = chosen.length === left.length && new Set(chosen).size === right.length;
   return <>
@@ -61,9 +77,10 @@ function Matching({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "o
   </>;
 }
 
-function Fields({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onSubmit">) {
+function Fields(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave">) {
+  const { item, busy, onSubmit } = props;
   const fields = item.fields ?? [];
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, ""])));
+  const [values, setValues] = useKept<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, ""])), props, isRecord);
   return <>
     {item.sourceText && <blockquote className="rounded-lg border border-border bg-surface-panel p-4 text-base leading-relaxed"><FormattedText text={item.sourceText} /></blockquote>}
     <div className="space-y-3">
@@ -78,8 +95,9 @@ function Fields({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onS
   </>;
 }
 
-function Typed({ item, busy, onSubmit, label }: Pick<FormProps, "item" | "busy" | "onSubmit"> & { label: string }) {
-  const [text, setText] = useState("");
+function Typed(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave"> & { label: string }) {
+  const { item, busy, onSubmit, label } = props;
+  const [text, setText] = useKept<string>(() => "", props, isText);
   return <>
     {item.template && <p className="rounded-lg border border-border bg-surface-panel p-4 text-lg leading-relaxed"><FormattedText text={item.template} /></p>}
     {item.sourceText && <p className="rounded-lg border border-border bg-surface-panel p-4 text-lg leading-relaxed"><FormattedText text={item.sourceText} /></p>}
@@ -92,9 +110,10 @@ function Typed({ item, busy, onSubmit, label }: Pick<FormProps, "item" | "busy" 
   </>;
 }
 
-function Ordering({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "onSubmit">) {
+function Ordering(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave">) {
+  const { item, busy, onSubmit } = props;
   const tokens = item.tokens ?? [];
-  const [order, setOrder] = useState<number[]>([]);
+  const [order, setOrder] = useKept<number[]>(() => [], props, (v): v is number[] => isArr<number>((x) => typeof x === "number")(v) && v.length <= tokens.length);
   const available = tokens.map((_, index) => index).filter((index) => !order.includes(index));
   return <>
     <p className="text-sm text-foreground-secondary">Choose the words in order. Select a placed word to take it back.</p>
@@ -117,9 +136,11 @@ function Ordering({ item, busy, onSubmit }: Pick<FormProps, "item" | "busy" | "o
 }
 
 /** Guided writing: the learner types here and ticks the list. Only the ticks are sent; the text never leaves this page. */
-function Guided({ item, busy, onSubmit, draft, onDraft }: FormProps) {
+function Guided(props: FormProps) {
+  const { item, busy, onSubmit, draft, onDraft } = props;
   const rubric = item.rubric ?? [];
-  const [ticks, setTicks] = useState<boolean[]>(() => rubric.map(() => false));
+  const [ticks, setTicks] = useKept<boolean[]>(() => rubric.map(() => false), props,
+    (v): v is boolean[] => isArr<boolean>((x) => typeof x === "boolean")(v) && v.length === rubric.length);
   return <>
     <div className="space-y-2">
       <label htmlFor="guided-draft" className="block text-sm font-medium">Your writing</label>
@@ -142,7 +163,7 @@ function Guided({ item, busy, onSubmit, draft, onDraft }: FormProps) {
 
 export function PracticeItemCard(props: FormProps) {
   const { item } = props;
-  const common = { item, busy: props.busy, onSubmit: props.onSubmit };
+  const common = { item, busy: props.busy, onSubmit: props.onSubmit, saved: props.saved, onSave: props.onSave };
   const guided = item.responseType === "short-writing" && Array.isArray(item.rubric);
   return <div className="space-y-4">
     <div className="space-y-1">

@@ -121,6 +121,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const doneIds = useRef(new Set<string>());
   const cache = useRef(new Map<string, PublicItem>());
   const drafts = useRef(new Map<string, string>());
+  /** Half-made input per question for every answer form (this visit only, never stored or sent); dropped once the question is answered. */
+  const forms = useRef(new Map<string, unknown>());
   const pending = useRef<PendingAnswer | null>(null);
   const inFlight = useRef(false);
   const started = useRef(false);
@@ -168,6 +170,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     doneIds.current = new Set();
     cache.current = new Map();
     drafts.current = new Map();
+    forms.current = new Map();
     const learn = (starts: SessionStart[]) => {
       let base = 0;
       for (const start of starts) {
@@ -247,6 +250,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
           setAnswered({ item, result: reply.data });
           const index = (run?.offset ?? 0) + (run?.cursor ?? 0);
           doneIds.current.add(item.itemId);
+          forms.current.delete(item.itemId);
+          drafts.current.delete(item.itemId);
           ids.current[index] = item.itemId;
           const after = reply.data.nextItem;
           const at = (run?.offset ?? 0) + reply.data.cursor;
@@ -435,7 +440,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         {/* The live question stays mounted while an earlier one is read, so a half-made choice or draft is kept. */}
         <div hidden={viewing !== null} className="space-y-5">
         {(phase === "item" || phase === "submitting" || phase === "lost") && run?.item && <>
-          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft} />
+          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft}
+            saved={forms.current.get(run.item.itemId)} onSave={(value) => forms.current.set(run.item!.itemId, value)} />
           {phase === "submitting" && <p role="status" className="text-sm text-foreground-secondary">Saving your answer…</p>}
           {phase === "lost" && <div role="alert" className="space-y-2">
             <p className="text-sm text-foreground-secondary">We could not confirm that answer. Trying again sends the same answer and it counts once.</p>
