@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/shadcn/Card";
 import { PracticeFeedback, PracticeItemCard } from "@/components/english/PracticeItemCard";
 import { QuestionNav, answeredStep, earlierStep, lockedStep, openStep } from "@/components/english/QuestionNav";
 import type {
-  AnswerPayload, AnswerResult, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
+  AnswerPayload, AnswerResult, ItemReply, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
 } from "@/lib/english/practiceTypes";
 import { practiceHref, readLastPractice, resolvePracticeTarget, type PracticeChannelParam } from "@/lib/english/practiceTarget";
 
@@ -28,6 +28,8 @@ interface Run {
   item: PublicItem | null;
   cursor: number;
   total: number;
+  /** Questions per session, so a number in the strip maps to a session and a place in it. */
+  sizes: number[];
   /** Questions in earlier sessions of a combined run, so the numbering is one run (Question 1, 2, 3…). */
   offset: number;
   /** Questions in the whole run, across both sessions of a combined run. */
@@ -54,6 +56,21 @@ async function post<T>(body: Record<string, unknown> | null, timeoutMs: number):
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Ids of one session, in order. Without a list from the engine only the cursor's id is known; the ones before it count as answered earlier. */
+function sessionIds(start: SessionStart, base: number): { ids: Array<string | null>; done: string[] } {
+  const ids: Array<string | null> = Array.isArray(start.itemIds) && start.itemIds.length === start.totalItems
+    ? [...start.itemIds] : Array.from({ length: start.totalItems }, () => null);
+  if (start.item && !start.done && ids[start.cursor] === null) ids[start.cursor] = start.item.itemId;
+  const done = new Set(start.answeredIds ?? []);
+  const known = Array.isArray(start.answeredIds);
+  const upTo = start.done ? start.totalItems : start.cursor;
+  for (let k = 0; k < ids.length; k += 1) {
+    if (ids[k] === null && !known && k < upTo) { ids[k] = `~${base + k}`; done.add(`~${base + k}`); }
+    if (!known && ids[k] !== null && k < upTo) done.add(ids[k]!);
+  }
+  return { ids, done: Array.from(done) };
 }
 
 function Axis({ title, summary }: { title: string; summary: SessionSummary }) {
@@ -99,6 +116,11 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const [totals, setTotals] = useState<Totals>({});
   const [counts, setCounts] = useState<ResultsCounts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Item ids of the whole run in order (null = not known yet), the answered ones, fetched questions and unsent drafts. */
+  const ids = useRef<Array<string | null>>([]);
+  const doneIds = useRef(new Set<string>());
+  const cache = useRef(new Map<string, PublicItem>());
+  const drafts = useRef(new Map<string, string>());
   const pending = useRef<PendingAnswer | null>(null);
   const inFlight = useRef(false);
   const started = useRef(false);
@@ -142,15 +164,30 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     setDraft("");
     setHistory([]);
     setViewing(null);
+    ids.current = [];
+    doneIds.current = new Set();
+    cache.current = new Map();
+    drafts.current = new Map();
+    const learn = (starts: SessionStart[]) => {
+      let base = 0;
+      for (const start of starts) {
+        const known = sessionIds(start, base);
+        ids.current.push(...known.ids);
+        known.done.forEach((id) => doneIds.current.add(id));
+        if (start.item) cache.current.set(start.item.itemId, start.item);
+        base += start.totalItems;
+      }
+    };
     try {
       if (mode === "combined") {
         const reply = await post<{ sessions: Record<PracticeChannel, SessionStart> }>({ cmd: "start_combined", unitCode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const { reading, writing } = reply.data.sessions;
         const first = reading.done ? writing : reading;
+        learn([reading, writing]);
         const next: Run = {
           mode, unitCode, sessions: [{ channel: "reading", sessionId: reading.sessionId }, { channel: "writing", sessionId: writing.sessionId }],
-          index: reading.done ? 1 : 0, item: first.item, cursor: first.cursor, total: first.totalItems,
+          sizes: [reading.totalItems, writing.totalItems], index: reading.done ? 1 : 0, item: first.item, cursor: first.cursor, total: first.totalItems,
           offset: reading.done ? reading.totalItems : 0, grand: reading.totalItems + writing.totalItems,
         };
         setRun(next);
@@ -160,7 +197,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         const reply = await post<SessionStart>({ cmd: "start", unitCode, skillChannel: mode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const start = reply.data;
-        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
+        learn([start]);
+        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], sizes: [start.totalItems], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
         setRun(next);
         if (start.done) await showSummary(next);
         else setPhase("item");
@@ -208,6 +246,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         if (item) {
           setAnswered({ item, result: reply.data });
           const index = (run?.offset ?? 0) + (run?.cursor ?? 0);
+          doneIds.current.add(item.itemId);
+          ids.current[index] = item.itemId;
+          const after = reply.data.nextItem;
+          const at = (run?.offset ?? 0) + reply.data.cursor;
+          if (after && !reply.data.done && reply.data.cursor < (run?.total ?? 0) && ids.current[at] == null) ids.current[at] = after.itemId;
+          if (after) cache.current.set(after.itemId, after);
           setHistory((past) => [...past.filter((entry) => entry.index !== index), { index, item, result: reply.data, draft }]);
         }
         setViewing(null);
@@ -236,10 +280,15 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   async function resync() {
     const current = run?.sessions[run.index];
     if (!run || !current) return;
-    const reply = await post<{ item: PublicItem | null; cursor: number; totalItems: number; done: boolean }>({ cmd: "item", sessionId: current.sessionId }, timeoutMs);
+    const reply = await post<ItemReply>({ cmd: "item", sessionId: current.sessionId }, timeoutMs);
     if (!reply.ok) return reply.code === "unknown_session" || reply.code === "session_expired" ? void (await showSavedCounts()) : undefined;
-    setRun({ ...run, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems });
-    if (reply.data.done) return void (await finishSession(run));
+    const { item } = reply.data;
+    if (item) {
+      cache.current.set(item.itemId, item);
+      ids.current[run.offset + reply.data.cursor] = item.itemId;
+    }
+    setRun({ ...run, item, cursor: reply.data.cursor, total: reply.data.totalItems });
+    if (reply.data.done || !item) return void (await finishRun(run));
     setPhase("item");
   }
 
@@ -250,29 +299,66 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     void send();
   }
 
-  async function finishSession(current: Run) {
-    if (current.mode === "combined" && current.index === 0) {
-      const writing = current.sessions[1];
-      const reply = await post<{ item: PublicItem | null; cursor: number; totalItems: number; done: boolean }>({ cmd: "item", sessionId: writing.sessionId }, timeoutMs);
-      if (!reply.ok) return void (await showSavedCounts());
-      const next = { ...current, index: 1, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems, offset: current.total };
-      setRun(next);
-      setAnswered(null);
-      setDraft("");
-      return reply.data.done ? void (await showSummary(next)) : setPhase("item");
-    }
+  /** Every question is answered: the summary (a combined run asks for its two axes). */
+  async function finishRun(current: Run) {
     await showSummary(current);
+  }
+
+  /** The question to open after `from`: the next unanswered one, then back to the first unanswered one; null = all answered. */
+  function nextUnanswered(from: number): number | null {
+    const total = ids.current.length;
+    for (let step = 1; step <= total; step += 1) {
+      const k = (from + step) % total;
+      const id = ids.current[k];
+      if (k !== from && id !== null && !doneIds.current.has(id)) return k;
+    }
+    return null;
+  }
+
+  /** Opens an unanswered question by its place in the run. Its text is fetched by item id the first time and then kept. */
+  async function open(position: number) {
+    if (!run || inFlight.current) return;
+    const id = ids.current[position];
+    if (!id || doneIds.current.has(id)) return;
+    let session = 0;
+    let offset = 0;
+    while (session < run.sizes.length - 1 && position >= offset + run.sizes[session]) { offset += run.sizes[session]; session += 1; }
+    let item = cache.current.get(id) ?? null;
+    if (!item) {
+      inFlight.current = true;
+      try {
+        const reply = await post<ItemReply>({ cmd: "item", sessionId: run.sessions[session].sessionId, itemId: id }, timeoutMs);
+        if (!reply.ok) {
+          if (reply.code === "unknown_session" || reply.code === "session_expired") return void (await showSavedCounts());
+          setNotice("Could not open that question. Try again.");
+          return;
+        }
+        item = reply.data.item;
+      } finally {
+        inFlight.current = false;
+      }
+      if (!item) { setNotice("That question is already answered."); return; }
+      cache.current.set(id, item);
+    }
+    if (run.item && !doneIds.current.has(run.item.itemId)) drafts.current.set(run.item.itemId, draft);
+    setNotice(null);
+    setAnswered(null);
+    setViewing(null);
+    setDraft(drafts.current.get(id) ?? "");
+    setRun({ ...run, index: session, offset, total: run.sizes[session], cursor: position - offset, item });
+    setPhase("item");
   }
 
   async function next() {
     if (!run || !answered || inFlight.current) return;
-    const { result } = answered;
-    setAnswered(null);
-    setViewing(null);
-    setDraft("");
-    if (result.done) return void (await finishSession(run));
-    setRun({ ...run, item: result.nextItem, cursor: result.cursor, total: result.totalItems });
-    setPhase("item");
+    const target = nextUnanswered(run.offset + run.cursor);
+    if (target === null) {
+      setAnswered(null);
+      setViewing(null);
+      setDraft("");
+      return void (await finishRun(run));
+    }
+    await open(target);
   }
 
   /** Starts the same unit and skill again once a round is over. */
@@ -295,9 +381,10 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         : `${LABEL[mode]} practice`;
 
   /**
-   * The strip is shown while a question is open or just answered. Question numbers run across a combined run. The live
-   * question is the server's cursor, so a resumed session lands on the right number; questions answered before this
-   * page was opened show as "answered earlier" (the server never sends their answers back, so they cannot be re-read).
+   * The strip is shown while a question is open or just answered, and every number in it can be opened in any order:
+   * an unanswered one opens as a live question, an answered one is read again (read-only). Question numbers run across a
+   * combined run. A question answered before this page was opened shows as "answered earlier" (the server never sends
+   * answers back, so it cannot be re-read). A question whose id is not known yet stays closed.
    */
   const navigable = Boolean(run) && (phase === "item" || phase === "submitting" || phase === "lost" || phase === "feedback");
   const live = run ? run.offset + run.cursor : 0;
@@ -306,11 +393,22 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const steps = run ? Array.from({ length: run.grand }, (_, k) => {
     const entry = entryAt(k);
     if (entry) return answeredStep(k + 1, entry.result.outcome);
-    if (k < live || (k === live && phase === "feedback")) return earlierStep(k + 1);
-    return k === live ? openStep(k + 1) : lockedStep(k + 1);
+    const id = ids.current[k] ?? null;
+    if (id !== null && doneIds.current.has(id)) return earlierStep(k + 1);
+    return id === null ? lockedStep(k + 1) : openStep(k + 1);
   }) : [];
-  const go = (index: number) => { if (index === live) setViewing(null); else if (index < live && entryAt(index)) setViewing(index); };
+  const unanswered = run ? ids.current.filter((id) => id === null || !doneIds.current.has(id)).length : 0;
+  const go = (index: number) => {
+    if (index === live && run?.item && !doneIds.current.has(run.item.itemId)) return setViewing(null);
+    if (entryAt(index)) return index === live && phase === "feedback" ? setViewing(null) : setViewing(index);
+    void open(index);
+  };
   const view = viewing !== null ? entryAt(viewing) : undefined;
+  const lastLabel = answered && run ? (() => {
+    const target = nextUnanswered(live);
+    if (target === null) return "See results";
+    return run.mode === "combined" && target >= run.offset + run.total && run.index === 0 ? "Continue to writing" : "Next question";
+  })() : "";
 
   return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
@@ -326,6 +424,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
       {phase !== "resolving" && phase !== "units-error" && phase !== "none" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
         <Heading variant="section" className="text-xl"><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>
         {navigable && <QuestionNav steps={steps} current={shown} enabled={phase === "item" || phase === "feedback"} onGo={go} />}
+        {navigable && run && run.grand > 1 && unanswered > 0 && <p className="text-sm text-foreground-secondary">{unanswered} unanswered</p>}
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
         {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
         {phase === "failed" && !notice?.includes("no questions") && <Button onClick={() => void begin()}>Try again</Button>}
@@ -347,7 +446,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         {phase === "feedback" && answered && <>
           <PracticeFeedback item={answered.item} outcome={answered.result.outcome} reveal={answered.result.reveal}
             explanation={answered.result.explanation} feedback={answered.result.feedback} draft={draft} />
-          <Button onClick={() => void next()}>{answered.result.done ? (run?.mode === "combined" && run.index === 0 ? "Continue to writing" : "See results") : "Next question"}</Button>
+          <Button onClick={() => void next()}>{lastLabel}</Button>
         </>}
         </div>
 

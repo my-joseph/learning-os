@@ -27,7 +27,7 @@ export function openStep(number: number): StepItem {
   return { key: `q${number}`, circleLabel: String(number), title: "", result: "notTried", ariaLabel: `Question ${number}, not answered yet` };
 }
 
-/** A later question: shown in the strip but not open, because the server serves questions one at a time. */
+/** A question whose id the server has not told us yet (an engine that serves one at a time): shown, not clickable. */
 export function lockedStep(number: number): StepItem {
   return { key: `q${number}`, circleLabel: String(number), title: "", result: "notTried", ariaLabel: `Question ${number}, not open yet`, disabled: true };
 }
@@ -52,25 +52,29 @@ export interface QuestionNavProps {
 }
 
 /**
- * ENG practice: Previous and Next buttons around the shared Math Stepper (1 2 3 4…). Moving only changes what is on
- * screen; it never calls the server, so the sequential order (`stale_item`) cannot be disturbed. Left and Right arrow
- * keys move too, except while focus is in a text field or form control.
+ * ENG practice: Previous and Next buttons around the shared Math Stepper (1 2 3 4…). Any open number can be picked in
+ * any order, and Previous, Next and the Left and Right arrow keys move to the nearest open question (one that cannot be
+ * opened is stepped over). The arrow keys are left alone while focus is in a text field or form control.
  */
 export function QuestionNav({ steps, current, enabled, onGo }: QuestionNavProps) {
   const open = (index: number) => index >= 0 && index < steps.length && !steps[index].disabled;
-  const canPrev = enabled && open(current - 1);
-  const canNext = enabled && open(current + 1);
-  const latest = useRef({ current, canPrev, canNext, onGo });
-  latest.current = { current, canPrev, canNext, onGo };
+  /** The nearest open question in a direction: one that cannot be opened (answered earlier, not known yet) is stepped over. */
+  const towards = (dir: 1 | -1) => { for (let k = current + dir; k >= 0 && k < steps.length; k += dir) if (open(k)) return k; return -1; };
+  const prevAt = towards(-1);
+  const nextAt = towards(1);
+  const canPrev = enabled && prevAt >= 0;
+  const canNext = enabled && nextAt >= 0;
+  const latest = useRef({ prevAt, nextAt, canPrev, canNext, onGo });
+  latest.current = { prevAt, nextAt, canPrev, canNext, onGo };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (isTypingTarget(event.target)) return;
-      const { current: at, canPrev: prev, canNext: next, onGo: go } = latest.current;
-      if (event.key === "ArrowLeft" && prev) { event.preventDefault(); go(at - 1); }
-      if (event.key === "ArrowRight" && next) { event.preventDefault(); go(at + 1); }
+      const { prevAt: before, nextAt: after, canPrev: prev, canNext: next, onGo: go } = latest.current;
+      if (event.key === "ArrowLeft" && prev) { event.preventDefault(); go(before); }
+      if (event.key === "ArrowRight" && next) { event.preventDefault(); go(after); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -79,13 +83,13 @@ export function QuestionNav({ steps, current, enabled, onGo }: QuestionNavProps)
   const pick = (index: number) => { if (enabled && open(index)) onGo(index); };
 
   return <div className="flex items-start gap-2">
-    <Button variant="outline" aria-label="Go to previous question" disabled={!canPrev} onClick={() => onGo(current - 1)}>
+    <Button variant="outline" aria-label="Go to previous question" disabled={!canPrev} onClick={() => onGo(prevAt)}>
       <ChevronLeft className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">Previous</span>
     </Button>
     <div className="min-w-0 flex-1">
       <Stepper navLabel="Questions" steps={steps} currentIndex={current} isReview={false} onSelect={pick} compact />
     </div>
-    <Button variant="outline" aria-label="Go to next question" disabled={!canNext} onClick={() => onGo(current + 1)}>
+    <Button variant="outline" aria-label="Go to next question" disabled={!canNext} onClick={() => onGo(nextAt)}>
       <span className="max-sm:sr-only">Next</span><ChevronRight className="size-4" aria-hidden="true" />
     </Button>
   </div>;
