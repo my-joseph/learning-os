@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/shadcn/Button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/shadcn/Collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/shadcn/Dialog";
 import { Input, inputVariants } from "@/components/ui/shadcn/Input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/shadcn/Tooltip";
 import { cn } from "@/lib/cn";
 import { statusTone, warningTone } from "@/lib/statusTone";
 
@@ -55,6 +56,27 @@ export function NewWordButton({ variant = "outline", size = "sm", onAdded, onOpe
       <Plus aria-hidden="true" className="size-4" /> New word
     </Button>
   } />;
+}
+
+/** Window event sent after the header "+" saves a word, so an open My words page reloads its plan. */
+export const WORD_ADDED_EVENT = "english:word-added";
+
+/** Icon-only "+" for the Studio header: opens the same dialog. Primary look, same size as the neighbouring header controls; label and tooltip "New word". */
+export function NewWordIconButton({ onAdded, onOpenChange }: AddedProps & { onOpenChange?: (open: boolean) => void }) {
+  const announce = (result: NewWordResult) => {
+    onAdded?.(result);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(WORD_ADDED_EVENT));
+  };
+  return <Tooltip>
+    <NewWordDialog onAdded={announce} onOpenChange={onOpenChange} trigger={
+      <TooltipTrigger asChild>
+        <Button type="button" variant="headerPrimary" size="headerIcon" aria-label="New word">
+          <Plus aria-hidden="true" className="size-space-4" />
+        </Button>
+      </TooltipTrigger>
+    } />
+    <TooltipContent side="bottom">New word</TooltipContent>
+  </Tooltip>;
 }
 
 function Chips({ label, options, selected, onSelect }: {

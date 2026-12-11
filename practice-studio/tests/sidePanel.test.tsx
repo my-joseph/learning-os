@@ -392,7 +392,8 @@ async function runTests() {
     const shellSource = fs.readFileSync("src/components/shell/StudioShell.tsx", "utf8");
     const sidePanelDataSource = fs.readFileSync("src/hooks/useSidePanelData.ts", "utf8");
     assert.match(shellSource, /useState\(false\)/, "drawer must be closed by default");
-    assert.match(shellSource, /hidden lg:block/, "side panel visible on >=1024px");
+    const panelsSource = fs.readFileSync("src/components/shell/StudioPanels.tsx", "utf8");
+    assert.match(panelsSource, /hidden lg:block/, "side panel visible on >=1024px");
     assert.match(shellSource, /lg:hidden/, "drawer only below 1024px");
     assert.match(shellSource, /embedded/, "drawer must pass embedded to StudioSidePanel");
     assert.match(shellSource, /drillLoading=\{isLoadingDrill\}/, "shell must forward drillLoading state to side panel");

@@ -92,6 +92,10 @@ it("never accepts a today key or any unknown or learner-text field", async () =>
     { cmd: "start", unitCode: UNIT, skillChannel: "reading", today: "2026-01-01" },
     { cmd: "start", unitCode: UNIT, skillChannel: "reading", fresh: true },
     { cmd: "item", sessionId: start.data.sessionId, today: "2026-01-01" },
+    { cmd: "item", sessionId: start.data.sessionId, itemId: "../etc" },
+    { cmd: "item", sessionId: start.data.sessionId, itemId: 7 },
+    { cmd: "item", sessionId: start.data.sessionId, itemId: null },
+    { cmd: "item", sessionId: start.data.sessionId, itemId: "i_0123456789abcdef", answer: 0 },
     { cmd: "answer", sessionId: start.data.sessionId, itemId: start.data.item.itemId, today: "2026-01-01", answer: 0 },
     { cmd: "start", unitCode: UNIT, skillChannel: "listening" },
     { cmd: "start", unitCode: "../../etc", skillChannel: "reading" },
@@ -166,4 +170,38 @@ it("keeps reading and writing separate in a combined session", async () => {
   assert.equal(both.data.reading.skillChannel, "reading");
   assert.equal(both.data.writing.skillChannel, "writing");
   assert.ok(!("totalCorrect" in both.data) && !("correctCount" in both.data));
+});
+
+it("serves any item of a session by itemId, in any order, with a progress list of opaque ids and answered flags only", async () => {
+  const start = await send({ cmd: "start", unitCode: UNIT, skillChannel: "reading" });
+  assert.equal(start.status, 200);
+  const progress: Array<{ itemId: string; answered: boolean }> = start.data.progress;
+  assert.ok(progress.length >= 3 && progress.length === start.data.totalItems);
+  for (const row of progress) {
+    assert.deepEqual(Object.keys(row).sort(), ["answered", "itemId"]);
+    assert.match(row.itemId, /^i_[0-9a-f]{16}$/);
+    assert.equal(row.answered, false);
+  }
+  assertKeyFree(start.text);
+  const third = await send({ cmd: "item", sessionId: start.data.sessionId, itemId: progress[2].itemId });
+  assert.equal(third.status, 200);
+  assert.equal(third.data.item.itemId, progress[2].itemId);
+  assertKeyFree(third.text);
+  const answered = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: progress[2].itemId, ...payloadFor(third.data.item) });
+  assert.equal(answered.status, 200, "question 3 is answered while question 1 is not");
+  const after = await send({ cmd: "item", sessionId: start.data.sessionId });
+  assert.equal(after.data.item.itemId, progress[0].itemId, "the cursor is still the first unanswered question");
+  assert.deepEqual(after.data.progress.map((row: { answered: boolean }) => row.answered), progress.map((_, k) => k === 2));
+  const foreign = await send({ cmd: "item", sessionId: start.data.sessionId, itemId: "i_ffffffffffffffff" });
+  assert.deepEqual({ status: foreign.status, error: foreign.data.error }, { status: 409, error: "stale_item" });
+});
+
+it("cuts progress to {itemId, answered} pairs (also inside a combined reply)", async () => {
+  const { cleanProgress } = await import("../src/lib/english/practiceProgress");
+  const row = { itemId: "i_0123456789abcdef", answered: true, prompt: "LEAK", extra: 1 };
+  const out = cleanProgress({ progress: [row, { itemId: "../x", answered: true }, { itemId: "i_0123456789abcdef", answered: "yes" }, null],
+    sessions: { reading: { progress: [row], item: null } } }) as { progress: unknown[]; sessions: { reading: { progress: unknown[] } } };
+  assert.deepEqual(out.progress, [{ itemId: "i_0123456789abcdef", answered: true }]);
+  assert.deepEqual(out.sessions.reading.progress, [{ itemId: "i_0123456789abcdef", answered: true }]);
+  assert.ok(!JSON.stringify(out).includes("LEAK"));
 });

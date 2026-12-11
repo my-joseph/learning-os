@@ -72,13 +72,13 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
       setResults(await response.json() as EnglishEvaluation);
     } catch { setCheckError(true); } finally { setChecking(false); }
   }
-  if (loadError) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
-  if (!unit) return <main className="min-h-screen bg-background px-4 py-12 text-foreground"><p role="status" className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
+  if (loadError) return <main className="text-foreground"><Card role="alert" className="mx-auto max-w-practice space-y-4 p-6"><Heading>Could not load this unit</Heading><Button type="button" variant="primary" onClick={() => setRetryLoad((value) => value + 1)}>Retry</Button></Card></main>;
+  if (!unit) return <main className="text-foreground"><p role="status" className="mx-auto max-w-practice text-foreground-secondary">Loading…</p></main>;
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
-        <p className="font-mono text-xs text-foreground-secondary"><a href="/english" className="underline underline-offset-2">English</a> · Chapter 1 · Unit 4 · <a href="/english/words" className="underline underline-offset-2">My words</a></p>
+        <p className="font-mono text-xs text-foreground-secondary"><a href="/english/practice" className="underline underline-offset-2">English</a> · Chapter 1 · Unit 4 · <a href="/english/words" className="underline underline-offset-2">My words</a></p>
         <Heading className="text-2xl sm:text-3xl">{unit.title}</Heading>
         <p className="text-sm text-foreground-secondary">Your answers and writing stay on this page. A refresh clears them.</p>
       </header>
@@ -90,7 +90,7 @@ export function EnglishUnitClient({ unitCode }: { unitCode: string }) {
           {unit.items.map((item, index) => {
             const result = results?.results.find((entry) => entry.id === item.id);
             return <fieldset key={item.id} disabled={checking} className="space-y-2">
-              <legend className="mb-2 text-sm font-semibold">{index + 1}. {item.prompt}</legend>
+              <legend className="mb-2 space-y-1 text-sm"><span className="block font-sans tabular-nums text-foreground-secondary">Question {index + 1}</span><span className="block font-semibold">{item.prompt}</span></legend>
               {item.skill === "reading-evidence" ? <label className="block space-y-1.5 text-sm">
                 <span className="sr-only">{item.prompt}</span>
                 <input aria-label={item.prompt} value={typeof answers[index] === "string" ? answers[index] as string : ""} maxLength={500} onChange={(event) => updateAnswer(index, event.target.value)}

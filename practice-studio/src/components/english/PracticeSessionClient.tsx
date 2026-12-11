@@ -1,24 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
 import { Card } from "@/components/ui/shadcn/Card";
 import { PracticeFeedback, PracticeItemCard } from "@/components/english/PracticeItemCard";
+import { PracticeQuestionTimer } from "@/components/english/PracticeQuestionTimer";
+import { QuestionNav } from "@/components/english/QuestionNav";
 import type {
-  AnswerPayload, AnswerResult, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
+  AnswerPayload, AnswerResult, ItemReply, PracticeChannel, PracticeMode, PublicItem, ResultsCounts, SessionStart, SessionSummary, UnitRow,
 } from "@/lib/english/practiceTypes";
+import { practiceHref, readLastPractice, resolvePracticeTarget, type PracticeChannelParam } from "@/lib/english/practiceTarget";
 
 const API = "/api/english/practice";
 /** Shorter than the bridge's own 15 s limit, so a silent wait ends in a calm retry rather than a hang. */
 export const PRACTICE_TIMEOUT_MS = 12_000;
 const LOST = new Set(["lost", "timeout", "unavailable", "internal"]);
-const LABEL: Record<PracticeMode, string> = { reading: "Reading", writing: "Writing", combined: "Reading → Writing" };
+const LABEL: Record<PracticeMode, string> = { reading: "Reading", writing: "Writing", combined: "Mixed" };
 
 type Reply<T> = { ok: true; data: T } | { ok: false; code: string };
-type Phase = "loading" | "units-error" | "pick" | "starting" | "item" | "submitting" | "lost" | "feedback" | "summary" | "gone";
+type Phase = "resolving" | "units-error" | "none" | "failed" | "starting" | "item" | "submitting" | "lost" | "feedback" | "summary" | "gone";
 interface Run {
   mode: PracticeMode;
   unitCode: string;
@@ -27,15 +29,17 @@ interface Run {
   item: PublicItem | null;
   cursor: number;
   total: number;
+  /** Questions per session, so a position maps to a session and a place in it. */
+  sizes: number[];
+  /** Questions in earlier sessions of a combined run, so the numbering is one run (Question 1, 2, 3…). */
+  offset: number;
+  /** Questions in the whole run, across both sessions of a combined run. */
+  grand: number;
 }
+/** An answered question kept on the page so it can be read again: its item, the server's feedback and the guided draft. */
+interface Answered { index: number; item: PublicItem; result: AnswerResult; draft: string }
 interface PendingAnswer { sessionId: string; itemId: string; payload: AnswerPayload }
 interface Totals { reading?: SessionSummary; writing?: SessionSummary }
-
-function unitTitle(row: UnitRow): string {
-  const m = /^ENG-T\d+-C(\d+)-U(\d+)$/.exec(row.unitCode);
-  const place = m ? `Chapter ${Number(m[1])} · Unit ${Number(m[2])}` : "Unit";
-  return `${place}: ${row.archetypes.map((a) => a.name).join(", ")}`;
-}
 
 async function post<T>(body: Record<string, unknown> | null, timeoutMs: number): Promise<Reply<T>> {
   const controller = new AbortController();
@@ -53,6 +57,21 @@ async function post<T>(body: Record<string, unknown> | null, timeoutMs: number):
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Ids of one session, in order, with the answered ones. Without `progress` only the cursor's id is known; the ones before it count as answered earlier. */
+function sessionIds(start: SessionStart, base: number): { ids: Array<string | null>; done: string[] } {
+  const list = start.progress;
+  const known = Array.isArray(list) && list.length === start.totalItems;
+  const ids: Array<string | null> = known ? list.map((row) => row.itemId) : Array.from({ length: start.totalItems }, () => null);
+  if (start.item && !start.done && ids[start.cursor] === null) ids[start.cursor] = start.item.itemId;
+  const done = new Set<string>(known ? list.filter((row) => row.answered).map((row) => row.itemId) : []);
+  const upTo = start.done ? start.totalItems : start.cursor;
+  for (let k = 0; !known && k < ids.length; k += 1) {
+    if (ids[k] === null && k < upTo) ids[k] = `~${base + k}`;
+    if (ids[k] !== null && k < upTo) done.add(ids[k]!);
+  }
+  return { ids, done: Array.from(done) };
 }
 
 function Axis({ title, summary }: { title: string; summary: SessionSummary }) {
@@ -78,37 +97,65 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
   </div>;
 }
 
-export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { timeoutMs?: number }) {
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [units, setUnits] = useState<UnitRow[]>([]);
-  const [unitCode, setUnitCode] = useState("");
-  const [mode, setMode] = useState<PracticeMode>("reading");
+/**
+ * The centre of `/english/practice`: it opens the questions of the unit and skill picked in the sidebar tree
+ * (`?unit=&channel=`), with no unit list and no skill choice of its own. With no usable target it first goes to the
+ * last practised unit and skill, else the first one that has items.
+ */
+export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, channel }: { timeoutMs?: number; unit?: string; channel?: PracticeChannelParam }) {
+  const router = useRouter();
+  const unitCode = unit ?? "";
+  const mode: PracticeMode = channel === "mixed" ? "combined" : channel ?? "reading";
+  const [phase, setPhase] = useState<Phase>("resolving");
   const [run, setRun] = useState<Run | null>(null);
   const [answered, setAnswered] = useState<{ item: PublicItem; result: AnswerResult } | null>(null);
   const [draft, setDraft] = useState("");
+  /** Every question answered in this run, in order. Only answered questions are here, so nothing unanswered can leak. */
+  const [history, setHistory] = useState<Answered[]>([]);
+  /** The answered question on screen instead of the live one (null = the live question). Never calls the server. */
+  const [viewing, setViewing] = useState<number | null>(null);
   const [totals, setTotals] = useState<Totals>({});
   const [counts, setCounts] = useState<ResultsCounts | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  /** Item ids of the whole run in order (null = not known yet), the answered ones, fetched questions and unsent drafts. */
+  const ids = useRef<Array<string | null>>([]);
+  const doneIds = useRef(new Set<string>());
+  const cache = useRef(new Map<string, PublicItem>());
+  const drafts = useRef(new Map<string, string>());
+  /** Half-made input per question for every answer form (this visit only, never stored or sent); dropped once the question is answered. */
+  const forms = useRef(new Map<string, unknown>());
   const pending = useRef<PendingAnswer | null>(null);
   const inFlight = useRef(false);
+  const started = useRef(false);
   const heading = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId]);
+  useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId, viewing]);
 
-  async function loadUnits() {
-    setPhase("loading");
+  /**
+   * Find the target to open and open it. The units list says what has questions, so a URL that names a greyed or unknown
+   * unit and skill is never started (it could only fail): it moves to the last practised or first available target
+   * instead. That target is always enabled, so the page cannot redirect in a loop. The page is keyed by its target, so
+   * the new one starts fresh.
+   */
+  async function resolveTarget() {
+    setPhase("resolving");
     const reply = await post<{ units: UnitRow[] }>(null, timeoutMs);
     if (!reply.ok) return setPhase("units-error");
-    setUnits(reply.data.units);
-    setUnitCode((current) => current || reply.data.units[0]?.unitCode || "");
-    setPhase("pick");
+    const wanted = { unit, channel };
+    const target = resolvePracticeTarget(reply.data.units, wanted, readLastPractice());
+    if (!target) return setPhase("none");
+    if (unit && channel && target.unit === unit && target.channel === channel) return void begin();
+    router.replace(practiceHref(target.unit, target.channel));
   }
 
-  useEffect(() => { void loadUnits(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void resolveTarget();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const unit = units.find((row) => row.unitCode === unitCode);
-  const modeOk = (m: PracticeMode) => !!unit && (m === "combined" ? unit.combinedReadingWriting : unit.selectableChannels.includes(m));
-  const busy = phase === "starting" || phase === "submitting";
+  const busy = phase === "starting" || phase === "submitting" || opening;
   /** An answer that may or may not have been recorded: nothing may restart the session until it is settled. */
   const unsettled = phase === "submitting" || phase === "lost";
 
@@ -119,15 +166,34 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
     setNotice(null);
     setTotals({});
     setDraft("");
+    setHistory([]);
+    setViewing(null);
+    ids.current = [];
+    doneIds.current = new Set();
+    cache.current = new Map();
+    drafts.current = new Map();
+    forms.current = new Map();
+    const learn = (starts: SessionStart[]) => {
+      let base = 0;
+      for (const start of starts) {
+        const known = sessionIds(start, base);
+        ids.current.push(...known.ids);
+        known.done.forEach((id) => doneIds.current.add(id));
+        if (start.item) cache.current.set(start.item.itemId, start.item);
+        base += start.totalItems;
+      }
+    };
     try {
       if (mode === "combined") {
         const reply = await post<{ sessions: Record<PracticeChannel, SessionStart> }>({ cmd: "start_combined", unitCode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const { reading, writing } = reply.data.sessions;
         const first = reading.done ? writing : reading;
+        learn([reading, writing]);
         const next: Run = {
           mode, unitCode, sessions: [{ channel: "reading", sessionId: reading.sessionId }, { channel: "writing", sessionId: writing.sessionId }],
-          index: reading.done ? 1 : 0, item: first.item, cursor: first.cursor, total: first.totalItems,
+          sizes: [reading.totalItems, writing.totalItems], index: reading.done ? 1 : 0, item: first.item, cursor: first.cursor, total: first.totalItems,
+          offset: reading.done ? reading.totalItems : 0, grand: reading.totalItems + writing.totalItems,
         };
         setRun(next);
         if (first.done) await showSummary(next);
@@ -136,16 +202,17 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
         const reply = await post<SessionStart>({ cmd: "start", unitCode, skillChannel: mode }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const start = reply.data;
-        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems };
+        learn([start]);
+        const next: Run = { mode, unitCode, sessions: [{ channel: mode, sessionId: start.sessionId }], sizes: [start.totalItems], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
         setRun(next);
         if (start.done) await showSummary(next);
         else setPhase("item");
       }
     } catch (error) {
       setNotice(error instanceof Error && error.message === "channel_not_ready"
-        ? "That part is not ready yet. Choose another."
+        ? "That part has no questions yet. Choose another one in the sidebar."
         : "Could not start this practice. Try again.");
-      setPhase("pick");
+      setPhase("failed");
     } finally {
       inFlight.current = false;
     }
@@ -181,7 +248,20 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
       if (reply.ok) {
         pending.current = null;
         const item = run?.item;
-        if (item) setAnswered({ item, result: reply.data });
+        if (item) {
+          setAnswered({ item, result: reply.data });
+          const index = (run?.offset ?? 0) + (run?.cursor ?? 0);
+          doneIds.current.add(item.itemId);
+          forms.current.delete(item.itemId);
+          drafts.current.delete(item.itemId);
+          ids.current[index] = item.itemId;
+          const after = reply.data.nextItem;
+          const at = (run?.offset ?? 0) + reply.data.cursor;
+          if (after && !reply.data.done && reply.data.cursor < (run?.total ?? 0) && ids.current[at] == null) ids.current[at] = after.itemId;
+          if (after) cache.current.set(after.itemId, after);
+          setHistory((past) => [...past.filter((entry) => entry.index !== index), { index, item, result: reply.data, draft }]);
+        }
+        setViewing(null);
         setTotals((t) => ({ ...t, [reply.data.sessionSummary.skillChannel]: reply.data.sessionSummary }));
         setPhase("feedback");
       } else if (LOST.has(reply.code)) {
@@ -207,10 +287,15 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
   async function resync() {
     const current = run?.sessions[run.index];
     if (!run || !current) return;
-    const reply = await post<{ item: PublicItem | null; cursor: number; totalItems: number; done: boolean }>({ cmd: "item", sessionId: current.sessionId }, timeoutMs);
+    const reply = await post<ItemReply>({ cmd: "item", sessionId: current.sessionId }, timeoutMs);
     if (!reply.ok) return reply.code === "unknown_session" || reply.code === "session_expired" ? void (await showSavedCounts()) : undefined;
-    setRun({ ...run, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems });
-    if (reply.data.done) return void (await finishSession(run));
+    const { item } = reply.data;
+    if (item) {
+      cache.current.set(item.itemId, item);
+      ids.current[run.offset + reply.data.cursor] = item.itemId;
+    }
+    setRun({ ...run, item, cursor: reply.data.cursor, total: reply.data.totalItems });
+    if (reply.data.done || !item) return void (await finishRun(run));
     setPhase("item");
   }
 
@@ -221,93 +306,144 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
     void send();
   }
 
-  async function finishSession(current: Run) {
-    if (current.mode === "combined" && current.index === 0) {
-      const writing = current.sessions[1];
-      const reply = await post<{ item: PublicItem | null; cursor: number; totalItems: number; done: boolean }>({ cmd: "item", sessionId: writing.sessionId }, timeoutMs);
-      if (!reply.ok) return void (await showSavedCounts());
-      const next = { ...current, index: 1, item: reply.data.item, cursor: reply.data.cursor, total: reply.data.totalItems };
-      setRun(next);
-      setAnswered(null);
-      setDraft("");
-      return reply.data.done ? void (await showSummary(next)) : setPhase("item");
-    }
+  /** Every question is answered: the summary (a combined run asks for its two axes). */
+  async function finishRun(current: Run) {
     await showSummary(current);
+  }
+
+  /** The question to open after `from`: the next unanswered one, then back to the first unanswered one; null = all answered. */
+  function nextUnanswered(from: number): number | null {
+    const total = ids.current.length;
+    for (let step = 1; step <= total; step += 1) {
+      const k = (from + step) % total;
+      const id = ids.current[k];
+      if (k !== from && id !== null && !doneIds.current.has(id)) return k;
+    }
+    return null;
+  }
+
+  /** Opens an unanswered question by its place in the run. Its text is fetched by item id the first time and then kept. */
+  async function open(position: number) {
+    if (!run || inFlight.current) return;
+    const id = ids.current[position];
+    if (!id || doneIds.current.has(id)) return;
+    let session = 0;
+    let offset = 0;
+    while (session < run.sizes.length - 1 && position >= offset + run.sizes[session]) { offset += run.sizes[session]; session += 1; }
+    let item = cache.current.get(id) ?? null;
+    if (!item) {
+      inFlight.current = true;
+      setOpening(true);
+      try {
+        const reply = await post<ItemReply>({ cmd: "item", sessionId: run.sessions[session].sessionId, itemId: id }, timeoutMs);
+        if (!reply.ok) {
+          if (reply.code === "unknown_session" || reply.code === "session_expired") return void (await showSavedCounts());
+          setNotice("Could not open that question. Try again.");
+          return;
+        }
+        item = reply.data.item;
+      } finally {
+        inFlight.current = false;
+        setOpening(false);
+      }
+      if (!item) { setNotice("That question is already answered."); return; }
+      cache.current.set(id, item);
+    }
+    if (run.item && !doneIds.current.has(run.item.itemId)) drafts.current.set(run.item.itemId, draft);
+    setNotice(null);
+    setAnswered(null);
+    setViewing(null);
+    setDraft(drafts.current.get(id) ?? "");
+    setRun({ ...run, index: session, offset, total: run.sizes[session], cursor: position - offset, item });
+    setPhase("item");
   }
 
   async function next() {
     if (!run || !answered || inFlight.current) return;
-    const { result } = answered;
-    setAnswered(null);
-    setDraft("");
-    if (result.done) return void (await finishSession(run));
-    setRun({ ...run, item: result.nextItem, cursor: result.cursor, total: result.totalItems });
-    setPhase("item");
+    const target = nextUnanswered(run.offset + run.cursor);
+    if (target === null) {
+      setAnswered(null);
+      setViewing(null);
+      setDraft("");
+      return void (await finishRun(run));
+    }
+    await open(target);
   }
 
-  function backToPicker() {
+  /** Starts the same unit and skill again once a round is over. */
+  function again() {
     if (unsettled || inFlight.current) return;
     pending.current = null;
     setRun(null);
     setAnswered(null);
     setCounts(null);
     setDraft("");
-    setNotice(null);
-    void loadUnits();
+    setHistory([]);
+    setViewing(null);
+    void begin();
   }
 
-  const channel = run?.sessions[run.index]?.channel;
   const title = phase === "summary" ? "Session finished"
     : phase === "gone" ? "This practice has moved on"
-      : run && channel && phase !== "pick" ? `${LABEL[channel]}: question ${Math.min(run.cursor + 1, run.total)} of ${run.total}`
-        : "Reading and writing practice";
+      : `${LABEL[mode]} practice`;
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
-    <div className="mx-auto flex max-w-practice flex-col gap-6">
-      <header className="space-y-2">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-foreground-secondary">
-          <Link href="/english"><ArrowLeft className="size-4" aria-hidden="true" /> English</Link>
-        </Button>
-        <Heading className="text-2xl sm:text-3xl">Practice</Heading>
-      </header>
-      {phase === "loading" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
+  const live = run ? run.offset + run.cursor : 0;
+  const entryAt = (k: number) => history.find((entry) => entry.index === k);
+  const shown = viewing ?? live;
+  const view = viewing !== null ? entryAt(viewing) : undefined;
+  const shownItem = view?.item ?? run?.item;
+  const navigable = run && shownItem && (phase === "item" || unsettled || phase === "feedback");
+  // An earlier answer can only be read if the attempt happened during this visit.
+  function adjacentQuestion(direction: -1 | 1): number | null {
+    const order = ids.current;
+    for (let position = shown + direction; position >= 0 && position < order.length; position += direction) {
+      const id = order[position];
+      if (entryAt(position) || (id !== null && !doneIds.current.has(id))) return position;
+    }
+    return null;
+  }
+  const go = (index: number) => {
+    if (inFlight.current) return;
+    if (index === live && run?.item && !doneIds.current.has(run.item.itemId)) return setViewing(null);
+    if (entryAt(index)) return index === live && phase === "feedback" ? setViewing(null) : setViewing(index);
+    void open(index);
+  };
+  const lastLabel = answered && run ? (() => {
+    const target = nextUnanswered(live);
+    if (target === null) return "See results";
+    return run.mode === "combined" && target >= run.offset + run.total && run.index === 0 ? "Continue to writing" : "Next question";
+  })() : "";
+
+  return <main className="text-foreground">
+    <div className="mx-auto flex max-w-practice flex-col gap-space-4">
+      {phase === "resolving" && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
       {phase === "units-error" && <div role="alert" className="space-y-2">
-        <p className="text-sm text-foreground-secondary">Could not load practice units.</p>
-        <Button variant="outline" onClick={() => void loadUnits()}>Retry</Button>
+        <p className="text-sm text-foreground-secondary">Could not load practice.</p>
+        <Button variant="outline" onClick={() => void resolveTarget()}>Retry</Button>
       </div>}
-      {phase !== "loading" && phase !== "units-error" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
-        <Heading variant="section" className="text-xl"><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>
+      {phase === "none" && <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>}
+      {phase !== "resolving" && phase !== "units-error" && phase !== "none" && <Card className="space-y-5 p-4 sm:p-6" aria-busy={busy}>
+        {navigable ? (
+          <div className="flex items-center justify-between gap-space-2 text-xs font-normal text-muted">
+            <h1 className="min-w-0 truncate font-sans tabular-nums">
+              <span ref={heading} tabIndex={-1} className="focus:outline-none">Question {shown + 1} of {run.grand}</span>
+            </h1>
+            <PracticeQuestionTimer shownId={shownItem.itemId} activeId={phase === "item" && !opening && viewing === null ? shownItem.itemId : null} />
+          </div>
+        ) : <Heading><span ref={heading} tabIndex={-1} className="focus:outline-none">{title}</span></Heading>}
         {notice && <p role="alert" className="text-sm text-foreground-secondary">{notice}</p>}
+        {phase === "starting" && <p role="status" className="text-sm text-foreground-secondary">Starting…</p>}
+        {opening && <p role="status" className="text-sm text-foreground-secondary">Opening question…</p>}
+        {phase === "failed" && !notice?.includes("no questions") && <Button onClick={() => void begin()}>Try again</Button>}
 
-        {(phase === "pick" || phase === "starting") && (units.length === 0
-          ? <p className="text-sm text-foreground-secondary">No practice units are available yet.</p>
-          : <>
-            <fieldset className="space-y-2" disabled={busy}>
-              <legend className="text-sm font-medium">Unit</legend>
-              {units.map((row) => <label key={row.unitCode} className="flex min-h-touch cursor-pointer items-start gap-3 rounded-lg border border-border-control bg-surface-panel p-3 text-base transition-colors motion-reduce:transition-none has-[:checked]:border-accent has-[:checked]:bg-surface-selected has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-                <input type="radio" name="unit" className="mt-1 size-4 accent-accent" checked={unitCode === row.unitCode}
-                  onChange={() => { setUnitCode(row.unitCode); if (!(mode === "combined" ? row.combinedReadingWriting : row.selectableChannels.includes(mode))) setMode("reading"); }} />
-                <span>{unitTitle(row)}</span>
-              </label>)}
-            </fieldset>
-            <fieldset className="space-y-2" disabled={busy}>
-              <legend className="text-sm font-medium">Practise</legend>
-              <div className="flex flex-wrap gap-2">
-                {(["reading", "writing", "combined"] as const).map((m) => <label key={m} className="flex min-h-touch cursor-pointer items-center gap-2 rounded-lg border border-border-control bg-surface-panel px-3 py-2 text-base transition-colors motion-reduce:transition-none has-[:checked]:border-accent has-[:checked]:bg-surface-selected has-[:disabled]:opacity-disabled has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-                  <input type="radio" name="channel" className="size-4 accent-accent" checked={mode === m} disabled={!modeOk(m)} onChange={() => setMode(m)} />
-                  {LABEL[m]}
-                </label>)}
-              </div>
-              {unit && mode !== "combined" && unit.activeSessions[mode] && !unit.activeSessions[mode]!.done && <p className="text-sm text-foreground-secondary">
-                You have {unit.activeSessions[mode]!.answeredItems} of {unit.activeSessions[mode]!.totalItems} done today. Start continues from there.
-              </p>}
-              {mode === "combined" && <p className="text-sm text-foreground-secondary">Reading first, then writing. Each is scored on its own.</p>}
-            </fieldset>
-            <Button disabled={busy || !modeOk(mode)} onClick={() => void begin()}>{phase === "starting" ? "Starting…" : "Start"}</Button>
-          </>)}
+        {view && <PracticeFeedback item={view.item} outcome={view.result.outcome} reveal={view.result.reveal}
+          explanation={view.result.explanation} feedback={view.result.feedback} draft={view.draft} />}
 
+        {/* The live question stays mounted while an earlier one is read, so a half-made choice or draft is kept. */}
+        <div hidden={viewing !== null} className="space-y-5">
         {(phase === "item" || phase === "submitting" || phase === "lost") && run?.item && <>
-          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item"} onSubmit={submit} draft={draft} onDraft={setDraft} />
+          <PracticeItemCard key={run.item.itemId} item={run.item} busy={phase !== "item" || opening} onSubmit={submit} draft={draft} onDraft={setDraft}
+            saved={forms.current.get(run.item.itemId)} onSave={(value) => forms.current.set(run.item!.itemId, value)} />
           {phase === "submitting" && <p role="status" className="text-sm text-foreground-secondary">Saving your answer…</p>}
           {phase === "lost" && <div role="alert" className="space-y-2">
             <p className="text-sm text-foreground-secondary">We could not confirm that answer. Trying again sends the same answer and it counts once.</p>
@@ -318,8 +454,9 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
         {phase === "feedback" && answered && <>
           <PracticeFeedback item={answered.item} outcome={answered.result.outcome} reveal={answered.result.reveal}
             explanation={answered.result.explanation} feedback={answered.result.feedback} draft={draft} />
-          <Button onClick={() => void next()}>{answered.result.done ? (run?.mode === "combined" && run.index === 0 ? "Continue to writing" : "See results") : "Next question"}</Button>
+          <Button disabled={opening} onClick={() => void next()}>{lastLabel}</Button>
         </>}
+        </div>
 
         {phase === "summary" && run && <>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -335,11 +472,16 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS }: { tim
           {counts ? <ResultAxes counts={counts} /> : <p className="text-sm text-foreground-secondary">We could not load your saved counts right now.</p>}
         </>}
 
-        {(phase === "summary" || phase === "gone" || phase === "item" || phase === "feedback" || phase === "lost" || phase === "submitting") && <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={unsettled} onClick={backToPicker}>{phase === "summary" || phase === "gone" ? "Choose another practice" : "Change practice"}</Button>
-          {phase === "summary" && <Button asChild variant="ghost"><Link href="/english">Back to English</Link></Button>}
+        {(phase === "summary" || phase === "gone") && <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={unsettled} onClick={again}>Practise this again</Button>
         </div>}
       </Card>}
+      {navigable && <QuestionNav
+        previous={adjacentQuestion(-1)}
+        next={adjacentQuestion(1)}
+        enabled={!unsettled && !opening}
+        onGo={go}
+      />}
     </div>
   </main>;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { FormattedText } from "@/components/FormattedText";
 import { Heading } from "@/components/ui/Heading";
 import { Button } from "@/components/ui/shadcn/Button";
@@ -193,12 +193,9 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
     ? "Checked: contains the word"
     : card ? TITLES[card.kind] : "Practise with your words";
 
-  return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-12">
+  return <main className="text-foreground">
     <div className="mx-auto flex max-w-practice flex-col gap-6">
       <header className="space-y-2">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-foreground-secondary">
-          <Link href="/english"><ArrowLeft className="size-4" aria-hidden="true" /> English</Link>
-        </Button>
         <Heading className="text-2xl sm:text-3xl">Sentence Builder</Heading>
       </header>
       {!caps && !error && <p role="status" className="text-sm text-foreground-secondary">Loading…</p>}
@@ -258,7 +255,7 @@ export function SentenceSessionClient({ fromWords }: { fromWords: boolean }) {
           <p className="text-sm text-foreground-secondary">{card.reason === "no_words"
             ? "Add a word in English to start practising."
             : card.reason === "time" ? "Your time for this session is up." : "You have reached the end of this round."}</p>
-          <Button asChild><Link href="/english">Back to English</Link></Button>
+          <Button asChild><Link href="/english/words">Go to My words</Link></Button>
         </>}
       </Card>}
       {error && <div className="space-y-2" role="alert">

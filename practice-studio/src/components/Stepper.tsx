@@ -19,9 +19,10 @@ export interface StepperProps {
   steps: StepItem[];
   currentIndex: number;
   isReview: boolean;
-  review: ReviewStepMeta;
+  /** Omit `review` and `onToggleReview` for a strip with no Review step (ENG practice). */
+  review?: ReviewStepMeta;
   onSelect: (index: number) => void;
-  onToggleReview: () => void;
+  onToggleReview?: () => void;
   compact?: boolean;
 }
 
@@ -187,7 +188,7 @@ export const Stepper: React.FC<StepperProps> = ({
     });
   }, [currentIndex, isReview, steps.length]);
 
-  const reviewCircleCls = review.synced
+  const reviewCircleCls = review?.synced
     ? `${statusTone.correct.solidCircle}${isReview ? ` ${CURRENT_HALO}` : ""}`
     : isReview
     ? `${CURRENT_MARKER} ${CURRENT_HALO}`
@@ -252,6 +253,8 @@ export const Stepper: React.FC<StepperProps> = ({
                         variant="stepper"
                         size={buttonSize}
                         onClick={() => onSelect(idx)}
+                        disabled={step.disabled}
+                        className={step.disabled ? "cursor-not-allowed opacity-50" : undefined}
                         aria-label={fullLabel}
                         title={fullLabel}
                         aria-current={isCurrent ? "step" : undefined}
@@ -278,7 +281,7 @@ export const Stepper: React.FC<StepperProps> = ({
               );
             })}
 
-            <li className="stepper-item">
+            {review && onToggleReview && <li className="stepper-item">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -313,7 +316,7 @@ export const Stepper: React.FC<StepperProps> = ({
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{review.ariaLabel}</TooltipContent>
               </Tooltip>
-            </li>
+            </li>}
           </ol>
         </div>
       </nav>
