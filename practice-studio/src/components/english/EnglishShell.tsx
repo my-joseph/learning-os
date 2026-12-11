@@ -11,7 +11,8 @@ import {
 } from "@/lib/drillGrouping";
 import { buildEnglishSearchEntries, buildEnglishTree, ENGLISH_PINNED, englishRowIdForPath } from "@/lib/english/studioTree";
 import { isEnglishHref, saveLastEnglishHref } from "@/lib/english/lastOpened";
-import { parsePracticeParams, saveLastPractice } from "@/lib/english/practiceTarget";
+import { SKILL_LABEL, parsePracticeParams, saveLastPractice } from "@/lib/english/practiceTarget";
+import { plainTitle } from "@/lib/titleText";
 import { useEnglishTreeData } from "@/hooks/useEnglishTree";
 import { useSubjectHrefs } from "@/hooks/useSubjectHrefs";
 import { useTheme } from "@/hooks/useTheme";
@@ -199,6 +200,15 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
   const data = useEnglishTreeData();
   const tree = useMemo(() => buildEnglishTree(data.catalog, data.units, currentRowId), [data.catalog, data.units, currentRowId]);
   const searchEntries = useMemo(() => buildEnglishSearchEntries(tree), [tree]);
+  const review = pathname === "/english/practice" ? params?.get("review") : null;
+  const unitTitle = plainTitle(data.catalog?.topics
+    .flatMap((topic) => topic.chapters)
+    .flatMap((chapter) => chapter.units)
+    .find((unit) => unit.code === (target.unit ?? pathname.slice("/english/".length)))?.title);
+  const practiceTitle = target.channel ? [SKILL_LABEL[target.channel], unitTitle].filter(Boolean).join(" - ") : "Practice";
+  const headerTitle = review === "reading" || review === "writing" ? `Review - ${SKILL_LABEL[review]}`
+    : pathname === "/english/practice" ? practiceTitle
+      : ENGLISH_PINNED.find((row) => row.href === pathname)?.label ?? (unitTitle || "English");
   // The same search as Math: the shared trigger in the sidebar, Cmd/Ctrl K, and the shared palette.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchPrevFocus = useRef<HTMLElement | null>(null);
@@ -234,7 +244,7 @@ export function EnglishShell({ children }: { children: React.ReactNode }) {
                   onOpenDesktopSidebar={() => panels.setSidebarOpen(true)}
                   onOpenSidebarDrawer={() => setDrawerOpen(true)}
                 />
-                <span className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-200 truncate pl-0.5">English</span>
+                <span className="truncate pl-space-0_5 text-xs text-foreground-control sm:text-sm" title={headerTitle}>{headerTitle}</span>
               </>
             )}
             beforeTheme={<NewWordIconButton />}

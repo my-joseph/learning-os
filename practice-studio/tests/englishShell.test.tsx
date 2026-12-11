@@ -203,7 +203,7 @@ beforeEach(() => {
   }
 });
 
-async function mountShell(pathname = "/english/practice") {
+async function mountShell(pathname = "/english/practice", query = "") {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {
     const u = String(url);
@@ -226,7 +226,7 @@ async function mountShell(pathname = "/english/practice") {
   await act(async () => root.render(
     <AppRouterContext.Provider value={router as never}>
       <PathnameContext.Provider value={pathname}>
-        <SearchParamsContext.Provider value={new URLSearchParams() as never}>
+        <SearchParamsContext.Provider value={new URLSearchParams(query) as never}>
           <MotionProvider><EnglishShell><p>centre content</p></EnglishShell></MotionProvider>
         </SearchParamsContext.Provider>
       </PathnameContext.Provider>
@@ -236,6 +236,15 @@ async function mountShell(pathname = "/english/practice") {
   return { el, pushed, unmount: async () => { await act(async () => root.unmount()); globalThis.fetch = originalFetch; el.remove(); } };
 }
 const aside = (el: HTMLElement) => Array.from(el.querySelectorAll("aside")).find((a) => a.getAttribute("aria-label") === "Side panel");
+
+it("names the active practice in the top bar from public curriculum titles", async () => {
+  const reading = await mountShell("/english/practice", "unit=ENG-T01-C01-U01&channel=reading");
+  assert.equal(reading.el.querySelector('header [title="Reading - Say where you\'re from"]')?.textContent, "Reading - Say where you're from");
+  await reading.unmount();
+  const review = await mountShell("/english/practice", "review=reading");
+  assert.equal(review.el.querySelector('header [title="Review - Reading"]')?.textContent, "Review - Reading");
+  await review.unmount();
+});
 
 it("shows the 3 panes: pinned rows, the shared tree with greyed units, the page, and a reserved empty right panel", async () => {
   const { el, pushed, unmount } = await mountShell();

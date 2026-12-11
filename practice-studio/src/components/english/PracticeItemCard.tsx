@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Check, X } from "lucide-react";
+import { ChoiceOptionGroup } from "@/components/ChoiceOptionGroup";
 import { FormattedText } from "@/components/FormattedText";
 import { Button } from "@/components/ui/shadcn/Button";
 import { inputVariants } from "@/components/ui/shadcn/Input";
@@ -39,16 +40,16 @@ const isRecord = (v: unknown): v is Record<string, string> => !!v && typeof v ==
 function Choice(props: Pick<FormProps, "item" | "busy" | "onSubmit" | "saved" | "onSave">) {
   const { item, busy, onSubmit } = props;
   const [choice, setChoice] = useKept<number | null>(() => null, props, isNum);
+  const options = (item.options ?? []).map((label, index) => ({ id: String.fromCharCode(65 + index), label }));
   return <>
     {item.passage && <blockquote className="rounded-lg border border-border bg-surface-panel p-4 text-base leading-relaxed"><FormattedText text={item.passage} /></blockquote>}
     {item.statement && <p className="text-base font-medium"><FormattedText text={item.statement} /></p>}
-    <div role="radiogroup" aria-label="Answer options" className="space-y-2">
-      {(item.options ?? []).map((option, index) => <label key={index} className={ROW}>
-        <input type="radio" name={`choice-${item.itemId}`} className="mt-1 size-4 accent-accent" checked={choice === index}
-          disabled={busy} onChange={() => setChoice(index)} />
-        <span><FormattedText text={option} /></span>
-      </label>)}
-    </div>
+    <ChoiceOptionGroup
+      options={options}
+      selectedValue={choice === null ? "" : options[choice]?.id ?? ""}
+      onSelect={(id) => setChoice(options.findIndex((option) => option.id === id))}
+      disabled={busy}
+    />
     <Button disabled={busy || choice === null} onClick={() => choice !== null && onSubmit({ answer: choice })}>Check answer</Button>
   </>;
 }
@@ -168,8 +169,8 @@ export function PracticeItemCard(props: FormProps) {
   return <div className="space-y-4">
     <div className="space-y-1">
       <p className="text-sm text-foreground-secondary">{item.instruction}</p>
-      <p className="text-base"><FormattedText text={item.prompt} /></p>
-      {item.context && <p className="text-sm text-foreground-secondary">Setting: {item.context}</p>}
+      <div className="min-w-0 text-base leading-relaxed text-foreground"><FormattedText text={item.prompt} block /></div>
+      {item.context && <p className="text-sm text-foreground-secondary">Setting: <FormattedText text={item.context} /></p>}
     </div>
     {item.responseType === "mc" && <Choice {...common} />}
     {item.responseType === "matching" && <Matching {...common} />}
