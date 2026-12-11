@@ -193,7 +193,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
         const reply = await post<SessionStart>({ cmd: "review_practice", skillChannel: review }, timeoutMs);
         if (!reply.ok) throw new Error(reply.code);
         const start = reply.data;
-        const next: Run = { mode: review, unitCode: "review", sessions: [{ channel: review, sessionId: start.sessionId }], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
+        learn([start]);
+        const next: Run = { mode: review, unitCode: "review", sessions: [{ channel: review, sessionId: start.sessionId }], sizes: [start.totalItems], index: 0, item: start.item, cursor: start.cursor, total: start.totalItems, offset: 0, grand: start.totalItems };
         setRun(next);
         if (start.done) await showSummary(next);
         else setPhase("item");
