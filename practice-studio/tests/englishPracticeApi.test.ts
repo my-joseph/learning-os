@@ -4,9 +4,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
 import { GET, POST } from "../src/app/api/english/practice/route";
+import { delayRoute } from "./helpers/lateCommit";
 
 const url = "http://localhost/api/english/practice";
 const UNIT = "ENG-T01-C01-U01";
+const HIDDEN_UNIT = "ENG-T01-C01-U02";
 const TYPED = "PRIVATE-TYPED-SENTINEL";
 // Names that only an answer reveal may carry. None may appear in any response before an answer.
 const KEY_NAMES = ["answerIndex", "answerText", "answerPairs", "acceptedAnswers", "acceptedOrders", "exampleAnswer", "explanation", "distractorTraps", "trapTag", "defaultTrapTag", "accepted", "caseSensitive"];
@@ -27,10 +29,17 @@ afterEach(() => {
   }
 });
 
-async function send(body: Record<string, unknown>) {
-  const response = await POST(new Request(url, {
+function requestInit(body: Record<string, unknown>): RequestInit {
+  return {
     method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", origin: "http://localhost" },
-  }));
+  };
+}
+
+async function send(body: Record<string, unknown>) {
+  return readResponse(await POST(new Request(url, requestInit(body))));
+}
+
+async function readResponse(response: Response) {
   assert.equal(response.headers.get("cache-control"), "no-store");
   const text = await response.text();
   return { status: response.status, text, data: JSON.parse(text) };
@@ -40,17 +49,7 @@ function assertKeyFree(text: string) {
   for (const name of KEY_NAMES) assert.ok(!text.includes(`"${name}"`), `response leaked ${name}`);
 }
 
-type Item = { itemId: string; responseType: string; left?: string[]; tokens?: string[]; rubric?: string[]; fields?: Array<{ key: string }> };
-function payloadFor(item: Item): Record<string, unknown> {
-  switch (item.responseType) {
-    case "mc": return { answer: 0 };
-    case "matching": return { answer: item.left!.map((_, i) => i) };
-    case "structured-fields": return { answer: Object.fromEntries(item.fields!.map((f) => [f.key, "x"])) };
-    case "ordering": return { answer: item.tokens!.map((_, i) => i) };
-    case "short-writing": return item.rubric ? { checks: item.rubric.map(() => true) } : { answer: "x" };
-    default: return { answer: "x" };
-  }
-}
+type Item = { itemId: string; responseType: string; rubric?: string[] };
 
 it("lists units with no keys and sends no-store on GET", async () => {
   const response = await GET();
@@ -58,11 +57,10 @@ it("lists units with no keys and sends no-store on GET", async () => {
   const text = await response.text();
   assertKeyFree(text);
   const { units } = JSON.parse(text);
-  assert.deepEqual(units.map((u: { unitCode: string }) => u.unitCode), [
-    "ENG-T01-C01-U01", "ENG-T01-C01-U02", "ENG-T01-C01-U04",
-    "ENG-T01-C02-U01", "ENG-T01-C02-U02", "ENG-T01-C02-U04",
-  ]);
   const listed = units.map((u: { unitCode: string }) => u.unitCode);
+  assert.ok(listed.includes(UNIT));
+  assert.ok(listed.includes("ENG-T01-C01-U04"));
+  assert.ok(!listed.includes(HIDDEN_UNIT));
   assert.ok(!listed.includes("ENG-T01-C02-U03") && !listed.includes("ENG-T01-C02-U05"));
   assert.ok(units.every((u: { selectableChannels: string[] }) => u.selectableChannels.join() === "reading,writing"));
 });
@@ -77,7 +75,11 @@ it("sends no answer key before an answer, in start, item or resume, and only a r
     assertKeyFree(resumed.text);
     const item = await send({ cmd: "item", sessionId: start.data.sessionId });
     assertKeyFree(item.text);
-    const answer = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: start.data.item.itemId, ...payloadFor(start.data.item) });
+    if (skillChannel === "reading") assert.equal(start.data.item.responseType, "mc");
+    const answer = await send({
+      cmd: "answer", sessionId: start.data.sessionId, itemId: start.data.item.itemId,
+      answer: skillChannel === "reading" ? 0 : TYPED,
+    });
     assert.equal(answer.status, 200);
     assert.ok("reveal" in answer.data && "explanation" in answer.data);
     assertKeyFree(JSON.stringify(answer.data.nextItem));
@@ -106,31 +108,50 @@ it("never accepts a today key or any unknown or learner-text field", async () =>
   }
 });
 
-it("records a guided check from ticks only and keeps the learner text out of every stored file", async () => {
-  let guided: { sessionId: string; item: Item } | null = null;
-  for (const unit of ["ENG-T01-C01-U01", "ENG-T01-C01-U02"]) {
+it("serves only single-box writing forms and keeps learner text out of responses and stored files", async () => {
+  const forms = new Set<string>();
+  for (const unit of [UNIT, "ENG-T01-C01-U04"]) {
     const start = await send({ cmd: "start", unitCode: unit, skillChannel: "writing" });
+    assert.equal(start.status, 200);
+    assert.ok(start.data.item);
+    assertKeyFree(start.text);
     let item: Item | null = start.data.item;
-    while (item && !guided) {
-      if (item.rubric) { guided = { sessionId: start.data.sessionId, item }; break; }
-      const next: { data: { nextItem: Item | null } } = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: item.itemId, ...payloadFor(item) });
+    for (let index = 0; index < start.data.totalItems; index++) {
+      assert.ok(item);
+      assert.ok(!("rubric" in item), "a guided writing item is not served");
+      assert.ok(["gap-fill", "short-writing"].includes(item.responseType), item.responseType);
+      forms.add(item.responseType);
+      const next = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: item.itemId, answer: TYPED });
+      assert.equal(next.status, 200);
+      assert.ok(!next.text.includes(TYPED));
+      assertKeyFree(JSON.stringify(next.data.nextItem));
+      assert.equal(next.data.done, index + 1 === start.data.totalItems);
       item = next.data.nextItem;
     }
-    if (guided) break;
+    assert.equal(item, null);
   }
-  assert.ok(guided, "a guided writing item is served");
-  const { sessionId, item } = guided!;
-  const wrong = await send({ cmd: "answer", sessionId, itemId: item.itemId, checks: [true] });
-  assert.equal(wrong.data.error, "bad_request");
-  const ok = await send({ cmd: "answer", sessionId, itemId: item.itemId, checks: item.rubric!.map(() => true) });
-  assert.equal(ok.data.outcome, "self_checked");
+  assert.deepEqual(forms, new Set(["gap-fill", "short-writing"]));
   for (const file of readdirSync(folder)) assert.ok(!readFileSync(path.join(folder, file), "utf8").includes(TYPED), file);
+});
+
+it("refuses to start a unit whose items are all hidden", async () => {
+  for (const body of [
+    { cmd: "start", unitCode: HIDDEN_UNIT, skillChannel: "reading" },
+    { cmd: "start", unitCode: HIDDEN_UNIT, skillChannel: "writing" },
+    { cmd: "start_combined", unitCode: HIDDEN_UNIT },
+  ]) {
+    const { status, data } = await send(body);
+    assert.deepEqual({ status, data }, { status: 409, data: { error: "channel_not_ready" } });
+  }
 });
 
 it("late commit: a retried answer returns the stored outcome and is not counted twice", async () => {
   const start = await send({ cmd: "start", unitCode: UNIT, skillChannel: "reading" });
   const body = { cmd: "answer", sessionId: start.data.sessionId, itemId: start.data.item.itemId, answer: 1 };
-  const first = await send(body); // the browser gave up waiting; the engine had already recorded it
+  const transport = delayRoute((input, init) => POST(new Request(input, init)));
+  void transport.fetch(url, requestInit(body));
+  const first = await readResponse(await transport.deliver()); // The original fetch still has no response.
+  assert.equal(first.status, 200);
   assert.equal(first.data.idempotentReplay, false);
   const retry = await send(body);
   assert.equal(retry.status, 200);
@@ -139,8 +160,7 @@ it("late commit: a retried answer returns the stored outcome and is not counted 
   const summary = await send({ cmd: "summary" });
   assert.equal(summary.data.totalAttempts, 1);
   assert.equal(retry.data.sessionSummary.answeredItems, 1);
-  // The next item cannot be answered out of order, and the retry did not move the cursor.
-  assert.equal(retry.data.cursor, 1);
+  assert.equal(retry.data.cursor, first.data.cursor);
 });
 
 it("returns unknown_session for a session that no longer exists, then still serves the saved counts", async () => {

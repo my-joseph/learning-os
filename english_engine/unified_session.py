@@ -20,6 +20,7 @@ import re
 import secrets
 import stat
 import sys
+from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -284,13 +285,20 @@ def _find_session(store: dict[str, Any], session_id: str) -> dict[str, Any]:
     raise BridgeError("unknown_session")
 
 
-def _load_bank_context() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]], list[dict[str, Any]]]:
+def _load_bank_context(
+    *, all_forms: bool = False
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, str]], list[dict[str, Any]]]:
+    """Archetypes, formats and the SERVED items (see ``unified_items.SERVED_RESPONSE_FORMS``).
+
+    ``all_forms=True`` returns every bank item; only ``start`` and ``start_combined`` use it, to tell a unit
+    with no servable item (``channel_not_ready``) from an unknown unit.
+    """
     archetypes = unified_items.load_chapter_archetypes()
     known_formats = archetype_vault.load_known_formats()
     items = unified_items.load_reading_bank(
         archetypes_by_key=archetypes, known_formats=known_formats
     ) + unified_items.load_writing_bank(archetypes_by_key=archetypes, known_formats=known_formats)
-    return archetypes, known_formats, items
+    return archetypes, known_formats, (items if all_forms else unified_items.served_only(items))
 
 
 def units(*, today: str | None = None) -> dict[str, Any]:
@@ -351,6 +359,17 @@ def _check_start_channel(skill_channel: Any, known_formats: dict[str, dict[str, 
     return skill_channel
 
 
+def _has_unanswered_hidden_item(session: dict[str, Any], served_ids: Collection[str]) -> bool:
+    return any(iid not in served_ids and iid not in session["answered"] for iid in session["itemIds"])
+
+
+def _resumable(existing: dict[str, Any] | None, day: str, served_ids: Collection[str]) -> bool:
+    """A same-day unfinished session is resumed, unless it still holds an unanswered item that is now hidden."""
+    if existing is None or existing["date"] != day or existing["cursor"] >= len(existing["itemIds"]):
+        return False
+    return not _has_unanswered_hidden_item(existing, served_ids)
+
+
 def _open_session(
     store: dict[str, Any],
     unit_code: str,
@@ -358,6 +377,7 @@ def _open_session(
     *,
     day: str,
     items: list[dict[str, Any]],
+    all_items: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], bool, bool]:
     """Resume today's unfinished session or create a new one in ``store`` (caller saves). Returns (session, resumed, created).
 
@@ -366,10 +386,11 @@ def _open_session(
     """
     channel_items = [it for it in items if it["unitCode"] == unit_code and it["skillChannel"] == skill_channel]
     if not channel_items:
-        raise BridgeError("channel_not_ready" if any(it["unitCode"] == unit_code for it in items) else "unknown_unit")
+        known = items if all_items is None else all_items
+        raise BridgeError("channel_not_ready" if any(it["unitCode"] == unit_code for it in known) else "unknown_unit")
     skey = f"{unit_code}:{skill_channel}"
     existing = store["sessions"].get(skey)
-    if existing is not None and existing["date"] == day and existing["cursor"] < len(existing["itemIds"]):
+    if _resumable(existing, day, {it["itemId"] for it in channel_items}):
         return existing, True, False
     existing_ids = {s["sessionId"] for s in store["sessions"].values()}
     while True:
@@ -440,9 +461,8 @@ def start(
 ) -> dict[str, Any]:
     """Start or resume today's reading or writing session for ``(unit_code, skill_channel)``.
 
-    ``fresh`` is validated but never discards an unfinished same-day session: that one is always
-    resumed, so a retried answer after a timeout still finds its session. A finished session is
-    replaced by a new one whether or not ``fresh`` is set.
+    An unfinished same-day session is resumed unless it still has an unanswered hidden item.
+    ``fresh`` is validated but does not affect whether the session is resumed.
     """
     day = _resolve_today(today)
     if type(fresh) is not bool:
@@ -450,7 +470,8 @@ def start(
     if not isinstance(unit_code, str):
         raise BridgeError("bad_request")
 
-    _archetypes, known_formats, items = _load_bank_context()
+    _archetypes, known_formats, all_items = _load_bank_context(all_forms=True)
+    items = unified_items.served_only(all_items)
     channel = _check_start_channel(skill_channel, known_formats)
     items_by_id = {it["itemId"]: it for it in items if it["unitCode"] == unit_code}
     sessions_path = unified_results._assert_in_english_dir(session_store_path())
@@ -458,7 +479,7 @@ def start(
     with progress_files.locked():
         unified_results.sweep_stale_temps(sessions_path.parent)
         store = load_session_store(sessions_path)
-        session, resumed, created = _open_session(store, unit_code, channel, day=day, items=items)
+        session, resumed, created = _open_session(store, unit_code, channel, day=day, items=items, all_items=all_items)
         if created:
             _save_session_store_unlocked(store, sessions_path)
     return _start_payload(session, resumed, items_by_id)
@@ -469,14 +490,17 @@ def start_combined(unit_code: Any, *, today: str | None = None, fresh: Any = Fal
     day = _resolve_today(today)
     if type(fresh) is not bool or not isinstance(unit_code, str):
         raise BridgeError("bad_request")
-    _archetypes, _known_formats, items = _load_bank_context()
+    _archetypes, _known_formats, all_items = _load_bank_context(all_forms=True)
+    items = unified_items.served_only(all_items)
     items_by_id = {it["itemId"]: it for it in items if it["unitCode"] == unit_code}
     sessions_path = unified_results._assert_in_english_dir(session_store_path())
 
     with progress_files.locked():
         unified_results.sweep_stale_temps(sessions_path.parent)
         store = load_session_store(sessions_path)
-        opened = {ch: _open_session(store, unit_code, ch, day=day, items=items) for ch in BRIDGE_CHANNELS}
+        opened = {
+            ch: _open_session(store, unit_code, ch, day=day, items=items, all_items=all_items) for ch in BRIDGE_CHANNELS
+        }
         if any(created for _s, _r, created in opened.values()):
             _save_session_store_unlocked(store, sessions_path)
     return {
@@ -610,7 +634,8 @@ def answer(
         if item_id not in session["itemIds"]:
             raise BridgeError("stale_item")
         target_item = items_by_id.get(item_id)
-        if target_item is None:
+        # A session that needs replacing cannot return a visible next item after every answer.
+        if target_item is None or _has_unanswered_hidden_item(session, items_by_id):
             raise BridgeError("stale_item")
 
         guided = unified_items.is_guided(target_item)
@@ -795,12 +820,12 @@ def summary(*, session_id: Any = None, today: str | None = None) -> dict[str, An
 def review_due(*, today: str | None = None) -> dict[str, Any]:
     """What is due today: counts per channel and the due rows (plain names, no answers, no item ids)."""
     day = _resolve_today(today)
-    archetypes = unified_items.load_chapter_archetypes()
+    archetypes, _known_formats, items = _load_bank_context()
     try:
         store = unified_review.load_store()
     except ValueError:
         raise CorruptStoreError(unified_review._CORRUPT) from None
-    return unified_review.due_report(store, archetypes, day)
+    return unified_review.due_report(store, archetypes, day, items=items)
 
 
 def wrong_list(*, unit_code: Any = None, today: str | None = None) -> dict[str, Any]:
@@ -808,12 +833,12 @@ def wrong_list(*, unit_code: Any = None, today: str | None = None) -> dict[str, 
     day = _resolve_today(today)
     if unit_code is not None and not (isinstance(unit_code, str) and _UNIT_CODE_RE.fullmatch(unit_code)):
         raise BridgeError("bad_request")
-    archetypes = unified_items.load_chapter_archetypes()
+    archetypes, _known_formats, items = _load_bank_context()
     try:
         store = unified_review.load_store()
     except ValueError:
         raise CorruptStoreError(unified_review._CORRUPT) from None
-    return unified_review.wrong_report(store, archetypes, day, unit_code=unit_code)
+    return unified_review.wrong_report(store, archetypes, day, unit_code=unit_code, items=items)
 
 
 def review_practice(skill_channel: Any, *, today: str | None = None, fresh: Any = False) -> dict[str, Any]:
@@ -841,7 +866,7 @@ def review_practice(skill_channel: Any, *, today: str | None = None, fresh: Any 
             raise CorruptStoreError(unified_review._CORRUPT) from None
         skey = f"{REVIEW_UNIT}:{channel}"
         existing = store["sessions"].get(skey)
-        if existing is not None and existing["date"] == day and existing["cursor"] < len(existing["itemIds"]):
+        if _resumable(existing, day, items_by_id):
             session, resumed, mode = existing, True, None
         else:
             existing_ids = {s["sessionId"] for s in store["sessions"].values()}
