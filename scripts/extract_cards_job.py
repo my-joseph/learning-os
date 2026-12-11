@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Generate worker extraction prompts from ``sources/_index/plan_<UNIT>.json`` and commit validated batches.
 
-Enables running source-card extraction on a worker model (Neon/Argon/Luna via
+Enables running source-card extraction on a Codex worker model (via
 ``tools/agents/run-worker.sh`` with ``DONE_FILE``) instead of spending Claude tokens reading
 raw source PDFs or PRG code repositories. Claude only reviews ``scripts.source_gap`` output afterwards.
 
@@ -319,7 +319,7 @@ def build_worker_prompt(
     sections = [
         f"# Source Core-Card Extraction Job — {unit_code} (Batch {batch_num}/{total_batches})",
         "",
-        "You are an extraction worker for LearningOS (run via `tools/agents/run-worker.sh` with `DONE_FILE`).",
+        "You are a Codex extraction worker for LearningOS (run via `tools/agents/run-worker.sh` with `DONE_FILE`).",
         intro,
         "with `math_engine.source_cores.validate_core_card`, append validated cards to the unit JSONL file, update",
         "the extraction ledger, and write `DONE_FILE`. Do NOT edit tracked repository files, do NOT commit/push,",

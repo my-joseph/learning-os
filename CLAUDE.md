@@ -36,6 +36,7 @@
 
 ## Workflow
 - Follow the canonical branch, PR, and merge policy in `rules/00_core.md` §10; `.githooks/` enforce the main-branch guard when enabled with `git config core.hooksPath .githooks`.
+- Start new `run-worker.sh` jobs and all their fallbacks through Codex. Follow [current worker routing](docs/agent_handoff.md#current-model-routing) for the pool cap, actual-model review and stop rules. OpenBot uses its existing role assignments.
 - Doc drift guards: `python -m scripts.doc_refs` checks doc/skill/rule paths, CLI flags, npm scripts, and skill names. The CI `doc-map` job uses `python -m scripts.doc_refs --changed origin/main` to check `docs/doc_map.json`, pilot rule facts in `docs/rule_facts.json`, and the `Rule change:` declaration in `PR_BODY`. The [PR declaration workflow](.github/workflows/pr-declaration.yml) adds `--declaration-only` to check just the top-level declaration and rule facts on PR open, edit, synchronize, and reopen. A PR body edit triggers that workflow alone. Every PR still needs a Pipeline Keeper verdict for its current head SHA. See [Rule changes and pipeline](docs/agent_handoff.md#rule-changes-and-pipeline).
 - Before calling work done: run the commands above that apply (lint/build/tests) and report failures honestly, separating pre-existing ones from new ones.
 - New drill/lab authoring: follow the relevant skill’s Notion sync step and task-specific instructions. From a worktree this works without copying `.env`: `notion_sync.client.load_env` reads the main checkout's `.env`.

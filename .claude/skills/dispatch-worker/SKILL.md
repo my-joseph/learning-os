@@ -1,6 +1,6 @@
 ---
 name: dispatch-worker
-description: Delegate implementation, content, and audit jobs to worker models (Luna/Sol/Hydrogen/Neon/Carbon) through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion. Current model routes: docs/agent_handoff.md#current-model-routing.
+description: Delegate implementation, content, and audit jobs to Codex worker models through tools/agents/run-worker.sh with isolated worktrees, bounded prompts, and tracked completion. Current model routes: docs/agent_handoff.md#current-model-routing.
 ---
 
 # Dispatch worker
@@ -27,21 +27,18 @@ From the main checkout run `git worktree add ../wt-<name> -b <branch> origin/mai
 
 ## 3. Start and track the worker
 
-- Pick the lightest capable model by sub-slice difficulty (learner policy, 2026-11-21):
-
-  Current model routes, the temporary Claude-only decision and the routes to restore: `docs/agent_handoff.md#current-model-routing`.
+- Pick the lightest capable Codex model. See [current routing](../../../docs/agent_handoff.md#current-model-routing).
 
   | Model | `MODELS` value | Use for |
   | :-- | :-- | :-- |
-  | GPT Luna (cheapest, own Codex quota) | `gpt-6-luna` | High-volume or simple work: card extraction, source download/registry, docs, specs naming exact files, small single-file fixes, simple tests, read-only audits. |
-  | GPT Sol (Codex pool) | `gpt-6.2-sol` | Medium coding and fixes when the agy pool is busy or out; second-opinion reviews of Gemini-authored PRs. |
-  | Gemini Hydrogen (everyday coding) | `gemini-4-hydrogen-high` | A feature or UI component across a few files, focused bug hunts, new scripts with tests. |
-  | Gemini Neon (hardest work) | `gemini-4-neon-high` | Architecture, multi-file refactors, cross-cutting bugs (scoring/save/sync parity), bugs other models failed on. |
-  | Gemini Carbon (deepest thinking, slow) | `gemini-4-carbon-high` | Escalation tier: root-cause of hard cross-system bugs (races, concurrency), architecture/interface design, security audits, independent high-risk PR reviews, long background runs; or when Neon failed twice. Plan with Carbon, then hand the implementation to Hydrogen. |
+  | GPT Luna | `gpt-6-luna` | Source batches, docs, simple fixes and tests, focused read-only audits. |
+  | GPT Sol | `gpt-6.2-sol` | Coding, UI, cross-cutting work and reviews that need greater capability. |
 
-  Default (learner, 2026-11-25): the agy pool drains fast — route to the Codex pool first (Sol for coding/UI, Luna for simple work); use agy (Hydrogen/Neon/Carbon) only when a job clearly needs it (hardest cross-cutting work or a high-risk independent review). For Codex UI jobs, list every acceptance point, require self-verification screenshots (desktop + phone, light + dark, saved under pilot/, never committed) with a ✅ per point in the PR body, and review the screenshots and key component diff before merging.
-  Quota pools (2026-11-24): Neon, Hydrogen and Carbon share ONE agy pool; Sol (gpt-6.2-sol) and Luna use the Codex pool. Argon is retired (weaker than Hydrogen, pricier than Neon) — do not route to it. Spread parallel jobs across pools. For an independent reviewer prefer a different model from the author (author Hydrogen/Neon -> reviewer Carbon for high-risk, Sol otherwise). When the agy pool is out, fall back to the Codex pool (Sol, then Luna); narrow the spec when dropping to Luna.
-- Set `MODELS` in fallback order, `MAX_SECS`, and `IDLE_AFTER_PR` as needed. The runner falls back on quota limits and on a CLI-level `Authentication required` (a line starting with it, from a run that failed within 60 s; log line `BLOCKED_AUTH <model>`). Do not relaunch on `BLOCKED_AUTH` or exit 77 (every model failed on auth; a CLI's own 77 is reported as 1): ask the learner to sign in. On exit, INT, TERM or HUP (SIGKILL cannot be caught) the runner saves uncommitted work (not untracked symlinks such as `.venv`) to the local-only ref `refs/wip/<branch>/<timestamp>`; recover with `git branch <name> <ref>` and prune old refs after the branch merges (`git for-each-ref refs/wip`, `git update-ref -d <ref>`). Model availability changes, so check memory/learner settings and do not hard-code one account. For continued work on a branch with an existing PR, use a large `IDLE_AFTER_PR` (for example `1500`) so a quiet log does not stop the worker early. An existing PR counts as done only after this run advances its PR head; a fresh branch counts as done when its PR appears.
+- The runner defaults to Sol then Luna. Set an explicit whitespace-separated `MODELS` list in fallback order if the job needs another order or a single capable model. Every entry must be in the table. Limit dispatch to <!-- rule-fact:max_concurrent_jobs_per_quota_pool -->3 simultaneous jobs per Codex quota pool, counting Sol and Luna together when they share a pool.
+- Reviewers use a different model from the builder who actually produced the artifact. Check the builder's handoff and per-attempt model log after any failover, exclude that model from every reviewer candidate, and record the actual review model when done. If no distinct capable Codex model is available for a runner review, stop and report it as blocked.
+- For UI jobs, list each acceptance point and require desktop and phone screenshots in light and dark mode under local `pilot/` storage. Require a ✅ per acceptance point in the PR body and review the screenshots and key component diff before merging.
+- Set `MAX_SECS` and `IDLE_AFTER_PR` as needed. The runner falls back on quota limits or a fast CLI-level `Authentication required` diagnostic. The same Codex provider serves every attempt. After a terminal failure or exhaustion, stop and report. Exit 77 means every candidate failed on auth. Ask the learner to sign in. A CLI's own 77 is reported as 1.
+- On exit, INT, TERM or HUP (SIGKILL cannot be caught), the runner saves uncommitted work to the local-only ref `refs/wip/<branch>/<timestamp>`, skipping untracked symlinks such as `.venv`. Recover with `git branch <name> <ref>` and prune old refs after the branch merges (`git for-each-ref refs/wip`, `git update-ref -d <ref>`). For a branch with an existing PR, use a large `IDLE_AFTER_PR` (for example `1500`) to allow quiet periods. An existing PR counts as done when this run advances its head. A fresh branch counts as done when its PR appears.
 - Read-only jobs set a unique absolute `DONE_FILE` for each job. Code jobs on a fresh branch complete when their PR exists; continued jobs complete after this run pushes a new commit to the existing PR.
 - For runner jobs that must survive the launching session, use the documented platform-supported detached launch, absolute prompt/log paths and a unique completion marker; record the process and monitor its exit, timeout and cleanup. Resolve relative paths before the runner changes directory.
 - On macOS, launch with: `MODELS=... nohup perl -MPOSIX -e 'setsid; exec @ARGV' "$MAIN"/tools/agents/run-worker.sh <wt> <branch> <absolute-prompt> <absolute-log> </dev/null >"<absolute-log>.runner" 2>&1 &`
