@@ -228,6 +228,8 @@
   ],
   "tools/agents/**": [
     "tools/agents/README.md",
+    "docs/agent_handoff.md",
+    "rules/00_core.md",
     ".claude/skills/dispatch-worker/SKILL.md"
   ],
   ".github/workflows/**": [
