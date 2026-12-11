@@ -438,6 +438,53 @@ it("question strip: every number opens in any order, Previous and Next move free
   assert.match(ui.el.textContent ?? "", /4 of 4 answered/);
 });
 
+it("a half-made answer of every form is kept for its question when the learner jumps away and back, and never sent", async () => {
+  const typed = { ...gap, skillChannel: "reading", itemId: "i_00000000000000c1" };
+  const fields = { ...base, itemId: "i_00000000000000c2", formatId: "writing-transfer-record-to-form", skillChannel: "reading", responseType: "structured-fields", prompt: "Copy",
+    sourceText: "Record text", fields: [{ key: "firstName", label: "First name" }, { key: "code", label: "Code" }] };
+  const matching = { ...base, itemId: "i_00000000000000c3", formatId: "grammar-question-reply-match", skillChannel: "reading", responseType: "matching", prompt: "Match",
+    left: ["Q one", "Q two"], right: ["Reply B", "Reply A"] };
+  const ordering = { ...order, skillChannel: "reading", itemId: "i_00000000000000c4" };
+  const items = [typed, mc(2), fields, matching, ordering];
+  const { calls } = freeSession(items);
+  const ui = await mount();
+  await ui.flush();
+  const open = async (n: number) => { await act(async () => byLabel(ui, `Question ${n}`)!.click()); await ui.flush(); };
+  const typedBox = () => ui.el.querySelector("#typed-answer") as HTMLInputElement;
+  const labelled = (id: string) => ui.el.querySelector(`#${id}`) as HTMLInputElement;
+
+  await ui.type(typedBox(), "fro");                      // Q1 typed
+  await open(2); assert.equal(heading(ui), "Question 2 of 5");
+  await ui.radio("B two");                                // Q2 choice
+  await open(3);
+  await ui.type(labelled("field-firstName"), "Mei");      // Q3 fields (one of two filled)
+  await open(4);
+  await act(async () => { const sel = labelled("match-1") as unknown as HTMLSelectElement; sel.value = "0"; sel.dispatchEvent(new dom.window.Event("change", { bubbles: true })); });
+  await open(5);
+  await ui.click("Brazil.");                              // Q5 ordering: one word placed
+  await open(1);
+
+  assert.equal(typedBox().value, "fro", "typed text is back");
+  await open(2);
+  assert.equal((ui.el.querySelector('input[type="radio"]:checked') as HTMLInputElement | null)?.closest("label")?.textContent?.trim(), "B two", "the choice is back");
+  await open(3);
+  assert.equal(labelled("field-firstName").value, "Mei", "field values are back");
+  assert.equal(labelled("field-code").value, "");
+  await open(4);
+  assert.equal((labelled("match-1") as unknown as HTMLSelectElement).value, "0", "the match pick is back");
+  assert.equal((labelled("match-0") as unknown as HTMLSelectElement).value, "");
+  await open(5);
+  assert.match(ui.el.querySelector('ol[aria-label="Your sentence"]')?.textContent ?? "", /Brazil\./, "the placed word is back");
+  assert.equal(calls.filter((c) => c.body?.cmd === "answer").length, 0, "nothing was sent while moving around");
+
+  // answering sends only the answer; the other half-made drafts never go to the server
+  await open(1);
+  await ui.click("Check answer");
+  const sent = calls.filter((c) => c.body?.cmd === "answer");
+  assert.deepEqual(sent.map((c) => c.body), [{ cmd: "answer", sessionId: SESSION_R, itemId: typed.itemId, answer: "fro" }]);
+  assert.equal(calls.some((c) => c.body?.cmd !== "answer" && /Mei|Brazil|fro/.test(JSON.stringify(c.body))), false, "drafts stay on the page");
+});
+
 it("after a reload the answered questions stay answered and the first unanswered one opens", async () => {
   const items = [mc(1), mc(2), mc(3)];
   freeSession(items, [mc(1).itemId, mc(3).itemId]);
