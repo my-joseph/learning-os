@@ -71,9 +71,11 @@ export async function POST(request: Request) {
     if (typeof unitCode !== "string" || !UNIT.test(unitCode)) return bad();
     return call({ cmd, unitCode });
   }
-  if (cmd === "item" && onlyKeys(body, ["cmd", "sessionId"])) {
+  if (cmd === "item" && onlyKeys(body, ["cmd", "sessionId", "itemId"])) {
     if (typeof sessionId !== "string" || !SESSION.test(sessionId)) return bad();
-    return call({ cmd, sessionId });
+    if (itemId === undefined) return call({ cmd, sessionId });
+    if (typeof itemId !== "string" || !ITEM.test(itemId)) return bad();
+    return call({ cmd, sessionId, itemId });
   }
   if (cmd === "summary" && onlyKeys(body, ["cmd", "sessionId"])) {
     if (sessionId === undefined) return call({ cmd });

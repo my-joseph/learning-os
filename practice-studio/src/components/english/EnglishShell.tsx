@@ -13,7 +13,6 @@ import { buildEnglishSearchEntries, buildEnglishTree, ENGLISH_PINNED, englishRow
 import { isEnglishHref, saveLastEnglishHref } from "@/lib/english/lastOpened";
 import { parsePracticeParams, saveLastPractice } from "@/lib/english/practiceTarget";
 import { useEnglishTreeData } from "@/hooks/useEnglishTree";
-import { applyDemoTree, useDemoConfig } from "@/lib/english/demoTree";
 import { useSubjectHrefs } from "@/hooks/useSubjectHrefs";
 import { useTheme } from "@/hooks/useTheme";
 import { ListRow } from "@/components/ui/ListRow";
@@ -216,8 +215,7 @@ function EnglishShellFrame({ children }: { children: React.ReactNode }) {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const router = useRouter();
   const data = useEnglishTreeData();
-  const demo = useDemoConfig();
-  const tree = useMemo(() => applyDemoTree(buildEnglishTree(data.catalog, data.units, currentRowId), demo), [data.catalog, data.units, currentRowId, demo]);
+  const tree = useMemo(() => buildEnglishTree(data.catalog, data.units, currentRowId), [data.catalog, data.units, currentRowId]);
   const searchEntries = useMemo(() => buildEnglishSearchEntries(tree), [tree]);
   // The same search as Math: the shared trigger in the sidebar, Cmd/Ctrl K, and the shared palette.
   const [searchOpen, setSearchOpen] = useState(false);

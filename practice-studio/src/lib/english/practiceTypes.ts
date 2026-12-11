@@ -49,6 +49,19 @@ export interface SessionStart {
   done: boolean;
   resumed: boolean;
   item: PublicItem | null;
+  /** Free navigation: the session's item ids in order and the ids already answered. Absent on an engine that serves one question at a time. */
+  itemIds?: string[];
+  answeredIds?: string[];
+}
+
+/** The reply to `item`: the question asked for (by itemId) or the first unanswered one. */
+export interface ItemReply {
+  item: PublicItem | null;
+  cursor: number;
+  totalItems: number;
+  done: boolean;
+  itemIds?: string[];
+  answeredIds?: string[];
 }
 
 export interface AnswerResult {
