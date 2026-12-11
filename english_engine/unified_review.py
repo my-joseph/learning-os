@@ -257,8 +257,20 @@ def servable_entries(
     archetypes_by_key: dict[str, dict[str, Any]],
     *,
     channels: tuple[str, ...] = ("reading", "writing"),
+    items: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Entries whose archetype is still ``reviewed``, unit matches, trap is still registered, channel allowed."""
+    """Entries whose archetype is still ``reviewed``, unit matches, trap is still registered, channel allowed.
+
+    With ``items`` (the SERVED items), an entry also needs at least one graded, non-guided served item in its
+    unit x archetype x channel; entries with none are left out of counts and lists (they stay in the store).
+    """
+    available = (
+        None
+        if items is None
+        else {
+            (it["unitCode"], it["archetypeKey"], it["skillChannel"]) for it in items if not unified_items.is_guided(it)
+        }
+    )
     out: list[dict[str, Any]] = []
     for entry in store["entries"]:
         arch = archetypes_by_key.get(entry["archetypeKey"])
@@ -268,6 +280,8 @@ def servable_entries(
             continue
         traps = {ep.get("trapTag") for ep in arch.get("errorPatterns", []) if isinstance(ep, dict)}
         if entry["trapTag"] not in traps:
+            continue
+        if available is not None and (entry["unitCode"], entry["archetypeKey"], entry["skillChannel"]) not in available:
             continue
         out.append(entry)
     return out
@@ -302,8 +316,14 @@ def public_row(entry: dict[str, Any], archetypes_by_key: dict[str, dict[str, Any
     }
 
 
-def due_report(store: dict[str, Any], archetypes_by_key: dict[str, dict[str, Any]], day: str) -> dict[str, Any]:
-    due = rank([e for e in servable_entries(store, archetypes_by_key) if is_due(e, day)])
+def due_report(
+    store: dict[str, Any],
+    archetypes_by_key: dict[str, dict[str, Any]],
+    day: str,
+    *,
+    items: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    due = rank([e for e in servable_entries(store, archetypes_by_key, items=items) if is_due(e, day)])
     by_channel = {ch: 0 for ch in ("reading", "writing")}
     for e in due:
         by_channel[e["skillChannel"]] += 1
@@ -321,8 +341,9 @@ def wrong_report(
     day: str,
     *,
     unit_code: str | None = None,
+    items: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    pool = servable_entries(store, archetypes_by_key)
+    pool = servable_entries(store, archetypes_by_key, items=items)
     if unit_code is not None:
         pool = [e for e in pool if e["unitCode"] == unit_code]
     ranked = rank(pool)
@@ -364,7 +385,7 @@ def select_review_items(
     because the bank has none and the channel is checked by the caller. Items whose traps include the
     entry's ``trapTag`` come first.
     """
-    candidates = [e for e in servable_entries(store, archetypes_by_key, channels=(channel,))]
+    candidates = [e for e in servable_entries(store, archetypes_by_key, channels=(channel,), items=items)]
     if not candidates:
         return "none", []
     due = rank([e for e in candidates if is_due(e, day)])

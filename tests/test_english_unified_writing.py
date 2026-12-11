@@ -554,25 +554,19 @@ def test_cli_ignores_the_client_clock_and_runs_a_writing_round_trip(tmp_path):
     units = json.loads(call({"cmd": "units"}).stdout)
     assert units["today"] == date.today().isoformat()
 
-    start = call({"cmd": "start", "unitCode": "ENG-T01-C01-U02", "skillChannel": "writing"})
+    # The subprocess runs with the default served forms (typed answers only), so no guided item appears here.
+    start = call({"cmd": "start", "unitCode": "ENG-T01-C01-U04", "skillChannel": "writing"})
     assert start.returncode == 0
     data = json.loads(start.stdout)
     sid, cur = data["sessionId"], data["item"]
     bank = _bank()
-    raw = bank[cur["itemId"]]
-    while not unified_items.is_guided(raw):
+    while cur is not None:
+        raw = bank[cur["itemId"]]
+        assert not unified_items.is_guided(raw)
         res = call({"cmd": "answer", "sessionId": sid, "itemId": cur["itemId"], **_right(raw, cur)})
         assert res.returncode == 0 and res.stderr == ""
         assert json.loads(res.stdout)["outcome"] == "correct"
         cur = json.loads(res.stdout)["nextItem"]
-        raw = bank[cur["itemId"]]
-    # text sent to a guided item fails with no echo anywhere
-    leak = call({"cmd": "answer", "sessionId": sid, "itemId": cur["itemId"], "answer": SENTINEL})
-    assert leak.returncode == 2
-    assert SENTINEL not in leak.stdout and SENTINEL not in leak.stderr
-    assert json.loads(leak.stdout) == {"error": "bad_request"}
-    res = call({"cmd": "answer", "sessionId": sid, "itemId": cur["itemId"], **_right(raw, cur)})
-    assert res.returncode == 0 and json.loads(res.stdout)["outcome"] == "self_checked"
     combo = call({"cmd": "start_combined", "unitCode": "ENG-T01-C01-U04"})
     assert combo.returncode == 0
     assert set(json.loads(combo.stdout)["sessions"]) == {"reading", "writing"}

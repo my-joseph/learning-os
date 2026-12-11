@@ -778,7 +778,8 @@ def test_subprocess_cli_bridge(tmp_path):
         )
 
     # units -> 0
-    expected_units = {it["unitCode"] for it in unified_items.load_reading_bank()}
+    expected_units = {it["unitCode"] for it in unified_items.load_reading_bank() if it["responseType"] == "mc"}
+    # (the subprocess runs with the default served forms; reading serves only mc)
     res_units = call_cli(json.dumps({"cmd": "units"}))
     assert res_units.returncode == 0
     assert res_units.stderr == ""
