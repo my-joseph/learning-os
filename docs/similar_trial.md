@@ -10,6 +10,8 @@ Authors can use `python -m math_engine.variant_bank --instance-template A B D C`
 
 In the usual `--add` draft, an instance entry contains only `parameterInstance`. Within it, supply `parent` and a `parameters` object with the four integer values. The bank computes the item and its provenance. Use `--sources-dir` to select the local source cache when needed. The batch is saved only after uniqueness, leak, quality, distractor provenance and originality checks pass. Missing originality data requires the full authoring workflow. On an ordinary draft entry, provide `parentDrillId` and `parentProblemId`. The `--check` command requires both fields when the canonical Git base supplies no legacy evidence. This applies to external banks. With `--add` you can instead supply `parentProblem: "DRILL/QID"` and the bank writes both fields. A new, changed or removed story requires a fresh independent context verdict and review.
 
+New typed MTH Similars, including generated parameter instances, use the same temporary reading check as new drill items. Support is checked on the instance's own answer. The bank saves only the version marker when supported. See [the authoring rule](../rules/07_problem_generation.md#math-answer-reading-for-new-items).
+
 ## Linking legacy banks
 
 Run `python -m math_engine.variant_bank --link-parents <UNIT|all>` for an ID-only preview. Add `--apply` to write unique links and record ambiguous variant IDs with their candidate drill problem IDs in the main checkout's `pilot/jobs/similar-ambiguous.json`. Only active variants participate in the migration. Entries with no current candidate are listed as orphans.

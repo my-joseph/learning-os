@@ -100,6 +100,14 @@ Use the [token reference](design/system.md) for the light and dark values. Get l
 - Studio opens and saves only source files listed for the drill in its server-side manifest. **Run Tests** reads the saved file from the current problem's manifest. An inline exercise can still submit its answer as code. Absolute, parent-relative, percent-encoded, and symlinked workspace selections are rejected. A missing valid source can still be materialized on open.
 - **Labs**: same as Programming; the horizontal stepper shows each milestone's name, with a filled emerald check once every layer passes.
 
+### Math answer reading
+
+On a typed Math drill question or Similar with `readingPractice: "v1"`, Studio shows an optional English wording field below the primary answer in the drill workspace and Daily Review. The learner can submit the Math answer without filling in the second field. Legacy questions without the marker keep the original answer area.
+
+`POST /api/math-reading` accepts only `mathInput` and `reading`. The bounded check compares the structure of the expression as entered, preserving grouping and operand order without evaluating it. For example, “Three plus five” and “The sum of three and five” both match `3+5`, while “eight” and “five plus three” do not. A standalone number or `i` can also be read. An unsupported expression or phrasing gets separate feedback from a mismatch. The reply gives a status without supplying any expected wording or answer key.
+
+The wording check consumes no Math attempt and does not affect score, help, unlocks or review. It writes neither input nor result to progress or Notion, and never logs either input. The PRG answer flow is unchanged.
+
 ## Practice evidence
 
 Studio autosave accepts problem drafts, mistake and revisit notes, the marked step, and the manual status preference for the canonical drill or lab. Explicit learner actions record help, skip, retry, mistake tags, and capped self-scores on the server. The answer checker and test runners persist their own results. The PRG rubric verdict still comes from the review-record workflow. Pending notes and answers are flushed on page hide, unload and unmount through the same ordered save queue (the in-flight save finishes first so the newest document lands last; `keepalive` only when the body is under 60 KB, otherwise a normal POST; a document that fails with a 5xx or network error is kept and retried per drill with backoff (up to 5 retries, then a visible save error), a 4xx is permanent: it is reported once and never retried, a failing drill never blocks saving another, an older snapshot is never posted or retried after a newer one for the same drill (per-drill sequence), and a hide or unmount re-sends any document held in backoff), and before a question switch, a drill load or a Similar open, so the last typed text always reaches disk; Similar notes are capped at 20,000 characters.
