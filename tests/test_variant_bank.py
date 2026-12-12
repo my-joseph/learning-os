@@ -195,10 +195,24 @@ def test_add_variants_appends_next_id_and_rejects_duplicate(tmp_path: Path, monk
             },
         ],
     }
+    checked = []
+    original_round_trip = ai_drill_ingest.verify_reading_round_trip
+
+    def record_round_trip(value):
+        checked.append(value)
+        return original_round_trip(value)
+
+    monkeypatch.setattr(ai_drill_ingest, "verify_reading_round_trip", record_round_trip)
     updated = variant_bank.add_variants(
         {"unitCode": "MTH-T01-C04", "variants": [fresh]},
         variants_dir=str(variants_dir),
     )
+    assert checked == ["2/3"]
+    assert updated["variants"][-1]["answerSpec"] == fresh["answerSpec"]
+    assert updated["variants"][-1]["readingPractice"] == "v1"
+    assert updated["variants"][:-1] == seed_bank["variants"]
+    assert "two divided by three" not in json.dumps(updated)
+
     assert len(updated["variants"]) == initial_count + 1
     assert updated["variants"][-1]["parentDrillId"] == "DRL-MTH-T01-C04-01"
     assert updated["variants"][-1]["parentProblemId"] == "Q01"

@@ -17,6 +17,7 @@ import {
   PlainAnswerField,
 } from "@/components/workspace/PlainAnswerField";
 import type { MathLiveInputHandle } from "@/components/math/MathLiveInput";
+import { MathReadingField } from "@/components/math/MathReadingField";
 import { MathPalette } from "@/components/math/MathPalette";
 import { ChoiceResultStatus } from "@/lib/answerFeedback";
 import {
@@ -51,6 +52,7 @@ export interface MathAnswerAreaHandle {
 
 export interface MathAnswerAreaProps {
   itemKey: string;
+  mathReadingKey?: string;
   ariaLabel: string;
   value: string;
   answerSpec: AnswerSpec;
@@ -84,6 +86,7 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
   function MathAnswerArea(
     {
       itemKey,
+      mathReadingKey,
       ariaLabel,
       value,
       answerSpec,
@@ -136,6 +139,8 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
 
     const isMathLiveSupported = isMathLiveSupportedAnswerSpec(answerSpec);
     const useMathLive = !isChoice && isMathLiveSupported && inputMode === "math";
+    const supportsMathReading = !isChoice && !hasLineChoice &&
+      (answerSpec.type === "number" || answerSpec.type === "expression" || answerSpec.type === "complex");
 
     useEffect(() => {
       if (!autoFocusOnMount || !inputModeLoaded || isChoice) return;
@@ -160,6 +165,13 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
       [unitCode, drillTitle, prompt, inputHint]
     );
 
+    const getPlainText = useCallback(
+      () => useMathLive
+        ? mathLiveRef.current?.getPlainText() ?? value
+        : answerInputRef.current?.value ?? value,
+      [useMathLive, value]
+    );
+
     useImperativeHandle(
       ref,
       () => ({
@@ -179,8 +191,7 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
           answerInputRef.current?.focus();
           answerInputRef.current?.select();
         },
-        getPlainText: () =>
-          useMathLive ? mathLiveRef.current?.getPlainText() ?? value : value,
+        getPlainText,
         isPanelOpen: () => panelOpen,
         closePanel: () => {
           setPanelOpen(false);
@@ -189,7 +200,7 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
           }
         },
       }),
-      [panelOpen, useMathLive, value]
+      [getPlainText, panelOpen, useMathLive]
     );
 
     const handleInputModeChange = (nextMode: MathInputMode) => {
@@ -330,6 +341,10 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
               disabled={isChecking || locked}
             />
           </div>
+        )}
+
+        {mathReadingKey && supportsMathReading && (
+          <MathReadingField key={mathReadingKey} mathValue={value} getPlainText={getPlainText} />
         )}
 
         {!isChoice && !isMathLiveSupported && (

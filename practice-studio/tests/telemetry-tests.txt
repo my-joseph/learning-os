@@ -16,6 +16,8 @@ tests/progress.test.ts
 tests/mathText.test.ts
 tests/rendererTokenParity.test.ts
 tests/mathInput.test.tsx
+tests/mathReading.test.tsx
+--test tests/mathReadingApi.test.ts
 tests/mathPalette.test.tsx
 tests/figureLayout.test.ts
 tests/reviewGuard.test.ts

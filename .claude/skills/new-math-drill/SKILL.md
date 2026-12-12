@@ -82,6 +82,8 @@ Per problem, the rules that fail most often:
 
 Also set `id` (`Q01`…), `level`, `archetype`, `archetypeKey`, `context`, `category`, `answerSpec`, `answerPlain`, `answerDisplay`, `commonTrapTag`, `references: ["<UNIT>"]`.
 
+Leave `readingPractice` out of hand-written drafts and templates. For new typed MTH items the engine checks a temporary English reading during `--check` and ingest and writes the public `readingPractice: "v1"` marker only for supported items. Fix a reported round-trip mismatch before ingest. Keep reading phrases out of draft JSON, review reports and saved items. See [the authoring rule](../../../rules/07_problem_generation.md#math-answer-reading-for-new-items).
+
 ## 5. Blind solve (`rules/07` §4 V2)
 
 Do it for every L3+ problem (L3+ cannot pass step 6 without it). Use **one** subagent for all of them at once; give it only the prompts (no answers, no `level`) and `rules/06` §2.3, tell it to write its results as JSON to `scratch/reviews/<draft-name>-blind.json` and reply only `done`. Wait for that reply; do not poll with short timers or spawn a second solver while it runs. For each prompt ask for (1) the final answer, (2) whether the prompt is ambiguous, (3) the six demand tags of its own solution (`setup`, `strategy`, `check`, `task`, `reverse`, `steps`, using the values in §2.3; do not ask it for a level); if it tags `check: edge`, it must name what the check ruled out (`edgeRejected`), or else tag `none`, and (4) what a typical wrong answer would be. Then:

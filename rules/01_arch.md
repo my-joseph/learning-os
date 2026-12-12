@@ -99,6 +99,8 @@ The scoring rule is specified authoritatively in [`docs/studio_design.md`](../do
 - Self-score may only lower an automatic score; it cannot raise a wrong/skipped result.
 - Marking a diverged step adds a note only and does not change the score.
 
+**Math answer reading.** A typed Math drill question or Similar with explicit public `readingPractice: "v1"` may show an optional English wording field below the primary answer. The learner can leave it blank and submit Math as usual. A wording check is read-only and does not count as an attempt, score, help, or evidence for Steps or review. Neither input from the wording check is retained in progress, logs, or Notion. PRG follows its existing scoring and answer workflow.
+
 When wording here and the named scoring rule differ, use the authoritative scoring rule and update this summary in the same documentation change.
 
 ### 8. Spaced Review Properties & Intervals

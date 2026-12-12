@@ -86,6 +86,12 @@ For observed distractor-provenance failures and authoring rules, see `docs/lesso
 - `[code]` **Carried-forward cards & real `laterUnit` codes**: `math_engine.source_cores.load_core_cards(unit)` also returns cards stored in other units' JSONL files whose `laterUnit == unit` or `units` contains `unit` (deduped by `id`, marked `carriedFrom`), and `scripts.source_gap` reports them as current cards. `validate_core_card` validates `laterUnit` against `id_map.json` unit/chapter codes (warns and rejects unknown codes unless prefixed `"UNMAPPED:"`); remap legacy tags with `python -m scripts.source_cores_retag <file> [--apply]`.
 - `[code]` + `[manual]` **Post-ingest Similar coverage** — `ai_drill_ingest` prints a non-blocking warning for uncovered parent problems. Optionally run `python -m math_engine.variant_bank --coverage <drill.json>` to see which problems have no Similar; none is required.
 
+### Math answer reading for new items
+
+During draft checking and ingest of a new MTH item (including new Similars), the authoring gate uses the runtime reading engine to generate an English reading of the typed answer and check it back against the same structure. This check is bounded and the draft check writes nothing. A round-trip mismatch fails the gate. Unsupported items ship without the capability, and an explicit unsupported capability or unknown version fails validation. Ingest persists only the public `readingPractice: "v1"` marker for supported items. Keep the generated reading out of drafts, saved items, public payloads and logs. The marker contains no answer key and leaves the existing answer redaction rules in force.
+
+Existing items without the marker remain valid and omit the optional field. The feature change does not retrofit old drills. Apply the capability to the 20 items in `MTH-T01-C13` separately after the feature merges.
+
 ## 5. Test drills and Notion
 - `[code]` The generator itself never calls Notion; it writes the local file with `syncedToNotionAt: null`. Once tests pass, the authoring pipeline immediately syncs the pristine record to Notion via `python -m notion_sync.drill_sync` (or `python -m notion_sync.lab_sync` for project labs) per the applicable authoring skill and task instructions. Practice results are synced later from Practice Studio or `npm run submit`.
 - A throwaway drill (telemetry or UI testing) is never synced and is deleted after the test. Use `NOTION_DRY_RUN=1` for any sync code run during testing.

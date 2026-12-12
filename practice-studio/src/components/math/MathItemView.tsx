@@ -40,6 +40,7 @@ export interface MathItemViewProps {
   problem: Problem;
   header: React.ReactNode;
   unitCode?: string;
+  mathReadingScope?: string;
   drillTitle?: string;
   mistakeTags: MistakeTag[];
   isLastQuestion?: boolean;
@@ -101,6 +102,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       problem,
       header,
       unitCode,
+      mathReadingScope,
       drillTitle,
       mistakeTags,
       isLastQuestion = false,
@@ -160,6 +162,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
     const [showHint, setShowHint] = useState(false);
     const [showSolution, setShowSolution] = useState(() => shouldAutoReveal(problem));
     const [isChecking, setIsChecking] = useState(false);
+    const [mathReadingReset, setMathReadingReset] = useState(0);
     // Equation set-up (display + plain-text) is hidden until the learner asks for it or finishes the problem.
     const [showSetup, setShowSetup] = useState(() => shouldAutoReveal(problem));
     const [lockedStepsNotice, setLockedStepsNotice] = useState(false);
@@ -343,6 +346,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
       [isChoice, unlockChoiceRetry, showSolution, hasCorrectAttempt, hasAttempt, isVariant, problem.id, problem.steps, stepsError, onSolutionRevealed, onRetrySteps]
     );
 
+    const readingEnabled = mathReadingScope && problem.readingPractice === "v1";
     const hasSetupContent = Boolean(problem.display || (problem.plainText && !isChoice));
 
     return (
@@ -367,6 +371,9 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
           <MathAnswerArea
             ref={answerAreaRef}
             itemKey={problem.id}
+            mathReadingKey={readingEnabled ? JSON.stringify([
+              mathReadingScope, problem.id, problem.state.cycleStartedAt, mathReadingReset,
+            ]) : undefined}
             ariaLabel={ariaLabel ?? `Answer for question ${problem.id}`}
             value={problem.state.userInput}
             answerSpec={problem.answerSpec}
@@ -467,6 +474,7 @@ export const MathItemView = forwardRef<MathItemViewHandle, MathItemViewProps>(
               setLockedStepsNotice(false);
               resetChoiceState();
             };
+            if (readingEnabled) setMathReadingReset((reset) => reset + 1);
             const result = onReset();
             if (result && typeof (result as Promise<unknown>).then === "function") {
               void (result as Promise<boolean | void>).then((ok) => {

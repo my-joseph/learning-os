@@ -120,6 +120,7 @@ def test_add_records_own_certificate_and_rechecks_saved_instance(parent_kind, wo
         "note": f"parameter instance of {parent_id}, invariants certified",
     }
     assert "blindSolve" not in child and "review" not in child
+    assert child["readingPractice"] == "v1"
     assert (child["parentDrillId"], child["parentProblemId"]) == (DRILL, "Q01")
     assert variant_bank.check_variant_bank(saved, check_originality=True, sources_dir=str(cached_sources)) == []
 

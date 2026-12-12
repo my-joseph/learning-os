@@ -31,6 +31,7 @@ PARENT_METADATA = {
     "blindSolve",
     "fingerprint",
     "qualityGates",
+    "readingPractice",
     "levelLabel",
     "verificationLevel",
     "references",

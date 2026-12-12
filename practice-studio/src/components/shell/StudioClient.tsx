@@ -464,6 +464,7 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 <>
                   {reviewContext}
                   <MathWorkspaceComponent
+                  enableMathReading
                   key={prob.id}
                   frameless
                   problem={prob}

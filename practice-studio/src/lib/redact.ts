@@ -840,6 +840,7 @@ export function redactProblem(
   for (const field of ALWAYS_STRIPPED_PROBLEM_FIELDS) {
     delete raw[field];
   }
+  if (problem.readingPractice !== "v1") delete raw.readingPractice;
 
   if (!canRevealDisplay(effectiveState)) {
     delete raw.display;
@@ -1056,6 +1057,7 @@ export function redactVariantForTry(
     ...(redacted.figure ? { figure: redacted.figure as Problem["figure"] } : {}),
     ...(redacted.visual ? { visual: redacted.visual as Problem["visual"] } : {}),
     answerSpec: (redacted.answerSpec as AnswerSpec) || { type: "number" },
+    ...(redacted.readingPractice === "v1" ? { readingPractice: "v1" } : {}),
     ...(typeof redacted.inputHint === "string" ? { inputHint: redacted.inputHint } : {}),
     ...(typeof redacted.placeholder === "string" ? { placeholder: redacted.placeholder } : {}),
     hasSetup: Boolean(redacted.hasSetup),

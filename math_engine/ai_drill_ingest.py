@@ -36,6 +36,7 @@ from math_engine.answer_check import (
     safe_parse,
     to_expr,
 )
+from math_engine.answer_reading import READING_PRACTICE_VERSION, verify_reading_round_trip
 from math_engine.answer_spec_registry import validate_answer_spec
 from math_engine.bridge import BRIDGE_SCOPE, BRIDGE_TITLE, validate_bridge_problem
 from math_engine.bridge import MIN_BRIDGE_UNITS as MIN_BRIDGE_UNITS
@@ -2519,6 +2520,31 @@ def check_math_period_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]
     )
 
 
+def _prepare_answer_reading(prob: Dict[str, Any], unit_code: str, *, enable: bool = False) -> None:
+    """Validate explicit opt-in, or mark a supported new Math item after a transient round-trip."""
+    declared = "readingPractice" in prob
+    if not (declared or enable):
+        return
+    if declared and prob["readingPractice"] != READING_PRACTICE_VERSION:
+        raise AiContractError(f"[{prob['id']}] Unsupported readingPractice version.")
+
+    spec = prob.get("answerSpec") or {}
+    value = spec.get("value")
+    status = "unsupported"
+    if (
+        unit_code.startswith("MTH-")
+        and spec.get("type") in ("number", "expression", "complex")
+        and type(value) in (str, int, float)
+    ):
+        status = verify_reading_round_trip(str(value))
+    if status == "mismatch":
+        raise AiContractError(f"[{prob['id']}] Canonical English answer reading failed its round-trip.")
+    if status == "match":
+        prob["readingPractice"] = READING_PRACTICE_VERSION
+    elif declared:
+        raise AiContractError(f"[{prob['id']}] This answer does not support readingPractice.")
+
+
 def _run_problem_gates(
     prob: Dict[str, Any],
     archetypes: List[Dict[str, Any]],
@@ -2536,6 +2562,7 @@ def _run_problem_gates(
     bank_unit: Optional[str] = None,
     l2_baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
     certified_instance: bool = False,
+    check_answer_reading: bool = False,
 ) -> None:
     """Run vault/review and figure/verification gates in order.
 
@@ -2581,6 +2608,7 @@ def _run_problem_gates(
         if enforce_math_period:
             validate_math_period(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=math_period_baseline)
         verify_problem(prob, rules=rules)
+        _prepare_answer_reading(prob, unit_code, enable=check_answer_reading)
     except Exception as exc:  # noqa: BLE001 - checks report each gate failure
         if errors is None:
             raise
@@ -2600,6 +2628,7 @@ def check_ai_drill(
     allow_l2_baseline: bool = False,
     allow_step_detail_baseline: bool = False,
     allow_math_period_baseline: bool = False,
+    check_answer_reading: bool = True,
 ) -> List[str]:
     """Run every ingest gate on a draft WITHOUT saving it or touching the vault.
 
@@ -2638,6 +2667,7 @@ def check_ai_drill(
             step_detail_baseline=step_baseline,
             math_period_baseline=math_period_baseline,
             l2_baseline=l2_baseline,
+            check_answer_reading=check_answer_reading,
         )
     try:
         check_gate_g3_set(checked, rules=rules or QUALITY_RULES)
@@ -2962,7 +2992,9 @@ def ingest_ai_drill(
         ingest_core.set_problem_defaults(prob, idx)
         if step_errors := list(_step_math_errors(prob)):
             raise AiContractError("\n".join(step_errors))
-        _run_problem_gates(prob, vault_archs, unit_code, active_rules, prepare_for_ingest=prepare)
+        _run_problem_gates(
+            prob, vault_archs, unit_code, active_rules, prepare_for_ingest=prepare, check_answer_reading=True
+        )
 
     # G3: no two problems in the drill share a structural fingerprint.
     check_gate_g3_set(problems, rules=active_rules)
@@ -3123,6 +3155,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             problems_found = check_ai_drill(
                 drill_data,
                 check_step_math=not is_saved,
+                check_answer_reading=not is_saved,
                 allow_l2_baseline=is_saved,
                 allow_step_detail_baseline=is_saved and not args.strict_steps,
                 allow_math_period_baseline=is_saved,

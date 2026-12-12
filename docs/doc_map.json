@@ -18,6 +18,18 @@
     "CLAUDE.md",
     "docs/studio_design.md"
   ],
+  "math_engine/answer_reading.py": [
+    "rules/07_problem_generation.md",
+    ".claude/skills/new-math-drill/SKILL.md",
+    "docs/studio_design.md"
+  ],
+  "practice-studio/src/components/math/MathReadingField.tsx": [
+    "docs/studio_design.md"
+  ],
+  "practice-studio/src/app/api/math-reading/**": [
+    "rules/01_arch.md",
+    "docs/studio_design.md"
+  ],
   "math_engine/ai_drill_ingest.py": [
     ".claude/skills/new-math-drill/SKILL.md",
     "rules/07_problem_generation.md"
