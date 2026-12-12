@@ -1387,7 +1387,7 @@
         "tolerance": 0
       },
       "answerPlain": "7046000",
-      "answerDisplay": "7{,}046{,}000",
+      "answerDisplay": "7046000",
       "inputHint": "Enter a number",
       "checkpointHint": "Compare your result with what the prompt asks for.",
       "commonTrapTag": "c13-direction-reversed-trap",
