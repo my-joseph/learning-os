@@ -52,6 +52,8 @@ English language-vault archetypes use the [archetype layer](english_archetypes.m
 
 Supported new typed Math drills and Similars get the `readingPractice: "v1"` marker from ingest after a temporary reading round-trip. Authoring jobs omit the marker and do not save sample readings. Studio checks the learner’s wording separately from scoring and progress. See the [authoring rule](../rules/07_problem_generation.md#math-answer-reading-for-new-items) and [Studio behavior](studio_design.md#math-answer-reading).
 
+English **New word** drafts stay editable in the browser until the learner chooses **Save word**. Only a confirmed Notion write clears that local draft. Use the [Studio capture rule](english_word_fluency.md#add-a-word-from-practice-studio).
+
 ### Models and workers
 
 <a id="current-model-routing"></a>

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 8 * 1024;
 const TEXT_LIMITS = { word: 120, meaningTh: 300, sentence: 500, useFor: 300, metIn: 300, originalLine: 500, note: 500 };
 const FIELDS = new Set([...Object.keys(TEXT_LIMITS), "pos", "source", "status", "allowDuplicate"]);
-const STATUSES = new Set(["New word", "Learning", "Pending review", "Draft"]);
+const STATUSES = new Set(["New word", "Learning", "Pending review"]);
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const error = (code: keyof typeof VOCAB_BRIDGE_STATUS) => json({ error: code }, VOCAB_BRIDGE_STATUS[code]);
