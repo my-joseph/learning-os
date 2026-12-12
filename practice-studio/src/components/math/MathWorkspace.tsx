@@ -40,6 +40,7 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 export interface MathWorkspaceProps {
   problem: Problem;
   drillId?: string;
+  enableMathReading?: boolean;
   index: number;
   totalQuestions?: number;
   unitCode?: string;
@@ -95,6 +96,7 @@ export interface MathWorkspaceProps {
 export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   problem,
   drillId,
+  enableMathReading = false,
   index,
   totalQuestions,
   unitCode,
@@ -146,6 +148,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   frameless = false,
 }) => {
   const questionNumber = index + 1;
+  const mathReadingEnabled = enableMathReading && drillId?.startsWith("DRL-MTH-");
   const cardRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const originalItemRef = useRef<MathItemViewHandle | null>(null);
@@ -181,6 +184,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
     activeSimilarTab,
     activeSimilarToken,
     activeSimilarProblem,
+    activeSimilarGeneration,
     isLoadingActiveTab,
     activeTabError,
     showingExample,
@@ -566,6 +570,10 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                         key={activeSimilarTab.token}
                         ref={similarItemRef}
                         problem={activeSimilarProblem}
+                        mathReadingScope={mathReadingEnabled ? JSON.stringify([
+                          drillId, problem.id, problem.state.cycleStartedAt,
+                          activeSimilarTab.token, activeSimilarGeneration,
+                        ]) : undefined}
                         header={
                           <div className="flex items-center justify-between gap-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
                             <div className="min-w-0 truncate">
@@ -652,6 +660,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
                     <MathItemView
                       ref={originalItemRef}
                       problem={problem}
+                      mathReadingScope={mathReadingEnabled ? drillId : undefined}
                       header={questionHeader}
                       unitCode={unitCode}
                       drillTitle={drillTitle}

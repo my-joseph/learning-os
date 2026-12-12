@@ -144,6 +144,7 @@ function buildSimilarProblem(
     figure: variant.figure,
     visual: variant.visual,
     answerSpec: variant.answerSpec,
+    readingPractice: variant.readingPractice,
     inputHint: variant.inputHint,
     placeholder: variant.placeholder,
     checkpointHint: "",
@@ -2449,6 +2450,7 @@ export function useSimilarTabs({
     activeSimilarTab,
     activeSimilarToken,
     activeSimilarProblem,
+    activeSimilarGeneration: activeSimilarToken ? variantGenerations.current[activeSimilarToken] : undefined,
     isLoadingActiveTab: Boolean(
       activeSimilarToken && loadingTabToken === activeSimilarToken
     ),

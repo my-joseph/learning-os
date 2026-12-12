@@ -394,6 +394,8 @@ export type EngineeringCompetency =
 
 export interface Problem {
   id: string;
+  /** Public opt-in for optional English wording practice. */
+  readingPractice?: "v1";
   variantId?: string;
   sourceArchetype?: string;
   archetypeKey?: string;
@@ -612,6 +614,7 @@ export interface DrillListItem {
 }
 
 export interface RedactedVariant {
+  readingPractice?: Problem["readingPractice"];
   /** Opaque per-problem handle (e.g. "vk3m9x2"), never the bank variantId or archetype name. */
   token: string;
   id: string;
