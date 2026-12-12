@@ -238,6 +238,38 @@ it("shows editable local drafts immediately and across reopen without fetching",
   } finally { await t.cleanup(); }
 });
 
+it("blocks both saves from a stale editor and lets the latest draft be reopened", async () => {
+  const t = await mount(() => reply(200, SUCCESS));
+  try {
+    await t.click("New word");
+    await t.type("Word", "glimbar");
+    await t.click("Save as draft");
+    await t.click("Edit draft: glimbar");
+    await t.type("Meaning", "stale edit");
+
+    const key = "english.new-word-drafts.v1";
+    const newer = JSON.parse(t.window.localStorage.getItem(key)!);
+    newer[0].form.word = "quelmix";
+    newer[0].form.meaningTh = "newer edit";
+    const saved = JSON.stringify(newer);
+    t.window.localStorage.setItem(key, saved);
+
+    for (const action of ["Save as draft", "Save word"]) {
+      await t.click(action);
+      assert.match(t.dialog()?.textContent ?? "", /This draft changed in another tab/);
+      assert.equal(t.field("Meaning").value, "stale edit");
+      assert.equal(t.window.localStorage.getItem(key), saved);
+      assert.equal(t.calls.length, 0);
+    }
+    await t.click("Edit draft: quelmix");
+    assert.equal(t.field("Meaning").value, "newer edit");
+    await t.click("Save word");
+    assert.equal(t.calls.length, 1);
+    assert.equal(t.calls[0].word, "quelmix");
+    assert.equal(t.calls[0].meaningTh, "newer edit");
+  } finally { await t.cleanup(); }
+});
+
 it("keeps a local draft after a dry run and removes it after confirmed Notion partial save", async () => {
   for (const partial of [false, true]) {
     const t = await mount(() => partial

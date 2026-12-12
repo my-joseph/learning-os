@@ -45,7 +45,7 @@ const MESSAGES: Record<string, string> = {
   local_unavailable: "Could not access My words. Check the local snapshot folder and try again.",
   corrupt_bank: "Could not read the local snapshot. Run a vocabulary sync before trying again.",
   local_save_failed: "Could not update the local snapshot. Check the snapshot folder and try again.",
-  draft_changed: "This draft changed in another tab. Reopen New word before editing it.",
+  draft_changed: "This draft changed in another tab. Open its latest version from Local drafts.",
   draft_storage_failed: "Could not save this draft in this browser. Check browser storage and try again.",
   invalid_pos: "Choose a word type from the buttons.",
   invalid_status: "Choose a status from the buttons.",
@@ -137,14 +137,20 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
   const [result, setResult] = useState<NewWordResult | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [drafts, setDrafts] = useState<DraftRecord[]>([]);
-  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  const waitingForConfirmation = drafts.some((draft) => draft.id === editingDraftId && draft.awaitingConfirmation);
+  const [editingDraft, setEditingDraft] = useState<DraftRecord | null>(null);
+  const editingDraftId = editingDraft?.id;
+  const waitingForConfirmation = editingDraft?.awaitingConfirmation === true;
 
-  function updateDrafts(update: (current: DraftRecord[]) => DraftRecord[]) {
+  function updateDrafts(update: (current: DraftRecord[]) => DraftRecord[] | null) {
     try {
       const current = readDrafts();
       if (current === null) throw new Error("Invalid draft storage");
       const next = update(current);
+      if (next === null) {
+        setDrafts(current);
+        setProblem("draft_changed");
+        return false;
+      }
       window.localStorage.setItem(DRAFTS_KEY, JSON.stringify(next));
       setDrafts(next);
       return true;
@@ -154,10 +160,13 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
     }
   }
 
-  function replaceDraft(draft: DraftRecord) {
+  function writeDraft(expected: DraftRecord | null, next: DraftRecord | null) {
+    const id = expected?.id ?? next?.id;
     return updateDrafts((items) => {
-      const index = items.findIndex((item) => item.id === draft.id);
-      return index < 0 ? [...items, draft] : items.map((item) => item.id === draft.id ? draft : item);
+      const current = items.find((item) => item.id === id) ?? null;
+      if (JSON.stringify(current) !== JSON.stringify(expected)) return null;
+      if (next === null) return items.filter((item) => item.id !== id);
+      return current === null ? [...items, next] : items.map((item) => item.id === id ? next : item);
     });
   }
 
@@ -173,7 +182,7 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
     setProblem(null);
     setResult(null);
     setDraftSaved(false);
-    setEditingDraftId(null);
+    setEditingDraft(null);
   }
 
   function changeOpen(next: boolean) {
@@ -207,26 +216,22 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
       return;
     }
 
-    const current = editingDraftId ? readDrafts()?.find((draft) => draft.id === editingDraftId) : undefined;
-    if (editingDraftId && !current) {
-      setProblem("draft_changed");
-      return;
-    }
     const draftForm = { ...form, word };
     if (asDraft) {
       const id = editingDraftId ?? globalThis.crypto.randomUUID();
-      if (replaceDraft({ ...current, id, form: draftForm })) {
+      if (writeDraft(editingDraft, { ...editingDraft, id, form: draftForm })) {
         reset();
         setDraftSaved(true);
         wordRef.current?.focus();
       }
       return;
     }
-    if (current?.awaitingConfirmation) {
-      setDrafts(readDrafts() ?? []);
-      return;
+    if (editingDraft?.awaitingConfirmation) return;
+    const submittedDraft = editingDraft && { ...editingDraft, form: draftForm, awaitingConfirmation: true };
+    if (submittedDraft) {
+      if (!writeDraft(editingDraft, submittedDraft)) return;
+      setEditingDraft(submittedDraft);
     }
-    if (current && !replaceDraft({ ...current, form: draftForm, awaitingConfirmation: true })) return;
 
     pending.current = true;
     setSaving(true);
@@ -256,14 +261,16 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
       setSaving(false);
     }
 
-    if (current) {
+    if (error) setProblem(error);
+    if (submittedDraft) {
       if (saved?.notionSynced || error === "partial") {
-        updateDrafts((items) => items.filter((item) => item.id !== current.id));
+        writeDraft(submittedDraft, null);
+        if (error === "partial") setProblem(error);
       } else if (saved || KNOWN_SAVE_FAILURES.has(error ?? "")) {
-        replaceDraft({ ...current, form: draftForm, awaitingConfirmation: false });
+        const retryDraft = { ...submittedDraft, awaitingConfirmation: false };
+        if (writeDraft(submittedDraft, retryDraft)) setEditingDraft(retryDraft);
       }
     }
-    if (error) setProblem(error);
     if (saved) {
       setResult(saved);
       onAdded?.(saved);
@@ -271,8 +278,12 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
   }
 
   function allowRetry() {
-    const current = readDrafts()?.find((draft) => draft.id === editingDraftId);
-    if (current?.awaitingConfirmation && replaceDraft({ ...current, awaitingConfirmation: false })) setProblem(null);
+    if (!editingDraft?.awaitingConfirmation) return;
+    const retryDraft = { ...editingDraft, awaitingConfirmation: false };
+    if (writeDraft(editingDraft, retryDraft)) {
+      setEditingDraft(retryDraft);
+      setProblem(null);
+    }
   }
 
   const wordError = problem === "empty_word";
@@ -317,7 +328,7 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
               aria-label={`Edit draft: ${draft.form.word}`} disabled={saving || partial}
               onClick={() => {
                 setForm(draft.form);
-                setEditingDraftId(draft.id);
+                setEditingDraft(draft);
                 setDraftSaved(false);
                 setProblem(null);
                 wordRef.current?.focus();
