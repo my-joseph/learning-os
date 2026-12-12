@@ -497,8 +497,9 @@ def check_variant_bank(
     allow_math_period_baseline: bool = False,
     variants_dir: Optional[str] = None,
     stored_variants: Optional[List[Dict[str, Any]]] = None,
+    prepare_readings_for_save: bool = False,
 ) -> List[str]:
-    """Run every single-problem ingest gate + variant uniqueness checks on ``bank_doc``."""
+    """Check a bank; the add path may mark reading-ready items in its candidate copy."""
     errors: List[str] = []
     if not isinstance(bank_doc, dict):
         return ["Variant bank document must be a JSON object."]
@@ -626,7 +627,10 @@ def check_variant_bank(
             math_period_baseline=math_period_baseline,
             l2_baseline=l2_baseline,
             certified_instance=certified,
+            check_answer_reading=not unchanged,
         )
+        if prepare_readings_for_save and not unchanged and "readingPractice" in prob:
+            original["readingPractice"] = prob["readingPractice"]
         errors.extend(check_variant_uniqueness(prob, drill_items + accepted))
         # Include failed variants when checking later entries for duplicates.
         accepted.append((pid, prob))
@@ -775,6 +779,7 @@ def add_variants(
         variants_dir=variants_dir,
         allow_step_detail_baseline=True,
         allow_math_period_baseline=True,
+        prepare_readings_for_save=True,
     )
     instances = [p for p in newly_added if "parameterInstance" in p]
     for prepared in newly_added:

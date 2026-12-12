@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import pytest
 
@@ -134,6 +135,16 @@ class TestAiDrillIngest(unittest.TestCase):
                 ],
             }
 
+            with patch.object(ingest, "verify_reading_round_trip", return_value="mismatch") as reading:
+                errors = ingest.check_ai_drill(sample_drill)
+                self.assertEqual(errors, ["[Q01] Canonical English answer reading failed its round-trip."])
+                self.assertEqual(ingest.check_ai_drill(sample_drill, check_answer_reading=False), [])
+                with self.assertRaisesRegex(AiContractError, "Canonical English answer reading failed"):
+                    ingest_ai_drill(sample_drill, data_root=tmp_dir)
+                self.assertEqual(reading.call_count, 2)
+                self.assertNotIn("readingPractice", sample_drill["problems"][0])
+                self.assertEqual(os.listdir(tmp_dir), [])
+
             saved_doc = ingest_ai_drill(sample_drill, data_root=tmp_dir)
             self.assertEqual(saved_doc["drillId"], "DRL-MTH-T01-C06-TEST-99")
             self.assertEqual(saved_doc["sourceAttribution"]["publisher"], "OpenStax")
@@ -149,6 +160,11 @@ class TestAiDrillIngest(unittest.TestCase):
             )
             saved_file = os.path.join(tmp_dir, "MTH-T01-C06", "DRL-MTH-T01-C06-TEST-99.json")
             self.assertTrue(os.path.exists(saved_file))
+            with open(saved_file, encoding="utf-8") as handle:
+                saved = json.load(handle)
+            self.assertEqual(saved["problems"][0]["answerSpec"], {"type": "number", "value": "60"})
+            self.assertEqual(saved["problems"][0]["readingPractice"], "v1")
+            self.assertNotIn("sixty", json.dumps(saved))
 
     def test_ingest_rejects_spoilers(self):
         """G4 Zero-Leak rejects problems where inputHint leaks the answer."""
