@@ -13,8 +13,30 @@ import { statusTone, warningTone } from "@/lib/statusTone";
 const POS = ["Noun", "Verb", "Adjective", "Adverb", "Phrase", "Preposition", "Conjunction"];
 const SOURCES = ["Movies", "Physics", "Coding"];
 const STATUSES = ["New word", "Learning", "Pending review"];
-const DRAFT = "Draft";
+const DRAFTS_KEY = "english.new-word-drafts.v1";
 const EMPTY = { word: "", pos: [] as string[], meaningTh: "", sentence: "", useFor: "", metIn: "", originalLine: "", note: "", source: "", status: "New word" };
+type DraftRecord = { id: string; form: typeof EMPTY; awaitingConfirmation?: boolean };
+
+const KNOWN_SAVE_FAILURES = new Set([
+  "bad_request", "empty_word", "invalid_pos", "invalid_source", "invalid_status",
+  "duplicate_word", "missing_notion_token", "notion_rejected", "local_unavailable", "corrupt_bank", "local_save_failed",
+]);
+
+function readDrafts(): DraftRecord[] | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFTS_KEY);
+    if (raw === null) return [];
+    const saved: unknown = JSON.parse(raw);
+    return Array.isArray(saved) && saved.every((item) =>
+      item && typeof item.id === "string" && item.form &&
+      Object.keys(EMPTY).every((key) => key === "pos"
+        ? Array.isArray(item.form.pos) && item.form.pos.every((pos: unknown) => typeof pos === "string")
+        : typeof item.form[key] === "string")
+    ) ? saved : null;
+  } catch {
+    return null;
+  }
+}
 const MESSAGES: Record<string, string> = {
   missing_notion_token: "Set up the Notion connection, then try again.",
   notion_rejected: "Notion rejected the save. Check access to the Vocabulary database, then try again.",
@@ -23,6 +45,8 @@ const MESSAGES: Record<string, string> = {
   local_unavailable: "Could not access My words. Check the local snapshot folder and try again.",
   corrupt_bank: "Could not read the local snapshot. Run a vocabulary sync before trying again.",
   local_save_failed: "Could not update the local snapshot. Check the snapshot folder and try again.",
+  draft_changed: "This draft changed in another tab. Reopen New word before editing it.",
+  draft_storage_failed: "Could not save this draft in this browser. Check browser storage and try again.",
   invalid_pos: "Choose a word type from the buttons.",
   invalid_status: "Choose a status from the buttons.",
   bad_request: "Check the field lengths and remove unsupported characters, then try again.",
@@ -111,10 +135,35 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<NewWordResult | null>(null);
-  const [draftMode, setDraftMode] = useState(false); // the last save was "Save as draft"; also used by "Add anyway"
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [drafts, setDrafts] = useState<DraftRecord[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const waitingForConfirmation = drafts.some((draft) => draft.id === editingDraftId && draft.awaitingConfirmation);
+
+  function updateDrafts(update: (current: DraftRecord[]) => DraftRecord[]) {
+    try {
+      const current = readDrafts();
+      if (current === null) throw new Error("Invalid draft storage");
+      const next = update(current);
+      window.localStorage.setItem(DRAFTS_KEY, JSON.stringify(next));
+      setDrafts(next);
+      return true;
+    } catch {
+      setProblem("draft_storage_failed");
+      return false;
+    }
+  }
+
+  function replaceDraft(draft: DraftRecord) {
+    return updateDrafts((items) => {
+      const index = items.findIndex((item) => item.id === draft.id);
+      return index < 0 ? [...items, draft] : items.map((item) => item.id === draft.id ? draft : item);
+    });
+  }
 
   function change<K extends keyof typeof EMPTY>(key: K, value: typeof EMPTY[K]) {
     setForm((previous) => ({ ...previous, [key]: value }));
+    setDraftSaved(false);
     setProblem(null);
   }
 
@@ -123,12 +172,18 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
     setDetails(false);
     setProblem(null);
     setResult(null);
-    setDraftMode(false);
+    setDraftSaved(false);
+    setEditingDraftId(null);
   }
 
   function changeOpen(next: boolean) {
     if (pending.current) return;
-    if (next) reset();
+    if (next) {
+      reset();
+      const stored = readDrafts();
+      setDrafts(stored ?? []);
+      if (stored === null) setProblem("draft_storage_failed");
+    }
     setOpen(next);
     onOpenChange?.(next);
   }
@@ -152,18 +207,39 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
       return;
     }
 
+    const current = editingDraftId ? readDrafts()?.find((draft) => draft.id === editingDraftId) : undefined;
+    if (editingDraftId && !current) {
+      setProblem("draft_changed");
+      return;
+    }
+    const draftForm = { ...form, word };
+    if (asDraft) {
+      const id = editingDraftId ?? globalThis.crypto.randomUUID();
+      if (replaceDraft({ ...current, id, form: draftForm })) {
+        reset();
+        setDraftSaved(true);
+        wordRef.current?.focus();
+      }
+      return;
+    }
+    if (current?.awaitingConfirmation) {
+      setDrafts(readDrafts() ?? []);
+      return;
+    }
+    if (current && !replaceDraft({ ...current, form: draftForm, awaitingConfirmation: true })) return;
+
     pending.current = true;
-    setDraftMode(asDraft);
     setSaving(true);
     setProblem(null);
     let saved: NewWordResult | undefined;
+    let error: string | null = null;
     try {
       const singleLine = (value: string) => value.replace(/\r?\n/g, " ");
       const response = await fetch("/api/english/vocab", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form, word, allowDuplicate, ...(asDraft ? { status: DRAFT } : {}), sentence: singleLine(form.sentence),
+          ...draftForm, allowDuplicate, sentence: singleLine(form.sentence),
           originalLine: singleLine(form.originalLine), note: singleLine(form.note),
         }),
       });
@@ -171,18 +247,32 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
       if (response.ok && data.ok === true) {
         saved = data;
       } else {
-        setProblem(data.error === "local_save_failed" && data.notionSynced === true ? "partial" : data.error ?? "unavailable");
+        error = data.error === "local_save_failed" && data.notionSynced === true ? "partial" : data.error ?? "unavailable";
       }
     } catch {
-      setProblem("unavailable");
+      error = "unavailable";
     } finally {
       pending.current = false;
       setSaving(false);
     }
+
+    if (current) {
+      if (saved?.notionSynced || error === "partial") {
+        updateDrafts((items) => items.filter((item) => item.id !== current.id));
+      } else if (saved || KNOWN_SAVE_FAILURES.has(error ?? "")) {
+        replaceDraft({ ...current, form: draftForm, awaitingConfirmation: false });
+      }
+    }
+    if (error) setProblem(error);
     if (saved) {
       setResult(saved);
       onAdded?.(saved);
     }
+  }
+
+  function allowRetry() {
+    const current = readDrafts()?.find((draft) => draft.id === editingDraftId);
+    if (current?.awaitingConfirmation && replaceDraft({ ...current, awaitingConfirmation: false })) setProblem(null);
   }
 
   const wordError = problem === "empty_word";
@@ -205,15 +295,10 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
         <div role="status" className="space-y-space-1">
           <p className={cn("flex items-start gap-space-2 text-sm font-semibold", statusTone.correct.text)}>
             <Check aria-hidden="true" className="size-4 shrink-0" />
-            {draftMode && result.notionSynced ? "Saved as a draft."
-              : result.notionSynced && result.localSynced ? "Saved to Notion and synced to My words."
-                : result.localSynced ? "Saved to the pilot snapshot." : "Validation passed. Dry run made no changes."}
+            {result.notionSynced && result.localSynced ? "Saved to Notion and synced to My words."
+              : result.localSynced ? "Saved to the pilot snapshot." : "Validation passed. Dry run made no changes."}
           </p>
-          <p className="text-sm text-foreground-secondary">{draftMode
-            ? result.notionSynced
-              ? "Finish it in Notion (Drafts view) to add it to practice. It will not appear in practice until finished."
-              : "It is a draft, so it will not appear in practice."
-            : result.playableInMyWords
+          <p className="text-sm text-foreground-secondary">{result.playableInMyWords
               ? "This entry has enough detail for a recall prompt."
               : "Add a use or an example sentence to help build recall prompts."}</p>
         </div>
@@ -222,7 +307,24 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
           <Button type="button" className={PRIMARY} onClick={() => changeOpen(false)}>Done</Button>
         </div>
       </div> : <form noValidate className="mt-space-5 space-y-space-4" aria-busy={saving}
-        onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        onSubmit={(event) => event.preventDefault()}>
+        {drafts.length > 0 && <section aria-label="Local drafts" className="rounded-lg border border-border bg-surface-raised p-space-3">
+          <p className="text-sm font-semibold">Local drafts</p>
+          <p className="text-xs text-foreground-secondary">Saved in this browser only. Not synced to Notion.</p>
+          <ul className="mt-space-2 grid gap-space-2">{drafts.map((draft) => <li key={draft.id} className="flex items-center justify-between gap-space-2 text-sm">
+            <span className="min-w-0 break-words">{draft.form.word}</span>
+            <Button type="button" variant="outline" size="sm" className={OUTLINE}
+              aria-label={`Edit draft: ${draft.form.word}`} disabled={saving || partial}
+              onClick={() => {
+                setForm(draft.form);
+                setEditingDraftId(draft.id);
+                setDraftSaved(false);
+                setProblem(null);
+                wordRef.current?.focus();
+              }}>Edit</Button>
+          </li>)}</ul>
+        </section>}
+        {draftSaved && <p role="status" className="text-sm text-foreground-secondary">Saved as a local draft.</p>}
         <fieldset disabled={saving || partial} className="grid min-w-0 gap-space-3">
           <label className={LABEL}>Word
             <Input ref={wordRef} autoFocus required className={FIELD} maxLength={120} value={form.word}
@@ -280,32 +382,32 @@ export function NewWordDialog({ trigger, onAdded, onOpenChange }: AddedProps & {
           <AlertTriangle aria-hidden="true" className={cn("size-4 shrink-0", warningTone.text)} />
           <p>{partial ? <>Saved to Notion, but the local snapshot could not be updated. Run <code>python -m english_engine.vocab_bank sync</code> to bring the word into My words.</>
             : duplicate ? "This word already exists with the same part of speech."
-              : Object.hasOwn(MESSAGES, problem) ? MESSAGES[problem] : (draftMode ? "Could not confirm the save. Check Notion (Drafts view) before trying again." : "Could not confirm the save. Check My words or Notion before trying again.")}</p>
+              : Object.hasOwn(MESSAGES, problem) ? MESSAGES[problem] : "Could not confirm the save. Check My words or Notion before trying again."}</p>
         </div>}
+        {waitingForConfirmation && !saving && !partial && <p role="status" className="text-sm text-foreground-secondary">
+          A previous save may have reached Notion. Check there before trying again.
+        </p>}
         <div className="flex flex-wrap justify-end gap-space-2">
           {partial ? <Button type="button" className={PRIMARY} onClick={() => changeOpen(false)}>Done</Button>
-            : duplicate ? <Button type="button" className={PRIMARY} onClick={() => void save(true, draftMode)}>Add anyway</Button>
-              : <>
+            : <>
                 <Button type="button" variant="outline" disabled={saving} className={OUTLINE}
-                  aria-label={saving && draftMode ? "Saving draft..." : "Save as draft"}
-                  onClick={() => void save(false, true)}>
-                  <span className="grid justify-items-center">
-                    <span className={cn("col-start-1 row-start-1", saving && draftMode && "invisible")} aria-hidden={saving && draftMode}>Save as draft</span>
-                    <span className={cn("col-start-1 row-start-1 flex items-center gap-space-2", !(saving && draftMode) && "invisible")} aria-hidden={!(saving && draftMode)}>
-                      <Loader2 aria-hidden="true" className={cn("size-4", saving && draftMode && "animate-spin motion-reduce:animate-none")} />
-                      Saving draft...
-                    </span>
-                  </span>
-                </Button>
-                <Button type="submit" disabled={saving} className={PRIMARY} aria-label={saving && !draftMode ? "Saving to Notion..." : "Save word"}>
-                  <span className="grid justify-items-center">
-                    <span className={cn("col-start-1 row-start-1", saving && !draftMode && "invisible")} aria-hidden={saving && !draftMode}>Save word</span>
-                    <span className={cn("col-start-1 row-start-1 flex items-center gap-space-2", !(saving && !draftMode) && "invisible")} aria-hidden={!(saving && !draftMode)}>
-                      <Loader2 aria-hidden="true" className={cn("size-4", saving && !draftMode && "animate-spin motion-reduce:animate-none")} />
-                      Saving to Notion...
-                    </span>
-                  </span>
-                </Button>
+                  onClick={() => void save(false, true)}>Save as draft</Button>
+                {waitingForConfirmation && !saving
+                  ? <Button type="button" variant="outline" className={OUTLINE} onClick={allowRetry}>
+                      Not in Notion
+                    </Button>
+                  : duplicate
+                    ? <Button type="button" className={PRIMARY} onClick={() => void save(true)}>Add anyway</Button>
+                    : <Button type="button" disabled={saving} className={PRIMARY} onClick={() => void save()}
+                        aria-label={saving ? "Saving to Notion..." : "Save word"}>
+                        <span className="grid justify-items-center">
+                          <span className={cn("col-start-1 row-start-1", saving && "invisible")} aria-hidden={saving}>Save word</span>
+                          <span className={cn("col-start-1 row-start-1 flex items-center gap-space-2", !saving && "invisible")} aria-hidden={!saving}>
+                            <Loader2 aria-hidden="true" className={cn("size-4", saving && "animate-spin motion-reduce:animate-none")} />
+                            Saving to Notion...
+                          </span>
+                        </span>
+                      </Button>}
               </>}
         </div>
       </form>}

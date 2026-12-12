@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
+import { delayRoute } from "./helpers/lateCommit";
 import type { NewWordResult } from "../src/components/english/NewWordDialog";
 
 const SUCCESS: NewWordResult = { ok: true, notionSynced: true, localSynced: true, playableInMyWords: true };
@@ -143,7 +144,7 @@ it("offers sync recovery and blocks resubmission after a partial save", async ()
     await t.type("Word", "glimbar");
     await t.click("Save word");
     assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /Saved to Notion.*vocab_bank sync/);
-    assert.equal(t.dialog()?.querySelector('button[type="submit"]'), null);
+    assert.equal(t.dialog()?.querySelector('button[aria-label="Save word"]'), null);
     assert.equal(t.added.length, 0);
     await t.click("Done");
     assert.equal(t.dialog(), null);
@@ -189,108 +190,122 @@ it("refreshes the My words plan immediately and keeps the empty-state dialog ope
   } finally { await t.cleanup(); }
 });
 
-it("saves a draft with only a word, keeps typed fields, and says it is not in practice yet", async () => {
-  const t = await mount(() => reply(200, { ...SUCCESS, playableInMyWords: false }));
+it("shows editable local drafts immediately and across reopen without fetching", async () => {
+  const t = await mount(() => reply(200, SUCCESS));
   try {
     await t.click("New word");
     await t.click("Save as draft");
     assert.match(t.dialog()?.textContent ?? "", /Enter a word/);
-    assert.equal(t.calls.length, 0);
-
     await t.type("Word", "glimbar");
+    await act(async () => { t.dialog()?.querySelector("form")?.dispatchEvent(new t.window.Event("submit", { bubbles: true, cancelable: true })); });
+    assert.equal(t.calls.length, 0, "an implicit form submission must not sync");
     await t.click("Save as draft");
-    assert.equal(t.calls.length, 1);
-    assert.equal(t.calls[0].status, "Draft");
-    assert.equal(t.calls[0].word, "glimbar");
-    assert.equal(t.calls[0].allowDuplicate, false);
-    assert.match(t.dialog()?.textContent ?? "", /Saved as a draft\./);
-    assert.match(t.dialog()?.textContent ?? "", /Finish it in Notion \(Drafts view\) to add it to practice/);
-    assert.doesNotMatch(t.dialog()?.textContent ?? "", /Saved to Notion and synced|recall prompt/);
-
-    await t.click("Add another");
+    assert.match(t.dialog()?.textContent ?? "", /Saved as a local draft/);
+    assert.ok(t.button("Edit draft: glimbar"));
     await t.type("Word", "zorbant");
+    await t.type("Meaning", "synthetic meaning");
     await t.click("More details");
     await t.click("Learning");
-    await t.type("Meaning", "typed meaning");
+    await t.type("Original line", "synthetic scene");
     await t.click("Save as draft");
-    assert.equal(t.calls[1].status, "Draft");
-    assert.equal(t.calls[1].meaningTh, "typed meaning");
-    await t.click("Add another");
+    assert.equal(t.calls.length, 0);
+    assert.equal(t.added.length, 0);
+
+    await t.click("Close dialog");
+    await t.click("New word");
+    await t.click("Edit draft: zorbant");
+    assert.equal(t.field("Meaning").value, "synthetic meaning");
+    await t.click("More details");
+    assert.equal(t.field("Original line").value, "synthetic scene");
+    assert.equal(t.button("Learning").getAttribute("aria-pressed"), "true");
     await t.type("Word", "quelmix");
+    await t.click("Save as draft");
+    assert.ok(t.button("Edit draft: quelmix"));
+    assert.ok(t.button("Edit draft: glimbar"));
+    assert.doesNotMatch(t.dialog()?.textContent ?? "", /zorbant/);
+    assert.equal(t.calls.length, 0);
+
+    await t.click("Edit draft: quelmix");
     await t.click("Save word");
-    assert.equal(t.calls[2].status, "New word");
-    assert.match(t.dialog()?.textContent ?? "", /Saved to Notion and synced to My words/);
+    assert.equal(t.calls.length, 1);
+    assert.equal(t.calls[0].word, "quelmix");
+    assert.equal(t.calls[0].status, "Learning");
+    assert.equal(t.calls[0].originalLine, "synthetic scene");
+    await t.click("Done");
+    await t.click("New word");
+    assert.ok(t.button("Edit draft: glimbar"));
+    assert.doesNotMatch(t.dialog()?.textContent ?? "", /quelmix/);
   } finally { await t.cleanup(); }
 });
 
-it("keeps Draft when a duplicate draft is confirmed with Add anyway, and keeps error flows", async () => {
-  let attempt = 0;
+it("keeps a local draft after a dry run and removes it after confirmed Notion partial save", async () => {
+  for (const partial of [false, true]) {
+    const t = await mount(() => partial
+      ? reply(500, { error: "local_save_failed", notionSynced: true, localSynced: false })
+      : reply(200, { ...SUCCESS, notionSynced: false, localSynced: false }));
+    try {
+      await t.click("New word");
+      await t.type("Word", "glimbar");
+      await t.click("Save as draft");
+      await t.click("Edit draft: glimbar");
+      await t.click("Save word");
+      assert.match(t.dialog()?.textContent ?? "", partial ? /Saved to Notion.*vocab_bank sync/ : /Dry run made no changes/);
+      await t.click("Done");
+      await t.click("New word");
+      assert.equal(t.dialog()?.textContent?.includes("glimbar"), !partial);
+      assert.equal(t.calls.length, 1);
+    } finally { await t.cleanup(); }
+  }
+});
+
+it("keeps a possibly committed draft after a lost response and guards against resubmitting on reopen", async () => {
+  let committed = 0;
+  let loseReply!: (reason: Error) => void;
+  const unknown = new Promise<Response>((_, reject) => { loseReply = reject; });
+  const delayed = delayRoute(async () => {
+    committed++;
+    return reply(200, SUCCESS);
+  });
   const t = await mount((body) => {
-    attempt++;
-    if (attempt === 1) return reply(409, { error: "duplicate_word" });
-    if (attempt === 2) return body.allowDuplicate ? reply(500, { error: "local_save_failed", notionSynced: true, localSynced: false }) : reply(200, SUCCESS);
-    return reply(503, { error: "notion_unavailable" });
+    void delayed.fetch("/api/english/vocab", { body: JSON.stringify(body) });
+    return unknown;
   });
   try {
     await t.click("New word");
     await t.type("Word", "glimbar");
     await t.click("Save as draft");
-    assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /same part of speech/);
-    await t.click("Add anyway");
-    assert.deepEqual([t.calls[1].status, t.calls[1].allowDuplicate], ["Draft", true]);
-    assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /Saved to Notion.*vocab_bank sync/);
-    assert.equal(t.dialog()?.querySelector('button[type="submit"]'), null);
-    assert.equal(Array.from(t.dialog()!.querySelectorAll("button")).some((b) => b.textContent === "Save as draft"), false);
-  } finally { await t.cleanup(); }
-});
-
-it("keeps the draft text and the form usable after a failed draft save", async () => {
-  const t = await mount(() => reply(503, { error: "notion_unavailable" }));
-  try {
+    await t.click("Edit draft: glimbar");
+    await t.type("Meaning", "edited before saving");
+    await t.click("Save word");
+    assert.equal(t.button("Saving to Notion...").disabled, true);
+    await delayed.deliver();
+    await act(async () => { loseReply(new Error("lost response")); });
+    assert.equal(committed, 1);
+    await t.click("Close dialog");
     await t.click("New word");
-    await t.type("Word", "glimbar");
-    await t.click("Save as draft");
-    assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /Could not reach Notion/);
-    assert.equal(t.field("Word").value, "glimbar");
-    assert.equal(t.button("Save as draft").disabled, false);
+    await t.click("Edit draft: glimbar");
+    assert.equal(t.field("Meaning").value, "edited before saving");
+    assert.match(t.dialog()?.textContent ?? "", /previous save may have reached Notion/);
+    assert.equal(t.dialog()?.querySelector('button[aria-label="Save word"]'), null);
+    await t.click("Not in Notion");
+    assert.ok(t.button("Save word"));
+    assert.equal(t.calls.length, 1);
     assert.equal(t.added.length, 0);
   } finally { await t.cleanup(); }
 });
 
-it("shows pilot or dry-run wording instead of draft wording when Notion was not written", async () => {
-  for (const [result, text] of [
-    [{ ...SUCCESS, notionSynced: false }, /Saved to the pilot snapshot\./],
-    [{ ...SUCCESS, notionSynced: false, localSynced: false }, /Dry run made no changes/],
-  ] as const) {
-    const t = await mount(() => reply(200, result));
-    try {
-      await t.click("New word");
-      await t.type("Word", "glimbar");
-      await t.click("Save as draft");
-      assert.match(t.dialog()?.textContent ?? "", text);
-      assert.doesNotMatch(t.dialog()?.textContent ?? "", /Saved as a draft|Finish it in Notion/);
-    } finally { await t.cleanup(); }
-  }
-});
-
-it("points to the Drafts view when a draft save outcome is unknown, and keeps both buttons disabled while saving", async () => {
-  let resolve!: (response: Response) => void;
-  let attempt = 0;
-  const t = await mount(() => (attempt++ ? reply(500, { error: "something_new" }) : new Promise<Response>((done) => { resolve = done; })));
+it("reports blocked browser storage without fetching or losing typed fields", async () => {
+  const t = await mount(() => reply(200, SUCCESS));
   try {
+    Object.defineProperty(t.window.Storage.prototype, "setItem", {
+      configurable: true, value: () => { throw new Error("storage blocked"); },
+    });
     await t.click("New word");
     await t.type("Word", "glimbar");
     await t.click("Save as draft");
-    assert.equal(t.button("Saving draft...").disabled, true);
-    const saveWord = Array.from(t.dialog()!.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Save word");
-    assert.equal(saveWord?.disabled, true);
-    const draft = t.button("Saving draft...");
-    assert.equal(draft.textContent?.includes("Saving draft..."), true);
-    assert.ok(draft.querySelector('[class*="motion-reduce:animate-none"]'));
-    assert.ok(draft.querySelector(".grid .invisible"), "label and busy text share one cell, so the width does not change");
-    await act(async () => { resolve(reply(500, { error: "something_new" })); });
-    await t.click("Save as draft");
-    assert.match(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /Check Notion \(Drafts view\) before trying again/);
-    assert.doesNotMatch(t.dialog()?.querySelector('[role="alert"]')?.textContent ?? "", /My words or Notion/);
+    assert.match(t.dialog()?.textContent ?? "", /Could not save this draft in this browser/);
+    assert.equal(t.field("Word").value, "glimbar");
+    assert.equal(t.calls.length, 0);
+    assert.equal(t.added.length, 0);
   } finally { await t.cleanup(); }
 });

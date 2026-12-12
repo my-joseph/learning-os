@@ -250,6 +250,14 @@
     "rules/00_core.md",
     "CLAUDE.md"
   ],
+  "practice-studio/src/components/english/NewWordDialog.tsx": [
+    "docs/english_word_fluency.md",
+    "docs/studio_design.md"
+  ],
+  "practice-studio/src/app/api/english/vocab/route.ts": [
+    "rules/01_arch.md",
+    "docs/english_word_fluency.md"
+  ],
   "english_engine/sentence_*.py": [
     "docs/english_sentence_builder.md",
     "docs/english_word_fluency.md",
