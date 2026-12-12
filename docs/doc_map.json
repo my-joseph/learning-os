@@ -23,6 +23,9 @@
     ".claude/skills/new-math-drill/SKILL.md",
     "docs/studio_design.md"
   ],
+  "practice-studio/src/components/math/MathReadingField.tsx": [
+    "docs/studio_design.md"
+  ],
   "practice-studio/src/app/api/math-reading/**": [
     "rules/01_arch.md",
     "docs/studio_design.md"
