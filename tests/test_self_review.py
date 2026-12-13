@@ -328,6 +328,8 @@ def test_self_review_usage_signals_failures_fallbacks_revisions_and_cost(tmp_pat
             {
                 "ts": "2026-11-20T10:05:00",
                 "model": "gemini-4-argon-high",
+                "requested_model": "gemini-4-argon-high",
+                "actual_model": None,
                 "branch": "feat/feature-a",
                 "outcome": "rc=0",
                 "status": "SUCCESS",

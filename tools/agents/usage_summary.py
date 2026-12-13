@@ -1,4 +1,4 @@
-"""Sum agy stream-json / codex --json token usage from a worker log segment (stdin).
+"""Read Codex JSONL or historical agy stream-json from a worker log segment (stdin).
 
 Prints one summary line and optionally appends a JSON record to a JSONL file.
 Uses the final `result` event when present; otherwise sums per-step usage
@@ -12,8 +12,27 @@ import json
 import os
 import sys
 import time
+from collections.abc import Iterator
 
 KEYS = ("input_tokens", "output_tokens", "thinking_tokens", "cache_read_tokens", "total_tokens")
+
+
+def failure_messages(lines: list[str]) -> Iterator[str]:
+    """Yield CLI diagnostics without interpreting agent messages or tool results as failures."""
+    for line in lines:
+        if not line.lstrip().startswith("{"):
+            yield line
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "turn.failed":
+            event = event.get("error")
+        elif event.get("type") != "error":
+            continue
+        if isinstance(event, dict) and isinstance(event.get("message"), str):
+            yield event["message"]
 
 
 def summarize(lines: list[str]) -> dict:
@@ -65,20 +84,29 @@ def summarize(lines: list[str]) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", default="")
+    ap.add_argument("--requested-model", "--model", default="", help="model ID passed to the worker CLI")
     ap.add_argument("--branch", default="")
     ap.add_argument("--outcome", default="")
     ap.add_argument("--append", default="", help="JSONL file to append the record to")
+    ap.add_argument("--failure-messages", action="store_true", help="print plain diagnostics and Codex JSON errors")
     args = ap.parse_args(argv)
+    lines = sys.stdin.read().splitlines()
+    if args.failure_messages:
+        for message in failure_messages(lines):
+            print(message)
+        return 0
     record = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "model": args.model,
+        "model": args.requested_model,  # Legacy routing and aggregation key.
+        "requested_model": args.requested_model,
+        # Codex exec's public JSONL schema exposes thread ID and usage, with no provider-returned model ID.
+        "actual_model": None,
         "branch": args.branch,
         "outcome": args.outcome,
-        **summarize(sys.stdin.read().splitlines()),
+        **summarize(lines),
     }
     print(
-        f"[usage] model={record['model']} total={record['total_tokens']} "
+        f"[usage] requested_model={record['requested_model']} actual_model=unverified total={record['total_tokens']} "
         f"in={record['input_tokens']} out={record['output_tokens']} "
         f"think={record['thinking_tokens']} cache={record['cache_read_tokens']} ({record['source']})"
     )

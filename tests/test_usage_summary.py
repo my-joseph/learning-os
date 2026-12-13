@@ -51,7 +51,9 @@ def test_main_appends_jsonl(tmp_path, monkeypatch, capsys):
     assert main(["--model", "m", "--branch", "b", "--outcome", "rc=0", "--append", str(out)]) == 0
     rec = json.loads(out.read_text().strip())
     assert rec["model"] == "m" and rec["total_tokens"] == 2
-    assert "[usage] model=m total=2" in capsys.readouterr().out
+    assert rec["requested_model"] == "m"
+    assert rec["actual_model"] is None
+    assert "[usage] requested_model=m actual_model=unverified total=2" in capsys.readouterr().out
 
 
 def test_codex_turn_usage():

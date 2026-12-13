@@ -7,7 +7,7 @@ Use the `AUDIT_SHA` pinned by `.claude/skills/improve/SKILL.md` for repository e
 ## Inspect
 
 - Trace source synthesis: `source_find`, `extract_cards_job`, `source_gap`, originality, and OCR; then ingest gates, variant bank, review/sync where relevant.
-- Measure stage wall time, model tokens/cost from `$MAIN/pilot/agent-usage.jsonl` when present, failure and retry points, handoffs, and manual steps that could be scripted. State missing instrumentation and sample size; do not invent baselines.
+- Measure stage wall time, tokens and cost by requested model from `$MAIN/pilot/agent-usage.jsonl` when present, failure and retry points, handoffs, and manual steps that could be scripted. State missing instrumentation and sample size; do not invent baselines.
 - Inspect current source/backlog and the pinned implementation. Treat reports as leads and verify against main; check for open PRs and learner deferrals before recommending changes.
 - Use command `--help` for relevant Python entry points before proposing a command-dependent workflow. Do not run write-producing jobs as part of an assessment.
 

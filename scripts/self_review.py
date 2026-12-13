@@ -3,7 +3,7 @@
 Collects deterministic, no-AI improvement signals from:
 1. Issue log (``issues/log.jsonl``): recurring ``(target, kind)`` patterns (>= 2),
    open ``proposal`` records, and gate-gaps (explicit ``gate-gap`` or reviewer/learner catches).
-2. Agent usage log (``pilot/agent-usage.jsonl``): per-model and per-job-type tokens,
+2. Agent usage log (``pilot/agent-usage.jsonl``): tokens by requested model and job type,
    duration, failed runs (non-zero/non-quota rc), fallbacks, and reopened branches (revisions).
 3. Git / GitHub PRs: PRs with "Review fixes" sections and follow-up ``fix`` PRs merged
    within 2 days of a related merge.
@@ -396,7 +396,7 @@ def collect_usage_signals(
     usage_path: str | None = None,
     since: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Collect token, timing, failure, fallback, and revision signals from pilot/agent-usage.jsonl."""
+    """Collect worker routing signals. The legacy model field groups attempts by requested model."""
     path = usage_path or os.path.join(issues_mod.main_checkout_root(), "pilot", "agent-usage.jsonl")
     if not os.path.isfile(path):
         return {
@@ -573,7 +573,7 @@ def collect_usage_signals(
                     evidence_count=fails,
                     examples=stats["failedBranches"][:5],
                     suggested_change=(
-                        f"Model {model} failed {fails}/{runs_n} runs ({fail_rate:.0%}) "
+                        f"{fails}/{runs_n} runs requesting {model} failed ({fail_rate:.0%}) "
                         f"-> adjust routing/fallback order or narrow job specs in dispatch-worker"
                     ),
                 )
@@ -590,7 +590,7 @@ def collect_usage_signals(
                     evidence_count=stats["fallbacksOut"],
                     examples=fb_examples[:5],
                     suggested_change=(
-                        f"Model {model} triggered {stats['fallbacksOut']} fallback(s) "
+                        f"Runs requesting {model} triggered {stats['fallbacksOut']} fallback(s) "
                         f"-> spread parallel jobs across quota pools in dispatch-worker"
                     ),
                 )

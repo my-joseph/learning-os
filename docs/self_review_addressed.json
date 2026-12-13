@@ -22,7 +22,7 @@
   "model:gemini-4-neon-high|usage-fallback": {
     "since": "2026-11-24",
     "pr": 332,
-    "note": "Routing and quota-pool guidance; see #331 and #332"
+    "note": "Historical runner fallback before the 2026-12-11 Codex-only rule. See #331 and #332."
   },
   "content|gate-gap": {
     "since": "2026-11-21",

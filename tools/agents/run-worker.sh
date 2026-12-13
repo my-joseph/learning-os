@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one Gemini (agy) worker job in a git worktree, safely.
+# Run one Codex worker job in a git worktree, safely.
 #
 # Usage: tools/agents/run-worker.sh <worktree> <branch> <prompt-file> <log-file>
 #
@@ -29,14 +29,13 @@
 # never pushes; untracked symlinks (.venv, node_modules links) are skipped; a second signal is ignored while it runs.
 # Prune old refs after the branch merges: `git for-each-ref refs/wip` then `git update-ref -d <ref>`. Recover with `git branch <name> refs/wip/<branch>/<timestamp>`.
 #
-# Env (optional): MODELS="gemini-4-neon-high gpt-6.2-sol gpt-6-luna",
+# Env (optional): MODELS="gpt-6.2-sol gpt-6-luna",
 #                 MAX_SECS=7200, IDLE_AFTER_PR=300, POLL=20,
 #                 DONE_FILE=<report path for read-only jobs>,
 #                 USAGE_LOG=<jsonl path; default <main checkout>/pilot/agent-usage.jsonl>
 #
-# Output is agy stream-json, so the log grows while the worker runs (idle detection) and
-# every step carries token usage. After each model run the token totals are printed to the
-# log and appended to USAGE_LOG, also when the run was killed.
+# After each attempt, append the requested model and reported token usage to USAGE_LOG,
+# including watchdog stops. The public Codex JSONL stream leaves the actual model unverified.
 set -u
 
 if [ $# -ne 4 ]; then
@@ -50,8 +49,6 @@ LOG=$4
 # Resolve caller-relative paths before the runner changes into the worktree.
 case "$PROMPT_FILE" in /*) ;; *) PROMPT_FILE="$(cd "$(dirname "$PROMPT_FILE")" && pwd)/$(basename "$PROMPT_FILE")" ;; esac
 case "$LOG" in /*) ;; *) LOG="$(cd "$(dirname "$LOG")" && pwd)/$(basename "$LOG")" ;; esac
-# Neon first; GPT Luna (Codex pool) is the quota fallback. Hydrogen and Carbon share Neon's agy pool, so they are
-# useless as fallbacks for Neon. Argon is retired. gpt-* models run through the Codex CLI, everything else through agy.
 # Validate the timing settings before anything is created, so a bad value leaves nothing behind.
 POLL=${POLL:-20}
 AUTH_FAST_SECS=${AUTH_FAST_SECS:-60} # an auth failure ends right away; a longer run is not a missing sign-in
@@ -69,19 +66,30 @@ if [ "${LEARNINGOS_ROLE:-}" = "worker" ]; then
   echo "run-worker.sh: refusing to start a worker from inside a worker (LEARNINGOS_ROLE=worker)" >&2
   exit 64
 fi
+# Parse a whitespace-separated list without filename expansion. Reject the whole list before
+# opening a log, creating shims, looking up a PR or launching even its first model.
+MODELS=${MODELS-"gpt-6.2-sol gpt-6-luna"}
+IFS=$' \t\n' read -r -d '' -a MODEL_LIST <<<"$MODELS"
+if [ "${#MODEL_LIST[@]}" -eq 0 ]; then
+  echo 'run-worker: MODELS must contain at least one supported Codex model' >&2
+  exit 2
+fi
+for MODEL in "${MODEL_LIST[@]}"; do
+  case "$MODEL" in
+    gpt-6.2-sol | gpt-6-luna) ;;
+    *) printf 'run-worker: unsupported model %q in MODELS; choose gpt-6.2-sol or gpt-6-luna\n' "$MODEL" >&2; exit 2 ;;
+  esac
+done
+CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
+CODEX_BIN=$(command -v "$CODEX_BIN") || { echo 'run-worker: Codex CLI not found (check CODEX_BIN)' >&2; exit 127; }
 export LEARNINGOS_ROLE=worker
-# Resolve the real agent CLIs now, then put shims first on PATH so the worker itself cannot
-# start nested agents (it would otherwise call `agy`/`codex`/`claude` directly).
-AGY_BIN=${AGY_BIN:-$(command -v agy || echo agy)}
+# Block nested launches through PATH, including other providers' CLIs.
 SHIM_DIR=$(mktemp -d "${TMPDIR:-/tmp}/lo-worker-shims.XXXXXX")
 trap 'rm -rf "$SHIM_DIR"' EXIT # only this run's own directory; replaced below once the WIP snapshot trap exists
 for _cli in agy codex claude; do
   printf '#!/bin/sh\necho "%s is blocked inside a LearningOS worker (LEARNINGOS_ROLE=worker): workers never dispatch other agents" >&2\nexit 64\n' "$_cli" >"$SHIM_DIR/$_cli"
   chmod +x "$SHIM_DIR/$_cli"
 done
-# Code default only; the current routing (incl. any temporary override) is in docs/agent_handoff.md#current-model-routing
-MODELS=${MODELS:-"gemini-4-neon-high gpt-6.2-sol gpt-6-luna"}
-CODEX_BIN=${CODEX_BIN:-/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex}
 CODEX_EFFORT=${CODEX_EFFORT:-high}
 MAX_SECS=${MAX_SECS:-7200}
 IDLE_AFTER_PR=${IDLE_AFTER_PR:-300}
@@ -190,9 +198,9 @@ if [ -z "${USAGE_LOG:-}" ]; then
 fi
 
 # Sum token usage of this run's log segment and record it (works for killed runs too).
-record_usage() { # <model> <start-offset> <outcome>
+record_usage() { # <requested-model> <start-offset> <outcome>
   tail -c +"$(($2 + 1))" "$LOG" | python3 "$SCRIPT_DIR/usage_summary.py" \
-    --model "$1" --branch "$BRANCH" --outcome "$3" --append "$USAGE_LOG" >>"$LOG" 2>&1
+    --requested-model "$1" --branch "$BRANCH" --outcome "$3" --append "$USAGE_LOG" >>"$LOG" 2>&1
 }
 : >>"$LOG"
 PROMPT="$(cat "$PROMPT_FILE")$CLEANUP_NOTE"
@@ -214,18 +222,13 @@ fi
 AUTH_BLOCKED=0   # models that failed on auth in this runner invocation
 LIMIT_BLOCKED=0  # models that failed on quota / rate limit
 set -m # background jobs get their own process group, so stop_tree reaches children
-for MODEL in $MODELS; do
+for MODEL in "${MODEL_LIST[@]}"; do
+  log "start requested_model=$MODEL branch=$BRANCH"
+  # LEARNINGOS_WORKER_MODEL exposes the requested ID to the worker for its handoff.
   START_OFFSET=$(file_size)
-  log "start model=$MODEL branch=$BRANCH"
-  case "$MODEL" in
-    gpt-*)
-      PATH="$SHIM_DIR:$PATH" "$CODEX_BIN" exec --json -m "$MODEL" -c model_reasoning_effort="$CODEX_EFFORT" \
-        --dangerously-bypass-approvals-and-sandbox -C "$WT" "$PROMPT" </dev/null >>"$LOG" 2>&1 &
-      ;;
-    *)
-      PATH="$SHIM_DIR:$PATH" "$AGY_BIN" -p "$PROMPT" --model "$MODEL" --dangerously-skip-permissions --output-format stream-json >>"$LOG" 2>&1 &
-      ;;
-  esac
+  LEARNINGOS_WORKER_MODEL="$MODEL" PATH="$SHIM_DIR:$PATH" "$CODEX_BIN" exec --json -m "$MODEL" \
+    -c model_provider=openai -c model_reasoning_effort="$CODEX_EFFORT" \
+    --dangerously-bypass-approvals-and-sandbox -C "$WT" "$PROMPT" </dev/null >>"$LOG" 2>&1 &
   PID=$!
   STARTED=$(date +%s)
   LAST_SIZE=$(file_size)
@@ -270,6 +273,10 @@ for MODEL in $MODELS; do
     log "stopped ($REASON) without a $artifact_label; not starting a fallback model"
     exit 1
   fi
+  if [ "$RC" -gt 128 ]; then
+    log "worker terminated (rc=$RC) without a $artifact_label; not starting a fallback model"
+    exit "$RC"
+  fi
   if [ "$RC" -eq 0 ]; then
     if [ -z "$DONE_FILE" ] && [ "$INITIAL_PR_EXISTS" -eq 1 ]; then
       log "finished rc=0 without advancing the existing PR"
@@ -279,18 +286,17 @@ for MODEL in $MODELS; do
     exit 0
   fi
   # Fall back to the next model only for quota / rate-limit (or auth) failures of THIS run.
-  if [ "$RC" -eq 3 ] || tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiE 'quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)'; then
+  ERRORS=$(tail -c +"$((START_OFFSET + 1))" "$LOG" | python3 "$SCRIPT_DIR/usage_summary.py" --failure-messages)
+  if [ "$RC" -eq 3 ] || grep -qiE 'quota|rate.?limit|resource.?exhausted|too many requests|\b429\b|usage limit|limit (reached|exceeded)' <<<"$ERRORS"; then
     log "model $MODEL hit a limit (rc=$RC); trying the next model"
     LIMIT_BLOCKED=$((LIMIT_BLOCKED + 1))
     continue
   fi
   # A CLI that is not signed in fails fast with `Authentication required`; treat it like a limit, but remember
   # it so that "every model needs a sign-in" gets its own exit code. Only this run's log segment counts.
-  # Only a CLI-level error counts: the message starts its line (agy prints `Authentication required. Please visit ...`;
-  # a tool result quoting the phrase sits inside a JSON line) AND the run failed fast, so a worker that merely printed
-  # the phrase and later crashed for another reason is not mistaken for a missing sign-in.
+  # Require a CLI diagnostic (plain text or JSON error event) and a fast exit.
   if [ $(($(date +%s) - STARTED)) -lt "$AUTH_FAST_SECS" ] &&
-    tail -c +"$((START_OFFSET + 1))" "$LOG" | grep -qiE '^(error: )?authentication required'; then
+    grep -qiE '^(error: )?authentication required' <<<"$ERRORS"; then
     log "BLOCKED_AUTH $MODEL (rc=$RC); trying the next model"
     AUTH_BLOCKED=$((AUTH_BLOCKED + 1))
     continue
