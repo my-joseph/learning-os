@@ -286,6 +286,28 @@ def test_more_diagnose_rewordings_are_flagged(prompt: str) -> None:
     assert ai_drill_ingest.diagnose_wording_match(prompt) is not None
 
 
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "Enter the line number of the first error.",
+        "Enter the line where the error occurs.",
+        "Which line needs to be fixed?",
+        "Which line is not correct?",
+        "Name the step with faulty reasoning.",
+    ],
+)
+def test_shown_work_with_other_error_locating_questions_is_flagged(tail: str) -> None:
+    assert ai_drill_ingest.diagnose_wording_match(f"Line 1: $2x=6$\nLine 2: $x=4$\n{tail}") is not None
+
+
+@pytest.mark.parametrize(
+    "tail",
+    ["Is the answer correct? Enter 1 or 0.", "Find the percent error.", "Which line has the larger slope?"],
+)
+def test_shown_work_with_ordinary_questions_still_passes(tail: str) -> None:
+    assert ai_drill_ingest.diagnose_wording_match(f"Line 1: $y=2x$\nLine 2: $y=3x$\n{tail}") is None
+
+
 def test_error_message_names_the_matched_phrase() -> None:
     prob = {"id": "Q09", "prompt": "Which step is wrong in the work below? Enter its number."}
     with pytest.raises(ai_drill_ingest.AiContractError, match=r"Diagnose form \(prompt wording 'Which step is wrong"):
