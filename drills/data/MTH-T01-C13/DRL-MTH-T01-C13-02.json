@@ -1838,7 +1838,7 @@
           "expanded"
         ]
       },
-      "answerPlain": "7.2e-5",
+      "answerPlain": "7.2*10^(-5)",
       "answerDisplay": "7.2\\times 10^{-5}",
       "inputHint": "Enter the result in the requested form",
       "checkpointHint": "Check that your result preserves the original expression or condition.",
@@ -2222,7 +2222,7 @@
           "expanded"
         ]
       },
-      "answerPlain": "2.8e3",
+      "answerPlain": "2.8*10^3",
       "answerDisplay": "2.8\\times10^3",
       "inputHint": "Enter the result in the requested form",
       "checkpointHint": "Does the size of your answer make sense when you compare the original numerator and denominator?",
