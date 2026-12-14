@@ -200,7 +200,12 @@ def test_summary_and_checkpoint_never_contain_learner_text(monkeypatch, tmp_path
         return pages.get("p", {"archived": False, "in_trash": False})
 
     monkeypatch.setattr(notion_sync, "notion_request", request)
-    result = notion_sync.sync(token="token", stores=_stores(), id_map=_id_map())
+    canary_map = {
+        "ENG-T01": {"id": "topic", "title": "CANARY_TOPIC_TITLE"},
+        "ENG-T01-C01": {"id": "chapter", "title": "CANARY_CHAPTER_TITLE"},
+        "ENG-T01-C01-U04": {"id": "unit", "title": "CANARY_UNIT_TITLE"},
+    }
+    result = notion_sync.sync(token="CANARY_SECRET_TOKEN", stores=_stores(), id_map=canary_map)
     raw = (tmp_path / "_english" / "notion_sync_checkpoint.json").read_text()
     assert "CANARY" not in json.dumps(result) + raw
 
@@ -378,25 +383,9 @@ def test_deadline_short_circuits_remaining_rows(monkeypatch, tmp_path):
 def test_cli_dry_run_json_is_counts_only_and_exit_code_reflects_failures(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
     monkeypatch.setenv("NOTION_TOKEN", "CANARY_SECRET_TOKEN")
-    canary_id_map = {
-        "ENG-T01": {"id": "topic", "title": "CANARY_TITLE_SECRET"},
-        "ENG-T01-C01": {"id": "chapter"},
-        "ENG-T01-C01-U04": {"id": "unit"},
-    }
-    stores = _stores()
-    monkeypatch.setattr(notion_sync, "load_projection_stores", lambda: stores)
+    monkeypatch.setattr(notion_sync, "load_projection_stores", lambda: _stores())
     monkeypatch.setattr(
-        notion_sync,
-        "sync",
-        lambda **kw: {
-            "totalCount": 1,
-            "createdCount": 0,
-            "updatedCount": 0,
-            "skippedCount": 0,
-            "failedCount": 0,
-            "failedSteps": [],
-            "dryRun": True,
-        },
+        notion_sync, "notion_request", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("no writes"))
     )
     assert notion_sync.main(["--dry-run", "--json"]) == 0
     out = capsys.readouterr().out
@@ -418,4 +407,3 @@ def test_cli_dry_run_json_is_counts_only_and_exit_code_reflects_failures(monkeyp
         },
     )
     assert notion_sync.main(["--json"]) == 1
-    assert canary_id_map
