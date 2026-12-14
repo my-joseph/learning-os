@@ -8,7 +8,7 @@ may write, while keeping the Reading and Writing channels independent.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from english_engine import unified_results, unified_review, unified_session
@@ -42,6 +42,7 @@ FORBIDDEN = {
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _UNIT_CODE_RE = re.compile(r"^ENG-T\d{2}-C\d{2}-U\d{2}$")
 _OPAQUE = re.compile(r"^(?:a|s|i|w)_[0-9a-f]{16}$")
+UNIT_PROPERTY_KEYS = frozenset({"Mastery (0-4)", "Last Reviewed", "Next Review"})
 
 
 def _normalize_target_unit(unit_code: str) -> tuple[str, bool]:
@@ -374,6 +375,133 @@ def validate_projection_payload(payload: dict[str, Any]) -> None:
             date.fromisoformat(start)
         except ValueError:
             raise ValueError("payload date is invalid") from None
+
+
+def _unit_attempts(results: dict[str, Any], sessions: dict[str, Any], unit_code: str) -> list[dict[str, Any]]:
+    """Return only attempts unambiguously belonging to one normal ENG unit."""
+    if not _UNIT_CODE_RE.fullmatch(unit_code):
+        raise ValueError("unitCode is invalid")
+    _safe_stores(results, sessions)
+    session_by_id = {
+        session["sessionId"]: (session["unitCode"], session["skillChannel"])
+        for session in sessions["sessions"].values()
+    }
+    out: list[dict[str, Any]] = []
+    for attempt in results["attempts"]:
+        session_unit, _channel = session_by_id.get(attempt["sessionId"], (attempt["unitCode"], attempt["skillChannel"]))
+        if (
+            session_unit == unit_code
+            and attempt["unitCode"] == unit_code
+            and attempt["outcome"] in unified_results.OUTCOMES
+        ):
+            out.append(attempt)
+    return out
+
+
+def validate_units_db_schema(schema: dict[str, Any]) -> None:
+    """Require the three existing, typed Unit summary properties."""
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(properties, dict):
+        raise ValueError("UNITS_DB schema must contain properties")
+    expected = {"Mastery (0-4)": "number", "Last Reviewed": "date", "Next Review": "date"}
+    for name, kind in expected.items():
+        prop = properties.get(name)
+        if not isinstance(prop, dict) or prop.get("type") != kind:
+            raise ValueError(f"UNITS_DB property {name} has wrong type")
+
+
+def validate_unit_properties_payload(payload: dict[str, Any]) -> None:
+    """Reject every Unit payload field except the three summary properties."""
+    if not isinstance(payload, dict) or set(payload) - UNIT_PROPERTY_KEYS:
+        raise ValueError("Unit payload contains a forbidden property")
+    shapes = {"Mastery (0-4)": "number", "Last Reviewed": "date", "Next Review": "date"}
+    for name, kind in shapes.items():
+        if name not in payload:
+            continue
+        prop = payload[name]
+        if not isinstance(prop, dict) or set(prop) != {kind}:
+            raise ValueError("Unit payload property shape is invalid")
+        value = prop[kind]
+        if kind == "number" and (type(value) is not int or not 0 <= value <= 4):
+            raise ValueError("Unit mastery is invalid")
+        if kind == "date":
+            start = value.get("start") if isinstance(value, dict) else None
+            if not isinstance(start, str) or not _DATE.fullmatch(start):
+                raise ValueError("Unit date is invalid")
+            try:
+                date.fromisoformat(start)
+            except ValueError:
+                raise ValueError("Unit date is invalid") from None
+
+
+def evaluate_english_unit_mastery(
+    results: dict[str, Any],
+    sessions: dict[str, Any],
+    review: dict[str, Any],
+    unit_code: str,
+    current_mastery: int | None = None,
+) -> dict[str, Any]:
+    """Calculate conservative, text-free Unit properties for a normal ENG unit."""
+    attempts = _unit_attempts(results, sessions, unit_code)
+    unified_review.validate_store(review)
+    graded = [attempt for attempt in attempts if attempt["outcome"] in unified_results.GRADED_OUTCOMES]
+    graded_count = len(graded)
+    accuracy = sum(attempt["outcome"] == "correct" for attempt in graded) / graded_count if graded_count else None
+    entries = [entry for entry in review.get("entries", []) if entry.get("unitCode") == unit_code]
+    mastery: int | None
+    if current_mastery == 4:
+        mastery = 4
+    elif not graded_count:
+        mastery = None
+    elif accuracy is not None and accuracy < 0.50:
+        mastery = 1
+    elif (
+        accuracy is not None
+        and accuracy >= 0.80
+        and graded_count >= 6
+        and not any(entry.get("stage", 99) <= 2 for entry in entries)
+    ):
+        mastery = 3
+    else:
+        mastery = 2
+    last_reviewed = max((attempt["date"] for attempt in attempts), default=None)
+    next_review = None
+    if last_reviewed:
+        due_dates = [entry.get("dueDate") for entry in entries if _DATE.fullmatch(str(entry.get("dueDate", "")))]
+        if due_dates:
+            next_review = min(due_dates)
+        else:
+            stage = 1 if mastery is None or mastery <= 1 else min(mastery, 4)
+            next_review = (
+                date.fromisoformat(last_reviewed) + timedelta(days=unified_review.REVIEW_INTERVALS[stage])
+            ).isoformat()
+    return {
+        "mastery": mastery,
+        "lastReviewed": last_reviewed,
+        "nextReview": next_review,
+        "gradedCount": graded_count,
+        "dueEntries": len(entries),
+    }
+
+
+def project_unit_properties(
+    results: dict[str, Any],
+    sessions: dict[str, Any],
+    review: dict[str, Any],
+    unit_code: str,
+    current_mastery: int | None = None,
+) -> dict[str, Any]:
+    """Build the properties-only PATCH payload, omitting unproven mastery."""
+    evaluated = evaluate_english_unit_mastery(results, sessions, review, unit_code, current_mastery)
+    payload: dict[str, Any] = {}
+    if evaluated["mastery"] is not None and evaluated["mastery"] != 4:
+        payload["Mastery (0-4)"] = {"number": evaluated["mastery"]}
+    if evaluated["lastReviewed"]:
+        payload["Last Reviewed"] = {"date": {"start": evaluated["lastReviewed"]}}
+    if evaluated["nextReview"]:
+        payload["Next Review"] = {"date": {"start": evaluated["nextReview"]}}
+    validate_unit_properties_payload(payload)
+    return payload
 
 
 def load_projection_stores() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
