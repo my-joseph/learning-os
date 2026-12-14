@@ -17,6 +17,8 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 
 ## Learner decisions
 
+- **2026-12-14:** Typed Math hints require safe concrete format examples; one-digit answers, traps, and polynomial structure are spoilers. Prompt wording must uniquely determine the scalar/list/form output. `ai_drill_ingest` and `variant_bank` enforce the shrink-only `tests/data/prompt_placeholder_baseline.json`; V3 blind solve states the form before solving and reviewers return `fix` on mismatch or spoiler. PR A changes rules/gates/sanitizer/docs only; drill and Similar backfill is PR B.
+
 ### Completed
 
 - **2026-12-05:** Tighten the math-step detail pipeline and pilot it on DRL-MTH-T02-C01-U01-07 Q03 before revisiting the remaining problems. A valid single-term isolation can use the operation ghost alone. Existing violations use a shrink-only baseline keyed by display, prompt, and steps fingerprints.

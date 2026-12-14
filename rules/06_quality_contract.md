@@ -5,6 +5,8 @@
 **Priority:** Mandatory for authoring, modifying, or auditing drills, variant banks, and engine quality gates  
 **Linked From:** `rules/00_core.md` (Part 1, Section 1), `rules/02_pedagogy.md` (Part 4), `rules/07_problem_generation.md`
 
+For the G1 math placeholder/prompt contract, including structural polynomial/factor spoilers and answer-form cues, see [07_problem_generation.md § Math placeholder and answer-form clarity contract](07_problem_generation.md#math-placeholder-and-answer-form-clarity-contract). Practice Studio's redaction fallback is implemented in `practice-studio/src/lib/redact.ts`.
+
 ---
 
 ## 1. Taxonomy & Workspace Contracts

@@ -96,7 +96,7 @@ class TestAiDrillIngest(unittest.TestCase):
                         "answerSpec": {"type": "number", "value": "60"},
                         "answerDisplay": "60",
                         "answerPlain": "60",
-                        "inputHint": "Enter the exact integer in grams",
+                        "inputHint": "Enter an integer (e.g. 17)",
                         "checkpointHint": "Identify the invariant water component whose absolute mass remains unchanged across dilution.",
                         "commonTrapTag": "c06-variable-base-neglect",
                         "trapDerivation": "300 * (25 / 100 - 10 / 100)",
@@ -197,7 +197,7 @@ class TestAiDrillIngest(unittest.TestCase):
                     }
                 ],
             }
-            with self.assertRaises((QualityError, VerificationError)):
+            with self.assertRaises((AiContractError, QualityError, VerificationError)):
                 ingest_ai_drill(leaking_drill, data_root=tmp_dir)
 
     def test_register_and_mark_context_used(self):
@@ -355,6 +355,7 @@ class TestAiDrillIngest(unittest.TestCase):
                         "answerSpec": {"type": "number", "value": "15"},
                         "answerPlain": "15",
                         "answerDisplay": "15",
+                        "inputHint": "Enter an integer (e.g. 17)",
                         "steps": [{"latex": "10 + 5 = 15", "explain": "Direct sum", "val": "15"}],
                     }
                 ],
@@ -386,6 +387,7 @@ class TestAiDrillIngest(unittest.TestCase):
                         "answerSpec": {"type": "number", "value": "2"},
                         "answerPlain": "2",
                         "answerDisplay": "2",
+                        "inputHint": "Enter an integer (e.g. 17)",
                         "steps": [
                             {
                                 "latex": "\\left(\x0crac{10}{5}\right) = 2",  # Corrupted form-feed & carriage-return
