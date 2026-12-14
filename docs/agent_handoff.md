@@ -18,6 +18,7 @@ For any Studio UI work, also read [design principles](design/principles.md) and 
 ## Learner decisions
 
 - **2026-12-14:** Typed Math hints require safe concrete format examples; one-digit answers, traps, and polynomial structure are spoilers. Prompt wording must uniquely determine the scalar/list/form output. `ai_drill_ingest` and `variant_bank` enforce the shrink-only `tests/data/prompt_placeholder_baseline.json`; V3 blind solve states the form before solving and reviewers return `fix` on mismatch or spoiler. PR A changes rules/gates/sanitizer/docs only; drill and Similar backfill is PR B.
+- **2026-12-14:** Math LaTeX hygiene is owned by `math_engine/verify.py`, wired into ingest and Similar gates with the shrink-only `tests/data/latex_hygiene_baseline.json`. Reviewers perform the V3 notation check on rendered output; C13-02 and Similar repairs remain a separate Content Repair PR.
 
 ### Completed
 

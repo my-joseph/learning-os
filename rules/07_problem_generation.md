@@ -13,6 +13,10 @@
 - `[code]` Existing violations are recorded only in the shrink-only SHA-256 baseline `tests/data/prompt_placeholder_baseline.json`, fingerprinting `(prompt, answerSpec, inputHint, placeholder)`. A grandfathered item remains valid only while byte-stable; baseline entries may only be removed after repair and never added or refreshed.
 - `[manual]` V3 blind-solve/reviewer rubric: state the expected answer form before solving, verify that wording uniquely determines that form, check placeholder safety against the answer/trap and structural spoilers, and return `fix` on any mismatch or spoiler.
 
+### LaTeX hygiene contract
+
+Author Math and Similar content with braced fractions and multi-digit/negative scripts, `\\cdot`/`\\times` instead of `*`, and no raw division slash except allowlisted fractional exponents and physical units/rates. Existing failures are grandfathered only by unchanged fingerprints in `tests/data/latex_hygiene_baseline.json`; the baseline may shrink but never grow or refresh. Reviewers must inspect rendered LaTeX visually under the V3 notation check. Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` before handoff.
+
 ## 1. Scope and composition
 - `[code]` A drill's scope is one unit (unit-only drill), one chapter (mixed over its units), or cross-unit bridge synthesis (`MTH-BRIDGE`, `math_engine/reasoning_vault/MTH-BRIDGE.json`); see §4 "Scope and levels". Bridge archetypes combine skills from ≥2 passed units (mastery ≥ 2 per `scripts/bridge_scope.py`) at L3+ only, remain dormant until ≥2 units qualify, and require every referenced unit to be tagged on at least one step (`steps[].unit`).
 - `[manual]` Drills are AI-authored from reasoning vaults via `new-math-drill` (`math_engine.ai_drill_ingest`) and `new-code-drill` (`code_engine.ai_drill_ingest`). Requested difficulty takes one level (1–5) or `ALL`; never silently fall back to a lower level (06 §2.2).

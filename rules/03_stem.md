@@ -68,6 +68,10 @@ Whenever illustrating geometric configurations (triangles, angles, circles, poly
 
 ---
 
+## LaTeX notation hygiene
+
+Math learner-visible inline spans and LaTeX fields use braced `\\frac{num}{den}` arguments and braced multi-digit or signed scripts. Use `\\cdot` or `\\times`, never raw multiplication `*`; use `\\frac` rather than inline division `/`, except for fractional exponents and recognized physical units/rates. Protected prose and intentional braced nested fractions are allowed. Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` for the parser-aware corpus audit.
+
 ## PART 3 — Native Asset Hosting & Hotlink Elimination
 
 ### 4. Strict Prohibition of External Image Hotlinking (Error 429 & 403 Prevention)

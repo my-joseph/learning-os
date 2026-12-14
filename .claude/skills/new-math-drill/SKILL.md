@@ -105,6 +105,7 @@ For L3+, copy the answer, ambiguity, the six tags and `edgeRejected` (when `chec
 It lists every failing problem at once, prints figure-title and distractor-provenance warnings, and states in its final summary whether originality was checked or skipped (and why). Fix every error and re-run until it prints `OK`. To inspect corpus-wide originality skips across math drills and variant banks, run `.venv/bin/python -m math_engine.ai_drill_ingest --originality-summary`.
 
 For a saved drill, add `--strict-steps` to its ingest check to disable fingerprint exemptions. Run `python -m math_engine.ai_drill_ingest --step-detail-gate` and `--math-period-gate` to audit `tests/data/step_detail_baseline.json` and `tests/data/math_period_baseline.json`.
+Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` as well. Author with braced fractions/scripts and `\\cdot`/`\\times`; the V3 reviewer checks the rendered notation visually.
 
 ## 7. Automated review (replaces learner approval)
 
