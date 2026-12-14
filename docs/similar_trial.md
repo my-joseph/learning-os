@@ -19,3 +19,6 @@ Run `python -m math_engine.variant_bank --link-parents <UNIT|all>` for an ID-onl
 ## Measurement
 
 For each authoring batch, record aggregate requested and ready counts, elapsed authoring time and time to fulfil, failed checks by kind, and tokens split into uncached input, cache reads, cache writes when reported, and output. Mark missing metrics as unmeasured and keep raw prompts, answers and learner records out of the log. Report any observed stock exhaustion and voluntary learner feedback separately. Use these observations to describe the trial. The sample provides no causal estimate of cost savings, retention or mastery.
+### Placeholder contract
+
+Generated typed-answer Similar items inherit the zero-leak `inputHint` and answer-form contract in [rules/07_problem_generation.md](../rules/07_problem_generation.md#math-placeholder-and-answer-form-clarity-contract); the public Studio fallback remains in `practice-studio/src/lib/redact.ts` (`computeSafePlaceholder`).

@@ -126,8 +126,15 @@ export const STRIPPED_OPTION_FIELDS = ["provenance"] as const;
 
 export type RevealPart = "steps" | "display" | "solution";
 
-const DEFAULT_MATH_PLACEHOLDER_BY_TYPE: Record<string, string> = {
-  interval: "Enter interval, e.g. [a, b) or (-inf, a) U (a, inf)...",
+const DEFAULT_MATH_PLACEHOLDERS_BY_TYPE: Record<string, readonly string[]> = {
+  number: ["For example: 12", "For example: -7", "For example: 3/4", "Enter a number"],
+  complex: ["For example: 3 - 4i", "For example: -5 + 2i", "Enter a complex number"],
+  expression: ["For example: 2x + 1", "For example: 5y - 3", "Enter an expression"],
+  solution_set: ["For example: -2, 5", "For example: -7, 3", "Enter solutions separated by commas"],
+  interval: ["Enter interval, e.g. [a, b) or (-inf, a) U (a, inf)...", "Enter interval notation"],
+  tuple: ["For example: (3, -2)", "For example: (-5, 4)", "Enter an ordered tuple"],
+  vector: ["For example: <1, -2, 3>", "For example: <-4, 5, -6>", "Enter a vector"],
+  text: ["Enter your answer…"],
 };
 
 const DEFAULT_MATH_PLACEHOLDER = "Enter your answer…";
@@ -704,9 +711,9 @@ function collectSecretAnswerTokens(problem: Partial<Problem>): string[] {
   const pushToken = (val: unknown) => {
     if (val === undefined || val === null) return;
     const s = String(val).toLowerCase().trim();
-    if (s.length >= 2) {
-      acceptedList.push(s);
-    }
+    if (s) acceptedList.push(s);
+    const numericTokens = s.match(/[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)|[eE][+-]?\d+)?/g) || [];
+    acceptedList.push(...numericTokens.map((token) => token.replace(/\s+/g, "")));
   };
 
   const spec = problem.answerSpec;
@@ -719,6 +726,9 @@ function collectSecretAnswerTokens(problem: Partial<Problem>): string[] {
     }
     if (Array.isArray(spec.values)) {
       spec.values.forEach(pushToken);
+    }
+    if (Array.isArray(spec.components)) {
+      spec.components.forEach(pushToken);
     }
     if (Array.isArray(spec.tokens)) {
       spec.tokens.forEach(pushToken);
@@ -739,7 +749,30 @@ function collectSecretAnswerTokens(problem: Partial<Problem>): string[] {
       acceptedList.push(raw);
     }
   }
+  pushToken(problem.trapValue);
   return acceptedList;
+}
+
+function exampleSegments(text: string): string[] {
+  const segments = [text];
+  const matches = text.match(/(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[ \t]*(.+)/gi) || [];
+  for (const match of matches) {
+    segments.push(match.replace(/^(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[ \t]*/i, "").split(/[;.!?]/, 1)[0].trim());
+  }
+  return Array.from(new Set(segments.filter(Boolean)));
+}
+
+function containsSecret(text: string, secrets: string[], exampleOnly = false): boolean {
+  const candidates = exampleOnly ? exampleSegments(text).slice(1) : [text];
+  return candidates.some((segment) => secrets.some((secret) => {
+    if (!secret) return false;
+    const escaped = secret.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?<![A-Za-z0-9_.])${escaped}(?![A-Za-z0-9_])`, "i").test(segment);
+  }));
+}
+
+function genericMathHint(hint: string): boolean {
+  return /^(?:enter\s+(?:the\s+)?(?:result|answer|value)(?:\s+in\s+the\s+requested\s+form)?|type\s+(?:your\s+)?answer|enter\s+your\s+answer|provide\s+your\s+answer)\s*[.!…]?$/.test(hint.trim().toLowerCase());
 }
 
 /**
@@ -749,13 +782,14 @@ export function sanitizeInputHint(problem: Partial<Problem>): string | undefined
   const hint = problem.inputHint;
   if (!hint || typeof hint !== "string") return undefined;
 
-  const acceptedList = collectSecretAnswerTokens(problem);
-  const lowerHint = hint.toLowerCase();
-  const hasLeak = acceptedList.some((ans) => lowerHint.includes(ans));
-  if (!hasLeak) return hint;
+  const acceptedList = Array.from(new Set(collectSecretAnswerTokens(problem)));
+  if (!containsSecret(hint, acceptedList) && !containsSecret(hint, acceptedList, true)) return hint;
 
-  const stripped = hint.replace(/\s*\([^)]*e\.g\.[^)]*\)/gi, "").trim();
-  if (stripped && !acceptedList.some((ans) => stripped.toLowerCase().includes(ans))) {
+  const stripped = hint
+    .replace(/\s*\([^)]*(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[^)]*\)/gi, "")
+    .replace(/(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[^;.!?]*/gi, "")
+    .trim();
+  if (stripped && !genericMathHint(stripped) && !containsSecret(stripped, acceptedList)) {
     return stripped;
   }
   return undefined;
@@ -782,13 +816,24 @@ export function computeSafePlaceholder(
   problem: Partial<Problem>,
   subject?: "MATH" | "PRG"
 ): string {
-  const fallback = isCodeProblem(problem, subject)
-    ? DEFAULT_CODE_PLACEHOLDER
-    : (problem.answerSpec?.type && DEFAULT_MATH_PLACEHOLDER_BY_TYPE[problem.answerSpec.type]) ||
-      DEFAULT_MATH_PLACEHOLDER;
+  const secrets = collectSecretAnswerTokens(problem);
+  const isSafe = (candidate: string) =>
+    !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets);
 
   const safeHint = sanitizeInputHint(problem);
-  return safeHint || fallback;
+  if (safeHint && !genericMathHint(safeHint)) return safeHint;
+  if (isCodeProblem(problem, subject)) {
+    if (safeHint) return safeHint;
+    return isSafe(DEFAULT_CODE_PLACEHOLDER) ? DEFAULT_CODE_PLACEHOLDER : "";
+  }
+
+  const candidates =
+    (problem.answerSpec?.type && DEFAULT_MATH_PLACEHOLDERS_BY_TYPE[problem.answerSpec.type]) || [
+      DEFAULT_MATH_PLACEHOLDER,
+    ];
+  const matched = candidates.find(isSafe);
+  if (matched) return matched;
+  return isSafe(DEFAULT_MATH_PLACEHOLDER) ? DEFAULT_MATH_PLACEHOLDER : "";
 }
 
 /**

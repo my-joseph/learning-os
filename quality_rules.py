@@ -356,6 +356,168 @@ def _run_js_snippet(snippet: str, timeout_sec: int = 5) -> tuple[bool, str, str]
 
 HINT_FIELDS = ("inputHint", "checkpointHint", "placeholder")
 _SCRIPT_GROUP_RE = re.compile(r"[\^_]\{[^{}]*\}")  # a braced exponent or subscript: x^{-1}, a_{i,2}
+MATH_TYPED_ANSWER_TYPES = {"number", "complex", "expression", "solution_set", "interval", "tuple", "vector", "text"}
+_GENERIC_MATH_HINT_RE = re.compile(
+    r"^(?:enter\s+(?:the\s+)?(?:result|answer|value)|type\s+(?:your\s+)?answer|enter\s+your\s+answer|provide\s+your\s+answer)\s*(?:[.!…]|)$",
+    re.IGNORECASE,
+)
+_FORMAT_EXAMPLE_RE = re.compile(r"(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)\s*(.+)", re.I)
+_ORDERING_RE = re.compile(r"\b(?:rank|order|sort|arrange|list)\b", re.I)
+_SCALAR_CUE_RE = re.compile(
+    r"\b(?:a\s+single|one\s+(?:value|number|integer)|single\s+(?:value|number|integer|degree)|find\s+the\s+degree)\b",
+    re.I,
+)
+_NUMBER_TOKEN_RE = re.compile(r"(?<![A-Za-z])[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*/\s*[-+]?\d+(?:\.\d+)?|[eE][-+]?\d+)?")
+_FACTORED_PRODUCT_RE = re.compile(r"\([^()]*[A-Za-z][^()]*\)\s*(?:\*|\\cdot|)\s*\([^()]*[A-Za-z][^()]*\)")
+_SCIENTIFIC_ANSWER_RE = re.compile(r"(?:\\times\s*10\^|\*\s*10\^|[eE]\+)")
+
+
+def _math_problem(prob: dict[str, Any]) -> bool:
+    spec = prob.get("answerSpec") or {}
+    return (
+        not any(
+            prob.get(field) for field in ("codeType", "codeSnippet", "workspaceFile", "starterCode", "solutionCode")
+        )
+        and spec.get("type") in MATH_TYPED_ANSWER_TYPES
+    )
+
+
+def _math_secret_strings(prob: dict[str, Any]) -> list[str]:
+    spec = prob.get("answerSpec") or {}
+    values: list[Any] = []
+    for key in ("value", "values", "components", "accepted"):
+        val = spec.get(key)
+        values.extend(val if isinstance(val, (list, tuple)) else [val])
+    values.extend(prob.get(key) for key in ("answerPlain", "answerDisplay", "trapValue"))
+    out: list[str] = []
+    for value in values:
+        if value is not None and str(value).strip():
+            out.append(str(value).strip().lower())
+    return list(dict.fromkeys(out))
+
+
+def _math_number_tokens(text: str) -> set[str]:
+    return {re.sub(r"\s+", "", match.group(0)).lower() for match in _NUMBER_TOKEN_RE.finditer(text)}
+
+
+def _example_segments(text: str) -> list[str]:
+    segments = [text]
+    for match in _FORMAT_EXAMPLE_RE.finditer(text):
+        segments.append(match.group(1).split(";")[0].strip())
+    return list(dict.fromkeys(s for s in segments if s))
+
+
+def _polynomial_shape(text: str) -> tuple[tuple[tuple[str, ...], tuple[tuple[str, int], ...], str], ...] | None:
+    cleaned = re.sub(
+        r"\\[(),{}]|[${}]", "", text.replace("−", "-").replace("**", "^").replace("*", "").replace(" ", "")
+    )
+    if not re.search(r"[A-Za-z]", cleaned) or "=" in cleaned or "/" in cleaned:
+        return None
+    terms = re.split(r"(?=[+-])", cleaned.lstrip("+"))
+    parsed = []
+    for term in terms:
+        if not term:
+            continue
+        sign = "-" if term.startswith("-") else "+"
+        body = term[1:] if term[:1] in "+-" else term
+        vars_found = re.findall(r"([A-Za-z])(?:\^\{?(-?\d+)\}?)?", body)
+        if not vars_found:
+            continue
+        exponents = tuple(sorted((var.lower(), int(exp or "1")) for var, exp in vars_found))
+        # Coefficients are deliberately omitted: a format example with the same
+        # variable/exponent/term/sign skeleton still gives away the polynomial's
+        # structural answer even when every coefficient is changed.
+        parsed.append((tuple(sorted(v for v, _ in exponents)), exponents, sign))
+    return tuple(parsed) if parsed else None
+
+
+def _scalar_number_tokens(value: Any) -> set[str]:
+    """Return numeric tokens that are independently answer-bearing scalars."""
+    if value is None:
+        return set()
+    text = str(value).strip()
+    return _math_number_tokens(text) if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", text) else set()
+
+
+def math_placeholder_prompt_errors(prob: dict[str, Any]) -> list[str]:
+    """Return non-spoiling placeholder and answer-form errors for a typed Math item."""
+    if not _math_problem(prob):
+        return []
+    pid = str(prob.get("id") or prob.get("variantId") or "?")
+    spec = prob.get("answerSpec") or {}
+    stype = str(spec.get("type") or "")
+    hint = str(prob.get("inputHint") or prob.get("placeholder") or "").strip()
+    errors: list[str] = []
+    if not hint:
+        errors.append(f"[{pid}] Math typed items require a non-empty inputHint or placeholder.")
+    elif _GENERIC_MATH_HINT_RE.fullmatch(hint):
+        errors.append(f"[{pid}] Math inputHint is generic boilerplate; provide a non-spoiling format example.")
+    elif not _FORMAT_EXAMPLE_RE.search(hint):
+        errors.append(f"[{pid}] Math inputHint must include a concrete format example (e.g. ... / For example: ...).")
+
+    secrets = _math_secret_strings(prob)
+    for field in ("inputHint", "placeholder"):
+        value = prob.get(field)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if any(hint_has_token(value, secret) for secret in secrets):
+            errors.append(f"[{pid}] {field} leaks a canonical, accepted, or trap answer.")
+        for segment in (s.lstrip(": ") for s in _example_segments(value)[1:]):
+            if any(hint_has_token(segment, secret) for secret in secrets):
+                errors.append(f"[{pid}] {field} example leaks a canonical, accepted, or trap answer.")
+                break
+            numeric_leaks = _scalar_number_tokens(spec.get("value")) | _scalar_number_tokens(prob.get("trapValue"))
+            if _math_number_tokens(segment) & numeric_leaks:
+                errors.append(f"[{pid}] {field} example leaks an answer-derived number (including one-digit values).")
+                break
+            answer_shape = _polynomial_shape(next((s for s in secrets if _polynomial_shape(s)), ""))
+            candidate_shape = _polynomial_shape(segment)
+            if answer_shape and candidate_shape:
+                if candidate_shape == answer_shape:
+                    errors.append(
+                        f"[{pid}] {field} example exposes the answer polynomial's variables, exponents, term count, or signs."
+                    )
+                    break
+            answer_text = next((s for s in secrets if _polynomial_shape(s)), "")
+            if _FACTORED_PRODUCT_RE.search(answer_text) and _FACTORED_PRODUCT_RE.search(segment):
+                answer_factors = re.findall(r"\(([^()]*)\)", answer_text)
+                candidate_factors = re.findall(r"\(([^()]*)\)", segment)
+                if len(answer_factors) >= 2 and len(candidate_factors) >= 2:
+                    answer_signature = tuple(
+                        (tuple(sorted(re.findall(r"[A-Za-z]", f))), "-" in f) for f in answer_factors[:2]
+                    )
+                    candidate_signature = tuple(
+                        (tuple(sorted(re.findall(r"[A-Za-z]", f))), "-" in f) for f in candidate_factors[:2]
+                    )
+                    if answer_signature == candidate_signature:
+                        errors.append(f"[{pid}] {field} example exposes the answer's factored binomial structure.")
+                        break
+
+    prompt = str(prob.get("prompt") or "")
+    if (
+        _ORDERING_RE.search(prompt)
+        and stype in {"number", "complex", "expression", "text"}
+        and not _SCALAR_CUE_RE.search(prompt)
+    ):
+        errors.append(
+            f"[{pid}] Ordering/list wording is ambiguous for scalar answerSpec.type={stype}; state the single output form explicitly."
+        )
+    if re.search(r"\b(?:give|write|enter)\s+(?:a\s+)?fraction\b", prompt, re.I) and re.search(r"decimal", prompt, re.I):
+        errors.append(f"[{pid}] Prompt contradicts fraction and decimal answer-form cues.")
+    canonical_answer = " ".join(secrets)
+    if _SCIENTIFIC_ANSWER_RE.search(canonical_answer) and not re.search(r"scientific\s+notation|10\^", prompt, re.I):
+        errors.append(f"[{pid}] Prompt must explicitly request scientific notation for a scientific-notation answer.")
+    if _FACTORED_PRODUCT_RE.search(canonical_answer) and not re.search(r"\bfactor(?:ed|ing)?\b", prompt, re.I):
+        errors.append(f"[{pid}] Prompt must explicitly request factored form for a factored-product answer.")
+    required_cues = {
+        "complex": r"\b(?:a\s*\+\s*bi|complex|imaginary|rectangular)\b",
+        "interval": r"\b(?:interval|union|set[- ]builder)\b|[\[\(].*[,;].*[\]\)]",
+        "solution_set": r"\b(?:solution\s+set|set\s+of\s+solutions|roots?)\b",
+    }
+    cue = required_cues.get(stype)
+    if cue and not re.search(cue, prompt, re.I):
+        errors.append(f"[{pid}] Prompt must explicitly state the required {stype} answer form.")
+    return list(dict.fromkeys(errors))
 
 
 def answer_targets(prob: dict[str, Any]) -> list[tuple[str, str]]:

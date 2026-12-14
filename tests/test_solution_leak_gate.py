@@ -72,6 +72,7 @@ def perimeter_problem(**overrides):
         "answerSpec": {"type": "number", "value": "44", "tolerance": 0.001},
         "answerPlain": "44",
         "answerDisplay": "44",
+        "inputHint": "Enter an integer (e.g. 17)",
         "checkpointHint": "Fencing goes around all four sides.",
         "commonTrapTag": "c12-perimeter-half-trap",
         "steps": [

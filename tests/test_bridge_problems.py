@@ -88,6 +88,7 @@ def _bridge_problem(**overrides) -> dict:
         "answerSpec": {"type": "number", "value": "25", "tolerance": 0.001},
         "answerPlain": "25",
         "answerDisplay": "25",
+        "inputHint": "Enter an integer (e.g. 17)",
         "commonTrapTag": TRAP_BRIDGE,
         "trapValue": "-7",
         "trapDerivation": "3^2 - 4^2",

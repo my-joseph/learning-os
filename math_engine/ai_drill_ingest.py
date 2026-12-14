@@ -62,6 +62,7 @@ from quality_rules import (
     demand_level,
     find_choice_prompt_option_duplicates,
     iter_learner_visible_text_fields,
+    math_placeholder_prompt_errors,
     sentence_final_math_period_errors,
 )
 
@@ -75,6 +76,7 @@ MathPeriodBaseline = StepDetailBaseline
 
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
 DIAGNOSE_FORM_BASELINE_PATH = Path("tests/data/diagnose_form_baseline.json")
+PROMPT_PLACEHOLDER_BASELINE_PATH = Path("tests/data/prompt_placeholder_baseline.json")
 
 # Match the Studio's unescaped $ delimiters. FormattedText renders each line separately.
 _STEP_INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?:\\\$|[^$\r\n])+?(?<!\\)\$")
@@ -2272,6 +2274,13 @@ def problem_math_period_fingerprint(prob: Dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def problem_prompt_placeholder_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint the prompt and server-visible placeholder contract fields."""
+    content = {key: prob.get(key) for key in ("prompt", "answerSpec", "inputHint", "placeholder")}
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def _load_fingerprint_baseline(rel_path: Path, label: str, repo_root: Optional[Path] = None) -> StepDetailBaseline:
     """Load a shrink-only SHA-256 baseline JSON, rejecting duplicates and malformed entries."""
     path = (repo_root or _repo_root()) / rel_path
@@ -2320,6 +2329,10 @@ def load_math_period_baseline(repo_root: Optional[Path] = None) -> MathPeriodBas
     return _load_fingerprint_baseline(MATH_PERIOD_BASELINE_PATH, "math-period", repo_root)
 
 
+def load_prompt_placeholder_baseline(repo_root: Optional[Path] = None) -> StepDetailBaseline:
+    return _load_fingerprint_baseline(PROMPT_PLACEHOLDER_BASELINE_PATH, "prompt-placeholder", repo_root)
+
+
 def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
     return _parse_fingerprint_baseline(text, "step-detail")
 
@@ -2351,6 +2364,12 @@ def _matches_math_period_baseline(
     return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_math_period_fingerprint)
 
 
+def _matches_prompt_placeholder_baseline(
+    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
+) -> bool:
+    return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_prompt_placeholder_fingerprint)
+
+
 def validate_step_detail(
     prob: Dict[str, Any],
     *,
@@ -2374,6 +2393,19 @@ def validate_math_period(
     """Reject sentence-final periods after math spans unless grandfathered by unchanged text fingerprint."""
     errors = sentence_final_math_period_errors(prob)
     if errors and not _matches_math_period_baseline(prob, drill_id, bank_unit, baseline):
+        raise AiContractError(" ".join(errors))
+
+
+def validate_prompt_placeholder_contract(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[StepDetailBaseline] = None,
+) -> None:
+    """Enforce the Math format-example and prompt-form gate, with shrink-only legacy exemption."""
+    errors = math_placeholder_prompt_errors(prob)
+    if errors and not _matches_prompt_placeholder_baseline(prob, drill_id, bank_unit, baseline):
         raise AiContractError(" ".join(errors))
 
 
@@ -2437,6 +2469,10 @@ def _published_step_detail_baseline(root: Path) -> Optional[StepDetailBaseline]:
 def _published_math_period_baseline(root: Path) -> Optional[MathPeriodBaseline]:
     """Read the math-period baseline on origin/main when checking an established Git checkout."""
     return _published_fingerprint_baseline(root, MATH_PERIOD_BASELINE_PATH, "math-period")
+
+
+def _published_prompt_placeholder_baseline(root: Path) -> Optional[StepDetailBaseline]:
+    return _published_fingerprint_baseline(root, PROMPT_PLACEHOLDER_BASELINE_PATH, "prompt-placeholder")
 
 
 def _baseline_keys(baseline: StepDetailBaseline) -> Dict[Tuple[str, str, str], str]:
@@ -2520,6 +2556,18 @@ def check_math_period_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]
     )
 
 
+def check_prompt_placeholder_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
+    return _check_fingerprint_gate(
+        repo_root,
+        rel_path=PROMPT_PLACEHOLDER_BASELINE_PATH,
+        label="prompt-placeholder",
+        title="Math prompt/placeholder gate",
+        errors_fn=math_placeholder_prompt_errors,
+        fingerprint_fn=problem_prompt_placeholder_fingerprint,
+        published_fn=_published_prompt_placeholder_baseline,
+    )
+
+
 def _prepare_answer_reading(prob: Dict[str, Any], unit_code: str, *, enable: bool = False) -> None:
     """Validate explicit opt-in, or mark a supported new Math item after a transient round-trip."""
     declared = "readingPractice" in prob
@@ -2558,6 +2606,7 @@ def _run_problem_gates(
     enforce_math_period: bool = True,
     step_detail_baseline: Optional[StepDetailBaseline] = None,
     math_period_baseline: Optional[MathPeriodBaseline] = None,
+    prompt_placeholder_baseline: Optional[StepDetailBaseline] = None,
     drill_id: Optional[str] = None,
     bank_unit: Optional[str] = None,
     l2_baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
@@ -2594,6 +2643,21 @@ def _run_problem_gates(
         legacy_math_period = not enforce_math_period or _matches_math_period_baseline(
             prob, drill_id, bank_unit, math_period_baseline
         )
+        legacy_prompt_placeholder = _matches_prompt_placeholder_baseline(
+            prob, drill_id, bank_unit, prompt_placeholder_baseline
+        )
+        if prompt_placeholder_baseline is not None or not bank_unit:
+            try:
+                validate_prompt_placeholder_contract(
+                    prob, drill_id=drill_id, bank_unit=bank_unit, baseline=prompt_placeholder_baseline
+                )
+            except AiContractError as exc:
+                if errors is None:
+                    raise
+                errors.append(str(exc))
+                legacy_prompt_placeholder = False
+        if legacy_prompt_placeholder:
+            prob["_legacy_math_placeholder_contract"] = True
         validate_no_diagnose_form(prob, drill_id=drill_id, bank_unit=bank_unit)
         validate_problem_form(prob, drill_id=drill_id, bank_unit=bank_unit)
         validate_ai_problem_contract(
@@ -2614,6 +2678,8 @@ def _run_problem_gates(
             raise
         pid, msg = prob["id"], str(exc)
         errors.append(msg if pid in msg else f"[{pid}] {msg}")
+    finally:
+        prob.pop("_legacy_math_placeholder_contract", None)
 
 
 def check_ai_drill(
@@ -2628,6 +2694,7 @@ def check_ai_drill(
     allow_l2_baseline: bool = False,
     allow_step_detail_baseline: bool = False,
     allow_math_period_baseline: bool = False,
+    allow_prompt_placeholder_baseline: bool = False,
     check_answer_reading: bool = True,
 ) -> List[str]:
     """Run every ingest gate on a draft WITHOUT saving it or touching the vault.
@@ -2648,6 +2715,9 @@ def check_ai_drill(
     l2_baseline = load_l2_step_floor_baseline() if (allow_l2_baseline and drill_id) else None
     step_baseline = load_step_detail_baseline() if allow_step_detail_baseline and drill_id else None
     math_period_baseline = load_math_period_baseline() if allow_math_period_baseline and drill_id else None
+    # Saved canonical drills always use the published shrink-only baseline; the flag is
+    # retained for parity with the other baseline gates and for explicit draft checks.
+    prompt_placeholder_baseline = load_prompt_placeholder_baseline() if drill_id else None
     errors: List[str] = []
     checked: List[Dict[str, Any]] = []
     for idx, original in enumerate(problems, 1):
@@ -2666,6 +2736,7 @@ def check_ai_drill(
             drill_id=drill_id,
             step_detail_baseline=step_baseline,
             math_period_baseline=math_period_baseline,
+            prompt_placeholder_baseline=prompt_placeholder_baseline,
             l2_baseline=l2_baseline,
             check_answer_reading=check_answer_reading,
         )
@@ -3095,6 +3166,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Check canonical items against the shrink-only sentence-final math-period baseline.",
     )
     parser.add_argument(
+        "--prompt-placeholder-gate",
+        action="store_true",
+        help="Check canonical Math prompts/placeholders against the shrink-only baseline.",
+    )
+    parser.add_argument(
         "--strict-steps", action="store_true", help="With --check: disable saved step-detail exemptions."
     )
     args = parser.parse_args(argv)
@@ -3107,6 +3183,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.math_period_gate:
         root = Path.cwd() if (Path.cwd() / MATH_PERIOD_BASELINE_PATH).is_file() else _repo_root()
         passed, report = check_math_period_gate(root)
+        print(report)
+        return 0 if passed else 1
+
+    if args.prompt_placeholder_gate:
+        root = Path.cwd() if (Path.cwd() / PROMPT_PLACEHOLDER_BASELINE_PATH).is_file() else _repo_root()
+        passed, report = check_prompt_placeholder_gate(root)
         print(report)
         return 0 if passed else 1
 
@@ -3159,6 +3241,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 allow_l2_baseline=is_saved,
                 allow_step_detail_baseline=is_saved and not args.strict_steps,
                 allow_math_period_baseline=is_saved,
+                allow_prompt_placeholder_baseline=is_saved,
             )
             fig_warnings = check_ai_drill_warnings(drill_data)
             resolved_sources = resolve_sources_dir(sources_dir=args.sources_dir)

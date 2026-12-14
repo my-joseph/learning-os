@@ -150,6 +150,7 @@ def _radical_problem(parameters: Any) -> tuple[dict[str, Any], tuple[bool, bool]
         "answerSpec": {"type": "number", "value": str(upper)},
         "answerPlain": str(upper),
         "answerDisplay": hi,
+        "inputHint": "Enter a number (e.g. 17)",
         "steps": steps,
         "trapDerivation": trap,
         "trapGivens": list(dict.fromkeys((a, b, d, c))),

@@ -255,6 +255,177 @@ assert.equal(JSON.stringify(redactProblem({ ...leakingMathProblem, steps: [{ lat
 assert.equal("value" in redactedLeaking.answerSpec, false);
 assert.equal("accepted" in redactedLeaking.answerSpec, false);
 
+const oneDigitLeak: Problem = {
+  ...leakingMathProblem,
+  answerSpec: { type: "number", value: "7", accepted: ["7"] },
+  answerPlain: "7",
+  answerDisplay: "7",
+  trapValue: "5",
+  inputHint: "For example: 7",
+};
+assert.equal(sanitizeInputHint(oneDigitLeak), undefined);
+assert.equal(computeSafePlaceholder(oneDigitLeak, "MATH"), "For example: 12");
+assert.equal(
+  sanitizeInputHint({ ...oneDigitLeak, inputHint: "For example: 4" }),
+  "For example: 4"
+);
+assert.equal(
+  computeSafePlaceholder({ ...oneDigitLeak, inputHint: "Enter your answer" }, "MATH"),
+  "For example: 12"
+);
+
+// Type-safe fallback checks: colliding examples stay within the problem's own answerSpec.type
+assert.equal(
+  computeSafePlaceholder(
+    { ...leakingMathProblem, answerSpec: { type: "expression", value: "2x + 1" }, inputHint: "Enter the result" },
+    "MATH"
+  ),
+  "For example: 5y - 3"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "expression", value: "2x + 1" },
+      trapValue: "5y - 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter an expression"
+);
+assert.equal(
+  computeSafePlaceholder(
+    { ...leakingMathProblem, answerSpec: { type: "complex", value: "3 - 4i" }, inputHint: undefined },
+    "MATH"
+  ),
+  "For example: -5 + 2i"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "complex", value: "3 - 4i" },
+      trapValue: "-5 + 2i",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter a complex number"
+);
+assert.equal(
+  computeSafePlaceholder(
+    { ...leakingMathProblem, answerSpec: { type: "tuple", value: "(3, -2)" }, inputHint: undefined },
+    "MATH"
+  ),
+  "For example: (-5, 4)"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "tuple", value: "(3, -2)" },
+      trapValue: "(-5, 4)",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter an ordered tuple"
+);
+assert.equal(
+  computeSafePlaceholder(
+    { ...leakingMathProblem, answerSpec: { type: "vector", value: "<1, -2, 3>" }, answerPlain: "<1, -2, 3>", answerDisplay: "<1, -2, 3>", inputHint: undefined },
+    "MATH"
+  ),
+  "For example: <-4, 5, -6>"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "vector", value: "<1, -2, 3>" },
+      answerPlain: "<1, -2, 3>",
+      answerDisplay: "<1, -2, 3>",
+      trapValue: "<-4, 5, -6>",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter a vector"
+);
+assert.equal(
+  computeSafePlaceholder(
+    { ...leakingMathProblem, answerSpec: { type: "solution_set", values: ["-2", "5"] }, inputHint: undefined },
+    "MATH"
+  ),
+  "For example: -7, 3"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "solution_set", values: ["-2", "5"] },
+      trapValue: "-7, 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter solutions separated by commas"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: {
+        type: "expression",
+        value: "2x + 1",
+        accepted: ["2x + 1", "5y - 3", "Enter an expression"],
+      },
+      answerPlain: "2x + 1",
+      answerDisplay: "2x + 1",
+      trapValue: "5y - 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter your answer…"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: {
+        type: "expression",
+        value: "2x + 1",
+        accepted: ["2x + 1", "5y - 3", "Enter an expression", "Enter your answer…"],
+      },
+      answerPlain: "2x + 1",
+      answerDisplay: "2x + 1",
+      trapValue: "5y - 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  ""
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      id: "Q01",
+      prompt: "Predict output.",
+      codeSnippet: "console.log(1)",
+      answerSpec: {
+        type: "predict_output",
+        value: "1",
+        accepted: ["1", "Enter predicted output…"],
+      },
+      state: makeState(),
+    },
+    "PRG"
+  ),
+  ""
+);
+
 // PRG examples & constraints stay visible before any attempt, while `call` is stripped server-side
 const prgWithExamples: Problem = {
   id: "Q01",

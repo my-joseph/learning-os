@@ -152,6 +152,16 @@
     "rules/06_quality_contract.md",
     "rules/07_problem_generation.md"
   ],
+  "tests/data/prompt_placeholder_baseline.json": [
+    "rules/07_problem_generation.md",
+    "CLAUDE.md",
+    ".claude/skills/new-math-drill/SKILL.md"
+  ],
+  "practice-studio/src/lib/redact.ts": [
+    "rules/00_core.md",
+    "rules/07_problem_generation.md",
+    "CLAUDE.md"
+  ],
   "skills_taxonomy.json": [
     "rules/06_quality_contract.md",
     "CLAUDE.md"
