@@ -816,22 +816,24 @@ export function computeSafePlaceholder(
   problem: Partial<Problem>,
   subject?: "MATH" | "PRG"
 ): string {
+  const secrets = collectSecretAnswerTokens(problem);
+  const isSafe = (candidate: string) =>
+    !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets);
+
   const safeHint = sanitizeInputHint(problem);
   if (safeHint && !genericMathHint(safeHint)) return safeHint;
-  if (isCodeProblem(problem, subject)) return safeHint || DEFAULT_CODE_PLACEHOLDER;
+  if (isCodeProblem(problem, subject)) {
+    if (safeHint) return safeHint;
+    return isSafe(DEFAULT_CODE_PLACEHOLDER) ? DEFAULT_CODE_PLACEHOLDER : "";
+  }
 
   const candidates =
     (problem.answerSpec?.type && DEFAULT_MATH_PLACEHOLDERS_BY_TYPE[problem.answerSpec.type]) || [
       DEFAULT_MATH_PLACEHOLDER,
     ];
-  const secrets = collectSecretAnswerTokens(problem);
-  return (
-    candidates.find(
-      (candidate) => !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets)
-    ) ||
-    candidates[candidates.length - 1] ||
-    DEFAULT_MATH_PLACEHOLDER
-  );
+  const matched = candidates.find(isSafe);
+  if (matched) return matched;
+  return isSafe(DEFAULT_MATH_PLACEHOLDER) ? DEFAULT_MATH_PLACEHOLDER : "";
 }
 
 /**

@@ -372,6 +372,59 @@ assert.equal(
   ),
   "Enter solutions separated by commas"
 );
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: {
+        type: "expression",
+        value: "2x + 1",
+        accepted: ["2x + 1", "5y - 3", "Enter an expression"],
+      },
+      answerPlain: "2x + 1",
+      answerDisplay: "2x + 1",
+      trapValue: "5y - 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  "Enter your answer…"
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: {
+        type: "expression",
+        value: "2x + 1",
+        accepted: ["2x + 1", "5y - 3", "Enter an expression", "Enter your answer…"],
+      },
+      answerPlain: "2x + 1",
+      answerDisplay: "2x + 1",
+      trapValue: "5y - 3",
+      inputHint: undefined,
+    },
+    "MATH"
+  ),
+  ""
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      id: "Q01",
+      prompt: "Predict output.",
+      codeSnippet: "console.log(1)",
+      answerSpec: {
+        type: "predict_output",
+        value: "1",
+        accepted: ["1", "Enter predicted output…"],
+      },
+      state: makeState(),
+    },
+    "PRG"
+  ),
+  ""
+);
 
 // PRG examples & constraints stay visible before any attempt, while `call` is stripped server-side
 const prgWithExamples: Problem = {
