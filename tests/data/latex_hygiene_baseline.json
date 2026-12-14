@@ -1,13 +1,6 @@
 {
   "drills": {
     "DRL-MTH-T01-C12-05": {"Q01": "9c7bf3ac8b42d13c2f7d4f68b9aca317cac53de3de4d11454f8e49ec52d24662"},
-    "DRL-MTH-T01-C13-02": {
-      "Q13": "4c1990960bbf72017e99ed55d4829bc559b9d35a8ebe44f0401ca7718fe8577b",
-      "Q14": "67ed9f414782e1747f3ea3110a9ebc15d45268f656c92ef7d1c0a91e33f2c962",
-      "Q16": "bc6babe7951e6ceff911bff3274463fd58a88edf03041eb1066d28fb964a238d",
-      "Q17": "900072d41918aee8c9704b4d779929d63b115d8316f81192a7f6c6a237cc90b0",
-      "Q18": "3354b868cd2160984187b4babbef063429be4dda9efd09529d74bc1ff4c25e46"
-    },
     "DRL-MTH-T02-C02-U03-01": {"Q02": "fbd01348fb49abf5704b98be099dfc0093a41ee94f680a7564c2fb85baa1c1bd", "Q03": "930398173ee9907f2d96fa19832b50b978ea5b2a1a36666372bf60aec9edcf4f"},
     "DRL-MTH-T02-C02-U04-02": {"Q03": "1682896154a6c69c209778abe02cc04d3826ff49d33d1aba3a98e6ca3cabf109"},
     "DRL-MTH-T02-C02-U06-01": {"Q02": "9cdef246da759fb7d3d23eedc678eccf403f027902985616253e14b08d00253b"},
@@ -22,13 +15,6 @@
       "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-01": "e35f1b0ec62c44ccd39f7e7a2e057a2c7efe25d36cf674657c4c7cb4e426263f",
       "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-02": "c2b860e694c0b9181d055ca87dde7dfc0ec6263038929770d7389e673d0b8cb7",
       "VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-03": "1f58aba63c28525f7e816aab804ec2bcdc52b517242ff1d23ff274763071c48c"
-    },
-    "MTH-T01-C13": {
-      "VAR-MTH-T01-C13-c13-divide-by-a-fraction-then-simplify-01": "01db096c06dd4592c3922062d1a5561a84d6cb9c5b62b630176517c522cb751b",
-      "VAR-MTH-T01-C13-c13-divide-monomials-coefficients-and-variables-01": "bd0bd7c38cb004d3a2947243dfe43301192eac07f25cd74bb1b10906d9399475",
-      "VAR-MTH-T01-C13-c13-integer-exponents-several-properties-01": "1c605f81056d27f970ed392b6f1163f108aa25dc34a948d8c58109e6dca9e1df",
-      "VAR-MTH-T01-C13-c13-scientific-notation-divide-01": "79e873979118c9c37733ae42bc56a92246fcabc189ebeca4aac165e39dbed584",
-      "VAR-MTH-T01-C13-c13-scientific-notation-multiply-01": "1fc46a183b2201c469cf1bcda09729b9b38ffad035f20441079f88b0bb4dd652"
     },
     "MTH-T02-C02-U03": {"VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-02": "b69f8abcc785fa27f3389047bcd7e3dd9243b07bcab41e9796ee5dc01e759b77", "VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03": "987e733a177fa0a09c6d85c97ae1bb39014c91ca5f05cc3230fc94af7c2abcc0"},
     "MTH-T02-C02-U07": {"VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-01": "81a93af3a42c31e6616f6b15e4e8198dc810c49783564b29d36a5436ce888025", "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-02": "b8eff2e824cee07357cd5f32fa50961c828b2bb3fbbcd88dbb956415c45d6b6d", "VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-03": "0061bdfa1ebeee28f59b0080c60e4e9c18728fd6ebf404f1a590360bb2c8c648"},
