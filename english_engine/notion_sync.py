@@ -38,7 +38,17 @@ from progress_store import pilot_mode, progress_root
 CHECKPOINT_VERSION = 1
 CHECKPOINT_LIMIT = 256 * 1024
 _DRILL_ID = re.compile(r"^ENG-PRAC-(?:REVIEW-|ENG-T\d{2}-C\d{2}-U\d{2}-)[A-Z]+$")
+_NOTION_UUID = re.compile(
+    r"^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})$",
+    re.IGNORECASE,
+)
 _HASH = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _is_valid_page_id(value: Any) -> bool:
+    return isinstance(value, str) and bool(_NOTION_UUID.fullmatch(value))
+
+
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CHECKPOINT_FIELDS = {"pageId", "payloadHash", "lastAttemptDate", "syncedAt", "schemaVersion"}
 
@@ -81,7 +91,7 @@ def _validate_checkpoint(data: Any) -> dict[str, dict[str, Any]]:
             raise ValueError("English sync checkpoint drill ID is invalid")
         if not isinstance(entry, dict) or set(entry) != _CHECKPOINT_FIELDS:
             raise ValueError("English sync checkpoint entry is invalid")
-        if not isinstance(entry["pageId"], str) or not entry["pageId"]:
+        if not _is_valid_page_id(entry["pageId"]):
             raise ValueError("English sync checkpoint page ID is invalid")
         if not isinstance(entry["payloadHash"], str) or not _HASH.fullmatch(entry["payloadHash"]):
             raise ValueError("English sync checkpoint payload hash is invalid")
@@ -120,6 +130,7 @@ def _load_checkpoint() -> dict[str, dict[str, Any]]:
 
 def _save_checkpoint(rows: dict[str, dict[str, Any]]) -> None:
     data = {"version": CHECKPOINT_VERSION, "rows": rows}
+    _validate_checkpoint(data)
     text = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     if len(text.encode("utf-8")) > CHECKPOINT_LIMIT:
         raise ValueError("English sync checkpoint is oversized")
@@ -140,7 +151,7 @@ def _payload_hash(payload: dict[str, Any]) -> str:
 def _active_page(page: Any) -> bool:
     return (
         isinstance(page, dict)
-        and isinstance(page.get("id"), str)
+        and _is_valid_page_id(page.get("id"))
         and not page.get("archived")
         and not page.get("in_trash")
     )
@@ -196,7 +207,7 @@ def _create(payload: dict[str, Any], token: str) -> dict[str, Any]:
 def _row_result(payload: dict[str, Any], checkpoint: dict[str, Any], token: str) -> tuple[str, str]:
     drill_id = _drill_id(payload)
     page_id = checkpoint.get("pageId")
-    page = _page(page_id, token) if isinstance(page_id, str) and page_id else None
+    page = _page(page_id, token) if _is_valid_page_id(page_id) else None
     if page is None:
         page = _query_page(drill_id, token)
     if page is not None:
@@ -218,7 +229,7 @@ def _row_result(payload: dict[str, Any], checkpoint: dict[str, Any], token: str)
                 if not _is_gone_page_error(exc):
                     raise
     created = _create(payload, token)
-    if not isinstance(created, dict) or not isinstance(created.get("id"), str):
+    if not isinstance(created, dict) or not _is_valid_page_id(created.get("id")):
         raise RuntimeError("Notion page creation returned no page ID")
     return "created", created["id"]
 

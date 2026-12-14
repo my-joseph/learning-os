@@ -140,7 +140,7 @@ def test_create_skip_update_and_force_are_idempotent(monkeypatch, tmp_path):
         if method == "POST" and endpoint.startswith("databases/"):
             return {"results": []}
         if method == "POST" and endpoint == "pages":
-            page = {"id": "page-reading", "archived": False, "in_trash": False}
+            page = {"id": "11111111-1111-4111-8111-111111111111", "archived": False, "in_trash": False}
             pages[page["id"]] = page
             return page
         if method == "GET" and endpoint.startswith("pages/"):
@@ -195,9 +195,13 @@ def test_summary_and_checkpoint_never_contain_learner_text(monkeypatch, tmp_path
         if method == "POST" and endpoint.startswith("databases/"):
             return {"results": []}
         if method == "POST" and endpoint == "pages":
-            pages["p"] = {"id": "p", "archived": False, "in_trash": False}
-            return pages["p"]
-        return pages.get("p", {"archived": False, "in_trash": False})
+            pages["22222222-2222-4222-8222-222222222222"] = {
+                "id": "22222222-2222-4222-8222-222222222222",
+                "archived": False,
+                "in_trash": False,
+            }
+            return pages["22222222-2222-4222-8222-222222222222"]
+        return pages.get("22222222-2222-4222-8222-222222222222", {"archived": False, "in_trash": False})
 
     monkeypatch.setattr(notion_sync, "notion_request", request)
     canary_map = {
@@ -241,7 +245,11 @@ def test_lost_response_reconciles_without_duplicate_create(monkeypatch, tmp_path
             return _FakeResp({"results": list(server_pages), "has_more": False})
         if method == "POST" and url.endswith("/v1/pages"):
             post_pages_calls += 1
-            page = {"id": f"page-reconciled-{post_pages_calls}", "archived": False, "in_trash": False}
+            page = {
+                "id": f"33333333-3333-4333-8333-00000000000{post_pages_calls}",
+                "archived": False,
+                "in_trash": False,
+            }
             server_pages.append(page)
             # Simulate lost response after Notion created the page on attempt 1
             raise TimeoutError("simulated lost response")
@@ -254,7 +262,7 @@ def test_lost_response_reconciles_without_duplicate_create(monkeypatch, tmp_path
     assert post_pages_calls == 1
     assert len(server_pages) == 1
     ckpt = json.loads((tmp_path / "_english" / "notion_sync_checkpoint.json").read_text(encoding="utf-8"))
-    assert ckpt["rows"]["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-reconciled-1"
+    assert ckpt["rows"]["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "33333333-3333-4333-8333-000000000001"
 
 
 def test_trashed_and_404_cached_pages_recover_cleanly(monkeypatch, tmp_path):
@@ -269,21 +277,23 @@ def test_trashed_and_404_cached_pages_recover_cleanly(monkeypatch, tmp_path):
         calls_1.append((method, endpoint))
         if method == "GET" and endpoint.startswith("databases/"):
             return _schema()
-        if method == "GET" and endpoint == "pages/page-stale":
-            return {"id": "page-stale", "archived": False, "in_trash": False}
-        if method == "PATCH" and endpoint == "pages/page-stale":
-            raise RuntimeError("HTTP 400 on PATCH pages/page-stale: Can't edit block that is archived")
+        if method == "GET" and endpoint == "pages/44444444-4444-4444-8444-444444444444":
+            return {"id": "44444444-4444-4444-8444-444444444444", "archived": False, "in_trash": False}
+        if method == "PATCH" and endpoint == "pages/44444444-4444-4444-8444-444444444444":
+            raise RuntimeError(
+                "HTTP 400 on PATCH pages/44444444-4444-4444-8444-444444444444: Can't edit block that is archived"
+            )
         if method == "POST" and endpoint.startswith("databases/"):
             return {"results": [], "has_more": False}
         if method == "POST" and endpoint == "pages":
-            return {"id": "page-fresh", "archived": False, "in_trash": False}
+            return {"id": "55555555-5555-4555-8555-555555555555", "archived": False, "in_trash": False}
         raise AssertionError((method, endpoint))
 
     monkeypatch.setattr(notion_sync, "notion_request", req_case1)
     notion_sync._save_checkpoint(
         {
             "ENG-PRAC-ENG-T01-C01-U04-READING": {
-                "pageId": "page-stale",
+                "pageId": "44444444-4444-4444-8444-444444444444",
                 "payloadHash": "0" * 64,
                 "lastAttemptDate": "2026-12-14",
                 "syncedAt": "2026-12-14T00:00:00+00:00",
@@ -294,7 +304,7 @@ def test_trashed_and_404_cached_pages_recover_cleanly(monkeypatch, tmp_path):
     res1 = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
     assert res1["createdCount"] == 1 and res1["failedCount"] == 0
     ckpt1 = notion_sync._load_checkpoint()
-    assert ckpt1["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-fresh"
+    assert ckpt1["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "55555555-5555-4555-8555-555555555555"
 
     # Case 2: cached page raises HTTP 404 on PATCH, query finds active fallback page -> actually PATCHes fallback
     calls_2: list[tuple[str, str]] = []
@@ -303,21 +313,27 @@ def test_trashed_and_404_cached_pages_recover_cleanly(monkeypatch, tmp_path):
         calls_2.append((method, endpoint))
         if method == "GET" and endpoint.startswith("databases/"):
             return _schema()
-        if method == "GET" and endpoint == "pages/page-fresh":
-            return {"id": "page-fresh", "archived": False, "in_trash": False}
-        if method == "PATCH" and endpoint == "pages/page-fresh":
-            raise RuntimeError("HTTP 404 on PATCH pages/page-fresh: not found")
+        if method == "GET" and endpoint == "pages/55555555-5555-4555-8555-555555555555":
+            return {"id": "55555555-5555-4555-8555-555555555555", "archived": False, "in_trash": False}
+        if method == "PATCH" and endpoint == "pages/55555555-5555-4555-8555-555555555555":
+            raise RuntimeError("HTTP 404 on PATCH pages/55555555-5555-4555-8555-555555555555: not found")
         if method == "POST" and endpoint.startswith("databases/"):
-            return {"results": [{"id": "page-live", "archived": False, "in_trash": False}], "has_more": False}
-        if method == "PATCH" and endpoint == "pages/page-live":
-            return {"id": "page-live", "archived": False, "in_trash": False}
+            return {
+                "results": [{"id": "66666666-6666-4666-8666-666666666666", "archived": False, "in_trash": False}],
+                "has_more": False,
+            }
+        if method == "PATCH" and endpoint == "pages/66666666-6666-4666-8666-666666666666":
+            return {"id": "66666666-6666-4666-8666-666666666666", "archived": False, "in_trash": False}
         raise AssertionError((method, endpoint))
 
     monkeypatch.setattr(notion_sync, "notion_request", req_case2)
     res2 = notion_sync.sync(token="token", stores=stores, id_map=_id_map(), force=True)
     assert res2["updatedCount"] == 1 and res2["failedCount"] == 0
-    assert ("PATCH", "pages/page-live") in calls_2
-    assert notion_sync._load_checkpoint()["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-live"
+    assert ("PATCH", "pages/66666666-6666-4666-8666-666666666666") in calls_2
+    assert (
+        notion_sync._load_checkpoint()["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"]
+        == "66666666-6666-4666-8666-666666666666"
+    )
 
 
 def test_combined_reading_writing_partial_failure_and_selective_retry(monkeypatch, tmp_path):
@@ -336,7 +352,15 @@ def test_combined_reading_writing_partial_failure_and_selective_retry(monkeypatc
             if did.endswith("-WRITING") and fail_writing:
                 raise RuntimeError("HTTP 500 on POST pages")
             created_ids.append(did)
-            return {"id": f"page-{did}", "archived": False, "in_trash": False}
+            return {
+                "id": (
+                    "77777777-7777-4777-8777-777777777771"
+                    if did.endswith("-READING")
+                    else "77777777-7777-4777-8777-777777777772"
+                ),
+                "archived": False,
+                "in_trash": False,
+            }
         raise AssertionError((method, endpoint))
 
     monkeypatch.setattr(notion_sync, "notion_request", request)
@@ -407,3 +431,52 @@ def test_cli_dry_run_json_is_counts_only_and_exit_code_reflects_failures(monkeyp
         },
     )
     assert notion_sync.main(["--json"]) == 1
+
+
+@pytest.mark.parametrize(
+    "bad_page_id",
+    [
+        "CANARY secret learner text",
+        "../escape",
+        "page-123",
+        "11111111-1111-4111-8111-11111111111",
+        "11111111-1111-4111-8111-11111111111g",
+    ],
+)
+def test_checkpoint_rejects_non_uuid_and_text_bearing_page_id(monkeypatch, tmp_path, bad_page_id):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "token"})
+    path = tmp_path / "_english" / "notion_sync_checkpoint.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "rows": {
+                    "ENG-PRAC-ENG-T01-C01-U04-READING": {
+                        "pageId": bad_page_id,
+                        "payloadHash": "a" * 64,
+                        "lastAttemptDate": "2026-12-14",
+                        "syncedAt": "2026-12-14T00:00:00+00:00",
+                        "schemaVersion": 1,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        notion_sync._load_checkpoint()
+
+    calls = []
+
+    def request(method, endpoint, token, payload=None):
+        calls.append((method, endpoint))
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", request)
+    with pytest.raises(ValueError):
+        notion_sync.sync(token="token", stores=_stores(), id_map=_id_map())
+    assert not any(ep.startswith("pages") for _m, ep in calls)
