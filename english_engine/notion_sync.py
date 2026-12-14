@@ -1,0 +1,303 @@
+"""Isolated, opt-in English practice projection sync for Notion.
+
+This module is deliberately separate from the Math/PRG drill sync.  The only
+local data it reads are the three text-free English projection stores and the
+read-only curriculum entries in ``id_map.json``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+from contextlib import nullcontext
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from english_engine.notion_projection import (
+    load_projection_stores,
+    project_drill_rows,
+    validate_drill_db_schema,
+    validate_projection_payload,
+)
+from english_engine.progress_files import atomic_write, contained_file
+from notion_sync.client import (
+    load_env,
+    notion_request,
+    reconciling,
+    require_token,
+    sync_deadline,
+)
+from notion_sync.id_map import DRILLS_DB
+from progress_store import pilot_mode, progress_root
+
+CHECKPOINT_VERSION = 1
+CHECKPOINT_LIMIT = 256 * 1024
+_DRILL_ID = re.compile(r"^ENG-PRAC-(?:REVIEW-|ENG-T\d{2}-C\d{2}-U\d{2}-)[A-Z]+$")
+_HASH = re.compile(r"^[0-9a-f]{64}$")
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CHECKPOINT_FIELDS = {"pageId", "payloadHash", "lastAttemptDate", "syncedAt", "schemaVersion"}
+
+
+def _checkpoint_path() -> Path:
+    return contained_file(Path(progress_root()) / "_english" / "notion_sync_checkpoint.json")
+
+
+def _lock():
+    """Use the English store lock name without sharing the vocabulary lock."""
+    path = contained_file(Path(progress_root()) / "_english" / ".notion_sync.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    import fcntl
+
+    class _Lock:
+        def __enter__(self):
+            self.handle = path.open("a")
+            fcntl.flock(self.handle, fcntl.LOCK_EX)
+            return self
+
+        def __exit__(self, *_):
+            self.handle.close()
+
+    return _Lock()
+
+
+def _reject_symlink(path: Path) -> None:
+    if path.is_symlink():
+        raise ValueError("English sync checkpoint must not be a symlink")
+
+
+def _validate_checkpoint(data: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(data, dict) or set(data) != {"version", "rows"} or data["version"] != CHECKPOINT_VERSION:
+        raise ValueError("English sync checkpoint shape is invalid")
+    rows = data["rows"]
+    if not isinstance(rows, dict):
+        raise ValueError("English sync checkpoint rows are invalid")
+    for drill_id, entry in rows.items():
+        if not isinstance(drill_id, str) or not _DRILL_ID.fullmatch(drill_id):
+            raise ValueError("English sync checkpoint drill ID is invalid")
+        if not isinstance(entry, dict) or set(entry) != _CHECKPOINT_FIELDS:
+            raise ValueError("English sync checkpoint entry is invalid")
+        if not isinstance(entry["pageId"], str) or not entry["pageId"]:
+            raise ValueError("English sync checkpoint page ID is invalid")
+        if not isinstance(entry["payloadHash"], str) or not _HASH.fullmatch(entry["payloadHash"]):
+            raise ValueError("English sync checkpoint payload hash is invalid")
+        last = entry["lastAttemptDate"]
+        if last is not None and (not isinstance(last, str) or not _ISO_DATE.fullmatch(last)):
+            raise ValueError("English sync checkpoint attempt date is invalid")
+        if last is not None:
+            try:
+                date.fromisoformat(last)
+            except ValueError as exc:
+                raise ValueError("English sync checkpoint attempt date is invalid") from exc
+        if not isinstance(entry["syncedAt"], str) or not entry["syncedAt"]:
+            raise ValueError("English sync checkpoint timestamp is invalid")
+        try:
+            datetime.fromisoformat(entry["syncedAt"].replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("English sync checkpoint timestamp is invalid") from exc
+        if entry["schemaVersion"] != CHECKPOINT_VERSION:
+            raise ValueError("English sync checkpoint version is invalid")
+    return rows
+
+
+def _load_checkpoint() -> dict[str, dict[str, Any]]:
+    path = _checkpoint_path()
+    _reject_symlink(path)
+    if not path.exists():
+        return {}
+    if not path.is_file() or path.stat().st_size > CHECKPOINT_LIMIT:
+        raise ValueError("English sync checkpoint is corrupt or oversized")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("English sync checkpoint is corrupt") from exc
+    return _validate_checkpoint(data)
+
+
+def _save_checkpoint(rows: dict[str, dict[str, Any]]) -> None:
+    data = {"version": CHECKPOINT_VERSION, "rows": rows}
+    text = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    if len(text.encode("utf-8")) > CHECKPOINT_LIMIT:
+        raise ValueError("English sync checkpoint is oversized")
+    path = _checkpoint_path()
+    _reject_symlink(path)
+    atomic_write(path, text + "\n")
+
+
+def _drill_id(payload: dict[str, Any]) -> str:
+    return payload["Drill ID"]["rich_text"][0]["text"]["content"]
+
+
+def _payload_hash(payload: dict[str, Any]) -> str:
+    canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _active_page(page: Any) -> bool:
+    return (
+        isinstance(page, dict)
+        and isinstance(page.get("id"), str)
+        and not page.get("archived")
+        and not page.get("in_trash")
+    )
+
+
+def _query_page(drill_id: str, token: str) -> dict[str, Any] | None:
+    payload: dict[str, Any] = {"filter": {"property": "Drill ID", "rich_text": {"equals": drill_id}}}
+    active: list[dict[str, Any]] = []
+    while True:
+        query = notion_request("POST", f"databases/{DRILLS_DB}/query", token, payload)
+        results = query.get("results") if isinstance(query, dict) else None
+        if not isinstance(results, list):
+            raise RuntimeError("Notion Drill ID query returned no results list")
+        active.extend(page for page in results if _active_page(page))
+        if not query.get("has_more"):
+            break
+        cursor = query.get("next_cursor")
+        if not isinstance(cursor, str) or not cursor or cursor == payload.get("start_cursor"):
+            raise RuntimeError("Notion Drill ID query returned an invalid page cursor")
+        payload["start_cursor"] = cursor
+    return sorted(active, key=lambda page: page["id"])[0] if active else None
+
+
+def _page(page_id: str, token: str) -> dict[str, Any] | None:
+    try:
+        page = notion_request("GET", f"pages/{page_id}", token)
+    except RuntimeError as exc:
+        if "HTTP 404" in str(exc):
+            return None
+        raise
+    return page if _active_page(page) else None
+
+
+def _create(payload: dict[str, Any], token: str) -> dict[str, Any]:
+    drill_id = _drill_id(payload)
+
+    def reconcile() -> tuple[dict | None, dict | None]:
+        existing = _query_page(drill_id, token)
+        return (existing, None) if existing else (None, {"parent": {"database_id": DRILLS_DB}, "properties": payload})
+
+    with reconciling(reconcile):
+        return notion_request("POST", "pages", token, {"parent": {"database_id": DRILLS_DB}, "properties": payload})
+
+
+def _row_result(payload: dict[str, Any], checkpoint: dict[str, Any], token: str) -> tuple[str, str]:
+    drill_id = _drill_id(payload)
+    page_id = checkpoint.get("pageId")
+    page = _page(page_id, token) if isinstance(page_id, str) and page_id else None
+    if page is None:
+        page = _query_page(drill_id, token)
+    if page is not None:
+        page_id = page["id"]
+        try:
+            updated = notion_request("PATCH", f"pages/{page_id}", token, {"properties": payload})
+            if not _active_page(updated):
+                page = None
+            else:
+                return "updated", page_id
+        except RuntimeError as exc:
+            if "HTTP 404" not in str(exc):
+                raise
+        page = _query_page(drill_id, token)
+    if page is None:
+        page = _create(payload, token)
+        if not isinstance(page, dict) or not isinstance(page.get("id"), str):
+            raise RuntimeError("Notion page creation returned no page ID")
+        return "created", page["id"]
+    return "updated", page["id"]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def sync(
+    *,
+    dry_run: bool | None = None,
+    force: bool = False,
+    schema: dict[str, Any] | None = None,
+    token: str | None = None,
+    deadline_s: float | None = None,
+    stores: tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None = None,
+    id_map: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Project and optionally sync English rows, returning only opaque counts."""
+    guarded = dry_run is True or (dry_run is None and os.environ.get("NOTION_DRY_RUN") == "1") or pilot_mode()
+    if stores is None:
+        results, sessions, _review = load_projection_stores()
+    else:
+        results, sessions, _review = stores
+    if id_map is None:
+        root = Path(__file__).resolve().parents[1]
+        id_map = json.loads((root / "id_map.json").read_text(encoding="utf-8"))
+    rows = project_drill_rows(results, sessions, id_map)
+    for payload in rows:
+        validate_projection_payload(payload)
+    if schema is not None:
+        validate_drill_db_schema(schema)
+    summary: dict[str, Any] = {
+        "totalCount": len(rows),
+        "createdCount": 0,
+        "updatedCount": 0,
+        "skippedCount": 0,
+        "failedCount": 0,
+        "failedSteps": [],
+        "dryRun": guarded,
+    }
+    if guarded:
+        return summary
+    env = load_env()
+    live_token = require_token(token or os.environ.get("NOTION_TOKEN") or env.get("NOTION_TOKEN"))
+    with sync_deadline(deadline_s) if deadline_s is not None else nullcontext():
+        db_schema = notion_request("GET", f"databases/{DRILLS_DB}", live_token)
+        validate_drill_db_schema(db_schema)
+        with _lock():
+            checkpoint = _load_checkpoint()
+            for payload in rows:
+                drill_id = _drill_id(payload)
+                digest = _payload_hash(payload)
+                old = checkpoint.get(drill_id, {})
+                if not force and old.get("payloadHash") == digest:
+                    summary["skippedCount"] += 1
+                    continue
+                try:
+                    action, page_id = _row_result(payload, old, live_token)
+                    last = payload.get("Attempt Date", {}).get("date", {}).get("start")
+                    checkpoint[drill_id] = {
+                        "pageId": page_id,
+                        "payloadHash": digest,
+                        "lastAttemptDate": last if isinstance(last, str) else None,
+                        "syncedAt": _now(),
+                        "schemaVersion": CHECKPOINT_VERSION,
+                    }
+                    _save_checkpoint(checkpoint)
+                    summary[f"{action}Count"] += 1
+                except Exception:
+                    summary["failedCount"] += 1
+                    summary["failedSteps"].append(drill_id)
+    return summary
+
+
+sync_notion = sync
+run_sync = sync
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Sync English practice projections to Notion")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--json", action="store_true", dest="as_json")
+    args = parser.parse_args(argv)
+    result = sync(dry_run=True if args.dry_run else None)
+    print(
+        json.dumps(result, sort_keys=True)
+        if args.as_json
+        else " ".join(f"{k}={v}" for k, v in result.items() if k != "failedSteps")
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
