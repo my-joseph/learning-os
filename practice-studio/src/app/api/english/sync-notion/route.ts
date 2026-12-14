@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       return json({ ok: false, error: result.error }, status);
     }
     if (result.totalCount === 0) return json({ ok: false, error: "nothing_to_sync" }, 409);
-    if (result.failedCount > 0) return json({ ok: false, error: "sync_failed", skillChannel, dryRun, totalCount: result.totalCount, createdCount: result.createdCount, updatedCount: result.updatedCount, skippedCount: result.skippedCount, failedCount: result.failedCount }, 502);
-    return json({ ok: true, skillChannel, dryRun, totalCount: result.totalCount, createdCount: result.createdCount, updatedCount: result.updatedCount, skippedCount: result.skippedCount, failedCount: 0 });
+    if (result.failedCount > 0) return json({ ok: false, error: "sync_failed", skillChannel, dryRun: result.dryRun, totalCount: result.totalCount, createdCount: result.createdCount, updatedCount: result.updatedCount, skippedCount: result.skippedCount, failedCount: result.failedCount }, 502);
+    return json({ ok: true, skillChannel, dryRun: result.dryRun, totalCount: result.totalCount, createdCount: result.createdCount, updatedCount: result.updatedCount, skippedCount: result.skippedCount, failedCount: 0 });
   } finally { active.delete(key); }
 }

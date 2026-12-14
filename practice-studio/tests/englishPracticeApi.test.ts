@@ -112,6 +112,22 @@ it("never accepts a today key or any unknown or learner-text field", async () =>
   }
 });
 
+it("strictly validates guided self-check payloads and leaves summary grading unchanged", async () => {
+  const start = await send({ cmd: "start", unitCode: UNIT, skillChannel: "writing" });
+  const malformed: Array<Record<string, unknown>> = [
+    { checks: [1] }, { checks: ["yes"] }, { checks: [null] }, { checks: Array(13).fill(true) },
+    { checks: "true" }, { checks: [true], answer: "text" }, { checks: [true], text: TYPED }, { checks: [true], today: "2026-12-14" },
+  ];
+  for (const fields of malformed) {
+    const result = await send({ cmd: "answer", sessionId: start.data.sessionId, itemId: start.data.item.itemId, ...fields });
+    assert.deepEqual({ status: result.status, data: result.data }, { status: 400, data: { error: "bad_request" } });
+  }
+  const before = await send({ cmd: "summary" });
+  assert.equal(before.data.totalAttempts, 0);
+  assert.ok(Object.values(before.data.byAxis as Record<string, { gradedTotal?: number }>).every((axis) => axis.gradedTotal === 0));
+  assert.equal(JSON.stringify(before.data).includes("answer"), false);
+});
+
 it("serves only single-box writing forms and keeps learner text out of responses and stored files", async () => {
   const forms = new Set<string>();
   for (const unit of [UNIT, "ENG-T01-C01-U04"]) {

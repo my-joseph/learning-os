@@ -96,6 +96,7 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
       {axis ? <>
         {axis.gradedTotal > 0 && <p className="text-base">{axis.gradedCorrect} of {axis.gradedTotal} correct</p>}
         {axis.selfChecked > 0 && <p className="text-base">{axis.selfChecked} checked by you</p>}
+        {axis.formChecked > 0 && <p className="text-base">{axis.formChecked} form checked</p>}
       </> : <p className="text-sm text-foreground-secondary">Nothing saved yet.</p>}
     </section>)}
   </div>;
@@ -106,7 +107,7 @@ function ResultAxes({ counts }: { counts: ResultsCounts }) {
  * (`?unit=&channel=`), with no unit list and no skill choice of its own. With no usable target it first goes to the
  * last practised unit and skill, else the first one that has items.
  */
-export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, channel, review }: { timeoutMs?: number; unit?: string; channel?: PracticeChannelParam; review?: ReviewChannel }) {
+export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, syncTimeoutMs = ENGLISH_SYNC_TIMEOUT_MS, unit, channel, review }: { timeoutMs?: number; syncTimeoutMs?: number; unit?: string; channel?: PracticeChannelParam; review?: ReviewChannel }) {
   const router = useRouter();
   const unitCode = unit ?? "";
   const mode: PracticeMode = review ?? (channel === "mixed" ? "combined" : channel ?? "reading");
@@ -136,6 +137,8 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   const heading = useRef<HTMLSpanElement>(null);
   const syncEpoch = useRef(0);
   const syncController = useRef<AbortController | null>(null);
+  const syncInFlight = useRef(false);
+  const [syncDetail, setSyncDetail] = useState<Record<string, string>>({});
 
   useEffect(() => { heading.current?.focus(); }, [phase, run?.item?.itemId, viewing]);
 
@@ -177,10 +180,12 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   async function begin() {
     if ((!unit && !review) || inFlight.current) return;
     inFlight.current = true;
+    syncInFlight.current = false;
     syncEpoch.current += 1;
     syncController.current?.abort();
     syncController.current = null;
     setSyncState({});
+    setSyncDetail({});
     setPhase("starting");
     setNotice(null);
     setTotals({});
@@ -404,6 +409,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
   /** Starts the same unit and skill again once a round is over. */
   function again() {
     if (unsettled || inFlight.current) return;
+    syncInFlight.current = false;
     pending.current = null;
     syncEpoch.current += 1;
     syncController.current?.abort();
@@ -423,30 +429,37 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
     setSyncState((state) => ({ ...state, [channel]: "syncing" }));
     const controller = new AbortController();
     syncController.current = controller;
-    const timer = setTimeout(() => controller.abort(), ENGLISH_SYNC_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), syncTimeoutMs);
     try {
       const response = await fetch("/api/english/sync-notion", { method: "POST", cache: "no-store", signal: controller.signal,
         headers: { "content-type": "application/json" }, body: JSON.stringify({ unitCode: run.unitCode, skillChannel: channel }) });
       const data = await response.json() as Record<string, unknown>;
       if (epoch !== syncEpoch.current) return;
-      if (response.ok && (data.pilotSkipped === true || (Number(data.createdCount ?? 0) + Number(data.updatedCount ?? 0) + Number(data.skippedCount ?? 0) > 0 && Number(data.failedCount ?? 0) === 0))) {
+      if (response.ok && (data.pilotSkipped === true || data.dryRun === true || (Number(data.createdCount ?? 0) + Number(data.updatedCount ?? 0) + Number(data.skippedCount ?? 0) > 0 && Number(data.failedCount ?? 0) === 0))) {
         setSyncState((state) => ({ ...state, [channel]: "synced" }));
+        setSyncDetail((state) => ({ ...state, [channel]: data.pilotSkipped === true ? "pilot" : data.dryRun === true ? "dry-run" : "synced" }));
       } else if (data.error === "nothing_to_sync") {
         setSyncState((state) => ({ ...state, [channel]: "empty" }));
+        setSyncDetail((state) => ({ ...state, [channel]: "No saved results yet to sync" }));
       } else {
         setSyncState((state) => ({ ...state, [channel]: "failed" }));
+        setSyncDetail((state) => ({ ...state, [channel]: "Could not sync to Notion. Try again." }));
       }
     } catch {
-      if (epoch === syncEpoch.current) setSyncState((state) => ({ ...state, [channel]: "failed" }));
+      if (epoch === syncEpoch.current) {
+        setSyncState((state) => ({ ...state, [channel]: "failed" }));
+        setSyncDetail((state) => ({ ...state, [channel]: "Could not sync to Notion. Try again." }));
+      }
     } finally { clearTimeout(timer); if (syncController.current === controller) syncController.current = null; }
   }
 
   function syncToNotion() {
-    if (!run) return;
+    if (!run || syncInFlight.current) return;
+    syncInFlight.current = true;
     const epoch = syncEpoch.current;
     const channels = run.mode === "combined" ? (["reading", "writing"] as const) : [run.sessions[0].channel];
     const pendingChannels = channels.filter((channel) => syncState[channel] !== "synced" && syncState[channel] !== "empty");
-    void pendingChannels.reduce((promise, channel) => promise.then(() => syncChannel(channel, epoch)), Promise.resolve());
+    void pendingChannels.reduce((promise, channel) => promise.then(() => syncChannel(channel, epoch)), Promise.resolve()).finally(() => { syncInFlight.current = false; });
   }
 
   const title = phase === "summary" ? "Session finished"
@@ -532,9 +545,20 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, unit, c
           </div>
           <p className="text-sm text-foreground-secondary">Reading and writing are shown separately on purpose.</p>
           <div className="space-y-2" role="status">
-            <Button variant={Object.values(syncState).some((state) => state === "synced") ? "resultSuccess" : "primary"} disabled={Object.values(syncState).some((state) => state === "syncing")} onClick={syncToNotion}>{Object.values(syncState).length > 0 && Object.values(syncState).every((state) => state === "synced" || state === "empty") ? "Synced to Notion" : Object.values(syncState).some((state) => state === "syncing") ? "Syncing…" : "Sync to Notion"}</Button>
-            {run.mode === "combined" && <div className="text-sm text-foreground-secondary"><p>Reading: {syncState.reading === "synced" ? "Synced Reading" : syncState.reading === "empty" ? "No saved results yet to sync" : syncState.reading === "failed" ? "Retry Reading" : syncState.reading === "syncing" ? "Syncing Reading…" : "Not synced"}</p><p>Writing: {syncState.writing === "synced" ? "Synced Writing" : syncState.writing === "empty" ? "No saved results yet to sync" : syncState.writing === "failed" ? "Retry Writing" : syncState.writing === "syncing" ? "Syncing Writing…" : "Not synced"}</p></div>}
-            {run.mode !== "combined" && syncState[run.sessions[0].channel] === "empty" && <p className="text-sm text-foreground-secondary">No saved results yet to sync</p>}
+            {(() => {
+              const channels = run.mode === "combined" ? (["reading", "writing"] as const) : [run.sessions[0].channel];
+              const allDone = channels.every((channel) => syncState[channel] === "synced" || syncState[channel] === "empty");
+              const hasSynced = channels.some((channel) => syncState[channel] === "synced");
+              const syncing = channels.some((channel) => syncState[channel] === "syncing");
+              const retrying = channels.some((channel) => syncState[channel] === "failed");
+              const label = allDone && hasSynced ? "Synced to Notion" : syncing ? "Syncing…" : retrying ? (run.mode === "combined" ? "Retry failed sync" : "Retry sync") : "Sync to Notion";
+              return <>
+                <Button variant={allDone && hasSynced ? "resultSuccess" : "primary"} size={allDone && hasSynced ? "resultAction" : undefined} disabled={syncing || (allDone && hasSynced)} onClick={syncToNotion}>{label}</Button>
+                {run.mode === "combined" && <div className="text-sm text-foreground-secondary"><p>Reading: {syncState.reading === "synced" ? `Synced Reading${syncDetail.reading === "dry-run" ? " (dry-run)" : syncDetail.reading === "pilot" ? " (pilot)" : ""}` : syncState.reading === "empty" ? "No saved results yet to sync" : syncState.reading === "failed" ? "Retry Reading" : syncState.reading === "syncing" ? "Syncing Reading…" : "Not synced"}</p><p>Writing: {syncState.writing === "synced" ? `Synced Writing${syncDetail.writing === "dry-run" ? " (dry-run)" : syncDetail.writing === "pilot" ? " (pilot)" : ""}` : syncState.writing === "empty" ? "No saved results yet to sync" : syncState.writing === "failed" ? "Retry Writing" : syncState.writing === "syncing" ? "Syncing Writing…" : "Not synced"}</p></div>}
+                {run.mode !== "combined" && syncState[run.sessions[0].channel] === "empty" && <p className="text-sm text-foreground-secondary">No saved results yet to sync</p>}
+                {run.mode !== "combined" && syncState[run.sessions[0].channel] === "failed" && <p role="alert" className="text-sm text-foreground-secondary">Could not sync to Notion. Try again.</p>}
+              </>;
+            })()}
           </div>
         </>}
 

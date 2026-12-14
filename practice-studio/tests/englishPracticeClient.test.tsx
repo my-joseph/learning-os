@@ -149,6 +149,31 @@ it("guided writing: the typed text never leaves the page, and each format is ans
   assert.equal(ui.el.querySelector("textarea"), null);
 });
 
+it("keeps Notion sync explicit and treats a dry-run response as synced", async () => {
+  let syncCalls = 0;
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    assert.ok(input === "/api/english/practice" || input === "/api/english/sync-notion");
+    if (input === "/api/english/sync-notion") {
+      syncCalls += 1;
+      return Response.json({ ok: true, dryRun: true, totalCount: 1, createdCount: 0, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+    }
+    const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : null;
+    if (!body) return Response.json({ units: [unitRow] });
+    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) });
+    return Response.json(result(SESSION_R, mc(1), null, 1, 1));
+  }) as typeof fetch;
+  const ui = await mount(12_000);
+  await ui.flush();
+  await ui.radio("A one");
+  await ui.click("Check answer");
+  await ui.click("See results");
+  assert.equal(syncCalls, 0, "summary loading must not sync implicitly");
+  await ui.click("Sync to Notion");
+  await ui.flush();
+  assert.equal(syncCalls, 1);
+  assert.match(ui.el.textContent ?? "", /Synced to Notion/);
+});
+
 it("late commit: the lost answer is retried with the same body and counted once; restart stays off meanwhile", async () => {
   const items = [mc(1), mc(2)];
   const progress = items.map((item) => ({ itemId: item.itemId, answered: false }));

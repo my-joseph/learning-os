@@ -115,6 +115,32 @@ def test_dry_run_and_pilot_validate_without_notion_writes(monkeypatch, tmp_path)
     assert calls == []
 
 
+def test_scoped_sync_filters_to_one_unit_and_empty_scope_never_loads_live_dependencies(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    stores = _stores(writing=True)
+    scoped = notion_sync.sync(
+        dry_run=True, stores=stores, id_map=_id_map(), unit_code="ENG-T01-C01-U04", skill_channel="reading"
+    )
+    assert scoped["totalCount"] == 1
+    assert (
+        notion_sync.sync(dry_run=True, stores=stores, id_map=_id_map(), unit_code="review", skill_channel="writing")[
+            "totalCount"
+        ]
+        == 0
+    )
+
+    def unexpected(*_args, **_kwargs):
+        raise AssertionError("live sync dependency called for an empty scoped projection")
+
+    monkeypatch.setattr(notion_sync, "load_env", unexpected)
+    monkeypatch.setattr(notion_sync, "require_token", unexpected)
+    monkeypatch.setattr(notion_sync, "notion_request", unexpected)
+    empty = notion_sync.sync(
+        dry_run=False, stores=stores, id_map=_id_map(), unit_code="ENG-T01-C01-U01", skill_channel="reading"
+    )
+    assert empty["totalCount"] == 0 and empty["failedCount"] == 0
+
+
 def test_schema_mismatch_aborts_before_writes(monkeypatch, tmp_path):
     monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
     calls = []

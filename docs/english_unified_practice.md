@@ -126,6 +126,8 @@ English drill-request phases (roadmap v2; Ph0 and Ph1 built, the rest planned; e
 - 6. Listening channel (local voices only).
 - 7. Speaking channel (self-check, no audio stored).
 
+<a id="notion-practice-sync-planned-decided-2026-12-14"></a>
+
 ## Notion practice sync (PR 5 built; Phase 1 infrastructure only, decided 2026-12-14)
 
 Phase 1 is infrastructure only: no live ENG practice data is synced yet. The implementation is built, but remains strictly learner-triggered by a Studio button through `POST /api/english/sync-notion`; it never runs automatically or in the background, and it is never exposed through Math/PRG `/api/sync-notion`. Combined Reading → Writing submits two independent channel projections and never one blended score. PR 6 Unit properties and the separate ENG due-data path remain planned.

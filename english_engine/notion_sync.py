@@ -288,7 +288,7 @@ def sync(
         "failedSteps": [],
         "dryRun": guarded,
     }
-    if guarded:
+    if guarded or len(rows) == 0:
         return summary
     env = load_env()
     live_token = require_token(token or os.environ.get("NOTION_TOKEN") or env.get("NOTION_TOKEN"))
