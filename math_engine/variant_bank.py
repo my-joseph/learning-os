@@ -42,6 +42,7 @@ from math_engine.ai_drill_ingest import (
     check_distractor_provenance,
     load_l2_step_floor_baseline,
     load_math_period_baseline,
+    load_prompt_placeholder_baseline,
     load_scope_archetypes,
     load_step_detail_baseline,
     normalize_prompt_numbers,
@@ -49,6 +50,7 @@ from math_engine.ai_drill_ingest import (
     validate_context_check,
     validate_l2_step_floor,
     validate_math_period,
+    validate_prompt_placeholder_contract,
     validate_review,
     validate_step_detail,
 )
@@ -472,7 +474,14 @@ def _linked_drill_problem(variant: Dict[str, Any], drill_items: List[Tuple[str, 
         raise AiContractError(
             "The parent link must identify one in-scope drill problem at the same archetype and level."
         )
-    return matches[0]
+    parent = matches[0]
+    parent_type = (parent.get("answerSpec") or {}).get("type")
+    variant_type = (variant.get("answerSpec") or {}).get("type")
+    if parent_type and variant_type and parent_type != variant_type:
+        raise AiContractError(
+            f"Similar answerSpec.type '{variant_type}' must match parent answerSpec.type '{parent_type}'."
+        )
+    return parent
 
 
 def _validate_variant_context(prob: Dict[str, Any], parent: Dict[str, Any]) -> None:
@@ -495,6 +504,7 @@ def check_variant_bank(
     allow_l2_baseline: bool = True,
     allow_step_detail_baseline: bool = False,
     allow_math_period_baseline: bool = False,
+    allow_prompt_placeholder_baseline: bool = False,
     variants_dir: Optional[str] = None,
     stored_variants: Optional[List[Dict[str, Any]]] = None,
     prepare_readings_for_save: bool = False,
@@ -529,6 +539,7 @@ def check_variant_bank(
     l2_baseline = load_l2_step_floor_baseline() if allow_l2_baseline else None
     step_baseline = load_step_detail_baseline() if allow_step_detail_baseline else None
     math_period_baseline = load_math_period_baseline() if allow_math_period_baseline else None
+    prompt_placeholder_baseline = load_prompt_placeholder_baseline() if allow_prompt_placeholder_baseline else None
 
     stored_ids = {
         v.get("variantId") for v in stored_variants if isinstance(v, dict) and _is_safe_id(v.get("variantId"))
@@ -625,6 +636,7 @@ def check_variant_bank(
             bank_unit=unit_code,
             step_detail_baseline=step_baseline,
             math_period_baseline=math_period_baseline,
+            prompt_placeholder_baseline=prompt_placeholder_baseline,
             l2_baseline=l2_baseline,
             certified_instance=certified,
             check_answer_reading=not unchanged,
@@ -779,6 +791,7 @@ def add_variants(
         variants_dir=variants_dir,
         allow_step_detail_baseline=True,
         allow_math_period_baseline=True,
+        allow_prompt_placeholder_baseline=True,
         prepare_readings_for_save=True,
     )
     instances = [p for p in newly_added if "parameterInstance" in p]
@@ -792,6 +805,7 @@ def add_variants(
             validate_l2_step_floor(prepared)
             validate_step_detail(prepared)
             validate_math_period(prepared)
+            validate_prompt_placeholder_contract(prepared)
         except AiContractError as exc:
             if str(exc) not in errs:
                 errs.append(str(exc))
@@ -1214,6 +1228,7 @@ def check_variant_bank_report(
     stored_variants: Optional[List[Dict[str, Any]]] = None,
     allow_step_detail_baseline: bool = False,
     allow_math_period_baseline: bool = False,
+    allow_prompt_placeholder_baseline: bool = False,
 ) -> Dict[str, Any]:
     """Run all variant bank gates and return structured errors, warnings, and originality skip status."""
     errors = check_variant_bank(
@@ -1225,6 +1240,7 @@ def check_variant_bank_report(
         stored_variants=stored_variants,
         allow_step_detail_baseline=allow_step_detail_baseline,
         allow_math_period_baseline=allow_math_period_baseline,
+        allow_prompt_placeholder_baseline=allow_prompt_placeholder_baseline,
     )
     doc = bank_doc if isinstance(bank_doc, dict) else {}
     warnings = check_variant_bank_warnings(doc, vault_dir=vault_dir)
@@ -1779,6 +1795,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             stored_variants=stored_variants,
             allow_step_detail_baseline=bool(stored_variants),
             allow_math_period_baseline=bool(stored_variants),
+            allow_prompt_placeholder_baseline=bool(stored_variants),
         )
         errs = report["errors"]
         originality = report["originality"]

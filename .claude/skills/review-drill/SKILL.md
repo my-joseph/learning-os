@@ -47,6 +47,8 @@ Use these concise sections (with **no backticks, no internal IDs/tags/rule names
 
 ## 4. Never
 
+For authoring handoff or reviewer notes, preserve the V3 rubric: state the expected answer form before solving, verify the prompt uniquely determines it, check the format example is non-spoiling (including one-digit/trap/polynomial structure), and mark `fix` on any mismatch or spoiler. Never include the answer or prompt in the learner-facing review.
+
 - Reveal answers, worked values, worked steps, or hidden hints of missed or unattempted problems.
 - Include internal IDs (`t02-c01-...`, `DRL-...`, `MTH-...`), `trapTag`s, rule names (`retry_similar_then_targeted`), `Q01` tokens, backticks, JSON, or parameter lists in the learner-facing report.
 - Include an empty Mistake Log section when the learner wrote no notes.

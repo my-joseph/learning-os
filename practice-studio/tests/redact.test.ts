@@ -255,6 +255,25 @@ assert.equal(JSON.stringify(redactProblem({ ...leakingMathProblem, steps: [{ lat
 assert.equal("value" in redactedLeaking.answerSpec, false);
 assert.equal("accepted" in redactedLeaking.answerSpec, false);
 
+const oneDigitLeak: Problem = {
+  ...leakingMathProblem,
+  answerSpec: { type: "number", value: "7", accepted: ["7"] },
+  answerPlain: "7",
+  answerDisplay: "7",
+  trapValue: "5",
+  inputHint: "For example: 7",
+};
+assert.equal(sanitizeInputHint(oneDigitLeak), undefined);
+assert.equal(computeSafePlaceholder(oneDigitLeak, "MATH"), "For example: 12");
+assert.equal(
+  sanitizeInputHint({ ...oneDigitLeak, inputHint: "For example: 4" }),
+  "For example: 4"
+);
+assert.equal(
+  computeSafePlaceholder({ ...oneDigitLeak, inputHint: "Enter your answer" }, "MATH"),
+  "For example: 12"
+);
+
 // PRG examples & constraints stay visible before any attempt, while `call` is stripped server-side
 const prgWithExamples: Problem = {
   id: "Q01",
