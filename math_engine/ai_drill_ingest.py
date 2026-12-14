@@ -52,7 +52,7 @@ from math_engine.latex_guard import KNOWN_MATH_FUNCTIONS, find_bare_words
 from math_engine.source_cores import index_dir, resolve_sources_dir
 from math_engine.source_cores.originality import check_document_originality, load_located_source_pages
 from math_engine.step_fields import step_detail_errors, step_field_errors
-from math_engine.verify import verify_problem
+from math_engine.verify import latex_hygiene_errors, verify_problem
 from progress_store import strip_progress as strip_progress
 from quality_rules import (
     BLIND_SOLVE_TAGS,
@@ -77,6 +77,7 @@ MathPeriodBaseline = StepDetailBaseline
 L2_STEP_FLOOR_BASELINE_PATH = Path("tests/data/l2_step_floor_baseline.json")
 DIAGNOSE_FORM_BASELINE_PATH = Path("tests/data/diagnose_form_baseline.json")
 PROMPT_PLACEHOLDER_BASELINE_PATH = Path("tests/data/prompt_placeholder_baseline.json")
+LATEX_HYGIENE_BASELINE_PATH = Path("tests/data/latex_hygiene_baseline.json")
 
 # Match the Studio's unescaped $ delimiters. FormattedText renders each line separately.
 _STEP_INLINE_MATH_RE = re.compile(r"(?<!\\)\$(?:\\\$|[^$\r\n])+?(?<!\\)\$")
@@ -2333,6 +2334,26 @@ def load_prompt_placeholder_baseline(repo_root: Optional[Path] = None) -> StepDe
     return _load_fingerprint_baseline(PROMPT_PLACEHOLDER_BASELINE_PATH, "prompt-placeholder", repo_root)
 
 
+def problem_latex_hygiene_fingerprint(prob: Dict[str, Any]) -> str:
+    """Fingerprint exactly the content inspected by the parser-aware hygiene gate."""
+    content = {
+        key: prob.get(key) for key in ("prompt", "context", "checkpointHint", "inputHint", "display", "answerDisplay")
+    }
+    spec = prob.get("answerSpec") or {}
+    content["answerSpec"] = {key: spec.get(key) for key in ("display", "options")}
+    content["steps"] = [
+        {key: step.get(key) for key in ("latex", "work", "explain")}
+        for step in (prob.get("steps") or [])
+        if isinstance(step, dict)
+    ]
+    encoded = json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def load_latex_hygiene_baseline(repo_root: Optional[Path] = None) -> StepDetailBaseline:
+    return _load_fingerprint_baseline(LATEX_HYGIENE_BASELINE_PATH, "latex-hygiene", repo_root)
+
+
 def _parse_step_detail_baseline(text: str) -> StepDetailBaseline:
     return _parse_fingerprint_baseline(text, "step-detail")
 
@@ -2368,6 +2389,12 @@ def _matches_prompt_placeholder_baseline(
     prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
 ) -> bool:
     return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_prompt_placeholder_fingerprint)
+
+
+def _matches_latex_hygiene_baseline(
+    prob: Dict[str, Any], drill_id: Optional[str], bank_unit: Optional[str], baseline: Optional[StepDetailBaseline]
+) -> bool:
+    return _matches_fingerprint_baseline(prob, drill_id, bank_unit, baseline, problem_latex_hygiene_fingerprint)
 
 
 def validate_step_detail(
@@ -2406,6 +2433,18 @@ def validate_prompt_placeholder_contract(
     """Enforce the Math format-example and prompt-form gate, with shrink-only legacy exemption."""
     errors = math_placeholder_prompt_errors(prob)
     if errors and not _matches_prompt_placeholder_baseline(prob, drill_id, bank_unit, baseline):
+        raise AiContractError(" ".join(errors))
+
+
+def validate_latex_hygiene(
+    prob: Dict[str, Any],
+    *,
+    drill_id: Optional[str] = None,
+    bank_unit: Optional[str] = None,
+    baseline: Optional[StepDetailBaseline] = None,
+) -> None:
+    errors = latex_hygiene_errors(prob)
+    if errors and not _matches_latex_hygiene_baseline(prob, drill_id, bank_unit, baseline):
         raise AiContractError(" ".join(errors))
 
 
@@ -2473,6 +2512,10 @@ def _published_math_period_baseline(root: Path) -> Optional[MathPeriodBaseline]:
 
 def _published_prompt_placeholder_baseline(root: Path) -> Optional[StepDetailBaseline]:
     return _published_fingerprint_baseline(root, PROMPT_PLACEHOLDER_BASELINE_PATH, "prompt-placeholder")
+
+
+def _published_latex_hygiene_baseline(root: Path) -> Optional[StepDetailBaseline]:
+    return _published_fingerprint_baseline(root, LATEX_HYGIENE_BASELINE_PATH, "latex-hygiene")
 
 
 def _baseline_keys(baseline: StepDetailBaseline) -> Dict[Tuple[str, str, str], str]:
@@ -2568,6 +2611,19 @@ def check_prompt_placeholder_gate(repo_root: Optional[Path] = None) -> Tuple[boo
     )
 
 
+def check_latex_hygiene_gate(repo_root: Optional[Path] = None) -> Tuple[bool, str]:
+    """Check canonical Math/Similar items against the shrink-only hygiene baseline."""
+    return _check_fingerprint_gate(
+        repo_root,
+        rel_path=LATEX_HYGIENE_BASELINE_PATH,
+        label="latex-hygiene",
+        title="LaTeX hygiene gate",
+        errors_fn=latex_hygiene_errors,
+        fingerprint_fn=problem_latex_hygiene_fingerprint,
+        published_fn=_published_latex_hygiene_baseline,
+    )
+
+
 def _prepare_answer_reading(prob: Dict[str, Any], unit_code: str, *, enable: bool = False) -> None:
     """Validate explicit opt-in, or mark a supported new Math item after a transient round-trip."""
     declared = "readingPractice" in prob
@@ -2604,9 +2660,11 @@ def _run_problem_gates(
     enforce_l2_step_floor: bool = True,
     enforce_step_detail: bool = True,
     enforce_math_period: bool = True,
+    enforce_latex_hygiene: bool = True,
     step_detail_baseline: Optional[StepDetailBaseline] = None,
     math_period_baseline: Optional[MathPeriodBaseline] = None,
     prompt_placeholder_baseline: Optional[StepDetailBaseline] = None,
+    latex_hygiene_baseline: Optional[StepDetailBaseline] = None,
     drill_id: Optional[str] = None,
     bank_unit: Optional[str] = None,
     l2_baseline: Optional[Dict[str, Dict[str, List[str]]]] = None,
@@ -2671,6 +2729,8 @@ def _run_problem_gates(
             validate_step_detail(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=step_detail_baseline)
         if enforce_math_period:
             validate_math_period(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=math_period_baseline)
+        if enforce_latex_hygiene:
+            validate_latex_hygiene(prob, drill_id=drill_id, bank_unit=bank_unit, baseline=latex_hygiene_baseline)
         verify_problem(prob, rules=rules)
         _prepare_answer_reading(prob, unit_code, enable=check_answer_reading)
     except Exception as exc:  # noqa: BLE001 - checks report each gate failure
@@ -2695,6 +2755,7 @@ def check_ai_drill(
     allow_step_detail_baseline: bool = False,
     allow_math_period_baseline: bool = False,
     allow_prompt_placeholder_baseline: bool = False,
+    allow_latex_hygiene_baseline: bool = False,
     check_answer_reading: bool = True,
 ) -> List[str]:
     """Run every ingest gate on a draft WITHOUT saving it or touching the vault.
@@ -2718,6 +2779,7 @@ def check_ai_drill(
     # Saved canonical drills always use the published shrink-only baseline; the flag is
     # retained for parity with the other baseline gates and for explicit draft checks.
     prompt_placeholder_baseline = load_prompt_placeholder_baseline() if drill_id else None
+    latex_hygiene_baseline = load_latex_hygiene_baseline() if (allow_latex_hygiene_baseline and drill_id) else None
     errors: List[str] = []
     checked: List[Dict[str, Any]] = []
     for idx, original in enumerate(problems, 1):
@@ -2737,6 +2799,7 @@ def check_ai_drill(
             step_detail_baseline=step_baseline,
             math_period_baseline=math_period_baseline,
             prompt_placeholder_baseline=prompt_placeholder_baseline,
+            latex_hygiene_baseline=latex_hygiene_baseline,
             l2_baseline=l2_baseline,
             check_answer_reading=check_answer_reading,
         )
@@ -3171,6 +3234,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Check canonical Math prompts/placeholders against the shrink-only baseline.",
     )
     parser.add_argument(
+        "--latex-hygiene-gate",
+        action="store_true",
+        help="Check canonical Math/Similar LaTeX notation against the shrink-only baseline.",
+    )
+    parser.add_argument(
         "--strict-steps", action="store_true", help="With --check: disable saved step-detail exemptions."
     )
     args = parser.parse_args(argv)
@@ -3189,6 +3257,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.prompt_placeholder_gate:
         root = Path.cwd() if (Path.cwd() / PROMPT_PLACEHOLDER_BASELINE_PATH).is_file() else _repo_root()
         passed, report = check_prompt_placeholder_gate(root)
+        print(report)
+        return 0 if passed else 1
+
+    if args.latex_hygiene_gate:
+        root = Path.cwd() if (Path.cwd() / LATEX_HYGIENE_BASELINE_PATH).is_file() else _repo_root()
+        passed, report = check_latex_hygiene_gate(root)
         print(report)
         return 0 if passed else 1
 
@@ -3242,6 +3316,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 allow_step_detail_baseline=is_saved and not args.strict_steps,
                 allow_math_period_baseline=is_saved,
                 allow_prompt_placeholder_baseline=is_saved,
+                allow_latex_hygiene_baseline=is_saved,
             )
             fig_warnings = check_ai_drill_warnings(drill_data)
             resolved_sources = resolve_sources_dir(sources_dir=args.sources_dir)

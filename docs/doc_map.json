@@ -32,10 +32,12 @@
   ],
   "math_engine/ai_drill_ingest.py": [
     ".claude/skills/new-math-drill/SKILL.md",
+    "rules/06_quality_contract.md",
     "rules/07_problem_generation.md"
   ],
   "math_engine/variant_bank.py": [
     ".claude/skills/new-math-drill/SKILL.md",
+    "rules/06_quality_contract.md",
     "rules/07_problem_generation.md"
   ],
   "math_engine/variant_instances.py": [

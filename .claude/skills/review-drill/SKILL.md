@@ -57,6 +57,8 @@ For authoring handoff or reviewer notes, preserve the V3 rubric: state the expec
 
 ## Final documentation check
 
+- [ ] Math LaTeX uses canonical fractions, braced scripts, `\\cdot`/`\\times`, and only allowlisted unit/rate slashes; run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` and inspect rendered notation.
+
 - [ ] If this PR changes system behaviour, the matching `rules/*.md`, `docs/*.md`, `CLAUDE.md` and skills are updated in the same PR.
 - [ ] Any authored or edited learner-visible math prose follows `rules/03_stem.md` §2 (no period immediately after a sentence-final math span, including before closing quotes, brackets, or bold/italic markers).
 

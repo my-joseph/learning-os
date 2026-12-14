@@ -36,6 +36,211 @@ BANNED = [
 TEXT_FIELDS = ["prompt", "checkpointHint", "context", "inputHint", "category"]
 LATEX_FIELDS = ["display", "answerDisplay"]
 
+_HYGIENE_TEXT_FIELDS = ("prompt", "context", "checkpointHint", "inputHint")
+_HYGIENE_PROTECTED = ("text", "textrm", "textbf", "textit", "mathrm", "mbox", "hbox")
+_HYGIENE_FRAC_COMMANDS = ("frac", "dfrac", "tfrac")
+
+
+def _balanced_group(text: str, start: int) -> tuple[str | None, int]:
+    """Return the contents and end offset of a TeX group beginning at ``start``."""
+    if start >= len(text) or text[start] != "{":
+        return None, start
+    depth = 1
+    i = start + 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1 : i], i + 1
+        i += 1
+    return None, len(text)
+
+
+def _protected_tex_ranges(text: str) -> list[tuple[int, int]]:
+    ranges: list[tuple[int, int]] = []
+    for match in re.finditer(r"\\([A-Za-z]+)\s*\{", text):
+        if match.group(1) not in _HYGIENE_PROTECTED:
+            continue
+        begin = match.end() - 1
+        _, end = _balanced_group(text, begin)
+        if end > begin and text[end - 1 : end] == "}":
+            ranges.append((begin, end))
+    return ranges
+
+
+def _outside_protected(text: str) -> str:
+    chars = list(text)
+    for begin, end in _protected_tex_ranges(text):
+        for i in range(begin, end):
+            chars[i] = " "
+    return "".join(chars)
+
+
+def _inline_math_spans(text: str) -> list[str]:
+    spans: list[str] = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] != "$":
+            i += 1
+            continue
+        start = i + 1
+        i = start
+        while i < len(text):
+            if text[i] == "\\":
+                i += 2
+                continue
+            if text[i] == "$":
+                spans.append(text[start:i])
+                i += 1
+                break
+            i += 1
+    return spans
+
+
+def _tex_hygiene_errors(text: str) -> list[str]:
+    errors: list[str] = []
+    # Braces and left/right are structural and include protected prose groups.
+    stack: list[int] = []
+    left_right = 0
+    i = 0
+    while i < len(text):
+        if text[i] == "\\":
+            command = re.match(r"\\([A-Za-z]+)", text[i:])
+            if command:
+                name = command.group(1)
+                if name == "left":
+                    left_right += 1
+                elif name == "right":
+                    left_right -= 1
+                i += len(command.group(0))
+                continue
+            i += 2
+            continue
+        if text[i] == "{":
+            stack.append(i)
+        elif text[i] == "}":
+            if stack:
+                stack.pop()
+            else:
+                errors.append("unbalanced_braces")
+        i += 1
+    if stack:
+        errors.append("unbalanced_braces")
+    if left_right:
+        errors.append("unbalanced_left_right")
+
+    # Normalize protected unit labels for the unit allowlist while retaining the
+    # protected masking used by the operator checks.
+    unit_text = re.sub(r"\\(?:text|mathrm)\s*\{(m|km|cm|mm|ft|mi|rad|mol|g|kg|h|s|L)\}", r"\1", text)
+    outside = _outside_protected(unit_text)
+    # Locate fraction arguments structurally; this also catches unbraced/malformed args.
+    for match in re.finditer(r"\\(frac|dfrac|tfrac)\b", outside):
+        pos = match.end()
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        num, pos = _balanced_group(text, pos)
+        if num is None:
+            errors.append("frac_slash_arg")
+            continue
+        while pos < len(text) and text[pos].isspace():
+            pos += 1
+        den, _ = _balanced_group(text, pos)
+        if den is None:
+            errors.append("frac_slash_arg")
+            continue
+        for arg in (num, den):
+            top = _outside_protected(arg)
+            # Slashes in braced scripts are fractional exponents, not division.
+            top = re.sub(r"\^\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", top)
+            top = re.sub(r"_\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", top)
+            if "/" in top:
+                errors.append("frac_slash_arg")
+                break
+
+    # Remove allowed fractional exponents and recognized unit/rate spellings before
+    # checking the two raw operator rules.
+    operators = outside
+    operators = re.sub(r"(?:\^|_)\s*\{(?:[^{}]|\{[^{}]*\})*\}", "", operators)
+    operators = re.sub(r"(?:\\text|\\mathrm)\s*\{[^{}]*\}\s*/\s*(?:\\text|\\mathrm)\s*\{[^{}]*\}", "", operators)
+    operators = re.sub(
+        r"(?:\$|m|km|cm|mm|ft|mi|rad|mol|g|kg)/(?:h|s|L|cm|m|cm\^\{?3\}?|m\^\{?3\}?|s\^\{?2\}?)",
+        "",
+        operators,
+    )
+    if re.search(r"\^\s*\{\s*\*\s*\}", outside):
+        operators = re.sub(r"\^\s*\{\s*\*\s*\}", "", operators)
+    if re.search(r"\*", operators):
+        errors.append("raw_asterisk")
+    if re.search(r"/", operators):
+        errors.append("raw_slash")
+    if re.search(r"(?:\^|_)\s*[+-]?\d{2,}", outside):
+        errors.append("unbraced_script")
+    return list(dict.fromkeys(errors))
+
+
+def _latex_hygiene_fields(prob: dict):
+    for field in _HYGIENE_TEXT_FIELDS:
+        value = prob.get(field)
+        if isinstance(value, str):
+            for span in _inline_math_spans(value):
+                yield field, span
+    for field in ("display", "answerDisplay"):
+        if isinstance(prob.get(field), str):
+            yield field, prob[field]
+    spec = prob.get("answerSpec") or {}
+    if isinstance(spec.get("display"), str):
+        yield "answerSpec.display", spec["display"]
+    for idx, option in enumerate(spec.get("options") or []):
+        if not isinstance(option, dict):
+            continue
+        if isinstance(option.get("label"), str):
+            for span in _inline_math_spans(option["label"]):
+                yield f"answerSpec.options[{idx}].label", span
+        for key in ("latex", "display"):
+            if isinstance(option.get(key), str):
+                yield f"answerSpec.options[{idx}].{key}", option[key]
+    for idx, step in enumerate(prob.get("steps") or []):
+        if not isinstance(step, dict):
+            continue
+        if isinstance(step.get("explain"), str):
+            for span in _inline_math_spans(step["explain"]):
+                yield f"steps[{idx}].explain", span
+        if isinstance(step.get("latex"), str):
+            yield f"steps[{idx}].latex", step["latex"]
+        work = step.get("work")
+        if isinstance(work, list):
+            for line_idx, line in enumerate(work):
+                if isinstance(line, str) and line.strip():
+                    yield f"steps[{idx}].work[{line_idx}]", line
+
+
+def latex_hygiene_errors(prob: dict) -> list[str]:
+    """Return deterministic ``field: rule`` errors for Math LaTeX notation."""
+    if any(prob.get(f) for f in ("codeType", "codeSnippet", "workspaceFile", "starterCode", "solutionCode")):
+        return []
+    if (prob.get("answerSpec") or {}).get("type") in {"code_output", "predict_output", "line_number", "find_bug"}:
+        return []
+    found = []
+    for field, text in _latex_hygiene_fields(prob):
+        for rule in _tex_hygiene_errors(text):
+            found.append(f"{field}: {rule}")
+    return list(dict.fromkeys(found))
+
+
+def check_latex_hygiene(prob: dict, pid: str | None = None) -> None:
+    errors = latex_hygiene_errors(prob)
+    if errors:
+        prefix = f"[{pid or prob.get('id', '?')}] "
+        raise VerificationError(prefix + "; ".join(errors))
+
 
 class VerificationError(AssertionError):
     pass

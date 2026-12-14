@@ -196,6 +196,10 @@ When adding a new `answerSpec` type (e.g., `vector`, `matrix`), update every lay
 
 ---
 
+## LaTeX hygiene corpus gate
+
+`check_latex_hygiene` in `math_engine/verify.py` checks Math-only learner-visible math and direct LaTeX fields for balanced structure, fraction arguments, braced scripts, and canonical multiplication/division notation. Ingest and Similar checks enforce it for new or changed items; unchanged legacy failures use only the shrink-only SHA-256 baseline at `tests/data/latex_hygiene_baseline.json`. Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` for the corpus report.
+
 ## 8. Reporting Protocol
 
 1. **Report only what changed in this run:** Name the exact files modified and deleted.
