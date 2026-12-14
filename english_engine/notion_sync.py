@@ -151,6 +151,21 @@ def _unit_schedule_path() -> Path:
     return contained_file(Path(progress_root()) / "_english" / "unit_review_schedule.json")
 
 
+def _load_unit_schedule_raw() -> dict[str, dict[str, Any]]:
+    path = _unit_schedule_path()
+    if path.is_symlink():
+        raise ValueError("English unit schedule must not be a symlink")
+    if not path.exists():
+        return {}
+    if not path.is_file() or path.stat().st_size > UNIT_SCHEDULE_LIMIT:
+        raise ValueError("English unit schedule is corrupt or oversized")
+    try:
+        data = _validate_unit_schedule(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError("English unit schedule is corrupt") from exc
+    return dict(data["units"])
+
+
 def _validate_unit_schedule(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict) or set(data) != {"version", "units"} or data["version"] != UNIT_SCHEDULE_VERSION:
         raise ValueError("English unit schedule shape is invalid")
@@ -166,10 +181,8 @@ def _validate_unit_schedule(data: Any) -> dict[str, Any]:
             or set(entry) != fields
         ):
             raise ValueError("English unit schedule entry is invalid")
-        if (
-            entry["mastery"] not in (None, 1, 2, 3, 4)
-            or type(entry["gradedCount"]) is not int
-            or entry["gradedCount"] < 0
+        if (entry["mastery"] is not None and (type(entry["mastery"]) is not int or not 1 <= entry["mastery"] <= 4)) or (
+            type(entry["gradedCount"]) is not int or entry["gradedCount"] < 0
         ):
             raise ValueError("English unit schedule count is invalid")
         if type(entry["dueEntries"]) is not int or entry["dueEntries"] < 0:
@@ -187,24 +200,16 @@ def _validate_unit_schedule(data: Any) -> dict[str, Any]:
 def load_english_due_units(today: str | None = None) -> dict[str, Any]:
     day = today or date.today().isoformat()
     date.fromisoformat(day)
-    path = _unit_schedule_path()
-    if path.is_symlink():
-        raise ValueError("English unit schedule must not be a symlink")
-    if not path.exists():
-        return {"today": day, "units": []}
-    if not path.is_file() or path.stat().st_size > UNIT_SCHEDULE_LIMIT:
-        raise ValueError("English unit schedule is corrupt or oversized")
-    try:
-        data = _validate_unit_schedule(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
-        raise ValueError("English unit schedule is corrupt") from exc
-    units = [{"unitCode": code, **entry} for code, entry in data["units"].items() if entry["nextReview"] <= day]
+    raw_units = _load_unit_schedule_raw()
+    units = [{"unitCode": code, **entry} for code, entry in raw_units.items() if entry["nextReview"] <= day]
     units.sort(key=lambda item: (item["nextReview"], item["unitCode"]))
     return {"today": day, "units": units}
 
 
 def _save_english_due_units(entries: dict[str, dict[str, Any]]) -> None:
-    data = _validate_unit_schedule({"version": UNIT_SCHEDULE_VERSION, "units": entries})
+    merged = _load_unit_schedule_raw()
+    merged.update(entries)
+    data = _validate_unit_schedule({"version": UNIT_SCHEDULE_VERSION, "units": merged})
     text = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     if len(text.encode("utf-8")) > UNIT_SCHEDULE_LIMIT:
         raise ValueError("English unit schedule is oversized")
@@ -212,6 +217,24 @@ def _save_english_due_units(entries: dict[str, dict[str, Any]]) -> None:
     if path.is_symlink():
         raise ValueError("English unit schedule must not be a symlink")
     atomic_write(path, text + "\n")
+
+
+def _unit_props_match(props: dict[str, Any], payload: dict[str, Any]) -> bool:
+    for name, expected in payload.items():
+        current = props.get(name) if isinstance(props, dict) else None
+        if name == "Mastery (0-4)":
+            val = current.get("number") if isinstance(current, dict) else None
+            if type(val) is not int or val != expected["number"]:
+                return False
+        else:
+            start = (
+                current.get("date", {}).get("start")
+                if isinstance(current, dict) and isinstance(current.get("date"), dict)
+                else None
+            )
+            if start != expected["date"]["start"]:
+                return False
+    return True
 
 
 def _unit_from_drill_id(drill_id: str) -> str | None:
@@ -421,63 +444,65 @@ def sync(
             candidates = sorted({unit for unit in (_unit_from_drill_id(_drill_id(row)) for row in rows) if unit})
             if unit_code is not None:
                 normalized, is_review = _normalize_target_unit(unit_code)
-                candidates = [] if is_review else [normalized]
-            unit_rows = {
-                candidate: [payload for payload in rows if candidate in _drill_id(payload)]
-                for candidate in candidates
-                if _UNIT_CODE.fullmatch(candidate)
-            }
-            schedule: dict[str, dict[str, Any]] = {}
-            for candidate, candidate_rows in unit_rows.items():
-                ids = {_drill_id(row) for row in candidate_rows}
-                failed = any(step.startswith(tuple(ids)) for step in summary["failedSteps"])
-                confirmed = candidate in confirmed_units
-                if failed or not confirmed:
-                    summary["unitSkippedCount"] += 1
-                    continue
+                candidates = [] if is_review else ([normalized] if _UNIT_CODE.fullmatch(normalized) else [])
+            failed_units = {unit for step in summary["failedSteps"] if (unit := _unit_from_drill_id(step)) is not None}
+            eligible: list[tuple[str, str]] = []
+            for candidate in candidates:
                 unit_entry = id_map.get(candidate) if isinstance(id_map, dict) else None
                 page_id = unit_entry.get("id") if isinstance(unit_entry, dict) else None
-                if not _is_valid_page_id(page_id):
+                if candidate in failed_units or candidate not in confirmed_units or not _is_valid_page_id(page_id):
                     summary["unitSkippedCount"] += 1
                     continue
-                try:
-                    page = _page(page_id, live_token)
-                    if page is None:
-                        summary["unitSkippedCount"] += 1
-                        continue
+                eligible.append((candidate, page_id))
+
+            schedule: dict[str, dict[str, Any]] = {}
+            if eligible:
+                remaining = remaining_sync_seconds()
+                if remaining is not None and remaining <= 0:
+                    summary["unitFailedCount"] += len(eligible)
+                else:
                     unit_schema = notion_request("GET", f"databases/{UNITS_DB}", live_token)
                     validate_units_db_schema(unit_schema)
-                    current = page.get("properties", {}).get("Mastery (0-4)", {}).get("number")
-                    payload = project_unit_properties(results, sessions, _review, candidate, current)
-                    validate_unit_properties_payload(payload)
-                    if not payload:
-                        summary["unitSkippedCount"] += 1
-                        continue
-                    updated = notion_request("PATCH", f"pages/{page_id}", live_token, {"properties": payload})
-                    if not _active_page(updated):
-                        raise RuntimeError("Unit page update returned an inactive page")
-                    summary["unitUpdatedCount"] += 1
-                    evaluated = evaluate_english_unit_mastery(results, sessions, _review, candidate, current)
-                    schedule[candidate] = {
-                        "mastery": evaluated["mastery"],
-                        "lastReviewed": evaluated["lastReviewed"],
-                        "nextReview": evaluated["nextReview"],
-                        "gradedCount": evaluated["gradedCount"],
-                        "dueEntries": evaluated["dueEntries"],
-                        "updatedAt": _now(),
-                    }
-                except Exception:
-                    summary["unitFailedCount"] += 1
+                    for index, (candidate, page_id) in enumerate(eligible):
+                        remaining = remaining_sync_seconds()
+                        if remaining is not None and remaining <= 0:
+                            summary["unitFailedCount"] += len(eligible) - index
+                            break
+                        try:
+                            page = _page(page_id, live_token)
+                            if page is None:
+                                summary["unitSkippedCount"] += 1
+                                continue
+                            current = page.get("properties", {}).get("Mastery (0-4)", {}).get("number")
+                            evaluated = evaluate_english_unit_mastery(results, sessions, _review, candidate, current)
+                            payload = project_unit_properties(results, sessions, _review, candidate, current)
+                            validate_unit_properties_payload(payload)
+                            if not payload:
+                                summary["unitSkippedCount"] += 1
+                                continue
+                            props = page.get("properties", {})
+                            if _unit_props_match(props, payload):
+                                summary["unitSkippedCount"] += 1
+                            else:
+                                updated = notion_request(
+                                    "PATCH", f"pages/{page_id}", live_token, {"properties": payload}
+                                )
+                                if not _active_page(updated):
+                                    raise RuntimeError("Unit page update returned an inactive page")
+                                summary["unitUpdatedCount"] += 1
+                            if evaluated["lastReviewed"] and evaluated["nextReview"]:
+                                schedule[candidate] = {
+                                    "mastery": evaluated["mastery"],
+                                    "lastReviewed": evaluated["lastReviewed"],
+                                    "nextReview": evaluated["nextReview"],
+                                    "gradedCount": evaluated["gradedCount"],
+                                    "dueEntries": evaluated["dueEntries"],
+                                    "updatedAt": _now(),
+                                }
+                        except Exception:
+                            summary["unitFailedCount"] += 1
             if schedule:
-                schedule_path = _unit_schedule_path()
-                existing_units: dict[str, dict[str, Any]] = {}
-                if schedule_path.exists():
-                    if schedule_path.is_symlink():
-                        raise ValueError("English unit schedule must not be a symlink")
-                    existing = _validate_unit_schedule(json.loads(schedule_path.read_text(encoding="utf-8")))
-                    existing_units = existing["units"]
-                existing_units.update(schedule)
-                _save_english_due_units(existing_units)
+                _save_english_due_units(schedule)
     return summary
 
 
@@ -539,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.as_json
         else " ".join(f"{k}={v}" for k, v in result.items() if k != "failedSteps")
     )
-    return 1 if result["failedCount"] > 0 else 0
+    return 1 if (result["failedCount"] > 0 or result["unitFailedCount"] > 0) else 0
 
 
 if __name__ == "__main__":

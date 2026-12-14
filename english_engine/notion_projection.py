@@ -471,7 +471,7 @@ def evaluate_english_unit_mastery(
         if due_dates:
             next_review = min(due_dates)
         else:
-            stage = 1 if mastery is None or mastery <= 1 else 2 if mastery == 2 else 3
+            stage = 1 if mastery is None or mastery <= 1 else min(mastery, 4)
             next_review = (
                 date.fromisoformat(last_reviewed) + timedelta(days=unified_review.REVIEW_INTERVALS[stage])
             ).isoformat()
