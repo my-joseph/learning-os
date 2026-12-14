@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 from contextlib import nullcontext
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -247,6 +248,8 @@ def sync(
     deadline_s: float | None = None,
     stores: tuple[dict[str, Any], dict[str, Any], dict[str, Any]] | None = None,
     id_map: dict[str, Any] | None = None,
+    unit_code: str | None = None,
+    skill_channel: str | None = None,
 ) -> dict[str, Any]:
     """Project and optionally sync English rows, returning only opaque counts."""
     guarded = dry_run is True or (dry_run is None and os.environ.get("NOTION_DRY_RUN") == "1") or pilot_mode()
@@ -258,6 +261,20 @@ def sync(
         root = Path(__file__).resolve().parents[1]
         id_map = json.loads((root / "id_map.json").read_text(encoding="utf-8"))
     rows = project_drill_rows(results, sessions, id_map)
+    if (unit_code is None) != (skill_channel is None):
+        raise ValueError("unit_code and skill_channel must be provided together")
+    if unit_code is not None and skill_channel is not None:
+        from english_engine.notion_projection import CHANNELS, _normalize_target_unit
+
+        normalized_unit, is_review = _normalize_target_unit(unit_code)
+        if skill_channel not in CHANNELS:
+            raise ValueError("skill_channel is invalid")
+        target_drill_id = (
+            f"ENG-PRAC-REVIEW-{skill_channel.upper()}"
+            if is_review
+            else f"ENG-PRAC-{normalized_unit}-{skill_channel.upper()}"
+        )
+        rows = [payload for payload in rows if _drill_id(payload) == target_drill_id]
     for payload in rows:
         validate_projection_payload(payload)
     if schema is not None:
@@ -318,8 +335,38 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sync English practice projections to Notion")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--unit")
+    parser.add_argument("--channel")
     args = parser.parse_args(argv)
-    result = sync(dry_run=True if args.dry_run else None)
+    if (args.unit is None) != (args.channel is None):
+        if args.as_json:
+            print(json.dumps({"error": "bad_request"}, sort_keys=True))
+        else:
+            print("bad_request", file=sys.stderr)
+        return 2
+    try:
+        result = sync(
+            dry_run=True if args.dry_run else None,
+            unit_code=args.unit,
+            skill_channel=args.channel,
+        )
+    except (ValueError, RuntimeError) as exc:
+        message = str(exc).lower()
+        if "notion_token" in message or "missing token" in message:
+            code = "missing_token"
+        elif any(term in message for term in ("schema", "property", "wrong type", "missing a fixed option")):
+            code = "schema_mismatch"
+        elif any(term in message for term in ("corrupt", "oversized", "symlink", "outside", "shape is invalid")):
+            code = "corrupt_store"
+        elif isinstance(exc, ValueError):
+            code = "bad_request"
+        else:
+            code = "sync_failed"
+        if args.as_json:
+            print(json.dumps({"error": code}, sort_keys=True))
+        else:
+            print(code, file=sys.stderr)
+        return 2
     print(
         json.dumps(result, sort_keys=True)
         if args.as_json
