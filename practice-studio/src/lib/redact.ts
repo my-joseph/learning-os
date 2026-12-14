@@ -126,15 +126,15 @@ export const STRIPPED_OPTION_FIELDS = ["provenance"] as const;
 
 export type RevealPart = "steps" | "display" | "solution";
 
-const DEFAULT_MATH_PLACEHOLDER_BY_TYPE: Record<string, string> = {
-  number: "For example: 12",
-  complex: "For example: 3 - 4i",
-  expression: "For example: 2x + 1",
-  solution_set: "For example: -2, 5",
-  interval: "Enter interval, e.g. [a, b) or (-inf, a) U (a, inf)...",
-  tuple: "For example: (3, -2)",
-  vector: "For example: <1, -2, 3>",
-  text: "Enter your answer…",
+const DEFAULT_MATH_PLACEHOLDERS_BY_TYPE: Record<string, readonly string[]> = {
+  number: ["For example: 12", "For example: -7", "For example: 3/4", "Enter a number"],
+  complex: ["For example: 3 - 4i", "For example: -5 + 2i", "Enter a complex number"],
+  expression: ["For example: 2x + 1", "For example: 5y - 3", "Enter an expression"],
+  solution_set: ["For example: -2, 5", "For example: -7, 3", "Enter solutions separated by commas"],
+  interval: ["Enter interval, e.g. [a, b) or (-inf, a) U (a, inf)...", "Enter interval notation"],
+  tuple: ["For example: (3, -2)", "For example: (-5, 4)", "Enter an ordered tuple"],
+  vector: ["For example: <1, -2, 3>", "For example: <-4, 5, -6>", "Enter a vector"],
+  text: ["Enter your answer…"],
 };
 
 const DEFAULT_MATH_PLACEHOLDER = "Enter your answer…";
@@ -816,19 +816,22 @@ export function computeSafePlaceholder(
   problem: Partial<Problem>,
   subject?: "MATH" | "PRG"
 ): string {
-  const fallback = isCodeProblem(problem, subject)
-    ? DEFAULT_CODE_PLACEHOLDER
-    : (problem.answerSpec?.type && DEFAULT_MATH_PLACEHOLDER_BY_TYPE[problem.answerSpec.type]) ||
-      DEFAULT_MATH_PLACEHOLDER;
-
   const safeHint = sanitizeInputHint(problem);
   if (safeHint && !genericMathHint(safeHint)) return safeHint;
-  if (isCodeProblem(problem, subject)) return safeHint || fallback;
+  if (isCodeProblem(problem, subject)) return safeHint || DEFAULT_CODE_PLACEHOLDER;
+
+  const candidates =
+    (problem.answerSpec?.type && DEFAULT_MATH_PLACEHOLDERS_BY_TYPE[problem.answerSpec.type]) || [
+      DEFAULT_MATH_PLACEHOLDER,
+    ];
   const secrets = collectSecretAnswerTokens(problem);
-  const candidates = [fallback, "Enter a number", "Enter an expression", "Enter a value"];
-  return candidates.find(
-    (candidate) => !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets)
-  ) || "Enter your answer…";
+  return (
+    candidates.find(
+      (candidate) => !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets)
+    ) ||
+    candidates[candidates.length - 1] ||
+    DEFAULT_MATH_PLACEHOLDER
+  );
 }
 
 /**

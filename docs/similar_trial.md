@@ -22,4 +22,3 @@ For each authoring batch, record aggregate requested and ready counts, elapsed a
 ### Placeholder contract
 
 Generated typed-answer Similar items inherit the zero-leak `inputHint` and answer-form contract in [rules/07_problem_generation.md](../rules/07_problem_generation.md#math-placeholder-and-answer-form-clarity-contract); the public Studio fallback remains in `practice-studio/src/lib/redact.ts` (`computeSafePlaceholder`).
-
