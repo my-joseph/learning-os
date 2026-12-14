@@ -465,6 +465,90 @@ assert.equal("call" in (redactedExamplesProb.examples?.[1] ?? {}), false);
 assert.deepEqual(redactedExamplesProb.constraints, ["1 <= nums.length <= 10^4"]);
 assert.equal("solutionCode" in redactedExamplesProb, false);
 
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "expression", value: "7.2e-5", accepted: ["7.2*10^-5", "7.2e-5"] },
+      answerPlain: "7.2*10^-5",
+      answerDisplay: "7.2 \\times 10^{-5}",
+      trapValue: "16.065*10^-4",
+      inputHint: "Enter normalized scientific notation (e.g. 8.2*10^6).",
+    },
+    "MATH"
+  ),
+  "Enter normalized scientific notation (e.g. 8.2*10^6)."
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "expression", value: "3a^3/b^2", accepted: ["3*a^3/b^2"] },
+      answerPlain: "3a^3/b^2",
+      answerDisplay: "\\frac{3a^3}{b^2}",
+      inputHint: "Enter one simplified algebraic expression (e.g. 4k^2+7).",
+    },
+    "MATH"
+  ),
+  "Enter one simplified algebraic expression (e.g. 4k^2+7)."
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2", accepted: ["3*a^3/b^2"] },
+    inputHint: "Enter one simplified algebraic expression (e.g. 3a^3/b^2).",
+  }),
+  "Enter one simplified algebraic expression."
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a(a^2+1)" },
+    inputHint: "Enter one completely factored expression (e.g. 3a(a^2+1)).",
+  }),
+  "Enter one completely factored expression."
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "expression", value: "3a^3/b^2" },
+      trapValue: "7",
+      inputHint: "Enter one simplified algebraic expression (e.g. 4k^2+7).",
+    },
+    "MATH"
+  ),
+  "Enter one simplified algebraic expression."
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "interval", value: "[2, 5)" },
+    inputHint: "Enter an interval (e.g. [2, 5)).",
+  }),
+  "Enter an interval."
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "interval", value: "(-3, 5]" },
+    inputHint: "Enter an interval (e.g. (-3, 5]).",
+  }),
+  "Enter an interval."
+);
+assert.equal(
+  computeSafePlaceholder(
+    {
+      ...leakingMathProblem,
+      answerSpec: { type: "solution_set", values: [1, 4] },
+      trapValue: "-1, -4",
+      inputHint: "Enter all real solutions (e.g. -1, 6).",
+    },
+    "MATH"
+  ),
+  "Enter all real solutions."
+);
+
 // ---------------------------------------------------------------------------
 // 3. Unlock rules unit tests
 // ---------------------------------------------------------------------------
