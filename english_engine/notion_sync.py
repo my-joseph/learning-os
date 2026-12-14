@@ -28,6 +28,7 @@ from notion_sync.client import (
     load_env,
     notion_request,
     reconciling,
+    remaining_sync_seconds,
     require_token,
     sync_deadline,
 )
@@ -163,11 +164,19 @@ def _query_page(drill_id: str, token: str) -> dict[str, Any] | None:
     return sorted(active, key=lambda page: page["id"])[0] if active else None
 
 
+def _is_gone_page_error(exc: BaseException) -> bool:
+    msg = str(exc)
+    if "HTTP 404" in msg:
+        return True
+    lowered = msg.lower()
+    return "HTTP 400" in msg and any(tok in lowered for tok in ("archived", "in_trash", "trash"))
+
+
 def _page(page_id: str, token: str) -> dict[str, Any] | None:
     try:
         page = notion_request("GET", f"pages/{page_id}", token)
     except RuntimeError as exc:
-        if "HTTP 404" in str(exc):
+        if _is_gone_page_error(exc):
             return None
         raise
     return page if _active_page(page) else None
@@ -191,23 +200,27 @@ def _row_result(payload: dict[str, Any], checkpoint: dict[str, Any], token: str)
     if page is None:
         page = _query_page(drill_id, token)
     if page is not None:
-        page_id = page["id"]
+        current_id = page["id"]
         try:
-            updated = notion_request("PATCH", f"pages/{page_id}", token, {"properties": payload})
-            if not _active_page(updated):
-                page = None
-            else:
-                return "updated", page_id
+            updated = notion_request("PATCH", f"pages/{current_id}", token, {"properties": payload})
+            if _active_page(updated):
+                return "updated", current_id
         except RuntimeError as exc:
-            if "HTTP 404" not in str(exc):
+            if not _is_gone_page_error(exc):
                 raise
-        page = _query_page(drill_id, token)
-    if page is None:
-        page = _create(payload, token)
-        if not isinstance(page, dict) or not isinstance(page.get("id"), str):
-            raise RuntimeError("Notion page creation returned no page ID")
-        return "created", page["id"]
-    return "updated", page["id"]
+        fallback = _query_page(drill_id, token)
+        if fallback is not None and fallback["id"] != current_id:
+            try:
+                updated2 = notion_request("PATCH", f"pages/{fallback['id']}", token, {"properties": payload})
+                if _active_page(updated2):
+                    return "updated", fallback["id"]
+            except RuntimeError as exc:
+                if not _is_gone_page_error(exc):
+                    raise
+    created = _create(payload, token)
+    if not isinstance(created, dict) or not isinstance(created.get("id"), str):
+        raise RuntimeError("Notion page creation returned no page ID")
+    return "created", created["id"]
 
 
 def _now() -> str:
@@ -258,6 +271,11 @@ def sync(
             checkpoint = _load_checkpoint()
             for payload in rows:
                 drill_id = _drill_id(payload)
+                remaining = remaining_sync_seconds()
+                if remaining is not None and remaining <= 0:
+                    summary["failedCount"] += 1
+                    summary["failedSteps"].append(drill_id)
+                    continue
                 digest = _payload_hash(payload)
                 old = checkpoint.get(drill_id, {})
                 if not force and old.get("payloadHash") == digest:
@@ -296,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.as_json
         else " ".join(f"{k}={v}" for k, v in result.items() if k != "failedSteps")
     )
-    return 0
+    return 1 if result["failedCount"] > 0 else 0
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -202,3 +203,219 @@ def test_summary_and_checkpoint_never_contain_learner_text(monkeypatch, tmp_path
     result = notion_sync.sync(token="token", stores=_stores(), id_map=_id_map())
     raw = (tmp_path / "_english" / "notion_sync_checkpoint.json").read_text()
     assert "CANARY" not in json.dumps(result) + raw
+
+
+class _FakeResp:
+    def __init__(self, body: dict):
+        self._raw = json.dumps(body).encode("utf-8")
+
+    def read(self) -> bytes:
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+def test_lost_response_reconciles_without_duplicate_create(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "token"})
+    monkeypatch.setattr("notion_sync.client.time.sleep", lambda _s: None)
+    server_pages: list[dict] = []
+    post_pages_calls = 0
+
+    def fake_urlopen(req, context=None, timeout=None):
+        nonlocal post_pages_calls
+        method = req.get_method()
+        url = req.full_url
+        if method == "GET" and f"/databases/{notion_sync.DRILLS_DB}" in url:
+            return _FakeResp(_schema())
+        if method == "POST" and f"/databases/{notion_sync.DRILLS_DB}/query" in url:
+            return _FakeResp({"results": list(server_pages), "has_more": False})
+        if method == "POST" and url.endswith("/v1/pages"):
+            post_pages_calls += 1
+            page = {"id": f"page-reconciled-{post_pages_calls}", "archived": False, "in_trash": False}
+            server_pages.append(page)
+            # Simulate lost response after Notion created the page on attempt 1
+            raise TimeoutError("simulated lost response")
+        raise AssertionError((method, url))
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    result = notion_sync.sync(token="token", stores=_stores(), id_map=_id_map())
+    assert result["createdCount"] == 1
+    assert result["failedCount"] == 0
+    assert post_pages_calls == 1
+    assert len(server_pages) == 1
+    ckpt = json.loads((tmp_path / "_english" / "notion_sync_checkpoint.json").read_text(encoding="utf-8"))
+    assert ckpt["rows"]["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-reconciled-1"
+
+
+def test_trashed_and_404_cached_pages_recover_cleanly(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "token"})
+
+    # Case 1: cached page returns HTTP 400 archived on PATCH and query is empty -> recreates
+    stores = _stores()
+    calls_1: list[tuple[str, str]] = []
+
+    def req_case1(method, endpoint, token, payload=None):
+        calls_1.append((method, endpoint))
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "GET" and endpoint == "pages/page-stale":
+            return {"id": "page-stale", "archived": False, "in_trash": False}
+        if method == "PATCH" and endpoint == "pages/page-stale":
+            raise RuntimeError("HTTP 400 on PATCH pages/page-stale: Can't edit block that is archived")
+        if method == "POST" and endpoint.startswith("databases/"):
+            return {"results": [], "has_more": False}
+        if method == "POST" and endpoint == "pages":
+            return {"id": "page-fresh", "archived": False, "in_trash": False}
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", req_case1)
+    notion_sync._save_checkpoint(
+        {
+            "ENG-PRAC-ENG-T01-C01-U04-READING": {
+                "pageId": "page-stale",
+                "payloadHash": "0" * 64,
+                "lastAttemptDate": "2026-12-14",
+                "syncedAt": "2026-12-14T00:00:00+00:00",
+                "schemaVersion": 1,
+            }
+        }
+    )
+    res1 = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
+    assert res1["createdCount"] == 1 and res1["failedCount"] == 0
+    ckpt1 = notion_sync._load_checkpoint()
+    assert ckpt1["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-fresh"
+
+    # Case 2: cached page raises HTTP 404 on PATCH, query finds active fallback page -> actually PATCHes fallback
+    calls_2: list[tuple[str, str]] = []
+
+    def req_case2(method, endpoint, token, payload=None):
+        calls_2.append((method, endpoint))
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "GET" and endpoint == "pages/page-fresh":
+            return {"id": "page-fresh", "archived": False, "in_trash": False}
+        if method == "PATCH" and endpoint == "pages/page-fresh":
+            raise RuntimeError("HTTP 404 on PATCH pages/page-fresh: not found")
+        if method == "POST" and endpoint.startswith("databases/"):
+            return {"results": [{"id": "page-live", "archived": False, "in_trash": False}], "has_more": False}
+        if method == "PATCH" and endpoint == "pages/page-live":
+            return {"id": "page-live", "archived": False, "in_trash": False}
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", req_case2)
+    res2 = notion_sync.sync(token="token", stores=stores, id_map=_id_map(), force=True)
+    assert res2["updatedCount"] == 1 and res2["failedCount"] == 0
+    assert ("PATCH", "pages/page-live") in calls_2
+    assert notion_sync._load_checkpoint()["ENG-PRAC-ENG-T01-C01-U04-READING"]["pageId"] == "page-live"
+
+
+def test_combined_reading_writing_partial_failure_and_selective_retry(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "token"})
+    fail_writing = True
+    created_ids: list[str] = []
+
+    def request(method, endpoint, token, payload=None):
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "POST" and endpoint.startswith("databases/"):
+            return {"results": [], "has_more": False}
+        if method == "POST" and endpoint == "pages":
+            did = payload["properties"]["Drill ID"]["rich_text"][0]["text"]["content"]
+            if did.endswith("-WRITING") and fail_writing:
+                raise RuntimeError("HTTP 500 on POST pages")
+            created_ids.append(did)
+            return {"id": f"page-{did}", "archived": False, "in_trash": False}
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", request)
+    stores = _stores(writing=True)
+    first = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
+    assert first["totalCount"] == 2
+    assert first["createdCount"] == 1
+    assert first["failedCount"] == 1
+    assert first["failedSteps"] == ["ENG-PRAC-ENG-T01-C01-U04-WRITING"]
+
+    fail_writing = False
+    created_ids.clear()
+    second = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
+    assert second["skippedCount"] == 1
+    assert second["createdCount"] == 1
+    assert second["failedCount"] == 0
+    assert created_ids == ["ENG-PRAC-ENG-T01-C01-U04-WRITING"]
+
+
+def test_deadline_short_circuits_remaining_rows(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "token"})
+    calls: list[tuple[str, str]] = []
+    remaining_values = iter([10.0, 0.0])
+
+    monkeypatch.setattr(notion_sync, "remaining_sync_seconds", lambda: next(remaining_values, 0.0))
+
+    def request(method, endpoint, token, payload=None):
+        calls.append((method, endpoint))
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "POST" and endpoint.startswith("databases/"):
+            raise TimeoutError("Notion sync deadline exceeded")
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", request)
+    res = notion_sync.sync(token="token", deadline_s=10.0, stores=_stores(writing=True), id_map=_id_map())
+    assert res["failedCount"] == 2
+    # Row 1 ran query once; Row 2 was short-circuited before issuing any Notion call
+    query_calls = [c for c in calls if c[0] == "POST" and "query" in c[1]]
+    assert len(query_calls) == 1
+
+
+def test_cli_dry_run_json_is_counts_only_and_exit_code_reflects_failures(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setenv("NOTION_TOKEN", "CANARY_SECRET_TOKEN")
+    canary_id_map = {
+        "ENG-T01": {"id": "topic", "title": "CANARY_TITLE_SECRET"},
+        "ENG-T01-C01": {"id": "chapter"},
+        "ENG-T01-C01-U04": {"id": "unit"},
+    }
+    stores = _stores()
+    monkeypatch.setattr(notion_sync, "load_projection_stores", lambda: stores)
+    monkeypatch.setattr(
+        notion_sync,
+        "sync",
+        lambda **kw: {
+            "totalCount": 1,
+            "createdCount": 0,
+            "updatedCount": 0,
+            "skippedCount": 0,
+            "failedCount": 0,
+            "failedSteps": [],
+            "dryRun": True,
+        },
+    )
+    assert notion_sync.main(["--dry-run", "--json"]) == 0
+    out = capsys.readouterr().out
+    parsed = json.loads(out)
+    assert parsed["dryRun"] is True and parsed["totalCount"] == 1
+    assert "CANARY" not in out
+
+    monkeypatch.setattr(
+        notion_sync,
+        "sync",
+        lambda **kw: {
+            "totalCount": 1,
+            "createdCount": 0,
+            "updatedCount": 0,
+            "skippedCount": 0,
+            "failedCount": 1,
+            "failedSteps": ["ENG-PRAC-ENG-T01-C01-U04-READING"],
+            "dryRun": False,
+        },
+    )
+    assert notion_sync.main(["--json"]) == 1
+    assert canary_id_map
