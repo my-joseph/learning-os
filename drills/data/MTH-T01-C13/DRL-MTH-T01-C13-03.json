@@ -1,0 +1,1758 @@
+{
+  "unitCode": "MTH-T01-C13",
+  "topicTitle": "Prealgebra",
+  "unitTitle": "Polynomials — L2 Mastery Expansion",
+  "subject": "MATH",
+  "problems": [
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q01",
+      "form": "direct",
+      "archetypeKey": "c13-subtract-with-degree-gaps",
+      "prompt": "Simplify the polynomial difference $(19 + 11x^4 - 7x^2) - (13x - 29x^3 + 5x^2 + 5)$",
+      "display": "(19 + 11x^4 - 7x^2) - (13x - 29x^3 + 5x^2 + 5)",
+      "plainText": "(19 + 11*x^4 - 7*x^2) - (13*x - 29*x^3 + 5*x^2 + 5)",
+      "givens": {
+        "c0": 19,
+        "c4": 11,
+        "e4": 4,
+        "c2": -7,
+        "e2": 2,
+        "d1": 13,
+        "d3": -29,
+        "e3": 3,
+        "d2": 5,
+        "d0": 5
+      },
+      "constants": {},
+      "trapGivens": [
+        11,
+        29,
+        7,
+        5,
+        13,
+        19
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "11*x**4 + 29*x**3 - 12*x**2 - 13*x + 14",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "11*x**4 + 29*x**3 - 12*x**2 - 13*x + 14",
+      "answerDisplay": "11x^{4} + 29x^{3} - 12x^{2} - 13x + 14",
+      "inputHint": "Enter the simplified polynomial in standard form",
+      "checkpointHint": "Check your final polynomial by adding the subtracted polynomial back to confirm you recover the original expression.",
+      "commonTrapTag": "c13-gap-term-dropped-trap",
+      "trapDerivation": "11*x**4 + (-29)*x**3 + (-7 - 5)*x**2 + 13*x + (19 - 5)",
+      "trapValue": "11*x**4 - 29*x**3 - 12*x**2 + 13*x + 14",
+      "verify": {
+        "source": "11*x**4 + 29*x**3 - 12*x**2 - 13*x + 14",
+        "trapValue": "11*x**4 - 29*x**3 - 12*x**2 + 13*x + 14"
+      },
+      "references": [
+        "MTH-T01-C13-U01"
+      ],
+      "steps": [
+        {
+          "latex": "19 + 11x^4 - 7x^2 - 13x + 29x^3 - 5x^2 - 5",
+          "explain": "Distribute the subtraction sign to every term in the second polynomial"
+        },
+        {
+          "latex": "11x^4 + 0x^3 - 7x^2 + 0x + 19 - 0x^4 + 29x^3 - 5x^2 - 13x - 5",
+          "explain": "Order the terms of each polynomial in descending powers of $x$ and insert $0$ placeholders for missing degrees"
+        },
+        {
+          "latex": "(11 - 0)x^4 + (0 + 29)x^3 + (-7 - 5)x^2 + (0 - 13)x + (19 - 5)",
+          "explain": "Group like powers of $x$ from degree $4$ down to the constant term"
+        },
+        {
+          "latex": "11x^4 + 29x^3 - 12x^2 - 13x + (19 - 5)",
+          "explain": "Simplify the variable term coefficients"
+        },
+        {
+          "latex": "11x^4 + 29x^3 - 12x^2 - 13x + 14",
+          "explain": "Subtract the constant terms to write the simplified polynomial",
+          "val": "11*x**4 + 29*x**3 - 12*x**2 - 13*x + 14"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised prompt is independent, and the visible zero-placeholder steps now fully support the intended structure."
+      },
+      "unitCode": "MTH-T01-C13-U01",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U01",
+          "title": "Add and Subtract Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080a4bccfd508c9f4b081"
+        }
+      ],
+      "fingerprint": "c13-gap-term-dropped-trap|direct|(# + #*x^# - #*x^#) - (#*x - #*x^# + #*x^# + #)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-gap-term-dropped-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q02",
+      "form": "reverse",
+      "archetypeKey": "c13-solve-unknown-exponent-by-common-base",
+      "prompt": "Solve for $x$ in $27^{x} \\cdot 3^{11} = 3^{35}$",
+      "display": "27^{x} \\cdot 3^{11} = 3^{35}",
+      "plainText": "27^x * 3^11 = 3^35",
+      "givens": {
+        "comp_base": 27,
+        "base": 3,
+        "left_exp": 11,
+        "right_exp": 35
+      },
+      "constants": {},
+      "trapGivens": [
+        35,
+        11
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "8",
+        "tolerance": 0
+      },
+      "answerPlain": "8",
+      "answerDisplay": "8",
+      "inputHint": "Enter an integer value for x",
+      "checkpointHint": "Verify your answer by substituting it back into the original equation and checking that both sides match.",
+      "commonTrapTag": "c13-bases-not-matched-trap",
+      "trapDerivation": "35 - 11",
+      "trapValue": "24",
+      "verify": {
+        "source": "8",
+        "trapValue": "24"
+      },
+      "references": [
+        "MTH-T01-C13-U02"
+      ],
+      "steps": [
+        {
+          "latex": "(3^3)^x \\cdot 3^{11} = 3^{35}",
+          "explain": "Rewrite $27$ as $3^3$ so every factor shares base $3$"
+        },
+        {
+          "latex": "3^{3x} \\cdot 3^{11} = 3^{35}",
+          "explain": "Multiply the exponents in $(3^3)^x$"
+        },
+        {
+          "latex": "3^{3x + 11} = 3^{35}",
+          "explain": "Add the exponents on the left side"
+        },
+        {
+          "latex": "3x + 11 = 35",
+          "explain": "Equate the exponents on both sides of the equal-base equation"
+        },
+        {
+          "latex": "3x = 24",
+          "explain": "Subtract $11$ from both sides",
+          "op": "-11",
+          "eq": [
+            "35 - 11",
+            "24"
+          ]
+        },
+        {
+          "latex": "x = 8",
+          "explain": "Divide both sides by $3$ to isolate $x$",
+          "op": "÷3",
+          "val": "8"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The independent solution, trap, wording, and displayed derivation are consistent and complete."
+      },
+      "unitCode": "MTH-T01-C13-U02",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U02",
+          "title": "Use Multiplication Properties of Exponents",
+          "notionUrl": "https://www.notion.so/4003818f8ba0803da312d6b116939a8f"
+        }
+      ],
+      "fingerprint": "c13-bases-not-matched-trap|reverse|#^x * #^# = #^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 6,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-bases-not-matched-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 19
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q03",
+      "form": "direct",
+      "archetypeKey": "c13-scalar-times-binomial-product",
+      "prompt": "Expand and simplify $7(3x - 5)(2x + 11)$",
+      "display": "7(3x - 5)(2x + 11)",
+      "plainText": "7*(3*x - 5)*(2*x + 11)",
+      "givens": {
+        "scale": 7,
+        "a": 3,
+        "b": -5,
+        "c": 2,
+        "d": 11
+      },
+      "constants": {},
+      "trapGivens": [
+        7,
+        3,
+        5,
+        2,
+        11
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "42*x**2 + 161*x - 385",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "42*x**2 + 161*x - 385",
+      "answerDisplay": "42x^{2} + 161x - 385",
+      "inputHint": "Enter the expanded quadratic polynomial",
+      "checkpointHint": "Test your expanded polynomial by substituting a simple value into both the original and final expressions.",
+      "commonTrapTag": "c13-scalar-into-both-factors-trap",
+      "trapDerivation": "7*(3*x - 5)*7*(2*x + 11)",
+      "trapValue": "294*x**2 + 1127*x - 2695",
+      "verify": {
+        "source": "42*x**2 + 161*x - 385",
+        "trapValue": "294*x**2 + 1127*x - 2695"
+      },
+      "references": [
+        "MTH-T01-C13-U03"
+      ],
+      "steps": [
+        {
+          "latex": "7 \\cdot 3x \\cdot 2x + 7 \\cdot 3x \\cdot 11 - 7 \\cdot 5 \\cdot 2x - 7 \\cdot 5 \\cdot 11",
+          "explain": "Expand all four pairwise binomial products with the leading factor $7$"
+        },
+        {
+          "latex": "7 \\cdot 6x^2 + 7 \\cdot 33x - 7 \\cdot 10x - 7 \\cdot 55",
+          "explain": "Evaluate each binomial product pair before multiplying by $7$"
+        },
+        {
+          "latex": "42x^2 + 231x - 70x - 385",
+          "explain": "Multiply each term once by $7$"
+        },
+        {
+          "latex": "42x^2 + (231 - 70)x - 385",
+          "explain": "Group the like $x$ terms"
+        },
+        {
+          "latex": "42x^2 + 161x - 385",
+          "explain": "Combine the $x$ coefficients to write the simplified polynomial",
+          "val": "42*x**2 + 161*x - 385"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The independent expansion, trap, hints, and term-by-term distribution are consistent."
+      },
+      "unitCode": "MTH-T01-C13-U03",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U03",
+          "title": "Multiply Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080459e39e600af05ce5d"
+        }
+      ],
+      "fingerprint": "c13-scalar-into-both-factors-trap|direct|#*(#*x - #)*(#*x + #)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-scalar-into-both-factors-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q04",
+      "form": "direct",
+      "archetypeKey": "c13-square-binomial-pattern",
+      "prompt": "Expand and simplify $(7x - 11)^2$",
+      "display": "(7x - 11)^2",
+      "plainText": "(7*x - 11)^2",
+      "givens": {
+        "coef": 7,
+        "const": 11,
+        "power": 2
+      },
+      "constants": {},
+      "trapGivens": [
+        7,
+        11,
+        2
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "49*x**2 - 154*x + 121",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "49*x**2 - 154*x + 121",
+      "answerDisplay": "49x^{2} - 154x + 121",
+      "inputHint": "Enter the expanded trinomial",
+      "checkpointHint": "Check your expanded expression by testing a non-zero value in both the original and final forms.",
+      "commonTrapTag": "c13-square-each-term-only-trap",
+      "trapDerivation": "(7*x)**2 + 11**2",
+      "trapValue": "49*x**2 + 121",
+      "verify": {
+        "source": "49*x**2 - 154*x + 121",
+        "trapValue": "49*x**2 + 121"
+      },
+      "references": [
+        "MTH-T01-C13-U03"
+      ],
+      "steps": [
+        {
+          "latex": "(7x - 11)(7x - 11)",
+          "explain": "Rewrite $(7x - 11)^2$ as a product of two binomials"
+        },
+        {
+          "latex": "(7x)^2 - 7x \\cdot 11 - 11 \\cdot 7x + (-11)^2",
+          "explain": "Distribute every term of the first binomial across the second"
+        },
+        {
+          "latex": "49x^2 - 77x - 77x + 121",
+          "explain": "Evaluate the squares and both cross products"
+        },
+        {
+          "latex": "49x^2 - 154x + 121",
+          "explain": "Combine the two equal middle terms",
+          "val": "49*x**2 - 154*x + 121"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The square pattern is correct, fully expanded, and supported by a relevant trap and non-leaking hints."
+      },
+      "unitCode": "MTH-T01-C13-U03",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U03",
+          "title": "Multiply Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080459e39e600af05ce5d"
+        }
+      ],
+      "fingerprint": "c13-square-each-term-only-trap|direct|(#*x - #)^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-square-each-term-only-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q05",
+      "form": "direct",
+      "archetypeKey": "c13-vertical-stacked-multiplication",
+      "prompt": "Expand the product $(4x^2 - 9x + 13)(5x + 7)$",
+      "display": "(4x^2 - 9x + 13)(5x + 7)",
+      "plainText": "(4*x^2 - 9*x + 13)*(5*x + 7)",
+      "givens": {
+        "c2": 4,
+        "e2": 2,
+        "c1": -9,
+        "c0": 13,
+        "d1": 5,
+        "d0": 7
+      },
+      "constants": {},
+      "trapGivens": [
+        4,
+        9,
+        13,
+        5,
+        7
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "20*x**3 - 17*x**2 + 2*x + 91",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "20*x**3 - 17*x**2 + 2*x + 91",
+      "answerDisplay": "20x^{3} - 17x^{2} + 2x + 91",
+      "inputHint": "Enter the expanded polynomial",
+      "checkpointHint": "Check your expanded result by evaluating both the original product and your final polynomial at a simple test value.",
+      "commonTrapTag": "c13-columns-misaligned-trap",
+      "trapDerivation": "(4*x**2 - 9*x + 13)*(5*x) + x*(4*x**2 - 9*x + 13)*7",
+      "trapValue": "48*x**3 - 108*x**2 + 156*x",
+      "verify": {
+        "source": "20*x**3 - 17*x**2 + 2*x + 91",
+        "trapValue": "48*x**3 - 108*x**2 + 156*x"
+      },
+      "references": [
+        "MTH-T01-C13-U03"
+      ],
+      "steps": [
+        {
+          "latex": "4x^2 \\cdot 5x - 9x \\cdot 5x + 13 \\cdot 5x + 4x^2 \\cdot 7 - 9x \\cdot 7 + 13 \\cdot 7",
+          "explain": "Write all six partial-product terms for the $5x$ row and the $7$ row"
+        },
+        {
+          "latex": "20x^3 - 45x^2 + 65x + 4x^2 \\cdot 7 - 9x \\cdot 7 + 13 \\cdot 7",
+          "explain": "Evaluate the first partial-product row by multiplying by $5x$"
+        },
+        {
+          "latex": "20x^3 - 45x^2 + 65x + 28x^2 - 63x + 91",
+          "explain": "Evaluate the second partial-product row by multiplying by $7$"
+        },
+        {
+          "latex": "20x^3 + (-45 + 28)x^2 + (65 - 63)x + 91",
+          "explain": "Align like powers of $x$ across the two rows"
+        },
+        {
+          "latex": "20x^3 - 17x^2 + 2x + 91",
+          "explain": "Add the aligned coefficients in each column",
+          "val": "20*x**3 - 17*x**2 + 2*x + 91"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised prompt no longer reveals the row method, while the existing derivation remains complete and correct."
+      },
+      "unitCode": "MTH-T01-C13-U03",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U03",
+          "title": "Multiply Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080459e39e600af05ce5d"
+        }
+      ],
+      "fingerprint": "c13-columns-misaligned-trap|direct|(#*x^# - #*x + #)*(#*x + #)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-columns-misaligned-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q06",
+      "form": "reverse",
+      "archetypeKey": "c13-find-missing-exponent-in-quotient",
+      "prompt": "Find the integer exponent $k$ such that $\\frac{91x^k y^{17}}{13x^{11} y^{5}} = 7x^{19} y^{12}$",
+      "display": "\\frac{91x^k y^{17}}{13x^{11} y^{5}} = 7x^{19} y^{12}",
+      "plainText": "(91*x^k*y^17)/(13*x^11*y^5) = 7*x^19*y^12",
+      "givens": {
+        "num_c": 91,
+        "den_c": 13,
+        "y_num": 17,
+        "x_den": 11,
+        "y_den": 5,
+        "res_c": 7,
+        "res_x": 19,
+        "res_y": 12
+      },
+      "constants": {},
+      "trapGivens": [
+        19,
+        11
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "30",
+        "tolerance": 0
+      },
+      "answerPlain": "30",
+      "answerDisplay": "30",
+      "inputHint": "Enter an integer value for k",
+      "checkpointHint": "Substitute your value back into the original equation to confirm that both sides agree.",
+      "commonTrapTag": "c13-subtract-instead-of-add-reverse-trap",
+      "trapDerivation": "19 - 11",
+      "trapValue": "8",
+      "verify": {
+        "source": "30",
+        "trapValue": "8"
+      },
+      "references": [
+        "MTH-T01-C13-U04"
+      ],
+      "steps": [
+        {
+          "latex": "7x^{k - 11}y^{17 - 5} = 7x^{19}y^{12}",
+          "explain": "Simplify $\\frac{91}{13}$ to $7$ and apply the quotient rule to each variable"
+        },
+        {
+          "latex": "7x^{k - 11}y^{12} = 7x^{19}y^{12}",
+          "explain": "Subtract the exponents of $y$ on the left side"
+        },
+        {
+          "latex": "k - 11 = 19",
+          "explain": "Match the exponents of $x$ across both sides of the equation"
+        },
+        {
+          "latex": "k = 19 + 11",
+          "explain": "Add $11$ to both sides to isolate $k$",
+          "op": "+11"
+        },
+        {
+          "latex": "k = 30",
+          "explain": "Add to find the missing exponent $k$",
+          "val": "30"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The independent exponent calculation, inverse-operation trap, and derivation are correct and unambiguous."
+      },
+      "unitCode": "MTH-T01-C13-U04",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U04",
+          "title": "Divide Monomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080e2af7bd0a4659a493b"
+        }
+      ],
+      "fingerprint": "c13-subtract-instead-of-add-reverse-trap|reverse|(#*x^k*y^#)/(#*x^#*y^#) = #*x^#*y^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-subtract-instead-of-add-reverse-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q07",
+      "form": "direct",
+      "archetypeKey": "c13-quotient-to-a-power",
+      "prompt": "Expand the cube $\\left(\\frac{4x^5}{7y^3}\\right)^3$",
+      "display": "\\left(\\frac{4x^5}{7y^3}\\right)^3",
+      "plainText": "((4*x^5)/(7*y^3))^3",
+      "givens": {
+        "num_c": 4,
+        "x_exp": 5,
+        "den_c": 7,
+        "y_exp": 3,
+        "outer_exp": 3
+      },
+      "constants": {},
+      "trapGivens": [
+        4,
+        5,
+        7,
+        3
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "64*x**15/(343*y**9)",
+        "variables": [
+          "x",
+          "y"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "64*x**15/(343*y**9)",
+      "answerDisplay": "\\frac{64x^{15}}{343y^{9}}",
+      "inputHint": "Enter a single algebraic fraction",
+      "checkpointHint": "Check your simplified fraction by substituting small positive values for the variables in both forms.",
+      "commonTrapTag": "c13-denominator-not-powered-trap",
+      "trapDerivation": "(4*x**5)**3/(7*y**3)",
+      "trapValue": "64*x**15/(7*y**3)",
+      "verify": {
+        "source": "64*x**15/(343*y**9)",
+        "trapValue": "64*x**15/(7*y**3)"
+      },
+      "references": [
+        "MTH-T01-C13-U04"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{(4x^5)^3}{(7y^3)^3}",
+          "explain": "Apply the outer exponent $3$ to both the numerator and the denominator"
+        },
+        {
+          "latex": "\\frac{4^3 \\cdot (x^5)^3}{7^3 \\cdot (y^3)^3}",
+          "explain": "Distribute the exponent $3$ to each coefficient and variable factor"
+        },
+        {
+          "latex": "\\frac{4^3 \\cdot x^{5 \\cdot 3}}{7^3 \\cdot y^{3 \\cdot 3}}",
+          "explain": "Multiply inner and outer exponents on each variable"
+        },
+        {
+          "latex": "\\frac{64x^{5 \\cdot 3}}{343y^{3 \\cdot 3}}",
+          "explain": "Evaluate $4^3$ as $64$ and $7^3$ as $343$"
+        },
+        {
+          "latex": "\\frac{64x^{15}}{343y^{9}}",
+          "explain": "Multiply the variable exponents to write the final quotient",
+          "val": "64*x**15/(343*y**9)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The quotient power is handled correctly with explicit numerator and denominator work and a matching trap."
+      },
+      "unitCode": "MTH-T01-C13-U04",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U04",
+          "title": "Divide Monomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba080e2af7bd0a4659a493b"
+        }
+      ],
+      "fingerprint": "c13-denominator-not-powered-trap|direct|((#*x^#)/(#*y^#))^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-denominator-not-powered-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q08",
+      "form": "direct",
+      "archetypeKey": "c13-clear-negative-exponents-in-a-sum",
+      "prompt": "Clear every negative power in $\\frac{11x^{-4} + 17}{x^{-9}}$",
+      "display": "\\frac{11x^{-4} + 17}{x^{-9}}",
+      "plainText": "(11*x^(-4) + 17)/(x^(-9))",
+      "givens": {
+        "coef": 11,
+        "neg_n": 4,
+        "const_c": 17,
+        "neg_m": 9
+      },
+      "constants": {},
+      "trapGivens": [
+        11,
+        4,
+        17,
+        9
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "11*x**5 + 17*x**9",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "11*x**5 + 17*x**9",
+      "answerDisplay": "11x^{5} + 17x^{9}",
+      "inputHint": "Enter the simplified expression without negative exponents",
+      "checkpointHint": "Verify that your simplified expression matches the original fraction for a simple non-zero input and has no negative exponents.",
+      "commonTrapTag": "c13-clearing-power-incomplete-trap",
+      "trapDerivation": "11*x**(9 - 4) + 17",
+      "trapValue": "11*x**5 + 17",
+      "verify": {
+        "source": "11*x**5 + 17*x**9",
+        "trapValue": "11*x**5 + 17"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "steps": [
+        {
+          "latex": "\\frac{11x^{-4}}{x^{-9}} + \\frac{17}{x^{-9}}",
+          "explain": "Split the fraction over the single denominator $x^{-9}$"
+        },
+        {
+          "latex": "11x^{-4} \\cdot x^9 + 17 \\cdot x^9",
+          "explain": "Rewrite dividing by $x^{-9}$ as multiplying each term by $x^9$"
+        },
+        {
+          "latex": "11x^{-4 + 9} + 17x^9",
+          "explain": "Add the exponents on the matching base $x$ in the first term"
+        },
+        {
+          "latex": "11x^5 + 17x^9",
+          "explain": "Evaluate the exponent sum to write the simplified expression",
+          "val": "11*x**5 + 17*x**9"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The negative-exponent clearing steps, result, and incomplete-clearing trap are correct and traceable."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-clearing-power-incomplete-trap|direct|(#*x^(-#) + #)/(x^(-#))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-clearing-power-incomplete-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q09",
+      "form": "direct",
+      "archetypeKey": "c13-prime-base-rewrite-and-combine",
+      "prompt": "Evaluate $\\left(\\frac{12^3}{18^2}\\right)^{-2} \\cdot 2^5$ and express the result as an exact reduced fraction",
+      "display": "\\left(\\frac{12^3}{18^2}\\right)^{-2} \\cdot 2^5",
+      "plainText": "((12^3)/(18^2))^(-2) * 2^5",
+      "givens": {
+        "b1": 12,
+        "e1": 3,
+        "b2": 18,
+        "e2": 2,
+        "outer": -2,
+        "p2": 2,
+        "e3": 5
+      },
+      "constants": {
+        "p3": 3
+      },
+      "trapGivens": [
+        12,
+        3,
+        18,
+        2,
+        5
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": "9/8",
+        "forms": [
+          "reduced_fraction",
+          "exact"
+        ]
+      },
+      "answerPlain": "9/8",
+      "answerDisplay": "\\frac{9}{8}",
+      "inputHint": "Enter an exact reduced fraction",
+      "checkpointHint": "Check each intermediate simplification and confirm your final fraction is reduced to lowest terms.",
+      "commonTrapTag": "c13-fraction-not-flipped-trap",
+      "trapDerivation": "((12**3)/(18**2))**2 * 2**5",
+      "trapValue": "8192/9",
+      "verify": {
+        "source": "9/8",
+        "trapValue": "8192/9"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "steps": [
+        {
+          "latex": "\\left(\\frac{18^2}{12^3}\\right)^2 \\cdot 2^5",
+          "explain": "Invert the fraction to make the outer exponent $-2$ positive"
+        },
+        {
+          "latex": "\\left(\\frac{(2 \\cdot 3^2)^2}{(2^2 \\cdot 3)^3}\\right)^2 \\cdot 2^5",
+          "explain": "Factor $18$ as $2 \\cdot 3^2$ and $12$ as $2^2 \\cdot 3$"
+        },
+        {
+          "latex": "\\left(\\frac{2^2 \\cdot 3^4}{2^6 \\cdot 3^3}\\right)^2 \\cdot 2^5",
+          "explain": "Distribute the inner exponents $2$ and $3$ to each prime factor"
+        },
+        {
+          "latex": "\\frac{2^4 \\cdot 3^8}{2^{12} \\cdot 3^6} \\cdot 2^5",
+          "explain": "Apply the outer exponent $2$ to every prime power"
+        },
+        {
+          "latex": "2^{4 + 5 - 12} \\cdot 3^{8 - 6}",
+          "explain": "Combine exponents separately for prime base $2$ and prime base $3$"
+        },
+        {
+          "latex": "2^{-3} \\cdot 3^2",
+          "explain": "Evaluate each exponent sum and difference"
+        },
+        {
+          "latex": "\\frac{3^2}{2^3}",
+          "explain": "Rewrite $2^{-3}$ in the denominator with a positive exponent"
+        },
+        {
+          "latex": "\\frac{9}{8}",
+          "explain": "Evaluate $3^2$ and $2^3$ to write the reduced fraction",
+          "val": "9/8"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised prompt removes the prescribed method and retains a correct, traceable solution with a relevant trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-fraction-not-flipped-trap|direct|((#^#)/(#^#))^(-#) * #^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 8,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-fraction-not-flipped-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 23
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q10",
+      "form": "direct",
+      "archetypeKey": "c13-scientific-notation-compare-and-translate",
+      "prompt": "Compare $83$ thousand with $4.6$ million and state the larger quantity using scientific notation",
+      "display": "83\\text{ thousand vs }4.6\\text{ million}",
+      "plainText": "83 * 1000 vs 4.6 * 1000000",
+      "givens": {
+        "val1": 83,
+        "val2": 4.6
+      },
+      "constants": {
+        "thousand": 1000,
+        "million": 1000000,
+        "ten": 10
+      },
+      "trapGivens": [
+        83,
+        1000
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "4.6*10^6",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "4.6*10^6",
+      "answerDisplay": "4.6\\times 10^{6}",
+      "inputHint": "Enter the answer in scientific notation such as 3.5*10^4",
+      "checkpointHint": "Confirm that each rewritten value matches its original wording and satisfies standard scientific notation before choosing.",
+      "commonTrapTag": "c13-compare-coefficients-first-trap",
+      "trapDerivation": "83 * 1000",
+      "trapValue": "8.3*10^4",
+      "verify": {
+        "source": "4.6*10^6",
+        "trapValue": "8.3*10^4"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "steps": [
+        {
+          "latex": "83 \\times 10^3",
+          "explain": "Translate $83$ thousand using $1000 = 10^3$"
+        },
+        {
+          "latex": "8.3 \\times 10^4",
+          "explain": "Adjust $83 \\times 10^3$ so the coefficient lies between $1$ and $10$"
+        },
+        {
+          "latex": "4.6 \\times 1000000",
+          "explain": "Write $4.6$ million using the multiplier $1000000$"
+        },
+        {
+          "latex": "4.6 \\times 1000000 = 4.6 \\times 10^6",
+          "explain": "Convert $4.6$ million to scientific notation using $1000000 = 10^6$"
+        },
+        {
+          "latex": "4.6 \\times 10^6 > 8.3 \\times 10^4",
+          "explain": "Compare the powers of $10$: since $10^6 > 10^4$, the second quantity is larger"
+        },
+        {
+          "latex": "4.6 \\times 10^6",
+          "explain": "State the larger quantity in scientific notation",
+          "val": "4.6*10^6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The added conversion makes the comparison derivation complete without leaking the result through guidance."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-compare-coefficients-first-trap|direct|# * # vs # * #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 6,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-compare-coefficients-first-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 19
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q11",
+      "form": "direct",
+      "archetypeKey": "c13-scientific-notation-in-formulas",
+      "prompt": "The formula $V = s^3$ takes the input $s$ as $4 \\times 10^5$, and how does the resulting value of $V$ read in scientific notation?",
+      "display": "V = s^3",
+      "plainText": "(4*10^5)^3",
+      "givens": {
+        "exp_s": 3,
+        "coef": 4,
+        "pow_ten": 5
+      },
+      "constants": {
+        "ten": 10
+      },
+      "trapGivens": [
+        4,
+        5,
+        3,
+        10
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "6.4*10^16",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "6.4*10^16",
+      "answerDisplay": "6.4\\times 10^{16}",
+      "inputHint": "Enter the answer in scientific notation such as 2.5*10^8",
+      "checkpointHint": "Check that your final value satisfies the given formula and uses standard scientific notation.",
+      "commonTrapTag": "c13-power-of-ten-shifted-not-scaled-trap",
+      "trapDerivation": "4**3 * 10**(5 + 3)",
+      "trapValue": "6.4*10^9",
+      "verify": {
+        "source": "6.4*10^16",
+        "trapValue": "6.4*10^9"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "steps": [
+        {
+          "latex": "(4 \\times 10^5)^3",
+          "explain": "Substitute $4 \\times 10^5$ for $s$ in $V = s^3$"
+        },
+        {
+          "latex": "4^3 \\times (10^5)^3",
+          "explain": "Apply the exponent $3$ to both $4$ and $10^5$"
+        },
+        {
+          "latex": "64 \\times (10^5)^3",
+          "explain": "Evaluate $4^3$ as $64$"
+        },
+        {
+          "latex": "64 \\times 10^{15}",
+          "explain": "Multiply the exponents of $10$"
+        },
+        {
+          "latex": "(6.4 \\times 10) \\times 10^{15}",
+          "explain": "Rewrite $64$ as $6.4 \\times 10$ to bring the coefficient into $[1, 10)$"
+        },
+        {
+          "latex": "6.4 \\times 10^{16}",
+          "explain": "Combine the powers of $10$ to write the answer in scientific notation",
+          "val": "6.4*10^16"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The formula substitution, normalization, trap, and scientific-notation derivation are correct and complete."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-power-of-ten-shifted-not-scaled-trap|direct|(#*#^#)^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 6,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-power-of-ten-shifted-not-scaled-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 19
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q12",
+      "form": "direct",
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "prompt": "Among $720 \\times 10^4$, $0.043 \\times 10^9$, and $91 \\times 10^5$, give the largest value in scientific notation",
+      "display": "720 \\times 10^4,\\quad 0.043 \\times 10^9,\\quad 91 \\times 10^5",
+      "plainText": "720*10^4, 0.043*10^9, 91*10^5",
+      "givens": {
+        "c1": 720,
+        "p1": 4,
+        "c2": 0.043,
+        "p2": 9,
+        "c3": 91,
+        "p3": 5
+      },
+      "constants": {
+        "ten": 10
+      },
+      "trapGivens": [
+        91,
+        5,
+        10
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "4.3*10^7",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "4.3*10^7",
+      "answerDisplay": "4.3\\times 10^{7}",
+      "inputHint": "Enter the answer in scientific notation such as 3.2*10^5",
+      "checkpointHint": "Confirm that each rewritten value equals its original value and uses standard scientific notation before ordering.",
+      "commonTrapTag": "c13-order-by-coefficient-only-trap",
+      "trapDerivation": "91 * 10**5",
+      "trapValue": "9.1*10^6",
+      "verify": {
+        "source": "4.3*10^7",
+        "trapValue": "9.1*10^6"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "steps": [
+        {
+          "latex": "720 \\times 10^4 = 7.2 \\times 10^6",
+          "explain": "Move the decimal point two places left and add $2$ to the exponent $4$"
+        },
+        {
+          "latex": "0.043 \\times 10^9 = 4.3 \\times 10^7",
+          "explain": "Move the decimal point two places right and subtract $2$ from the exponent $9$"
+        },
+        {
+          "latex": "91 \\times 10^5 = 9.1 \\times 10^6",
+          "explain": "Move the decimal point one place left and add $1$ to the exponent $5$"
+        },
+        {
+          "latex": "10^7 > 10^6",
+          "explain": "Compare the exponents of $10$ across the normalised numbers"
+        },
+        {
+          "latex": "4.3 \\times 10^7",
+          "explain": "Write the greatest value in scientific notation",
+          "val": "4.3*10^7"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "All values are normalized before ordering, with a valid trap and non-leaking guidance."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-order-by-coefficient-only-trap|direct|#*#^#, #*#^#, #*#^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-order-by-coefficient-only-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q13",
+      "form": "direct",
+      "archetypeKey": "c13-check-factoring-by-expanding",
+      "prompt": "Factor $3x(4x^2 + 6x) + 18x$ completely",
+      "display": "3x(4x^2 + 6x) + 18x",
+      "plainText": "3*x*(4*x^2 + 6*x) + 18*x",
+      "givens": {
+        "lead": 3,
+        "inner1": 4,
+        "inner2": 6,
+        "tail": 18
+      },
+      "constants": {},
+      "trapGivens": [
+        3,
+        4,
+        6,
+        18
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "6*x*(2*x**2 + 3*x + 3)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "6*x*(2*x**2 + 3*x + 3)",
+      "answerDisplay": "6x(2x^{2} + 3x + 3)",
+      "inputHint": "Enter the completely factored expression",
+      "checkpointHint": "Confirm that your final factorisation is complete and multiplies back to match the original expression.",
+      "commonTrapTag": "c13-check-partial-distribution-trap",
+      "trapDerivation": "3*x*(4*x**2) + 6*x + 18*x",
+      "trapValue": "12*x*(x**2 + 2)",
+      "verify": {
+        "source": "6*x*(2*x**2 + 3*x + 3)",
+        "trapValue": "12*x*(x**2 + 2)"
+      },
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "3x \\cdot 4x^2 + 3x \\cdot 6x + 18x",
+          "explain": "Distribute $3x$ to every term inside $(4x^2 + 6x)$"
+        },
+        {
+          "latex": "12x^3 + 18x^2 + 18x",
+          "explain": "Evaluate the products to obtain the expanded polynomial"
+        },
+        {
+          "latex": "\\gcd(12, 18, 18) = 6",
+          "explain": "Find the numerical greatest common factor and lowest variable power $x$"
+        },
+        {
+          "latex": "\\frac{12x^3}{6x} + \\frac{18x^2}{6x} + \\frac{18x}{6x}",
+          "explain": "Divide each term of the polynomial by the common monomial $6x$"
+        },
+        {
+          "latex": "6x(2x^2 + 3x + 3)",
+          "explain": "Write the factored expression and confirm that multiplying $6x$ back recovers $12x^3 + 18x^2 + 18x$",
+          "val": "6*x*(2*x**2 + 3*x + 3)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised prompt poses an independent factoring task, and the expansion-based derivation remains complete and correct."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-check-partial-distribution-trap|direct|#*x*(#*x^# + #*x) + #*x",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-check-partial-distribution-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "level": 2,
+      "category": "Polynomial and Exponent Skills",
+      "archetype": "problem-solving",
+      "context": "",
+      "verificationLevel": "partial",
+      "id": "Q14",
+      "form": "direct",
+      "archetypeKey": "c13-factor-common-binomial",
+      "prompt": "Factor $7x(5x - 9) - 11(5x - 9)$ completely",
+      "display": "7x(5x - 9) - 11(5x - 9)",
+      "plainText": "7*x*(5*x - 9) - 11*(5*x - 9)",
+      "givens": {
+        "c1": 7,
+        "b1": 5,
+        "b0": -9,
+        "c2": 11
+      },
+      "constants": {},
+      "trapGivens": [
+        7,
+        11,
+        5,
+        9
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "(7*x - 11)*(5*x - 9)",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "factored"
+        ]
+      },
+      "answerPlain": "(7*x - 11)*(5*x - 9)",
+      "answerDisplay": "(7x - 11)(5x - 9)",
+      "inputHint": "Enter the factored product of two binomials",
+      "checkpointHint": "Check your factored form by multiplying it back out to confirm it matches the original expression.",
+      "commonTrapTag": "c13-remaining-sign-lost-trap",
+      "trapDerivation": "(7*x + 11)*(5*x - 9)",
+      "trapValue": "(7*x + 11)*(5*x - 9)",
+      "verify": {
+        "source": "(7*x - 11)*(5*x - 9)",
+        "trapValue": "(7*x + 11)*(5*x - 9)"
+      },
+      "references": [
+        "MTH-T01-C13-U06"
+      ],
+      "steps": [
+        {
+          "latex": "u = 5x - 9",
+          "explain": "Let $u$ stand for the shared binomial $(5x - 9)$"
+        },
+        {
+          "latex": "7xu - 11u",
+          "explain": "Rewrite the expression in terms of $u$"
+        },
+        {
+          "latex": "(7x - 11)u",
+          "explain": "Factor out $u$ while keeping the minus sign on $11$"
+        },
+        {
+          "latex": "(7x - 11)(5x - 9)",
+          "explain": "Substitute $5x - 9$ back for $u$ to write the complete factorisation",
+          "val": "(7*x - 11)*(5*x - 9)"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The shared-binomial factorization, sign trap, and substitution-based derivation are correct and clear."
+      },
+      "unitCode": "MTH-T01-C13-U06",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U06",
+          "title": "Introduction to Factoring Polynomials",
+          "notionUrl": "https://www.notion.so/4003818f8ba0802d8c26d84edfe73086"
+        }
+      ],
+      "fingerprint": "c13-remaining-sign-lost-trap|direct|#*x*(#*x - #) - #*(#*x - #)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-remaining-sign-lost-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    }
+  ],
+  "drillId": "DRL-MTH-T01-C13-03",
+  "title": "Polynomials — L2 Mastery Expansion — Verified Math Drill (14 Qs)",
+  "topicCode": "MTH-T01",
+  "chapterCode": "MTH-T01-C13",
+  "schemaVersion": "2.0-math",
+  "createdAt": "2026-12-14 10:59:23",
+  "config": {
+    "questionCount": 14,
+    "difficulty": "ALL",
+    "difficultyMode": "AI Synthesized Reasoning Mode"
+  },
+  "localFilePath": "drills/data/MTH-T01-C13/DRL-MTH-T01-C13-03.json"
+}
