@@ -8,6 +8,7 @@ may write, while keeping the Reading and Writing channels independent.
 from __future__ import annotations
 
 import re
+from datetime import date
 from typing import Any
 
 from english_engine import unified_results, unified_review, unified_session
@@ -39,7 +40,18 @@ FORBIDDEN = {
     "local file path",
 }
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_UNIT_CODE_RE = re.compile(r"^ENG-T\d{2}-C\d{2}-U\d{2}$")
 _OPAQUE = re.compile(r"^(?:a|s|i|w)_[0-9a-f]{16}$")
+
+
+def _normalize_target_unit(unit_code: str) -> tuple[str, bool]:
+    if not isinstance(unit_code, str):
+        raise ValueError("unitCode is invalid")
+    if unit_code in ("review", "cross-unit"):
+        return "review", True
+    if _UNIT_CODE_RE.fullmatch(unit_code):
+        return unit_code, False
+    raise ValueError("unitCode is invalid")
 
 
 def _entry_id(entry: Any) -> str | None:
@@ -99,6 +111,10 @@ def _aggregate(
 ) -> tuple[dict[str, int], dict[str, int], str | None, int, dict[str, int]]:
     if channel not in CHANNELS:
         raise ValueError("skillChannel must be reading or writing")
+    normalized_unit: str | None = None
+    target_review = False
+    if unit_code is not None:
+        normalized_unit, target_review = _normalize_target_unit(unit_code)
     _safe_stores(results, sessions)
     session_by_id = {s["sessionId"]: (s["unitCode"], s["skillChannel"]) for s in sessions["sessions"].values()}
     graded = _bucket()
@@ -112,12 +128,16 @@ def _aggregate(
             raise ValueError("duplicate attemptId")
         seen.add(rec["attemptId"])
         session_unit, session_channel = session_by_id.get(rec["sessionId"], (rec["unitCode"], rec["skillChannel"]))
-        is_review = session_unit == "review"
-        if session_channel != channel or (unit_code is not None and not is_review and session_unit != unit_code):
+        is_review = session_unit in ("review", "cross-unit") or rec["unitCode"] == "cross-unit"
+        if session_channel != channel:
             continue
-        if unit_code is not None and unit_code == "review" and not is_review:
-            continue
-        _add(totals, rec["outcome"], rec.get("checks") and all(rec["checks"].values()))
+        if normalized_unit is not None:
+            if target_review:
+                if not is_review:
+                    continue
+            elif is_review or session_unit != normalized_unit:
+                continue
+        _add(totals, rec["outcome"], bool(rec.get("checks") and all(rec["checks"].values())))
         content_counts[rec["content"]] += 1
         if rec["outcome"] in unified_results.GRADED_OUTCOMES:
             _add(graded, rec["outcome"])
@@ -128,7 +148,7 @@ def _aggregate(
     # Compacted buckets are intentionally channel-wide: they carry no unit key.
     # A caller requesting one unit can use them only when that unit is the sole
     # requested projection; this preserves legacy stores without inventing unit mastery.
-    if unit_code is None or unit_code == "review":
+    if unit_code is None or target_review:
         for key, bucket in results["compacted"]["byAxis"].items():
             _content, stored_channel = key.split(":", 1)
             if stored_channel == channel:
@@ -153,17 +173,16 @@ def project_channel(
     id_map: dict[str, Any],
 ) -> dict[str, Any]:
     """Build one channel's Notion property payload from pure dictionaries."""
-    review = unit_code == "review"
-    graded, totals, latest, trap_total, content_counts = _aggregate(results, sessions, skill_channel, unit_code)
-    actual_review = review
+    normalized_unit, actual_review = _normalize_target_unit(unit_code)
+    graded, totals, latest, trap_total, content_counts = _aggregate(results, sessions, skill_channel, normalized_unit)
     if actual_review:
         drill_id = f"ENG-PRAC-REVIEW-{skill_channel.upper()}"
         scope = "Topic Synthesis"
         relation_unit = "review"
     else:
-        drill_id = f"ENG-PRAC-{unit_code}-{skill_channel.upper()}"
+        drill_id = f"ENG-PRAC-{normalized_unit}-{skill_channel.upper()}"
         scope = "Unit Drill"
-        relation_unit = unit_code
+        relation_unit = normalized_unit
     question_count = totals["gradedTotal"] + totals["formChecked"] + totals["selfChecked"]
     summary = (
         f"grammar: {content_counts['grammar']}; vocabulary: {content_counts['vocabulary']}; "
@@ -193,9 +212,33 @@ def project_channel(
 def project_drill_rows(
     results: dict[str, Any], sessions: dict[str, Any], id_map: dict[str, Any]
 ) -> list[dict[str, Any]]:
-    """Return independent Reading/Writing payloads discovered in the session store."""
+    """Return independent Reading/Writing payloads discovered across sessions, attempts, and compacted stores."""
     _safe_stores(results, sessions)
-    units = {(s["unitCode"], s["skillChannel"]) for s in sessions["sessions"].values() if s["skillChannel"] in CHANNELS}
+    session_by_id = {s["sessionId"]: (s["unitCode"], s["skillChannel"]) for s in sessions["sessions"].values()}
+    units: set[tuple[str, str]] = set()
+    for sess in sessions["sessions"].values():
+        if sess["skillChannel"] in CHANNELS:
+            u = "review" if sess["unitCode"] in ("review", "cross-unit") else sess["unitCode"]
+            units.add((u, sess["skillChannel"]))
+    for rec in results["attempts"]:
+        session_unit, session_channel = session_by_id.get(rec["sessionId"], (rec["unitCode"], rec["skillChannel"]))
+        if session_channel in CHANNELS:
+            u = (
+                "review"
+                if (session_unit in ("review", "cross-unit") or rec["unitCode"] == "cross-unit")
+                else session_unit
+            )
+            units.add((u, session_channel))
+    for key, bucket in results["compacted"]["byAxis"].items():
+        _content, channel = key.split(":", 1)
+        if channel in CHANNELS and (bucket["gradedTotal"] + bucket["formChecked"] + bucket["selfChecked"]) > 0:
+            units.add(("review", channel))
+    for key, bucket in results["compacted"]["byArchetypeChannel"].items():
+        _archetype, channel = key.split(":", 1)
+        if channel in CHANNELS and (
+            bucket["gradedTotal"] + bucket["formChecked"] + bucket["selfChecked"] > 0 or bool(bucket.get("trapCounts"))
+        ):
+            units.add(("review", channel))
     return [project_channel(results, sessions, unit_code=u, skill_channel=c, id_map=id_map) for u, c in sorted(units)]
 
 
@@ -327,6 +370,10 @@ def validate_projection_payload(payload: dict[str, Any]) -> None:
         start = payload["Attempt Date"].get("date", {}).get("start")
         if not isinstance(start, str) or not _DATE.fullmatch(start):
             raise ValueError("payload date is invalid")
+        try:
+            date.fromisoformat(start)
+        except ValueError:
+            raise ValueError("payload date is invalid") from None
 
 
 def load_projection_stores() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:

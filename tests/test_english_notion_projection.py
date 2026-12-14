@@ -191,3 +191,108 @@ def test_zero_leak_validator_rejects_forbidden_keys_and_selects():
     leaked["Diverged Steps Summary"]["multi_select"] = [{"name": "trapTag:CANARY"}]
     with pytest.raises(ValueError):
         projection.validate_projection_payload(leaked)
+
+
+def test_cross_unit_review_does_not_leak_into_unit_row_and_supports_cross_unit_code():
+    results, sessions = _stores()
+    # Add both an active review:reading session attempt AND a sessionless cross-unit attempt
+    rev_sid = "s_5555555555555555"
+    rev_item1 = "i_6666666666666666"
+    rev_item2 = "i_7777777777777777"
+    sessions["sessions"]["review:reading"] = {
+        "sessionId": rev_sid,
+        "unitCode": "review",
+        "skillChannel": "reading",
+        "date": "2026-12-14",
+        "seed": "rev-seed",
+        "itemIds": [rev_item1],
+        "cursor": 0,
+        "answered": {},
+    }
+    results["attempts"].extend(
+        [
+            {
+                "attemptId": unified_results.make_attempt_id(rev_sid, rev_item1),
+                "sessionId": rev_sid,
+                "itemId": rev_item1,
+                "date": "2026-12-14",
+                "unitCode": "ENG-T01-C01-U04",
+                "archetypeKey": "a1",
+                "formatId": "f1",
+                "content": "grammar",
+                "skillChannel": "reading",
+                "role": "recognise",
+                "outcome": "incorrect",
+            },
+            {
+                "attemptId": unified_results.make_attempt_id("s_8888888888888888", rev_item2),
+                "sessionId": "s_8888888888888888",
+                "itemId": rev_item2,
+                "date": "2026-12-14",
+                "unitCode": "cross-unit",
+                "archetypeKey": "a2",
+                "formatId": "f1",
+                "content": "vocabulary",
+                "skillChannel": "reading",
+                "role": "recognise",
+                "outcome": "correct",
+            },
+        ]
+    )
+
+    unit_payload = projection.project_channel(
+        results, sessions, unit_code="ENG-T01-C01-U04", skill_channel="reading", id_map=_ids()
+    )
+    assert unit_payload["Score"]["number"] == 1
+    assert unit_payload["Max Score"]["number"] == 1
+    assert unit_payload["Question Count"]["number"] == 1
+
+    review_payload = projection.project_channel(
+        results, sessions, unit_code="cross-unit", skill_channel="reading", id_map=_ids()
+    )
+    assert review_payload["Drill ID"]["rich_text"][0]["text"]["content"] == "ENG-PRAC-REVIEW-READING"
+    assert review_payload["Scope Level"]["select"]["name"] == "Topic Synthesis"
+    assert review_payload["Score"]["number"] == 1
+    assert review_payload["Max Score"]["number"] == 2
+    assert "Topics" in review_payload and "Chapters" not in review_payload and "Units" not in review_payload
+
+
+def test_invalid_unit_code_and_invalid_calendar_date_are_rejected():
+    results, sessions = _stores()
+    with pytest.raises(ValueError):
+        projection.project_channel(
+            results,
+            sessions,
+            unit_code="my secret vocab word",
+            skill_channel="reading",
+            id_map=_ids(),
+        )
+    payload = projection.project_channel(
+        results, sessions, unit_code="ENG-T01-C01-U04", skill_channel="reading", id_map=_ids()
+    )
+    bad_date = copy.deepcopy(payload)
+    bad_date["Attempt Date"] = {"date": {"start": "2026-99-99"}}
+    with pytest.raises(ValueError):
+        projection.validate_projection_payload(bad_date)
+
+
+def test_project_drill_rows_discovers_attempt_only_units_and_compacted_only_channels():
+    results, _ = _stores()
+    empty_sessions = {"version": 1, "sessions": {}, "recentItemIds": []}
+    results["compacted"] = {
+        "byAxis": {
+            "vocabulary:writing": {
+                "gradedCorrect": 2,
+                "gradedTotal": 3,
+                "formChecked": 0,
+                "formPassed": 0,
+                "selfChecked": 0,
+            }
+        },
+        "byArchetypeChannel": {},
+    }
+    rows = projection.project_drill_rows(results, empty_sessions, _ids())
+    by_id = {row["Drill ID"]["rich_text"][0]["text"]["content"]: row for row in rows}
+    assert set(by_id) == {"ENG-PRAC-ENG-T01-C01-U04-READING", "ENG-PRAC-REVIEW-WRITING"}
+    assert by_id["ENG-PRAC-REVIEW-WRITING"]["Score"]["number"] == 2
+    assert by_id["ENG-PRAC-REVIEW-WRITING"]["Max Score"]["number"] == 3
