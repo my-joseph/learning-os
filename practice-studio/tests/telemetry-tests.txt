@@ -71,6 +71,7 @@ NODE_OPTIONS=--conditions=react-server --test tests/englishWordsApi.test.ts test
 --test tests/timerStopPersist.test.tsx
 --test tests/screenWakeLock.test.tsx tests/pausedFade.test.tsx
 NODE_OPTIONS=--conditions=react-server --test tests/englishPracticeApi.test.ts
+NODE_OPTIONS=--conditions=react-server --test tests/englishSyncNotionApi.test.ts
 --test tests/englishPracticeClient.test.tsx
 --test tests/curriculumTree.test.tsx
 --test tests/englishShell.test.tsx

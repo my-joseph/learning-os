@@ -115,6 +115,32 @@ def test_dry_run_and_pilot_validate_without_notion_writes(monkeypatch, tmp_path)
     assert calls == []
 
 
+def test_scoped_sync_filters_to_one_unit_and_empty_scope_never_loads_live_dependencies(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    stores = _stores(writing=True)
+    scoped = notion_sync.sync(
+        dry_run=True, stores=stores, id_map=_id_map(), unit_code="ENG-T01-C01-U04", skill_channel="reading"
+    )
+    assert scoped["totalCount"] == 1
+    assert (
+        notion_sync.sync(dry_run=True, stores=stores, id_map=_id_map(), unit_code="review", skill_channel="writing")[
+            "totalCount"
+        ]
+        == 0
+    )
+
+    def unexpected(*_args, **_kwargs):
+        raise AssertionError("live sync dependency called for an empty scoped projection")
+
+    monkeypatch.setattr(notion_sync, "load_env", unexpected)
+    monkeypatch.setattr(notion_sync, "require_token", unexpected)
+    monkeypatch.setattr(notion_sync, "notion_request", unexpected)
+    empty = notion_sync.sync(
+        dry_run=False, stores=stores, id_map=_id_map(), unit_code="ENG-T01-C01-U01", skill_channel="reading"
+    )
+    assert empty["totalCount"] == 0 and empty["failedCount"] == 0
+
+
 def test_schema_mismatch_aborts_before_writes(monkeypatch, tmp_path):
     monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
     calls = []
@@ -480,3 +506,162 @@ def test_checkpoint_rejects_non_uuid_and_text_bearing_page_id(monkeypatch, tmp_p
     with pytest.raises(ValueError):
         notion_sync.sync(token="token", stores=_stores(), id_map=_id_map())
     assert not any(ep.startswith("pages") for _m, ep in calls)
+
+
+def test_cli_paired_scope_and_sanitized_json_errors(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.delenv("NOTION_DRY_RUN", raising=False)
+    monkeypatch.delenv("LEARNINGOS_PILOT", raising=False)
+
+    assert notion_sync.main(["--unit", "ENG-T01-C01-U01", "--json"]) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "bad_request"}
+
+    assert notion_sync.main(["--channel", "reading", "--json"]) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "bad_request"}
+
+    monkeypatch.setattr(notion_sync, "load_projection_stores", lambda: _stores())
+    for argv, leak in (
+        (["--unit", "bad_canary", "--channel", "reading", "--json"], "bad_canary"),
+        (["--unit", "ENG-T01-C01-U04", "--channel", "speaking_canary", "--json"], "speaking_canary"),
+    ):
+        assert notion_sync.main(argv) == 2
+        raw_out = capsys.readouterr().out
+        assert json.loads(raw_out) == {"error": "bad_request"}
+        assert leak not in raw_out
+
+    monkeypatch.delenv("NOTION_TOKEN", raising=False)
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {})
+    assert notion_sync.main(["--unit", "ENG-T01-C01-U04", "--channel", "reading", "--json"]) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "missing_token"}
+
+    monkeypatch.setattr(notion_sync, "load_env", lambda: {"NOTION_TOKEN": "CANARY_SECRET_TOKEN"})
+    monkeypatch.setattr(notion_sync, "notion_request", lambda *a, **kw: {"properties": {}})
+    assert notion_sync.main(["--unit", "ENG-T01-C01-U04", "--channel", "reading", "--json"]) == 2
+    err_out = capsys.readouterr().out
+    assert json.loads(err_out) == {"error": "schema_mismatch"}
+    assert "CANARY_SECRET_TOKEN" not in err_out
+
+    def _corrupt():
+        raise ValueError("unified results store is corrupt")
+
+    monkeypatch.setattr(notion_sync, "load_projection_stores", _corrupt)
+    assert notion_sync.main(["--unit", "ENG-T01-C01-U04", "--channel", "reading", "--json"]) == 2
+    assert json.loads(capsys.readouterr().out) == {"error": "corrupt_store"}
+
+
+def test_self_checked_only_checks_validation_and_projection_sync(monkeypatch, tmp_path):
+    from english_engine import unified_items, unified_review, unified_session
+
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        unified_items,
+        "SERVED_RESPONSE_FORMS",
+        unified_items.SERVED_RESPONSE_FORMS | {unified_items.GUIDED_FORM},
+    )
+    _archetypes, _known, bank_items = unified_session._load_bank_context()
+    guided = next(it for it in bank_items if unified_items.is_guided(it))
+    unit_code = guided["unitCode"]
+    iid = guided["itemId"]
+    sid = "s_5555555555555555"
+    unified_session.save_session_store(
+        {
+            "version": 1,
+            "sessions": {
+                f"{unit_code}:writing": {
+                    "sessionId": sid,
+                    "unitCode": unit_code,
+                    "skillChannel": "writing",
+                    "date": "2026-12-14",
+                    "seed": "seed",
+                    "itemIds": [iid],
+                    "cursor": 0,
+                    "answered": {},
+                }
+            },
+            "recentItemIds": [],
+        }
+    )
+    unified_results.save_store({"version": 1, "attempts": [], "compacted": {"byAxis": {}, "byArchetypeChannel": {}}})
+    unified_review.save_store({"version": 1, "entries": [], "applied": []})
+
+    rubric_len = len(guided["rubric"])
+    for kwargs in (
+        {"checks": [1] * rubric_len},
+        {"checks": ["yes"] * rubric_len},
+        {"checks": [True]},
+        {"checks": [True] * rubric_len, "answer_val": "no text allowed"},
+    ):
+        with pytest.raises(unified_session.BridgeError) as exc_info:
+            unified_session.answer(sid, iid, today="2026-12-14", **kwargs)
+        assert exc_info.value.code == "bad_request"
+
+    valid_checks = [True] + [False] * (rubric_len - 1)
+    first = unified_session.answer(sid, iid, today="2026-12-14", checks=valid_checks)
+    assert first["outcome"] == "self_checked"
+    assert first["sessionSummary"]["selfCheckedCount"] == 1
+    assert first["sessionSummary"]["correctCount"] == 0
+    assert first["sessionSummary"]["incorrectCount"] == 0
+    replay = unified_session.answer(sid, iid, today="2026-12-14", checks=valid_checks)
+    assert replay["idempotentReplay"] is True
+    assert len(unified_results.load_store()["attempts"]) == 1
+
+    created = []
+
+    def request(method, endpoint, token, payload=None):
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "POST" and endpoint.endswith("/query"):
+            return {"results": [], "has_more": False}
+        if method == "POST" and endpoint == "pages":
+            created.append(payload)
+            return {"id": "11111111-1111-4111-8111-111111111111"}
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", request)
+    summary = notion_sync.sync(token="token", id_map=_id_map(), unit_code=unit_code, skill_channel="writing")
+    assert summary["createdCount"] == 1 and summary["failedCount"] == 0
+    props = created[0]["properties"]
+    assert props["Score"]["number"] == 0
+    assert props["Max Score"]["number"] == 0
+    assert props["Practice Status"]["select"]["name"] == "Ready"
+    summary_text = props["Diverged Steps Summary"]["rich_text"][0]["text"]["content"]
+    assert "self_checked: 1" in summary_text
+
+
+def test_combined_sync_partial_failure_records_checkpoint_and_retries_only_failed(monkeypatch, tmp_path):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path))
+    stores = _stores(writing=True)
+    writing_attempts = {"count": 0}
+    seen_creates = []
+
+    def request(method, endpoint, token, payload=None):
+        if method == "GET" and endpoint.startswith("databases/"):
+            return _schema()
+        if method == "POST" and endpoint.endswith("/query"):
+            return {"results": [], "has_more": False}
+        if method == "POST" and endpoint == "pages":
+            drill_id = payload["properties"]["Drill ID"]["rich_text"][0]["text"]["content"]
+            seen_creates.append(drill_id)
+            if drill_id.endswith("-WRITING"):
+                writing_attempts["count"] += 1
+                if writing_attempts["count"] == 1:
+                    raise RuntimeError("HTTP 502 Bad Gateway")
+                return {"id": "22222222-2222-4222-8222-222222222222"}
+            return {"id": "11111111-1111-4111-8111-111111111111"}
+        raise AssertionError((method, endpoint))
+
+    monkeypatch.setattr(notion_sync, "notion_request", request)
+    first = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
+    assert first["createdCount"] == 1
+    assert first["failedCount"] == 1
+    assert first["failedSteps"] == ["ENG-PRAC-ENG-T01-C01-U04-WRITING"]
+
+    second = notion_sync.sync(token="token", stores=stores, id_map=_id_map())
+    assert second["skippedCount"] == 1
+    assert second["createdCount"] == 1
+    assert second["failedCount"] == 0
+    assert seen_creates == [
+        "ENG-PRAC-ENG-T01-C01-U04-READING",
+        "ENG-PRAC-ENG-T01-C01-U04-WRITING",
+        "ENG-PRAC-ENG-T01-C01-U04-WRITING",
+    ]

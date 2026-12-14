@@ -1,6 +1,6 @@
-# English unified practice (steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 built; Notion practice sync planned)
+# English unified practice (steps 0, 1a, 2, 3, 4a, 4b-1, 4b-2 and PR 5 built; PR 6 planned)
 
-Status: **steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 are built (this document and its rules; the format-card channel split; the word-match record; the matcher and reviewer; the unified results record; the reading item bank, builder and session bridge; the writing item bank, guided self-check and combined Reading → Writing). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
+Status: **steps 0, 1a, 2, 3, 4a, 4b-1, 4b-2, 4c and PR 5 are built (including the explicit, channel-separated Studio sync route/button and the d69fe0 result fallback fix). PR 6 Unit properties and the ENG due-data path remain planned; Phase 1 still has no live learner sync.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
 
 ## The frame (steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 built)
 One blueprint builds every English item: **archetype → format → item**. There are two ways in:
@@ -126,9 +126,11 @@ English drill-request phases (roadmap v2; Ph0 and Ph1 built, the rest planned; e
 - 6. Listening channel (local voices only).
 - 7. Speaking channel (self-check, no audio stored).
 
-## Notion practice sync (planned, decided 2026-12-14)
+<a id="notion-practice-sync-planned-decided-2026-12-14"></a>
 
-Phase 1 is infrastructure only: no live ENG practice data is synced yet, and this contract is planned, not built. Sync is strictly learner-triggered by a Studio button through `POST /api/english/sync-notion`; it never runs automatically or in the background, and it is never exposed through Math/PRG `/api/sync-notion`. Combined Reading → Writing submits two independent channel projections and never one blended score.
+## Notion practice sync (PR 5 built; Phase 1 infrastructure only, decided 2026-12-14)
+
+Phase 1 is infrastructure only: no live ENG practice data is synced yet. The implementation is built, but remains strictly learner-triggered by a Studio button through `POST /api/english/sync-notion`; it never runs automatically or in the background, and it is never exposed through Math/PRG `/api/sync-notion`. Combined Reading → Writing submits two independent channel projections and never one blended score. PR 6 Unit properties and the separate ENG due-data path remain planned.
 
 The existing `DRILLS_DB` stores one stable row per normal `unit × skillChannel`: `ENG-PRAC-<UNIT>-<CHANNEL>`, with `Format: Interactive HTML`, `Scope Level: Unit Drill`, and relations to the ENG Topic, Chapter and Unit. The live ENG curriculum is already present in `TOPICS_DB`, `CHAPTERS_DB` and `UNITS_DB`; `DRILLS_DB` currently has no ENG rows. Cross-unit sessions use `sessionType=review:<channel>` and `unitCode=review`: they aggregate into exactly one channel row, `ENG-PRAC-REVIEW-<CHANNEL>`, with `Scope Level: Topic Synthesis` and the ENG Topic relation only unless an opaque per-unit evidence mapping is retained. Without that mapping, the sync updates the aggregate only and never guesses per-unit mastery. Reading and Writing remain separate.
 
@@ -146,7 +148,7 @@ Implementation sequence:
 2. **PR 2:** read-only projection, fixed allowlists, schema validation and zero-leak tests; no writes or routes.
 3. **PR 3:** ENG exclusion in `rebuild_id_map` plus regression coverage for hidden Math/PRG consumers.
 4. **PR 4:** isolated sync engine with lock, checkpoint, guards, reconcile and fault-simulation tests.
-5. **PR 5:** the explicit Studio route and opt-in button, with two channel payloads for combined mode; resolve `d69fe0`.
+5. **PR 5:** built — the explicit Studio route and opt-in button, with two channel payloads for combined mode; resolved `d69fe0`.
 6. **PR 6:** conservative English Unit property updates and the separate ENG due-data path.
 
 ## Practice Studio page (step 4c, built)

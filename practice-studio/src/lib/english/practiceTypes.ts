@@ -80,7 +80,7 @@ export interface AnswerResult {
 }
 
 export interface ResultsCounts {
-  byAxis: Record<string, { gradedCorrect: number; gradedTotal: number; selfChecked: number }>;
+  byAxis: Record<string, { gradedCorrect: number; gradedTotal: number; selfChecked: number; formChecked?: number; formPassed?: number }>;
 }
 
 /** What the learner sent for one item: an auto-graded answer, or only the self-check ticks for guided writing. */
