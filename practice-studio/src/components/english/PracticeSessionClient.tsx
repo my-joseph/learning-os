@@ -186,6 +186,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, syncTim
     syncController.current = null;
     setSyncState({});
     setSyncDetail({});
+    setSyncDetail({});
     setPhase("starting");
     setNotice(null);
     setTotals({});
@@ -415,6 +416,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, syncTim
     syncController.current?.abort();
     syncController.current = null;
     setSyncState({});
+    setSyncDetail({});
     setRun(null);
     setAnswered(null);
     setCounts(null);
@@ -459,7 +461,7 @@ export function PracticeSessionClient({ timeoutMs = PRACTICE_TIMEOUT_MS, syncTim
     const epoch = syncEpoch.current;
     const channels = run.mode === "combined" ? (["reading", "writing"] as const) : [run.sessions[0].channel];
     const pendingChannels = channels.filter((channel) => syncState[channel] !== "synced" && syncState[channel] !== "empty");
-    void pendingChannels.reduce((promise, channel) => promise.then(() => syncChannel(channel, epoch)), Promise.resolve()).finally(() => { syncInFlight.current = false; });
+    void pendingChannels.reduce((promise, channel) => promise.then(() => syncChannel(channel, epoch)), Promise.resolve()).finally(() => { if (epoch === syncEpoch.current) syncInFlight.current = false; });
   }
 
   const title = phase === "summary" ? "Session finished"

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { NextRequest } from "next/server";
-import { POST, } from "../src/app/api/english/sync-notion/route";
+import { POST } from "../src/app/api/english/sync-notion/route";
 import { setEnglishNotionSyncSpawnerForTests } from "../src/lib/english/notionSyncRunner";
 
 const url = "http://localhost/api/english/sync-notion";
@@ -81,4 +81,95 @@ it("maps empty, timeout, unavailable, and same-channel lock outcomes", async () 
   assert.deepEqual(locked, { status: 409, data: { ok: false, error: "already_syncing" } });
   release();
   assert.equal((await read(await first)).status, 200);
+});
+
+it("runs real Python dry-run and NOTION_DRY_RUN=1 without leaking canary secrets", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const root = path.resolve(process.cwd(), "..");
+  const python = fs.existsSync(path.join(root, ".venv/bin/python")) ? path.join(root, ".venv/bin/python") : "python3";
+  const progressDir = fs.mkdtempSync(path.join(os.tmpdir(), "english-sync-api-real-"));
+  const previous = {
+    root: process.env.LEARNINGOS_ROOT,
+    progress: process.env.PROGRESS_DIR,
+    dryRun: process.env.NOTION_DRY_RUN,
+    token: process.env.NOTION_TOKEN,
+  };
+  try {
+    process.env.LEARNINGOS_ROOT = root;
+    process.env.PROGRESS_DIR = progressDir;
+    process.env.NOTION_TOKEN = "CANARY_SECRET_TOKEN";
+    delete process.env.NOTION_DRY_RUN;
+    setEnglishNotionSyncSpawnerForTests(null);
+
+    execFileSync(
+      python,
+      [
+        "-c",
+        [
+          "from english_engine import unified_results, unified_review, unified_session",
+          'sid = "s_1111111111111111"',
+          'iid = "i_2222222222222222"',
+          "unified_session.save_session_store({",
+          '  "version": 1,',
+          '  "sessions": {"ENG-T01-C01-U01:reading": {"sessionId": sid, "unitCode": "ENG-T01-C01-U01", "skillChannel": "reading", "date": "2026-12-14", "seed": "seed", "itemIds": [iid], "cursor": 0, "answered": {}}},',
+          '  "recentItemIds": [],',
+          "})",
+          "unified_results.save_store({",
+          '  "version": 1,',
+          '  "attempts": [{"attemptId": unified_results.make_attempt_id(sid, iid), "sessionId": sid, "itemId": iid, "date": "2026-12-14", "unitCode": "ENG-T01-C01-U01", "archetypeKey": "a1", "formatId": "f1", "content": "grammar", "skillChannel": "reading", "role": "recognise", "outcome": "correct"}],',
+          '  "compacted": {"byAxis": {}, "byArchetypeChannel": {}},',
+          "})",
+          'unified_review.save_store({"version": 1, "entries": [], "applied": []})',
+        ].join("\n"),
+      ],
+      { cwd: root, env: { ...process.env, PYTHONPATH: root } }
+    );
+
+    const first = await read(await POST(request({ ...valid, dryRun: true })));
+    assert.equal(first.status, 200);
+    assert.equal(first.data.ok, true);
+    assert.equal(first.data.dryRun, true);
+    assert.equal(first.data.totalCount, 1);
+    assert.equal(first.data.failedCount, 0);
+    const firstJson = JSON.stringify(first.data);
+    assert.ok(!firstJson.includes("CANARY_SECRET_TOKEN"));
+    assert.ok(!firstJson.includes("answer"));
+
+    process.env.NOTION_DRY_RUN = "1";
+    const second = await read(await POST(request(valid)));
+    assert.equal(second.status, 200);
+    assert.equal(second.data.ok, true);
+    assert.equal(second.data.dryRun, true);
+    assert.equal(second.data.totalCount, 1);
+    assert.equal(second.data.failedCount, 0);
+    assert.ok(!JSON.stringify(second.data).includes("CANARY_SECRET_TOKEN"));
+  } finally {
+    fs.rmSync(progressDir, { recursive: true, force: true });
+    for (const [key, value] of [
+      ["LEARNINGOS_ROOT", previous.root],
+      ["PROGRESS_DIR", previous.progress],
+      ["NOTION_DRY_RUN", previous.dryRun],
+      ["NOTION_TOKEN", previous.token],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+it("keeps Math/PRG /api/sync-notion rejecting ENG drill IDs cleanly", async () => {
+  const { POST: mathSyncPost } = await import("../src/app/api/sync-notion/route");
+  for (const drillId of ["ENG-PRAC-ENG-T01-C01-U01-READING", "DRL-ENG-T01-C01-U01-01"]) {
+    const req = new NextRequest("http://localhost/api/sync-notion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ drillId }),
+    });
+    const res = await mathSyncPost(req);
+    assert.equal(res.status, 404);
+    assert.deepEqual(await res.json(), { ok: false, error: "Drill not found" });
+  }
 });

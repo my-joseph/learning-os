@@ -52,7 +52,7 @@ type Target = { unit?: string; channel?: "reading" | "writing" | "mixed"; review
 const READING: Target = { unit: "ENG-T01-C01-U01", channel: "reading" };
 
 /** The page opens straight on the unit and skill from the URL: there is no unit list and no skill choice to click. */
-async function mount(timeoutMs = 12_000, target: Target = READING) {
+async function mount(timeoutMs = 12_000, target: Target = READING, syncTimeoutMs?: number) {
   const { createRoot } = await import("react-dom/client");
   const { AppRouterContext } = await import("next/dist/shared/lib/app-router-context.shared-runtime");
   const { PracticeSessionClient } = await import("../src/components/english/PracticeSessionClient");
@@ -69,7 +69,7 @@ async function mount(timeoutMs = 12_000, target: Target = READING) {
   await act(async () => root.render(<AppRouterContext.Provider value={router as never}>
     <TooltipProvider><ReviewGateProvider>
       <GateProbe />
-      <PracticeSessionClient timeoutMs={timeoutMs} unit={target.unit} channel={target.channel} review={target.review} />
+      <PracticeSessionClient timeoutMs={timeoutMs} syncTimeoutMs={syncTimeoutMs} unit={target.unit} channel={target.channel} review={target.review} />
     </ReviewGateProvider></TooltipProvider>
   </AppRouterContext.Provider>));
   const button = (name: string) => Array.from(el.querySelectorAll("button")).find((node) => node.textContent === name);
@@ -739,4 +739,206 @@ it("with the real engine's replies, Next opens unanswered questions using their 
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }
   }
+});
+
+it("ResultAxes combines vocab/formChecked/selfChecked counts and renders empty fallback", async () => {
+  for (const scenario of [
+    {
+      byAxis: {
+        "grammar:reading": { gradedCorrect: 2, gradedTotal: 3, selfChecked: 0, formChecked: 0, formPassed: 0 },
+        "vocabulary:reading": { gradedCorrect: 1, gradedTotal: 1, selfChecked: 0, formChecked: 0, formPassed: 0 },
+        "vocabulary:writing": { gradedCorrect: 0, gradedTotal: 0, selfChecked: 2, formChecked: 1, formPassed: 1 },
+      },
+      readingText: /3 of 4 correct/,
+      writingText: /2 checked by you.*1 form checked/,
+    },
+    {
+      byAxis: {
+        "grammar:reading": { gradedCorrect: 1, gradedTotal: 1, selfChecked: 0, formChecked: 0, formPassed: 0 },
+      },
+      readingText: /1 of 1 correct/,
+      writingText: /Nothing saved yet\./,
+    },
+  ]) {
+    const calls = install((body, signal) => {
+      if (!body) return Response.json({ units: [unitRow] });
+      if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: 2, cursor: 0, done: false, resumed: false, item: mc(1) });
+      if (body.cmd === "summary") return Response.json({ byAxis: scenario.byAxis });
+      return calls.filter((call) => call.body?.cmd === "answer").length === 1 ? never(signal) : Response.json({ error: "unknown_session" }, { status: 404 });
+    });
+    const ui = await mount(40);
+    await ui.flush();
+    await ui.radio("A one");
+    await ui.click("Check answer");
+    await ui.flush();
+    await ui.click("Try again");
+    await ui.flush();
+    await ui.flush();
+    const readingSection = ui.el.querySelector('section[aria-label="Reading so far"]')?.textContent ?? "";
+    const writingSection = ui.el.querySelector('section[aria-label="Writing so far"]')?.textContent ?? "";
+    assert.match(readingSection, scenario.readingText);
+    assert.match(writingSection, scenario.writingText);
+  }
+});
+
+it("review channel Notion sync sends opt-in { unitCode: review, skillChannel }", async () => {
+  const syncBodies: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    assert.ok(input === "/api/english/practice" || input === "/api/english/sync-notion");
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    if (input === "/api/english/sync-notion") {
+      syncBodies.push(body!);
+      return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+    }
+    if (body?.cmd === "review_practice") {
+      return Response.json({ sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap });
+    }
+    return Response.json(result(SESSION_W, gap, null, 1, 1));
+  }) as typeof fetch;
+
+  const ui = await mount(12_000, { review: "writing" });
+  await ui.flush();
+  await ui.type(ui.el.querySelector("#typed-answer")!, "from");
+  await ui.click("Check answer");
+  await ui.click("See results");
+  assert.equal(syncBodies.length, 0);
+  await ui.click("Sync to Notion");
+  await ui.flush();
+  assert.deepEqual(syncBodies, [{ unitCode: "review", skillChannel: "writing" }]);
+  assert.match(ui.el.textContent ?? "", /Synced to Notion/);
+});
+
+it("combined sync handles partial failure and retries only the failed channel", async () => {
+  const syncChannels: string[] = [];
+  let writingAttempt = 0;
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    assert.ok(input === "/api/english/practice" || input === "/api/english/sync-notion");
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    if (input === "/api/english/sync-notion") {
+      const ch = String(body?.skillChannel);
+      syncChannels.push(ch);
+      if (ch === "reading") {
+        return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+      }
+      writingAttempt += 1;
+      if (writingAttempt === 1) {
+        return Response.json({ ok: false, error: "sync_failed" }, { status: 502 });
+      }
+      return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+    }
+    if (!body) return Response.json({ units: [unitRow] });
+    if (body.cmd === "start_combined") {
+      return Response.json({
+        unitCode: "ENG-T01-C01-U01",
+        order: ["reading", "writing"],
+        sessions: {
+          reading: { sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) },
+          writing: { sessionId: SESSION_W, skillChannel: "writing", totalItems: 1, cursor: 0, done: false, resumed: false, item: gap },
+        },
+      });
+    }
+    if (body.cmd === "combined_summary") return Response.json({ unitCode: "ENG-T01-C01-U01", reading: summaryOf("reading", 1, 1), writing: summaryOf("writing", 1, 1) });
+    return Response.json(result(body.sessionId as string, body.sessionId === SESSION_R ? mc(1) : gap, null, 1, 1));
+  }) as typeof fetch;
+
+  const ui = await mount(12_000, { unit: "ENG-T01-C01-U01", channel: "mixed" });
+  await ui.flush();
+  await ui.radio("A one");
+  await ui.click("Check answer");
+  await ui.click("Continue to writing");
+  await ui.type(ui.el.querySelector("#typed-answer")!, "from");
+  await ui.click("Check answer");
+  await ui.click("See results");
+
+  await ui.click("Sync to Notion");
+  await ui.flush();
+  assert.deepEqual(syncChannels, ["reading", "writing"]);
+  assert.equal(ui.button("Synced to Notion"), undefined);
+  assert.ok(ui.button("Retry failed sync"));
+  assert.match(ui.el.textContent ?? "", /Reading: Synced Reading/);
+  assert.match(ui.el.textContent ?? "", /Writing: Retry Writing/);
+
+  await ui.click("Retry failed sync");
+  await ui.flush();
+  assert.deepEqual(syncChannels, ["reading", "writing", "writing"]);
+  assert.equal(ui.button("Synced to Notion")?.disabled, true);
+  assert.match(ui.el.textContent ?? "", /Reading: Synced Reading/);
+  assert.match(ui.el.textContent ?? "", /Writing: Synced Writing/);
+});
+
+it("late commit: timed-out Notion sync stays retryable after delayed server commit and round restart drops stale sync reply", async () => {
+  // 1. Timed-out sync while server commits late -> Retry sync succeeds.
+  let syncAttempt = 0;
+  const syncCommits: number[] = [];
+  const delayedTimeout = delayRoute(async () => {
+    syncCommits.push(1);
+    return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+  });
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    if (input === "/api/english/sync-notion") {
+      syncAttempt += 1;
+      if (syncAttempt === 1) {
+        return Promise.race([delayedTimeout.fetch("/api/english/sync-notion", init), never(init?.signal)]);
+      }
+      return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+    }
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    if (!body) return Response.json({ units: [unitRow] });
+    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) });
+    return Response.json(result(SESSION_R, mc(1), null, 1, 1));
+  }) as typeof fetch;
+
+  const ui1 = await mount(12_000, READING, 40);
+  await ui1.flush();
+  await ui1.radio("A one");
+  await ui1.click("Check answer");
+  await ui1.click("See results");
+  await ui1.click("Sync to Notion");
+  await delayedTimeout.deliver();
+  assert.equal(syncCommits.length, 1);
+  await ui1.flush();
+  assert.ok(ui1.button("Retry sync"));
+  assert.match(ui1.el.textContent ?? "", /Could not sync to Notion\. Try again\./);
+  await ui1.click("Retry sync");
+  await ui1.flush();
+  assert.match(ui1.el.textContent ?? "", /Synced to Notion/);
+
+  // 2. Round restart ("Practise this again") while sync is still in flight ignores stale sync completion.
+  let staleCalls = 0;
+  const heldStale = delayRoute(async () =>
+    Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 })
+  );
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    if (input === "/api/english/sync-notion") {
+      staleCalls += 1;
+      if (staleCalls === 1) {
+        return Promise.race([heldStale.fetch("/api/english/sync-notion", init), never(init?.signal)]);
+      }
+      return Response.json({ ok: true, dryRun: false, totalCount: 1, createdCount: 1, updatedCount: 0, skippedCount: 0, failedCount: 0 });
+    }
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    if (!body) return Response.json({ units: [unitRow] });
+    if (body.cmd === "start") return Response.json({ sessionId: SESSION_R, skillChannel: "reading", totalItems: 1, cursor: 0, done: false, resumed: false, item: mc(1) });
+    return Response.json(result(SESSION_R, mc(1), null, 1, 1));
+  }) as typeof fetch;
+
+  const ui2 = await mount(12_000, READING, 5_000);
+  await ui2.flush();
+  await ui2.radio("A one");
+  await ui2.click("Check answer");
+  await ui2.click("See results");
+  await ui2.click("Sync to Notion");
+  await ui2.click("Practise this again");
+  await heldStale.deliver();
+  await ui2.flush();
+  assert.equal(heading(ui2), "Question 1 of 1");
+  assert.equal(ui2.button("Synced to Notion"), undefined);
+  await ui2.radio("A one");
+  await ui2.click("Check answer");
+  await ui2.click("See results");
+  assert.ok(ui2.button("Sync to Notion"));
+  await ui2.click("Sync to Notion");
+  await ui2.flush();
+  assert.equal(staleCalls, 2);
+  assert.match(ui2.el.textContent ?? "", /Synced to Notion/);
 });
