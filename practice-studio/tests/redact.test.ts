@@ -548,6 +548,57 @@ assert.equal(
   ),
   "Enter all real solutions."
 );
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2" },
+    inputHint: "Enter one simplified expression (e.g. 3a^3/b^2",
+  }),
+  undefined
+);
+const unclosedExprPlaceholder = computeSafePlaceholder(
+  {
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2" },
+    inputHint: "Enter one simplified expression (e.g. 3a^3/b^2",
+  },
+  "MATH"
+);
+assert.ok(unclosedExprPlaceholder.length > 0);
+assert.equal(unclosedExprPlaceholder.includes("3a^3/b^2"), false);
+assert.equal(unclosedExprPlaceholder.endsWith("("), false);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "interval", value: "[2, 5)" },
+    inputHint: "Enter an interval (e.g. [2, 5).",
+  }),
+  undefined
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2" },
+    inputHint: "Enter one expression [e.g. 3a^3/b^2",
+  }),
+  undefined
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2" },
+    inputHint: "Enter one expression (e.g. 3a^3/b^2]",
+  }),
+  undefined
+);
+assert.equal(
+  sanitizeInputHint({
+    ...leakingMathProblem,
+    answerSpec: { type: "expression", value: "3a^3/b^2" },
+    inputHint: "Enter one expression (e.g. 3a^3/b^2)).",
+  }),
+  undefined
+);
 
 // ---------------------------------------------------------------------------
 // 3. Unlock rules unit tests

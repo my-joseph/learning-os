@@ -804,6 +804,7 @@ function stripParentheticalExample(hint: string): string {
       while (end < hint.length) {
         if (hint[end] === "(" || hint[end] === "[") depth += 1;
         else if (hint[end] === ")" || hint[end] === "]") {
+          if (depth === 1 && hint[end] !== ")") break;
           depth -= 1;
           if (depth === 0) break;
         }
@@ -820,6 +821,22 @@ function stripParentheticalExample(hint: string): string {
   return out;
 }
 
+const DELIMITER_PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
+const CLOSING_DELIMITERS = new Set(Object.values(DELIMITER_PAIRS));
+
+function hasUnbalancedDelimiters(text: string): boolean {
+  const stack: string[] = [];
+  for (const ch of text) {
+    const expectedClose = DELIMITER_PAIRS[ch];
+    if (expectedClose) {
+      stack.push(expectedClose);
+    } else if (CLOSING_DELIMITERS.has(ch)) {
+      if (stack.pop() !== ch) return true;
+    }
+  }
+  return stack.length > 0;
+}
+
 /**
  * Scrub `inputHint` on the server against secret answer fields so no answer leak reaches the client.
  */
@@ -833,7 +850,12 @@ export function sanitizeInputHint(problem: Partial<Problem>): string | undefined
   const stripped = stripParentheticalExample(hint)
     .replace(/(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[^;.!?]*/gi, "")
     .trim();
-  if (stripped && !genericMathHint(stripped) && !containsSecret(stripped, acceptedList)) {
+  if (
+    stripped &&
+    !genericMathHint(stripped) &&
+    !hasUnbalancedDelimiters(stripped) &&
+    !containsSecret(stripped, acceptedList)
+  ) {
     return stripped;
   }
   return undefined;
