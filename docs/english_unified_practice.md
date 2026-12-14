@@ -1,4 +1,4 @@
-# English unified practice (steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 built)
+# English unified practice (steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 built; Notion practice sync planned)
 
 Status: **steps 0, 1a, 2, 3, 4a, 4b-1 and 4b-2 are built (this document and its rules; the format-card channel split; the word-match record; the matcher and reviewer; the unified results record; the reading item bank, builder and session bridge; the writing item bank, guided self-check and combined Reading → Writing). Everything else is planned, not built.** Design draft v0.2, learner decisions of 2026-12-08. Today My words ([English word fluency](english_word_fluency.md)), Sentence Builder ([Sentence Builder](english_sentence_builder.md)) and the archetype layer ([English archetypes](english_archetypes.md)) stay separate and keep running unchanged.
 
@@ -122,9 +122,32 @@ English drill-request phases (roadmap v2; Ph0 and Ph1 built, the rest planned; e
 - Ph7: word drill by chat. Planned.
 - Ph8: word-stage coupling. Planned.
 - Ph9: promote draft archetypes. Planned.
-5. Word-led builder, behind a flag until reviewer verdicts exist.
-6. Listening channel (local voices only).
-7. Speaking channel (self-check, no audio stored).
+- 5. Word-led builder, behind a flag until reviewer verdicts exist.
+- 6. Listening channel (local voices only).
+- 7. Speaking channel (self-check, no audio stored).
+
+## Notion practice sync (planned, decided 2026-12-14)
+
+Phase 1 is infrastructure only: no live ENG practice data is synced yet, and this contract is planned, not built. Sync is strictly learner-triggered by a Studio button through `POST /api/english/sync-notion`; it never runs automatically or in the background, and it is never exposed through Math/PRG `/api/sync-notion`. Combined Reading → Writing submits two independent channel projections and never one blended score.
+
+The existing `DRILLS_DB` stores one stable row per normal `unit × skillChannel`: `ENG-PRAC-<UNIT>-<CHANNEL>`, with `Format: Interactive HTML`, `Scope Level: Unit Drill`, and relations to the ENG Topic, Chapter and Unit. The live ENG curriculum is already present in `TOPICS_DB`, `CHAPTERS_DB` and `UNITS_DB`; `DRILLS_DB` currently has no ENG rows. Cross-unit sessions use `sessionType=review:<channel>` and `unitCode=review`: they aggregate into exactly one channel row, `ENG-PRAC-REVIEW-<CHANNEL>`, with `Scope Level: Topic Synthesis` and the ENG Topic relation only unless an opaque per-unit evidence mapping is retained. Without that mapping, the sync updates the aggregate only and never guesses per-unit mastery. Reading and Writing remain separate.
+
+Each channel row aggregates both grammar and vocabulary. `form_checked` and `self_checked` remain visible as compact, text-free counts in `Diverged Steps Summary`; they never contribute to `Score`, `Max Score` or graded `Accuracy %`. The open `d69fe0` fallback issue must be fixed and covered by strict `self_checked` validation tests before sync is enabled.
+
+ENG practice rows are excluded from committed `id_map.json`: `rebuild_id_map` must explicitly omit `ENG-PRAC-*` and `DRL-ENG-*`. Math/PRG consumers (`page_audit`, `doc_refs`, `weak_spots`, `drill_review`, `drill_sync` and `lab_sync`) remain isolated. ENG does not reuse Math `suggest_mastery`, `review_update`, `review_items` or Math-shaped `_review_schedule.json` rows.
+
+English Unit pages receive properties only, never block edits. A dedicated conservative ENG evidence function may set `Mastery (0-4)` to a bounded evidence value from graded attempts only, leaving it unchanged when there are no graded attempts and never replacing a learner-set `4`; `self_checked` and `form_checked` cannot raise it. `Last Reviewed` is the latest successfully synced attempt date for that unit. `Next Review` follows the ENG 1/3/7/16/35-day loop from `progress/_english/unified_review.json`. ENG due state stays under `progress/_english/` unless a separately versioned cache contract is introduced.
+
+The projection reads only text-free `unified_results.json`, `unified_sessions.json` and `unified_review.json`. It never sends vocabulary fields (`vocab.json`, `metIn`, `originalLine`, `useFor`), word stages, sentences, guided-writing text, word drills, unanswered items, answer keys or learner-authored text. Any attempted-item reference is a strict allowlisted public projection, never a raw bank object, hint, check or `trapTag`; `Difficulty Mode` and `Mistake Categories` are omitted unless a schema validation later proves a fixed allowlist. The planned dedicated English sync engine will use a per-store lock, a local checkpoint, dry-run/pilot guards, idempotent reconcile after lost responses or trashed pages, partial-failure reporting and counts-only logs.
+
+Implementation sequence:
+
+1. **PR 1:** this documentation and rules contract only.
+2. **PR 2:** read-only projection, fixed allowlists, schema validation and zero-leak tests; no writes or routes.
+3. **PR 3:** ENG exclusion in `rebuild_id_map` plus regression coverage for hidden Math/PRG consumers.
+4. **PR 4:** isolated sync engine with lock, checkpoint, guards, reconcile and fault-simulation tests.
+5. **PR 5:** the explicit Studio route and opt-in button, with two channel payloads for combined mode; resolve `d69fe0`.
+6. **PR 6:** conservative English Unit property updates and the separate ENG due-data path.
 
 ## Practice Studio page (step 4c, built)
 
