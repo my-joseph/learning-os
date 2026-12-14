@@ -706,39 +706,54 @@ export function extractRevealedPart(
   };
 }
 
+const SCALAR_NUM_RE =
+  /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)|[eE][+-]?\d+)?$/;
+const NUMERIC_CONTAINER_TYPES = new Set([
+  "number",
+  "solution_set",
+  "interval",
+  "tuple",
+  "vector",
+  "complex",
+]);
+
 function collectSecretAnswerTokens(problem: Partial<Problem>): string[] {
   const acceptedList: string[] = [];
-  const pushToken = (val: unknown) => {
+  const pushToken = (val: unknown, allowSubNumbers = false) => {
     if (val === undefined || val === null) return;
     const s = String(val).toLowerCase().trim();
     if (s) acceptedList.push(s);
-    const numericTokens = s.match(/[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)|[eE][+-]?\d+)?/g) || [];
-    acceptedList.push(...numericTokens.map((token) => token.replace(/\s+/g, "")));
+    if (allowSubNumbers || SCALAR_NUM_RE.test(s)) {
+      const numericTokens =
+        s.match(/[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*[+-]?(?:\d+(?:\.\d+)?|\.\d+)|[eE][+-]?\d+)?/g) || [];
+      acceptedList.push(...numericTokens.map((token) => token.replace(/\s+/g, "")));
+    }
   };
 
   const spec = problem.answerSpec;
+  const allowSubNumbers = NUMERIC_CONTAINER_TYPES.has(spec?.type ?? "");
   if (spec) {
     if (Array.isArray(spec.accepted)) {
-      spec.accepted.forEach(pushToken);
+      spec.accepted.forEach((v) => pushToken(v, allowSubNumbers));
     }
     if (spec.value !== undefined) {
-      pushToken(spec.value);
+      pushToken(spec.value, allowSubNumbers);
     }
     if (Array.isArray(spec.values)) {
-      spec.values.forEach(pushToken);
+      spec.values.forEach((v) => pushToken(v, allowSubNumbers));
     }
     if (Array.isArray(spec.components)) {
-      spec.components.forEach(pushToken);
+      spec.components.forEach((v) => pushToken(v, allowSubNumbers));
     }
     if (Array.isArray(spec.tokens)) {
-      spec.tokens.forEach(pushToken);
+      spec.tokens.forEach((v) => pushToken(v, allowSubNumbers));
     }
   }
   if (problem.answerPlain) {
-    pushToken(problem.answerPlain);
+    pushToken(problem.answerPlain, allowSubNumbers);
   }
   if (problem.answerDisplay) {
-    pushToken(problem.answerDisplay);
+    pushToken(problem.answerDisplay, allowSubNumbers);
     const raw = String(problem.answerDisplay)
       .replace(/[\$\\]/g, "")
       .replace(/\\[a-zA-Z]+/g, "")
@@ -749,7 +764,7 @@ function collectSecretAnswerTokens(problem: Partial<Problem>): string[] {
       acceptedList.push(raw);
     }
   }
-  pushToken(problem.trapValue);
+  pushToken(problem.trapValue, allowSubNumbers);
   return acceptedList;
 }
 
@@ -775,6 +790,53 @@ function genericMathHint(hint: string): boolean {
   return /^(?:enter\s+(?:the\s+)?(?:result|answer|value)(?:\s+in\s+the\s+requested\s+form)?|type\s+(?:your\s+)?answer|enter\s+your\s+answer|provide\s+your\s+answer)\s*[.!…]?$/.test(hint.trim().toLowerCase());
 }
 
+const EXAMPLE_MARKER_RE = /(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)/i;
+
+function stripParentheticalExample(hint: string): string {
+  let out = "";
+  let i = 0;
+  while (i < hint.length) {
+    let start = i;
+    while (start < hint.length && /\s/.test(hint[start])) start += 1;
+    if (start < hint.length && hint[start] === "(") {
+      let depth = 0;
+      let end = start;
+      while (end < hint.length) {
+        if (hint[end] === "(" || hint[end] === "[") depth += 1;
+        else if (hint[end] === ")" || hint[end] === "]") {
+          if (depth === 1 && hint[end] !== ")") break;
+          depth -= 1;
+          if (depth === 0) break;
+        }
+        end += 1;
+      }
+      if (depth === 0 && EXAMPLE_MARKER_RE.test(hint.slice(start + 1, end))) {
+        i = end + 1;
+        continue;
+      }
+    }
+    out += hint[i];
+    i += 1;
+  }
+  return out;
+}
+
+const DELIMITER_PAIRS: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
+const CLOSING_DELIMITERS = new Set(Object.values(DELIMITER_PAIRS));
+
+function hasUnbalancedDelimiters(text: string): boolean {
+  const stack: string[] = [];
+  for (const ch of text) {
+    const expectedClose = DELIMITER_PAIRS[ch];
+    if (expectedClose) {
+      stack.push(expectedClose);
+    } else if (CLOSING_DELIMITERS.has(ch)) {
+      if (stack.pop() !== ch) return true;
+    }
+  }
+  return stack.length > 0;
+}
+
 /**
  * Scrub `inputHint` on the server against secret answer fields so no answer leak reaches the client.
  */
@@ -785,11 +847,15 @@ export function sanitizeInputHint(problem: Partial<Problem>): string | undefined
   const acceptedList = Array.from(new Set(collectSecretAnswerTokens(problem)));
   if (!containsSecret(hint, acceptedList) && !containsSecret(hint, acceptedList, true)) return hint;
 
-  const stripped = hint
-    .replace(/\s*\([^)]*(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[^)]*\)/gi, "")
+  const stripped = stripParentheticalExample(hint)
     .replace(/(?:e\.g\.?|for\s+example|such\s+as|example\s*:|like\s*:)[^;.!?]*/gi, "")
     .trim();
-  if (stripped && !genericMathHint(stripped) && !containsSecret(stripped, acceptedList)) {
+  if (
+    stripped &&
+    !genericMathHint(stripped) &&
+    !hasUnbalancedDelimiters(stripped) &&
+    !containsSecret(stripped, acceptedList)
+  ) {
     return stripped;
   }
   return undefined;
