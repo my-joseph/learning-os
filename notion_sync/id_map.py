@@ -14,6 +14,15 @@ UNITS_DB = "4003818f-8ba0-804e-a812-f0251efb8978"
 RESOURCES_DB = "40c3818f-8ba0-8098-93cf-c2fcb655f510"
 DRILLS_DB = "40d3818f-8ba0-8125-8cae-ea0de6183186"
 CONCEPT_VAULT_DB = "4103818f-8ba0-8164-aa0d-eeb2d6cb65b0"
+ENG_DRILL_ID_PREFIXES: tuple[str, ...] = ("ENG-PRAC-", "DRL-ENG-")
+
+
+def is_excluded_eng_drill_id(drill_id: str) -> bool:
+    """Return whether *drill_id* belongs to the isolated English practice space."""
+    if not isinstance(drill_id, str):
+        return False
+    normalized = drill_id.strip().upper()
+    return bool(normalized) and normalized.startswith(ENG_DRILL_ID_PREFIXES)
 
 
 def prop_text(prop: dict | None) -> str:
@@ -134,7 +143,7 @@ def rebuild_id_map(token: str, existing: dict | None = None) -> dict[str, dict]:
             continue
         props = page.get("properties", {})
         did = prop_text(props.get("Drill ID")).strip()
-        if did:
+        if did and not is_excluded_eng_drill_id(did):
             out[did] = {"id": page["id"], "title": get_title_text(props)}
 
     return out
@@ -142,4 +151,7 @@ def rebuild_id_map(token: str, existing: dict | None = None) -> dict[str, dict]:
 
 def save_id_map(id_map: dict[str, dict], path: Path = Path("id_map.json")) -> None:
     """Write id_map.json with deterministic formatting."""
+    excluded = next((key for key in id_map if is_excluded_eng_drill_id(key)), None)
+    if excluded is not None:
+        raise ValueError(f"English practice/drill ID cannot be saved in id_map.json: {excluded!r}")
     path.write_text(json.dumps(id_map, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
