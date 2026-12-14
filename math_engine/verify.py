@@ -181,7 +181,7 @@ def _tex_hygiene_errors(text: str) -> list[str]:
         errors.append("raw_asterisk")
     if re.search(r"/", operators):
         errors.append("raw_slash")
-    if re.search(r"(?:\^|_)\s*[+-]?\d{2,}", outside):
+    if re.search(r"(?:\^|_)\s*(?:[+-]\s*[A-Za-z0-9]|\d{2,})", outside):
         errors.append("unbraced_script")
     return list(dict.fromkeys(errors))
 

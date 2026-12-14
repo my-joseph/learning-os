@@ -23,6 +23,12 @@ def problem(**fields):
         ("steps", [{"work": [r"(4/7)"]}], "raw_slash"),
         ("steps", [{"explain": r"Multiply $3*a$"}], "raw_asterisk"),
         ("answerSpec", {"type": "choice", "options": [{"latex": r"3*a"}]}, "raw_asterisk"),
+        ("display", r"x^-2", "unbraced_script"),
+        ("display", r"x^+1", "unbraced_script"),
+        ("display", r"a_-3", "unbraced_script"),
+        ("display", r"a_+4", "unbraced_script"),
+        ("display", r"a_12", "unbraced_script"),
+        ("display", r"x^-n", "unbraced_script"),
     ],
 )
 def test_hygiene_rules_across_fields(field, value, rule):
@@ -43,6 +49,10 @@ def test_hygiene_rules_across_fields(field, value, rule):
         r"\mathrm{m/s}",
         r"\left. x \right|",
         r"\{x\}",
+        r"x^{-2}",
+        r"a_{-3}",
+        r"x^2",
+        r"a_1",
     ],
 )
 def test_allowlisted_notation_passes(display):

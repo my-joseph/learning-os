@@ -8,14 +8,14 @@
 
 ### Math placeholder and answer-form clarity contract
 
-### LaTeX hygiene contract
-
-Author Math and Similar content with braced fractions and multi-digit/negative scripts, `\\cdot`/`\\times` instead of `*`, and no raw division slash except allowlisted fractional exponents and physical units/rates. Existing failures are grandfathered only by unchanged fingerprints in `tests/data/latex_hygiene_baseline.json`; the baseline may shrink but never grow or refresh. Reviewers must inspect rendered LaTeX visually under the V3 notation check. Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` before handoff.
-
 - `[code]` New or changed typed Math items (`number`, `complex`, `expression`, `solution_set`, `interval`, `tuple`, `vector`, `text`) must provide a non-generic `inputHint` with a concrete format-only example (`e.g. ...`, `For example: ...`, `such as ...`, or `example: ...`). Examples must not match the canonical answer, accepted alternatives, `trapValue`, or numeric tokens from a scalar answer or scalar trap value. Polynomial examples must also avoid the answer's variable/exponent/term-count/sign shape or its distinctive factored-binomial structure.
 - `[code]` The prompt must uniquely determine the answer form. Ordering verbs (`rank`, `order`, `sort`, `arrange`, `list`) cannot be paired with a scalar answer spec unless the prompt explicitly requests one value/degree/integer. Contradictory fraction/decimal cues, missing scientific-notation cues for answers containing `× 10^`, `* 10^`, or `e+`, and missing `factor` wording for answers containing two algebraic factor groups fail the gate. The gate runs in `math_engine.ai_drill_ingest --check`, ingest, `--prompt-placeholder-gate`, and `math_engine.variant_bank --check`/`--add`; Similar parents must retain the same `answerSpec.type`.
 - `[code]` Existing violations are recorded only in the shrink-only SHA-256 baseline `tests/data/prompt_placeholder_baseline.json`, fingerprinting `(prompt, answerSpec, inputHint, placeholder)`. A grandfathered item remains valid only while byte-stable; baseline entries may only be removed after repair and never added or refreshed.
 - `[manual]` V3 blind-solve/reviewer rubric: state the expected answer form before solving, verify that wording uniquely determines that form, check placeholder safety against the answer/trap and structural spoilers, and return `fix` on any mismatch or spoiler.
+
+### LaTeX hygiene contract
+
+Author Math and Similar content with braced fractions and multi-digit/negative scripts, `\\cdot`/`\\times` instead of `*`, and no raw division slash except allowlisted fractional exponents and physical units/rates. Existing failures are grandfathered only by unchanged fingerprints in `tests/data/latex_hygiene_baseline.json`; the baseline may shrink but never grow or refresh. Reviewers must inspect rendered LaTeX visually under the V3 notation check. Run `python -m math_engine.ai_drill_ingest --latex-hygiene-gate` before handoff.
 
 ## 1. Scope and composition
 - `[code]` A drill's scope is one unit (unit-only drill), one chapter (mixed over its units), or cross-unit bridge synthesis (`MTH-BRIDGE`, `math_engine/reasoning_vault/MTH-BRIDGE.json`); see §4 "Scope and levels". Bridge archetypes combine skills from ≥2 passed units (mastery ≥ 2 per `scripts/bridge_scope.py`) at L3+ only, remain dormant until ≥2 units qualify, and require every referenced unit to be tagged on at least one step (`steps[].unit`).
