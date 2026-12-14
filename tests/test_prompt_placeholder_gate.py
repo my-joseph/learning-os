@@ -46,6 +46,34 @@ def test_polynomial_structure_spoiler_and_rank_clarity() -> None:
     )
     assert math_placeholder_prompt_errors(shape)
 
+    safe_expression = _problem(
+        answerSpec={"type": "expression", "value": "7*x**2 + 2*x + 1"},
+        answerPlain="7*x**2 + 2*x + 1",
+        trapValue="11",
+        inputHint="For example: 2y - 5",
+    )
+    assert not math_placeholder_prompt_errors(safe_expression)
+
+
+def test_scientific_and_factored_answers_require_form_cues() -> None:
+    scientific = _problem(
+        answerSpec={"type": "expression", "value": "3*10^4"},
+        answerPlain="3*10^4",
+        inputHint="For example: 2x + 1",
+    )
+    assert math_placeholder_prompt_errors(scientific)
+    scientific["prompt"] = "Give the answer in scientific notation."
+    assert not any("scientific notation" in error for error in math_placeholder_prompt_errors(scientific))
+
+    factored = _problem(
+        answerSpec={"type": "expression", "value": "(2*x + 1)*(x - 3)"},
+        answerPlain="(2*x + 1)*(x - 3)",
+        inputHint="For example: 3y + 2",
+    )
+    assert math_placeholder_prompt_errors(factored)
+    factored["prompt"] = "Give the polynomial in factored form."
+    assert not any("factored form" in error for error in math_placeholder_prompt_errors(factored))
+
 
 def test_baseline_fingerprint_is_exact_and_shrink_only() -> None:
     baseline = load_prompt_placeholder_baseline()

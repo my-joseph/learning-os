@@ -772,7 +772,7 @@ function containsSecret(text: string, secrets: string[], exampleOnly = false): b
 }
 
 function genericMathHint(hint: string): boolean {
-  return /^(?:enter\s+(?:the\s+)?(?:result|answer|value)|type\s+(?:your\s+)?answer|enter\s+your\s+answer)\s*[.!…]?$/.test(hint.trim().toLowerCase());
+  return /^(?:enter\s+(?:the\s+)?(?:result|answer|value)(?:\s+in\s+the\s+requested\s+form)?|type\s+(?:your\s+)?answer|enter\s+your\s+answer|provide\s+your\s+answer)\s*[.!…]?$/.test(hint.trim().toLowerCase());
 }
 
 /**
@@ -826,7 +826,9 @@ export function computeSafePlaceholder(
   if (isCodeProblem(problem, subject)) return safeHint || fallback;
   const secrets = collectSecretAnswerTokens(problem);
   const candidates = [fallback, "Enter a number", "Enter an expression", "Enter a value"];
-  return candidates.find((candidate) => !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets)) || "Enter your answer…";
+  return candidates.find(
+    (candidate) => !containsSecret(candidate, secrets, true) && !containsSecret(candidate, secrets)
+  ) || "Enter your answer…";
 }
 
 /**

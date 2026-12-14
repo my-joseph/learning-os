@@ -1,5 +1,7 @@
 # Practice Studio — design guide (v2, 2026-11-18)
 
+Typed answer hints and placeholders are a zero-leak contract: ingest rules and structural prompt checks are defined in [rules/07_problem_generation.md](../rules/07_problem_generation.md#math-placeholder-and-answer-form-clarity-contract), while server-side redaction/fallback parity is implemented by `practice-studio/src/lib/redact.ts` (`computeSafePlaceholder`).
+
 For the learner's cross-screen taste and visual examples, read [design principles](design/principles.md) and the [reference gallery](design/references/README.md) before changing Studio UI. Use the [design tokens](design/system.md) and [component catalog](design/components.md) to extend shared components.
 
 The learner's brief: clean, few tags, easy to work a problem, no confusing buttons, no visual noise or text that does not help, a clear hierarchy, and colour and type chosen for ease of use. Every Studio PR follows this file.

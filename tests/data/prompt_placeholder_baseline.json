@@ -87,9 +87,6 @@
       "Q07": "9432195ff3aea82f8a96e4de7e8963f32a36dfd3de613672aa9476a2160b28b5",
       "Q08": "80a3dce4ade7eed7f75049c2ffa5db3d474602412b41a09095f3af6e8d0f87c8",
       "Q09": "dd1678ffc9656b7e19b4e680517f649786a176cf6abe4fc9e86da49e2b85ebff",
-      "Q10": "0092bd492c17d0369cac36b2c550c098394b8f3f0d7b2798ae3d7f9d940d5f9a",
-      "Q11": "0d50268138313a6368225a7abc5a8b4a2cf154c314d80917f753fc9f318226d3",
-      "Q12": "c2ed8cf8adce59b4bf956fc30c465a2695c73aed011f2063cc38f946c38db163",
       "Q13": "7a56a18f9caaf2452289011f60218462abe9b6aeb653516d6f9448123c423069",
       "Q14": "2bff755cffce48444911ff9336c45f7d75d1e0c7e9b7967371226b87fdeceb97"
     },
@@ -420,9 +417,6 @@
       "VAR-MTH-T01-C13-c13-quotient-to-a-power-01": "a8009df286e874b11dd56ef2264674287bad256d75556886c78991528be6471f",
       "VAR-MTH-T01-C13-c13-clear-negative-exponents-in-a-sum-01": "e29b6e89e03af11809f6418fd23afd7e9df2eee42a0661b674954d9b3fa8a87d",
       "VAR-MTH-T01-C13-c13-prime-base-rewrite-and-combine-01": "01e5ccd1d76d27d43b8cc16b43e6f9878c02c9de9f60d4bc5a5d5f69606f83de",
-      "VAR-MTH-T01-C13-c13-scientific-notation-compare-and-translate-01": "bce0c6c213cd9f6529aad4becf3afed93039157a8533d2d3d29d273e1a789fdc",
-      "VAR-MTH-T01-C13-c13-scientific-notation-in-formulas-01": "020ac1aa3d7bdb3be7d3d8cd467d6ec1c7f37d9ea4cecaffb41317097b0ae0db",
-      "VAR-MTH-T01-C13-c13-scientific-notation-normalise-and-order-01": "a73f7567b2e4cce1335a696ede6d1981a8b437e476f28403d8634bd65349d1a2",
       "VAR-MTH-T01-C13-c13-check-factoring-by-expanding-01": "5a6ba0646dbe66c8570281b9f7fceeff518fd69ac92c3d037eeffae9df7e1a0f",
       "VAR-MTH-T01-C13-c13-factor-common-binomial-01": "3bd6232dc97551789322bf2a3c4fec3686fd283cb0293278bff51cdc4ed987c4"
     },
