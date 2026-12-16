@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { toggleMistakeTag } from "@/lib/applyCheckResult";
 import { isSafeId, loadProblemFromDisk } from "@/lib/paths";
-import { mutateProblemState, readProgress, resolveVariantToken, updateVariantSession } from "@/lib/progress";
+import { mutateProblemState, readProgress, resolveVariantToken, setProblemDuration, updateVariantSession } from "@/lib/progress";
 import {
   canRevealVariantSteps,
   extractRevealedPart,
@@ -27,6 +27,7 @@ import { isSubstantiveVerdict } from "@/lib/reviewGuard";
 import { cycleAttempts, openedSimilarTokens, similarUnlock } from "@/lib/similarTabs";
 import { loadServedVariant } from "@/lib/variants";
 import { Problem, ProblemState } from "@/types/drill";
+import { MAX_MANUAL_DURATION_MS } from "@/lib/telemetryTimer";
 
 const VALID_PARTS = new Set<RevealPart>(["steps", "display", "solution"]);
 const VALID_VARIANT_PARTS = new Set<RevealPart | "hint">(["steps", "display", "hint"]);
@@ -200,6 +201,43 @@ export async function POST(req: NextRequest) {
     const problem = doc?.problems.find((p) => p.id === qid);
     if (!doc || (!problem && action !== "reset-all")) {
       return NextResponse.json({ error: "Drill or problem not found" }, { status: 404 });
+    }
+    if (action === "set-duration") {
+      const cycleStartedAt = body.cycleStartedAt === undefined ? undefined : body.cycleStartedAt;
+      const operationId = body.operationId;
+      const durationMs = body.durationMs;
+      const isMainSurface = typeof doc.unitCode === "string" && /^(MTH|PHY|PRG)-/.test(doc.unitCode);
+      if (
+        !problem ||
+        !isMainSurface ||
+        problem.state?.reviewBaseLevel !== undefined ||
+        body.variantToken !== undefined ||
+        body.version !== 1 ||
+        !isSafeId(operationId) || operationId.length > 100 ||
+        (cycleStartedAt !== undefined && cycleStartedAt !== null && typeof cycleStartedAt !== "string") ||
+        typeof durationMs !== "number" || !Number.isInteger(durationMs) ||
+        durationMs < 0 || durationMs > MAX_MANUAL_DURATION_MS
+      ) {
+        return NextResponse.json({ error: "Invalid manual duration request" }, { status: 400 });
+      }
+      const result = setProblemDuration(
+        drillId,
+        qid,
+        cycleStartedAt,
+        durationMs,
+        operationId,
+      );
+      if (result.kind === "excluded") {
+        return NextResponse.json({ error: "Manual duration is unavailable for Daily Review" }, { status: 400 });
+      }
+      if (result.kind === "conflict") {
+        return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+      }
+      return NextResponse.json({
+        durationMs: result.durationMs,
+        cycleStartedAt: result.cycleStartedAt,
+        ...(result.replayed ? { replayed: true } : {}),
+      });
     }
     const savedProblems = readProgress(drillId)?.problems;
     const operationId = isSafeId(body.operationId) && body.operationId.length <= 100

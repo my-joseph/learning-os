@@ -73,7 +73,8 @@ runCase("editable timer changes display without discarding recorded time", () =>
   assert(edited.ok && edited.state.problems.Q01.accumulatedMs === 10_000, "Target total becomes recorded baseline plus attempt time");
   assert(edited.ok && edited.state.problems.Q01.displayOffsetMs === undefined, "Editing clears display offset");
   assert(edited.ok && edited.state.problems.Q01.hintsRevealed === 2, "Editing preserves hints");
-  assert(!setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000).ok, "Stopped problems reject edits");
+  const stoppedEdit = setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000);
+  assert(stoppedEdit.ok && stoppedEdit.state.problems.Q01.stopped === true, "Locked problems allow manual edits while staying stopped");
 });
 
 runCase("editable timer floors sub-second recorded time for validation", () => {

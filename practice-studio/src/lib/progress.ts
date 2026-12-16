@@ -107,6 +107,65 @@ function withProgressWrite<T>(
   });
 }
 
+export type DurationMutationResult =
+  | { kind: "committed"; durationMs: number; cycleStartedAt: string | null; replayed?: boolean }
+  | { kind: "excluded" }
+  | { kind: "conflict" };
+
+/** Replace the current cycle's aggregate duration under the per-drill writer lock. */
+export function setProblemDuration(
+  drillId: string,
+  qid: string,
+  cycleStartedAt: string | null | undefined,
+  durationMs: number,
+  operationId: string,
+): DurationMutationResult {
+  return withProgressWrite(drillId, (existing, write) => {
+    const previous = existing?.problems?.[qid] as ProblemState | undefined;
+    if (previous?.reviewBaseLevel !== undefined) return { kind: "excluded" };
+    const currentCycle = previous?.cycleStartedAt ?? null;
+    if (currentCycle !== (cycleStartedAt ?? null)) return { kind: "conflict" };
+
+    const receipts = Array.isArray(previous?.durationEditReceipts)
+      ? previous.durationEditReceipts
+      : [];
+    const replay = receipts.find((entry) =>
+      entry && entry.cycleStartedAt === (cycleStartedAt ?? null) && entry.operationId === operationId
+    );
+    if (replay) {
+      return {
+        kind: "committed",
+        durationMs: replay.nextMs,
+        cycleStartedAt: replay.cycleStartedAt,
+        replayed: true,
+      };
+    }
+
+    const next = {
+      ...(previous ?? {}),
+      durationMs,
+      durationEditReceipts: [
+        ...receipts,
+        {
+          operationId,
+          cycleStartedAt: cycleStartedAt ?? null,
+          previousMs: typeof previous?.durationMs === "number" ? previous.durationMs : 0,
+          nextMs: durationMs,
+          editedAt: new Date().toISOString(),
+        },
+      ].slice(-16),
+    };
+    write({
+      drillId,
+      unitCode: existing?.unitCode,
+      updatedAt: new Date().toISOString(),
+      sessionSummary: existing?.sessionSummary,
+      problems: { ...(existing?.problems ?? {}), [qid]: next },
+    });
+    return { kind: "committed", durationMs, cycleStartedAt: cycleStartedAt ?? null };
+  });
+}
+
 const ISO_DATE_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
 
 function isEmptyValue(v: unknown): boolean {

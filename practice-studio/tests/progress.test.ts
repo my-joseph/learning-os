@@ -11,7 +11,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "progress-"));
 process.env.PROGRESS_DIR = tmp;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { applyProgress, readProgress, writeProgress } = require("../src/lib/progress");
+const { applyProgress, readProgress, setProblemDuration, writeProgress } = require("../src/lib/progress");
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(`FAIL: ${msg}`);
@@ -691,6 +691,26 @@ assert(
   assert(stamped.notionPageId === "page-stamp-2", "newer stamp replaces notionPageId");
   assert(stamped.syncedFingerprint === "fp-v2", "newer stamp replaces syncedFingerprint");
 }
+
+// Manual duration replacement is atomic, idempotent, bounded, and side-effect free.
+const timerDrill = "DRL-MTH-TIMER-01";
+const timerCycle = "2026-12-16T00:00:00.000Z";
+writeProgress({
+  drillId: timerDrill,
+  unitCode: "MTH-TIMER",
+  problems: [{ id: "Q01", state: {
+    userInput: "x", score: 0.5, attempts: [{ verdict: "incorrect" }], hintsRevealed: 2,
+    cycleStartedAt: timerCycle, durationMs: 600_000, mistakeNote: "keep",
+  } }],
+});
+const up = setProblemDuration(timerDrill, "Q01", timerCycle, 1_800_000, "op-1");
+assert(up.kind === "committed" && up.durationMs === 1_800_000, "manual duration replaces upward");
+const down = setProblemDuration(timerDrill, "Q01", timerCycle, 0, "op-2");
+assert(down.kind === "committed" && down.durationMs === 0, "manual duration replaces downward");
+const replay = setProblemDuration(timerDrill, "Q01", timerCycle, 86_400_000, "op-2");
+assert(replay.kind === "committed" && replay.replayed === true && replay.durationMs === 0, "receipt replay is idempotent");
+const stale = setProblemDuration(timerDrill, "Q01", null, 600_000, "op-stale");
+assert(stale.kind === "conflict" && readProgress(timerDrill)?.problems?.Q01 && (readProgress(timerDrill)?.problems?.Q01 as any).durationMs === 0, "stale cycle does not write");
 
 // 13. Atomic writes leave no leftover .tmp files
 const leftoverTmp = fs.readdirSync(tmp).filter((f) => f.endsWith(".tmp"));

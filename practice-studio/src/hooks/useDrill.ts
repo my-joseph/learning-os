@@ -58,7 +58,6 @@ export function isQuestionTimerEditBlocked(
 ): boolean {
   return (
     !prob ||
-    isLockedAfterCorrect(prob.state) ||
     timerInFlight.has(probId) ||
     inFlightAttempts.has(probId)
   );
@@ -873,9 +872,50 @@ export function useDrill({
       const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
       if (!result.ok) return result;
       commitTimerState(result.state);
+      const hasServerCycle = Boolean(
+        prob.state.cycleStartedAt || typeof prob.state.durationMs === "number" ||
+        (Array.isArray(prob.state.attempts) && prob.state.attempts.length > 0)
+      );
+      if (hasServerCycle) {
+        const cycle = prob.state.cycleStartedAt ?? null;
+        const operationId = crypto.randomUUID();
+        setTimerInFlight(probId, true);
+        void sendPracticeActionDetailed(doc.drillId, probId, {
+          action: "set-duration", durationMs: targetMs, version: 1, operationId,
+        }, cycle).then(async (outcome) => {
+          const latest = drillRef.current?.problems.find((item) => item.id === probId);
+          if (!latest || (latest.state.cycleStartedAt ?? null) !== cycle) return;
+          if (outcome.ok && outcome.data?.cycleStartedAt === cycle && typeof outcome.data.durationMs === "number") {
+            const committedMs = outcome.data.durationMs;
+            commitDrillUpdate(doc.drillId, (current) => ({
+              ...current,
+              problems: current.problems.map((item) => item.id === probId
+                ? { ...item, state: { ...item.state, durationMs: committedMs } } : item),
+            }), "none");
+            const aligned = setQuestionDisplayMs(timerStateRef.current, probId, committedMs, committedMs, Date.now());
+            if (aligned.ok) commitTimerState(aligned.state);
+          } else if (outcome.status === 409 || outcome.timedOut) {
+            const saved = await readSavedPracticeDrill(doc.drillId);
+            const fresh = saved?.doc.problems.find((item) => item.id === probId);
+            const current = drillRef.current?.problems.find((item) => item.id === probId);
+            if (fresh && current && (current.state.cycleStartedAt ?? null) === cycle) {
+              commitDrillUpdate(doc.drillId, (latest) => ({
+                ...latest,
+                problems: latest.problems.map((item) => item.id === probId
+                  ? { ...fresh, state: { ...fresh.state, userInput: item.state.userInput, userCode: item.state.userCode } }
+                  : item),
+              }), "none");
+              const aligned = setQuestionDisplayMs(
+                timerStateRef.current, probId, fresh.state.durationMs ?? 0, fresh.state.durationMs, Date.now()
+              );
+              if (aligned.ok) commitTimerState(aligned.state);
+            }
+          }
+        }).finally(() => setTimerInFlight(probId, false));
+      }
       return { ok: true };
     },
-    [commitTimerState]
+    [commitDrillUpdate, commitTimerState, setTimerInFlight]
   );
 
   const handleVariantModeChange = useCallback(

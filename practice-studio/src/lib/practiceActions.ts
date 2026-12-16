@@ -8,7 +8,8 @@ type PracticeActionPayload =
   | { action: "reset-all"; problemCycles?: Record<string, string | null> }
   | { action: "toggle-mistake"; tag: string }
   | { action: "self-score"; score: number | null }
-  | { action: "skip"; input: string; durationMs: number; countHint?: boolean };
+  | { action: "skip"; input: string; durationMs: number; countHint?: boolean }
+  | { action: "set-duration"; durationMs: number; version: 1 };
 
 export type PracticeAction = PracticeActionPayload & { operationId?: string };
 
@@ -18,6 +19,7 @@ export interface PracticeActionResult {
   replayed?: boolean;
   eventId?: string;
   ts?: string;
+  durationMs?: number;
 }
 
 export interface PracticeActionOutcome {

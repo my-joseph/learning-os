@@ -308,7 +308,9 @@ export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
 
 /** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
 export const MAX_RESTORED_MS = 24 * 3_600_000;
-export const MAX_EDIT_TIMER_MS = MAX_RESTORED_MS;
+/** Manual corrections may cover at most one day; automatic attempts remain capped at 10 minutes. */
+export const MAX_MANUAL_DURATION_MS = MAX_RESTORED_MS;
+export const MAX_EDIT_TIMER_MS = MAX_MANUAL_DURATION_MS;
 
 /** Longest display offset a snapshot may restore: 1 year in ms. */
 export const MAX_RESTORED_OFFSET_MS = 31_536_000_000;
@@ -347,7 +349,6 @@ export function setQuestionDisplayMs(
     return { ok: false, error: "Time must be a non-negative whole number no more than 24:00:00." };
   }
   const prev = state.problems[problemId];
-  if (prev?.stopped) return { ok: false, error: "Locked question timers cannot be edited." };
   const recorded = normalizePositiveMs(recordedDurationMs);
   const recordedFloorSecMs = Math.floor(recorded / 1000) * 1000;
   if (targetTotalMs < recordedFloorSecMs) {

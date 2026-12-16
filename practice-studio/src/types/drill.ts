@@ -348,6 +348,14 @@ export interface ProblemState {
   /** Set when the learner opens the step-by-step solution before the first correct answer. */
   solutionRevealedBeforeAnswer?: boolean;
   durationMs?: number;
+  /** Server-only idempotency receipts for manual current-cycle duration replacements. */
+  durationEditReceipts?: Array<{
+    operationId: string;
+    cycleStartedAt: string | null;
+    previousMs: number;
+    nextMs: number;
+    editedAt: string;
+  }>;
   /** Server-side variant sessions keyed by opaque per-problem token (e.g. "vk3m9x2"). */
   variants?: Record<string, VariantSessionRecord>;
   /** Opaque tokens for opened Similar sessions in tab order. */
