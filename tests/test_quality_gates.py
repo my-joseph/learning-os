@@ -798,6 +798,12 @@ class TestQualityGates(unittest.TestCase):
             r"10 \times 10^{1}",
             r"4.5 \times 10^{ 1 }",
             r"4.5 \times 10^{1} + 2.0 \times 10^1",
+            r"3 \times 10^{10}",
+            r"4.5 \times 10^{12}",
+            r"1.264 \times 10^{1+6}",
+            r"5.3 \times 10^{1-6}",
+            r"4.5 \times 10^{1/2}",
+            r"4.5 \times 10^{1.5}",
         ]
         for text in exempt:
             result = check_gate_g6({"id": "SCI_PASS", "prompt": text})
@@ -843,6 +849,8 @@ class TestQualityGates(unittest.TestCase):
             r"4.5 + 10^1",
             r"4.5 \times 10^{1}x",
             r"4.5 \times 10^1_2",
+            r"$4.5 \times 10^{1$",
+            r"(4.5 \times 10^{1)",
         ]
         for text in rejected:
             with self.assertRaises(QualityError) as context:
