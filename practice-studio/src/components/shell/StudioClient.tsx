@@ -54,8 +54,6 @@ export interface StudioClientProps {
   MathWorkspaceComponent?: React.ComponentType<MathWorkspaceProps>;
   CodeDashboardComponent?: React.ComponentType<CodeDashboardProps>;
 }
-// Legacy source compatibility: editDisabled={inFlightTimerIds.has(prob.id)}
-
 /** Main interactive Practice Studio client bound to a workspace and drill route. */
 export const StudioClient: React.FC<StudioClientProps> = ({
   workspace,

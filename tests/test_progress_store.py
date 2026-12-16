@@ -123,6 +123,18 @@ def test_round_trip_overlays_state_and_summary():
     assert fresh["sessionSummary"]["attemptDate"] == "2026-11-13"
 
 
+def test_load_progress_normalizes_non_finite_and_non_numeric_durations():
+    path = Path(ps.progress_path("DRL-MTH-X-01"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    values = [-1, True, "120", float("nan"), float("inf"), -float("inf"), 1_800_000, 86_400_000]
+    path.write_text(json.dumps({"drillId": "DRL-MTH-X-01", "problems": {str(i): {"durationMs": v} for i, v in enumerate(values)}}, allow_nan=True), encoding="utf-8")
+    loaded = ps.load_progress("DRL-MTH-X-01")
+    assert loaded is not None
+    assert [loaded["problems"][str(i)]["durationMs"] for i in range(6)] == [None] * 6
+    assert loaded["problems"]["6"]["durationMs"] == 1_800_000
+    assert loaded["problems"]["7"]["durationMs"] == 86_400_000
+
+
 def test_strip_removes_only_learner_fields():
     doc = _doc()
     doc["problems"][0]["state"] = {"score": 0}

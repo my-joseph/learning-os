@@ -595,7 +595,7 @@ async function main() {
     const reviewSrc = readFileSync("src/components/review/DailyReviewPage.tsx", "utf8");
     const mathSrc = readFileSync("src/components/math/MathWorkspace.tsx", "utf8");
     const englishSrc = readFileSync("src/components/english/PracticeQuestionTimer.tsx", "utf8");
-    assert.match(studioClientSrc, /editDisabled=\{inFlightTimerIds\.has\(prob\.id\)\}/);
+    assert.match(studioClientSrc, /editDisabled=\{inFlightTimerIds\.has\(prob\.id\) \|\| inFlightAttemptProbIds\.has\(prob\.id\)\}/);
     assert.match(studioClientSrc, /onEditTimer=\{\(targetMs\) => handleEditQuestionTimer\(prob\.id, targetMs\)\}/);
     assert.doesNotMatch(reviewSrc, /onEditTimer/);
     const similarStart = mathSrc.indexOf("isPaused={similarIsDone ? false : isSimilarPaused}");

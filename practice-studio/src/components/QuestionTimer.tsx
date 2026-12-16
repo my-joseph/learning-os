@@ -35,8 +35,6 @@ export interface QuestionTimerProps {
 }
 
 export type EditTimerResult = { ok: true } | { ok: false; error: string } | void;
-// Legacy wording retained in source compatibility checks: Set question time (mm:ss or h:mm:ss)
-
 /** Quiet meta-line timer: this question's time + pause toggle + optional reset; the drill/lab total floats on hover/focus of the clock. */
 export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   questionMs,
@@ -95,7 +93,6 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
     if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
   }, []);
   useEffect(() => {
-    // if (editOpen && (!onEditTimer || editDisabled)) setOpen(false)
     if (editOpen && !isSaving && (!onEditTimer || editDisabled)) setOpen(false);
   }, [editDisabled, editOpen, isSaving, onEditTimer, setOpen]);
   const submitEdit = async (event?: React.FormEvent) => {

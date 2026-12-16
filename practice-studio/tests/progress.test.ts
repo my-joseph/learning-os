@@ -11,7 +11,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "progress-"));
 process.env.PROGRESS_DIR = tmp;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { applyProgress, readProgress, setProblemDuration, writeProgress } = require("../src/lib/progress");
+const { applyProgress, readProgress, setProblemDuration, writeProgress, writeLearnerProgress } = require("../src/lib/progress");
 
 function assert(cond: boolean, msg: string) {
   if (!cond) throw new Error(`FAIL: ${msg}`);
@@ -711,6 +711,57 @@ const replay = setProblemDuration(timerDrill, "Q01", timerCycle, 86_400_000, "op
 assert(replay.kind === "committed" && replay.replayed === true && replay.durationMs === 0, "receipt replay is idempotent");
 const stale = setProblemDuration(timerDrill, "Q01", null, 600_000, "op-stale");
 assert(stale.kind === "conflict" && readProgress(timerDrill)?.problems?.Q01 && (readProgress(timerDrill)?.problems?.Q01 as any).durationMs === 0, "stale cycle does not write");
+
+// Manual duration is the only changed problem field; all learner history and sync metadata remain intact.
+const beforeDuration = readProgress(timerDrill)!;
+const stripDurationMetadata = (value: Record<string, unknown>) => {
+  const copy = structuredClone(value);
+  delete copy.updatedAt;
+  for (const state of Object.values((copy.problems ?? {}) as Record<string, any>)) {
+    delete state.durationMs;
+    delete state.durationEditReceipts;
+  }
+  return copy;
+};
+const upward = setProblemDuration(timerDrill, "Q01", timerCycle, 1_800_000, "deep-up");
+assert(upward.kind === "committed", "deep equality upward edit commits");
+assertStrict.deepEqual(stripDurationMetadata(beforeDuration as any), stripDurationMetadata(readProgress(timerDrill)! as any));
+const beforeDownward = readProgress(timerDrill)!;
+const downward = setProblemDuration(timerDrill, "Q01", timerCycle, 45_000, "deep-down");
+assert(downward.kind === "committed", "deep equality downward edit commits");
+assertStrict.deepEqual(stripDurationMetadata(beforeDownward as any), stripDurationMetadata(readProgress(timerDrill)! as any));
+
+for (let i = 0; i < 20; i++) setProblemDuration(timerDrill, "Q01", timerCycle, i * 1000, `cap-${i}`);
+const cappedReceipts = (readProgress(timerDrill)!.problems!.Q01 as any).durationEditReceipts;
+assert(cappedReceipts.length === 16, "duration receipts are capped at 16");
+assert(cappedReceipts[0].operationId === "cap-4" && cappedReceipts[15].operationId === "cap-19", "oldest receipts are dropped");
+for (const receipt of cappedReceipts) assertStrict.deepEqual(Object.keys(receipt).sort(), ["cycleStartedAt", "editedAt", "nextMs", "operationId", "previousMs"]);
+
+const untouched = "DRL-MTH-TIMER-UNTOUCHED";
+writeProgress({ drillId: untouched, unitCode: "MTH-TIMER", problems: [{ id: "Q01", state: {} }] });
+const untouchedBefore = readProgress(untouched);
+assert(setProblemDuration(untouched, "Q01", null, 1_000, "untouched").kind === "conflict", "untouched problem conflicts");
+assertStrict.deepEqual(readProgress(untouched), untouchedBefore, "untouched problem is not created or mutated");
+
+const legacy = "DRL-MTH-TIMER-LEGACY";
+writeProgress({ drillId: legacy, unitCode: "MTH-TIMER", problems: [{ id: "Q01", state: { cycleStartedAt: undefined, attempts: [{ verdict: "correct" }], durationMs: 120_000, score: 1 } }] });
+assert(setProblemDuration(legacy, "Q01", null, 1_800_000, "legacy-up").kind === "committed", "legacy upward edit succeeds");
+assert(setProblemDuration(legacy, "Q01", null, 45_000, "legacy-down").kind === "committed", "legacy downward edit succeeds");
+assert((readProgress(legacy)!.problems!.Q01 as any).attempts.length === 1, "legacy fields are preserved");
+
+const saveMerge = "DRL-MTH-TIMER-SAVE-MERGE";
+const canonical = { drillId: saveMerge, unitCode: "MTH-TIMER", problems: [
+  { id: "Q01", state: { cycleStartedAt: timerCycle, durationMs: 1_800_000, durationEditReceipts: [{ operationId: "server" }] } },
+  { id: "Q02", state: { reviewBaseLevel: 1, cycleStartedAt: timerCycle, durationMs: 2_000, durationEditReceipts: [{ operationId: "daily-server" }] } },
+] };
+writeProgress({ drillId: saveMerge, unitCode: "MTH-TIMER", problems: canonical.problems });
+writeLearnerProgress(canonical, { drillId: saveMerge, unitCode: "MTH-TIMER", problems: [
+  { id: "Q01", state: { cycleStartedAt: timerCycle, durationMs: 1, durationEditReceipts: [] } },
+  { id: "Q02", state: { reviewBaseLevel: 1, cycleStartedAt: timerCycle, durationMs: 1, durationEditReceipts: [] } },
+] });
+const mergedDurations = readProgress(saveMerge)!.problems!;
+assert((mergedDurations.Q01 as any).durationMs === 1_800_000 && (mergedDurations.Q01 as any).durationEditReceipts[0].operationId === "server", "normal timer fields remain server-owned");
+assert((mergedDurations.Q02 as any).durationMs === 2_000 && (mergedDurations.Q02 as any).durationEditReceipts[0].operationId === "daily-server", "Daily Review timer fields remain server-owned");
 
 // 13. Atomic writes leave no leftover .tmp files
 const leftoverTmp = fs.readdirSync(tmp).filter((f) => f.endsWith(".tmp"));

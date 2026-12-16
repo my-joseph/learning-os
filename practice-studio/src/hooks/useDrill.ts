@@ -901,11 +901,18 @@ export function useDrill({
             const saved = await readSavedPracticeDrill(doc.drillId);
             const fresh = saved?.doc.problems.find((item) => item.id === probId);
             const current = drillRef.current?.problems.find((item) => item.id === probId);
-            if (fresh && current) {
+            if (fresh && current && (current.state.cycleStartedAt ?? null) === cycle) {
               commitDrillUpdate(doc.drillId, (latest) => ({
                 ...latest,
                 problems: latest.problems.map((item) => item.id === probId
-                  ? { ...fresh, state: { ...fresh.state, userInput: item.state.userInput, userCode: item.state.userCode } }
+                  ? (() => {
+                    if ((item.state.cycleStartedAt ?? null) !== cycle) return item;
+                    const freshCycle = fresh.state.cycleStartedAt ?? null;
+                    const nextState = freshCycle === cycle
+                      ? { ...fresh.state, userInput: item.state.userInput, userCode: item.state.userCode }
+                      : { ...fresh.state };
+                    return { ...fresh, state: nextState };
+                  })()
                   : item),
               }), "none");
               commitTimerState(reconcileServerDurationMs(timerStateRef.current, probId, fresh.state.durationMs ?? 0, Date.now()));

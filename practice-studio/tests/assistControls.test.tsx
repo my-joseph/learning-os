@@ -1983,6 +1983,45 @@ describe("Studio assist controls root causes & hardening", () => {
     }
   });
 
+  it("a late manual duration acknowledgement cannot overwrite a Reset cycle or its timer", async () => {
+    const fx = createTempRouteFixture();
+    const realTimeout = globalThis.setTimeout;
+    try {
+      const routes = await assistRoutes(fx.drillId);
+      const { useDrill } = await import("../src/hooks/useDrill");
+      const initialCycle = await routes.reset(null);
+      const delayed = delayRoute(routes.revealPostRequest);
+      let delayedOnce = false;
+      globalThis.fetch = async (input, init) => {
+        if (!delayedOnce && String(input) === "/api/reveal" && init?.method === "POST" &&
+            JSON.parse(String(init.body)).action === "set-duration") {
+          delayedOnce = true;
+          return delayed.fetch(input, init);
+        }
+        return routes.fetch(input, init);
+      };
+      globalThis.setTimeout = ((cb, ms, ...args) => realTimeout(cb, ms === 8_000 ? 25 : ms, ...args)) as typeof setTimeout;
+      let live: ReturnType<typeof useDrill>;
+      function Harness() { live = useDrill({ triggerAutoSave: () => {}, saveNow: async () => true, setStatus: () => {} }); return null; }
+      root = await mountRoot(document.getElementById("root")!);
+      await act(async () => root!.render(<Harness />));
+      await act(async () => { await live!.loadDrill(fx.drillId); });
+      const editPromise = live!.handleEditQuestionTimer("Q01", 1_800_000);
+      await flushTicks(40);
+      assert.equal((await live!.handleResetProblem("Q01")), true);
+      const resetCycle = live!.getLatestDrill()!.problems[0].state.cycleStartedAt;
+      assert.notEqual(resetCycle, initialCycle);
+      assert.equal((await delayed.deliver()).status, 409);
+      assert.equal((await editPromise).ok, false);
+      const state = live!.getLatestDrill()!.problems[0].state;
+      assert.equal(state.cycleStartedAt, resetCycle);
+      assert.notEqual(state.durationMs, 1_800_000);
+    } finally {
+      globalThis.setTimeout = realTimeout;
+      fx.cleanup();
+    }
+  });
+
   it("Daily Review retries a timed-out Reset and uses the committed review cycle", async () => {
     const fx = createTempRouteFixture();
     const realTimeout = globalThis.setTimeout;

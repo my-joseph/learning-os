@@ -16,6 +16,7 @@ import argparse
 import datetime
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -270,7 +271,12 @@ def _build_item_report(
 
     raw_dur = state.get("durationMs")
     duration_ms = (
-        int(raw_dur) if isinstance(raw_dur, (int, float)) and not isinstance(raw_dur, bool) and raw_dur >= 0 else None
+        int(raw_dur)
+        if isinstance(raw_dur, (int, float))
+        and not isinstance(raw_dur, bool)
+        and math.isfinite(raw_dur)
+        and raw_dur >= 0
+        else None
     )
 
     mistakes = [tag.strip() for tag in mistake_tags_in_cycle(state) if tag.strip()]

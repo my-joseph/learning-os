@@ -15,7 +15,7 @@ export type PracticeAction = PracticeActionPayload & { operationId?: string };
 
 export interface PracticeActionResult {
   ok?: boolean;
-  cycleStartedAt?: string;
+  cycleStartedAt?: string | null;
   replayed?: boolean;
   eventId?: string;
   ts?: string;

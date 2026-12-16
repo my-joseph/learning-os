@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import os
 import re
 import tempfile
@@ -256,7 +257,12 @@ def load_progress(drill_id: str, repo_root: str | None = None) -> dict[str, Any]
             payload = json.load(f)
         for state in _iter_problem_states(payload if isinstance(payload, dict) else {}):
             duration = state.get("durationMs")
-            if duration is not None and (not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration < 0):
+            if duration is not None and (
+                not isinstance(duration, (int, float))
+                or isinstance(duration, bool)
+                or not math.isfinite(duration)
+                or duration < 0
+            ):
                 state["durationMs"] = None
         return payload
     except FileNotFoundError:

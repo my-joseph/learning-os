@@ -766,3 +766,16 @@ def test_cli_honors_progress_dir_env_and_is_read_only(tmp_path: Path, monkeypatc
     assert out["totals"]["cleanCount"] == 1
     assert out["totals"]["notTriedCount"] == 1
     assert (prog_dir / "DRL-MTH-T02-C01-U01-01.json").read_text(encoding="utf-8") == before
+
+
+def test_review_reports_bounded_manual_duration_and_ignores_invalid_values(tmp_path: Path):
+    root = _setup_fixture_repo(tmp_path)
+    drill_id = "DRL-MTH-T02-C01-U01-01"
+    _write(root / f"drills/data/MTH-T02-C01-U01/{drill_id}.json", {"drillId": drill_id, "unitCode": "MTH-T02-C01-U01", "problems": [{"id": f"Q{i}", "level": 1, "archetypeKey": "arch-l1"} for i in range(1, 8)]})
+    values = [1_800_000, 86_400_000, -1, True, "120", float("nan"), float("inf")]
+    _write(root / f"progress/{drill_id}.json", {"drillId": drill_id, "unitCode": "MTH-T02-C01-U01", "problems": {f"Q{i}": {"attempts": [{"verdict": "correct"}], "durationMs": value, "durationEditReceipts": [{"operationId": f"op-{i}"}]} for i, value in enumerate(values, 1)}})
+    report = _run_review(root, drill_id)
+    by_qid = {item["qid"]: item for item in report["items"]}
+    assert by_qid["Q1"]["durationMs"] == 1_800_000
+    assert by_qid["Q2"]["durationMs"] == 86_400_000
+    assert all(by_qid[f"Q{i}"]["durationMs"] is None for i in range(3, 8))
