@@ -1257,6 +1257,13 @@ def check_gate_g4(prob: dict[str, Any], is_code: bool = False, rules: dict[str, 
 # Gate G6: Presentation Formatting Quality (No Sloppy Signs or Unsimplified Exponents)
 # ---------------------------------------------------------------------------
 
+_SCI_TEN_TO_ONE_RE = re.compile(
+    r"(?<![0-9a-zA-Z_.^])(?:\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|\*)\s*10\^(?:\{\s*1\s*\}|1)(?![0-9a-zA-Z_/^])"
+)
+_SCI_TEN_TO_ONE_PARTIAL_RE = re.compile(
+    r"(?<![0-9a-zA-Z_.^])(?:\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|\*)\s*10\^(?:\{\s*\+?1(?!\s*\})|1(?=[A-Za-z_/]))"
+)
+
 
 def check_gate_g6(
     prob: dict[str, Any],
@@ -1275,7 +1282,7 @@ def check_gate_g6(
     Disallowed formatting patterns:
       - "+ -", "+-" (unless parenthesized like + (-3))
       - "- -", "--" (unless parenthesized, markdown rules '---', or code decrement 'i--')
-      - "^1" (unsimplified degree 1 exponent like x^1, i^1)
+      - "^1" (unsimplified degree 1 exponent like x^1, i^1; complete syntactic scientific-notation spans such as a \\times 10^1 or a \\times 10^{1} are exempt)
       - "x^0" (unsimplified degree 0 exponent)
       - "*1" (unsimplified multiplication by 1, e.g. x*1, excluding markdown bolding **1)
       - "1x" (unsimplified coefficient 1 on variable x, e.g. 1x, -1x)
@@ -1339,8 +1346,12 @@ def check_gate_g6(
             defects.append({"field": fname, "pattern": "- -", "snippet": raw_text[:80]})
             continue
 
-        # Pattern 3: "^1" (unsimplified exponent 1: braced ^{1} or unbraced ^1 not followed by digit or letter)
-        m = re.search(r"(\^\{\s*\+?1\s*\}|\^\+?1(?![0-9a-zA-Z_]))", raw_text)
+        # Pattern 3: "^1" (unsimplified exponent 1: braced ^{1} or unbraced ^1 not followed by digit or letter).
+        # Mask only complete syntactic scientific-notation spans; any remaining ^1 still fails.
+        masked_for_exp1 = _SCI_TEN_TO_ONE_RE.sub(lambda m: " " * len(m.group(0)), raw_text)
+        m = re.search(r"(\^\{\s*\+?1\s*\}|\^\+?1(?![0-9a-zA-Z_]))", masked_for_exp1)
+        if not m:
+            m = _SCI_TEN_TO_ONE_PARTIAL_RE.search(raw_text)
         if m:
             defects.append({"field": fname, "pattern": "^1", "snippet": raw_text[:80]})
             continue

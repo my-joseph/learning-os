@@ -783,6 +783,85 @@ class TestQualityGates(unittest.TestCase):
             res = check_gate_g6(c, is_code=is_code)
             self.assertTrue(res["passed"])
 
+    def test_24a_gate_g6_scientific_notation_ten_to_one_boundary_matrix(self) -> None:
+        from math_engine.verify import latex_hygiene_errors
+        from quality_rules import QualityError, check_gate_g6
+
+        exempt = [
+            r"4.5 \times 10^{1}",
+            r"4.5 \times 10^1",
+            r"4.5 \cdot 10^{1}",
+            "4.5 × 10^{1}",
+            r"4.5\times10^1",
+            r"1.0 \times 10^{1}",
+            r"-4.5 \times 10^{1}",
+            r"10 \times 10^{1}",
+            r"4.5 \times 10^{ 1 }",
+            r"4.5 \times 10^{1} + 2.0 \times 10^1",
+        ]
+        for text in exempt:
+            result = check_gate_g6({"id": "SCI_PASS", "prompt": text})
+            assert result["passed"], text
+
+        for field in [
+            "prompt",
+            "display",
+            "answerDisplay",
+            "plainText",
+            "inputHint",
+        ]:
+            field_value = "4.5*10^1" if field in {"plainText", "inputHint"} else r"4.5 \times 10^{1}"
+            assert check_gate_g6({"id": "SCI_FIELD", field: field_value})["passed"], field
+        assert check_gate_g6(
+            {
+                "id": "SCI_NESTED",
+                "steps": [{"latex": r"4.5 \times 10^{1}", "explain": r"Rewrite 4.5 \times 10^{1}."}],
+                "answerSpec": {"options": [{"label": r"4.5 \times 10^{1}"}]},
+            }
+        )["passed"]
+
+        rejected = [
+            r"10^1",
+            r"10^{1}",
+            r"10^{+1}",
+            r"4.5 \times 10^{+1}",
+            r"10^1/2",
+            r"4.5 \times 10^1/2",
+            r"4.5 \times 10^{1}/2",
+            r"x^1",
+            r"i^1",
+            r"2^1",
+            r"(x+1)^1",
+            r"2^10^1",
+            r"4.5 \times 10^1^2",
+            r"4.5 \times 10^{1}^2",
+            r"4.5 \times 10^{1} + x^1",
+            r"4.5 \times 10^{1} + 2^1",
+            r"4.5 \times 10^{1",
+            r"x \times 10^1",
+            r"2^5 \times 10^1",
+            r"4.5 + 10^1",
+            r"4.5 \times 10^{1}x",
+            r"4.5 \times 10^1_2",
+        ]
+        for text in rejected:
+            with self.assertRaises(QualityError) as context:
+                check_gate_g6({"id": "SCI_FAIL", "prompt": text})
+            self.assertEqual(context.exception.gate, "G6", text)
+            self.assertIn("^1", context.exception.reason, text)
+
+        assert any(
+            "raw_asterisk" in error for error in latex_hygiene_errors({"id": "SCI_LATEX", "display": "4.5*10^1"})
+        )
+        assert any(
+            "raw_asterisk" in error for error in latex_hygiene_errors({"id": "SCI_LATEX", "answerDisplay": "4.5*10^1"})
+        )
+        assert any(
+            "raw_asterisk" in error for error in latex_hygiene_errors({"id": "SCI_LATEX", "prompt": "$4.5*10^1$"})
+        )
+        assert latex_hygiene_errors({"id": "SCI_PLAIN", "plainText": "4.5*10^1"}) == []
+        assert latex_hygiene_errors({"id": "SCI_LATEX", "display": r"4.5 \times 10^{1}"}) == []
+
     def test_25_vector_comparator_and_security(self):
         """Test vector comparator, notation flags, diagnostics, and security parser constraints."""
         import time
