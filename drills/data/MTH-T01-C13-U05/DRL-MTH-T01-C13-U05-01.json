@@ -1,0 +1,2666 @@
+{
+  "unitCode": "MTH-T01-C13-U05",
+  "topicTitle": "Polynomials",
+  "unitTitle": "Integer Exponents and Scientific Notation",
+  "subject": "MATH",
+  "problems": [
+    {
+      "id": "Q01",
+      "level": 1,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-decimal-to-scientific-notation",
+      "context": "",
+      "prompt": "Convert $406,030,000$ into standard scientific notation with one nonzero digit before the decimal point.",
+      "display": "406{,}030{,}000 = a \\times 10^{n}",
+      "plainText": "406030000 = a * 10^n",
+      "givens": {
+        "number": 406030000
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        406030000,
+        10
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "4.0603*10**8",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "4.0603*10**8",
+      "answerDisplay": "4.0603\\times 10^{8}",
+      "inputHint": "Enter normalized scientific notation, e.g. 7.2*10^3",
+      "checkpointHint": "Check that the coefficient and power together preserve the original magnitude",
+      "commonTrapTag": "c13-miscounted-places-trap",
+      "trapDerivation": "406030000/10",
+      "trapValue": "4.0603*10**7",
+      "verify": {
+        "source": "4.0603*10**8",
+        "trapValue": "4.0603*10**7"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "4.0603\\times10^8",
+          "explain": "Move the decimal point to create a coefficient from one to ten",
+          "eq": [
+            "406030000",
+            "4.0603*10**8"
+          ]
+        },
+        {
+          "latex": "4.0603\\times10^8",
+          "explain": "Record the place-value shift as the exponent of ten",
+          "val": "4.0603*10**8"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The basic conversion has one normalized answer and a plausible one-place misconception trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-miscounted-places-trap|direct|# = a * #^n",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-miscounted-places-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q02",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-decimal-to-scientific-notation",
+      "context": "",
+      "prompt": "Convert the verbal quantity $\\text{fifty-three millionths}$ into standard scientific notation with a single nonzero leading digit.",
+      "display": "53\\text{ millionths} = a \\times 10^{n}",
+      "plainText": "53 millionths = a * 10^n",
+      "givens": {
+        "quantity": "fifty-three millionths"
+      },
+      "constants": {
+        "fifty_three": 53,
+        "one_million": 1000000
+      },
+      "trapGivens": [
+        53,
+        1000000
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "5.3*10**-5",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "5.3*10**-5",
+      "answerDisplay": "5.3\\times 10^{-5}",
+      "inputHint": "Enter normalized scientific notation, e.g. 2.4*10^-3",
+      "checkpointHint": "Check that the written quantity and your notation represent the same size",
+      "commonTrapTag": "c13-exponent-sign-reversed-trap",
+      "trapDerivation": "53*1000000",
+      "trapValue": "5.3*10**7",
+      "verify": {
+        "source": "53*10**-6",
+        "trapValue": "5.3*10**7"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "53\\text{ millionths}=\\frac{53}{10^6}",
+          "explain": "Write millionths as division by $10^6$",
+          "eq": [
+            "53/1000000",
+            "53/10**6"
+          ]
+        },
+        {
+          "latex": "53\\times10^{-6}",
+          "explain": "Rewrite division by $10^6$ using a negative exponent",
+          "eq": [
+            "53/10**6",
+            "53*10**(-6)"
+          ]
+        },
+        {
+          "latex": "5.3\\times10\\times10^{-6}",
+          "explain": "Rewrite $53$ as $5.3 \\times 10$ so the coefficient lies in $[1, 10)$",
+          "eq": [
+            "53*10**(-6)",
+            "5.3*10*10**(-6)"
+          ]
+        },
+        {
+          "latex": "5.3\\times10^{-5}",
+          "explain": "Combine the powers of ten: $10 \\times 10^{-6} = 10^{-5}$",
+          "val": "5.3*10**-5"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised route now visibly translates the verbal quantity, converts division, normalizes the coefficient, and combines powers in four distinct L2 transformations."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-sign-reversed-trap|direct|# millionths = a * #^n",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-sign-reversed-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q03",
+      "level": 1,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-to-decimal",
+      "context": "",
+      "prompt": "Write $9.027 \\times 10^{-6}$ as a decimal",
+      "display": "9.027\\times10^{-6}",
+      "plainText": "9.027*10^(-6)",
+      "givens": {
+        "coefficient": 9.027,
+        "exponent": -6
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        9.027,
+        6
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": 9.027e-06,
+        "tolerance": 0
+      },
+      "answerPlain": "0.000009027",
+      "answerDisplay": "0.000009027",
+      "inputHint": "Enter a decimal, e.g. 0.0048",
+      "checkpointHint": "Check the direction and size of the place-value change",
+      "commonTrapTag": "c13-direction-reversed-trap",
+      "trapDerivation": "9.027*10**6",
+      "trapValue": "9027000",
+      "verify": {
+        "source": "9.027*10**-6",
+        "trapValue": "9027000",
+        "trapDerivation": "9.027*10**6",
+        "trapGivens": [
+          9.027,
+          6
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "9.027\\times10^{-6}=9.027\\div10^6",
+          "explain": "Rewrite the negative exponent as division by a power of ten",
+          "eq": [
+            "9.027*10**(-6)",
+            "9.027/10**6"
+          ]
+        },
+        {
+          "latex": "0.000009027",
+          "explain": "Move the decimal point six places to obtain the decimal form",
+          "val": "0.000009027"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The ordinary-decimal conversion is unambiguous and its reverse-direction trap remains mathematically distinct."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-direction-reversed-trap|direct|#*#^(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-direction-reversed-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q04",
+      "level": 1,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-to-decimal",
+      "context": "",
+      "prompt": "Express $8.46 \\times 10^{0}$ as a standard ordinary decimal without using powers of ten.",
+      "display": "8.46\\times10^0",
+      "plainText": "8.46*10^0",
+      "givens": {
+        "coefficient": 8.46,
+        "exponent": 0
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        8.46,
+        0
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": 8.46,
+        "tolerance": 0
+      },
+      "answerPlain": "8.46",
+      "answerDisplay": "8.46",
+      "inputHint": "Enter an ordinary decimal, e.g. 3.25",
+      "checkpointHint": "Check what multiplying by the stated power does to the coefficient",
+      "commonTrapTag": "c13-zero-count-off-trap",
+      "trapDerivation": "8.46*10**(0-1)",
+      "trapValue": "0.846",
+      "verify": {
+        "source": "8.46*10**0",
+        "trapValue": "0.846"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "10^0=1",
+          "explain": "Evaluate the zero power of ten",
+          "eq": [
+            "10**0",
+            "1"
+          ]
+        },
+        {
+          "latex": "8.46\\times1=8.46",
+          "explain": "Multiply the coefficient by the evaluated power",
+          "val": "8.46"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The zero-power evaluation correctly leads to the requested ordinary representation with a valid off-by-one trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-zero-count-off-trap|direct|#*#^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 1,
+          "stepCount": 2,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            1,
+            10
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-zero-count-off-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 11
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 1 - Foundation"
+    },
+    {
+      "id": "Q05",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-decimal-to-scientific-notation",
+      "context": "",
+      "prompt": "Convert $12.64$ million into standard scientific notation with one nonzero digit before the decimal point.",
+      "display": "12.64\\text{ million}=a\\times10^n",
+      "plainText": "12.64 million = a * 10^n",
+      "givens": {
+        "coefficient": 12.64
+      },
+      "constants": {
+        "one_million": 1000000
+      },
+      "trapGivens": [
+        12.64,
+        1000000
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "1.264*10**7",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "1.264*10**7",
+      "answerDisplay": "1.264\\times 10^{7}",
+      "inputHint": "Enter normalized scientific notation, e.g. 6.1*10^4",
+      "checkpointHint": "Check that the coefficient is normalized and the unit multiplier is retained",
+      "commonTrapTag": "c13-miscounted-places-trap",
+      "trapDerivation": "(12.64/10)*1000000",
+      "trapValue": "1.264*10**6",
+      "verify": {
+        "source": "12.64*10**6",
+        "trapValue": "1.264*10**6"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "12.64\\text{ million}=12.64\\times10^6",
+          "explain": "Translate million into the power of ten $10^6$",
+          "eq": [
+            "12.64*1000000",
+            "12.64*10**6"
+          ]
+        },
+        {
+          "latex": "12.64=1.264\\times10",
+          "explain": "Rewrite the coefficient $12.64$ so it lies in $[1, 10)$",
+          "eq": [
+            "12.64",
+            "1.264*10"
+          ]
+        },
+        {
+          "latex": "1.264\\times10\\times10^6",
+          "explain": "Substitute $1.264 \\times 10$ for $12.64$ in the product",
+          "eq": [
+            "12.64*10**6",
+            "1.264*10*10**6"
+          ]
+        },
+        {
+          "latex": "1.264\\times10^7",
+          "explain": "Combine the powers of ten: $10 \\times 10^6 = 10^7$",
+          "val": "1.264*10**7"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The revised route explicitly normalizes the coefficient before substituting it into the product, yielding four distinct and traceable L2 transformations."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-miscounted-places-trap|direct|# million = a * #^n",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-miscounted-places-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q06",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-decimal-to-scientific-notation",
+      "context": "",
+      "prompt": "Find the integer $n$ such that $3.14 \\times 10^{n}=0.000314$",
+      "display": "3.14\\times10^n=0.000314",
+      "plainText": "3.14*10^n = 0.000314",
+      "givens": {
+        "coefficient": 3.14,
+        "number": 0.000314
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        3.14,
+        0.000314
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": -4,
+        "tolerance": 0,
+        "variables": [
+          "n"
+        ]
+      },
+      "answerPlain": "-4",
+      "answerDisplay": "-4",
+      "inputHint": "Enter an integer exponent, e.g. 3",
+      "checkpointHint": "Check which power of ten changes the coefficient into the stated decimal",
+      "commonTrapTag": "c13-exponent-sign-reversed-trap",
+      "trapDerivation": "-log(0.000314/3.14, 10)",
+      "trapValue": "4",
+      "verify": {
+        "source": "-4",
+        "trapValue": "4"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "10^n=0.000314\\div3.14",
+          "explain": "Isolate the power of ten by dividing by the coefficient"
+        },
+        {
+          "latex": "10^n=0.0001",
+          "explain": "Evaluate the quotient",
+          "eq": [
+            "0.000314/3.14",
+            "0.0001"
+          ]
+        },
+        {
+          "latex": "10^n=10^{-4}",
+          "explain": "Rewrite the decimal as a power of ten",
+          "eq": [
+            "0.0001",
+            "10**(-4)"
+          ]
+        },
+        {
+          "latex": "n=-4",
+          "explain": "Match the exponents of the equal powers of ten",
+          "val": "-4"
+        }
+      ],
+      "variables": [
+        "n"
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The sign-reversal trap models the derived exponent directly, and all four equation-solving steps are meaningful."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-sign-reversed-trap|reverse|#*#^n = #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-sign-reversed-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q07",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "context": "",
+      "prompt": "Normalize the quantity $0.0675 \\times 10^{9}$ as scientific notation $a \\times 10^{n}$, where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "0.0675\\times10^9",
+      "plainText": "0.0675*10^9",
+      "givens": {
+        "coefficient": 0.0675,
+        "exponent": 9
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        0.0675,
+        9
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "6.75*10**7",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "6.75*10**7",
+      "answerDisplay": "6.75\\times 10^{7}",
+      "inputHint": "Enter normalized scientific notation, e.g. 1.8*10^6",
+      "checkpointHint": "Check both the coefficient range and the unchanged overall magnitude",
+      "commonTrapTag": "c13-normalise-shift-wrong-way-trap",
+      "trapDerivation": "(0.0675*100)*10**(9+2)",
+      "trapValue": "6.75*10**11",
+      "verify": {
+        "source": "0.0675*10**9",
+        "trapValue": "6.75*10**11"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "0.0675=6.75\\times10^{-2}",
+          "explain": "Rewrite the coefficient in normalized scientific notation",
+          "eq": [
+            "0.0675",
+            "6.75*10**(-2)"
+          ]
+        },
+        {
+          "latex": "0.0675\\times10^9=6.75\\times10^{-2}\\times10^9",
+          "explain": "Substitute the normalized coefficient into the original quantity",
+          "eq": [
+            "0.0675*10**9",
+            "6.75*10**(-2)*10**9"
+          ]
+        },
+        {
+          "latex": "6.75\\times10^{-2+9}",
+          "explain": "Add the exponents of the powers of ten",
+          "eq": [
+            "10**(-2)*10**9",
+            "10**7"
+          ]
+        },
+        {
+          "latex": "6.75\\times10^7",
+          "explain": "Write the normalized scientific-notation result",
+          "val": "6.75*10**7"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Normalization, substitution, and exponent combination are separated cleanly, with a correct wrong-way-shift trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-normalise-shift-wrong-way-trap|direct|#*#^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-normalise-shift-wrong-way-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q08",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "context": "",
+      "prompt": "Normalize the quantity $312.4 \\times 10^{-7}$ as scientific notation $a \\times 10^{n}$, where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "312.4\\times10^{-7}",
+      "plainText": "312.4*10^(-7)",
+      "givens": {
+        "coefficient": 312.4,
+        "exponent": -7
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        312.4,
+        7
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "3.124*10**-5",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "3.124*10**-5",
+      "answerDisplay": "3.124\\times 10^{-5}",
+      "inputHint": "Enter normalized scientific notation, e.g. 5.6*10^-2",
+      "checkpointHint": "Check that the decimal shift is balanced by the exponent change",
+      "commonTrapTag": "c13-normalise-shift-wrong-way-trap",
+      "trapDerivation": "(312.4/100)*10**(-(7)-2)",
+      "trapValue": "3.124*10**-9",
+      "verify": {
+        "source": "312.4*10**-7",
+        "trapValue": "3.124*10**-9",
+        "trapDerivation": "(312.4/100)*10**(-(7)-2)",
+        "trapGivens": [
+          312.4,
+          7
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "312.4=3.124\\times10^2",
+          "explain": "Rewrite the coefficient in normalized scientific notation",
+          "eq": [
+            "312.4",
+            "3.124*10**2"
+          ]
+        },
+        {
+          "latex": "312.4\\times10^{-7}=3.124\\times10^2\\times10^{-7}",
+          "explain": "Substitute the normalized coefficient into the original quantity",
+          "eq": [
+            "312.4*10**(-7)",
+            "3.124*10**2*10**(-7)"
+          ]
+        },
+        {
+          "latex": "3.124\\times10^{2+(-7)}=3.124\\times10^{-5}",
+          "explain": "Add the exponents of the powers of ten",
+          "eq": [
+            "10**2*10**(-7)",
+            "10**(-5)"
+          ]
+        },
+        {
+          "latex": "3.124\\times10^{-5}",
+          "explain": "Write the normalized scientific-notation result",
+          "val": "3.124*10**-5"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The coefficient normalization preserves value, and the inverse exponent adjustment is represented by a distinct trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-normalise-shift-wrong-way-trap|direct|#*#^(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-normalise-shift-wrong-way-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q09",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "choose",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "context": "",
+      "prompt": "Order $0.00081$, $6.8 \\times 10^{-4}$, and $2.1 \\times 10^{-3}$ from least to greatest while keeping the given forms",
+      "display": "0.00081,\\;6.8\\times10^{-4},\\;2.1\\times10^{-3}",
+      "givens": {
+        "first": 0.00081,
+        "secondCoefficient": 6.8,
+        "secondExponent": -4,
+        "thirdCoefficient": 2.1,
+        "thirdExponent": -3
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        0.00081,
+        6.8,
+        -4,
+        2.1,
+        -3
+      ],
+      "answerSpec": {
+        "type": "choice",
+        "correct": "C",
+        "options": [
+          {
+            "id": "A",
+            "label": "$0.00081\\text{, }2.1 \\times 10^{-3}\\text{, }6.8 \\times 10^{-4}$",
+            "trapTag": "c13-order-by-coefficient-only-trap",
+            "provenance": "Orders by coefficient appearance without comparing the powers of ten."
+          },
+          {
+            "id": "B",
+            "label": "$2.1 \\times 10^{-3}\\text{, }0.00081\\text{, }6.8 \\times 10^{-4}$",
+            "trapTag": "c13-order-by-coefficient-only-trap",
+            "provenance": "Orders by coefficient appearance without comparing the powers of ten."
+          },
+          {
+            "id": "C",
+            "label": "$6.8 \\times 10^{-4}\\text{, }0.00081\\text{, }2.1 \\times 10^{-3}$"
+          },
+          {
+            "id": "D",
+            "label": "$6.8 \\times 10^{-4}\\text{, }2.1 \\times 10^{-3}\\text{, }0.00081$",
+            "trapTag": "c13-order-by-coefficient-only-trap",
+            "provenance": "Compares displayed coefficients and places the normalized quantity with the wrong decimal shift."
+          }
+        ]
+      },
+      "answerPlain": "C",
+      "commonTrapTag": "c13-order-by-coefficient-only-trap",
+      "trapDerivation": "6.8-2.1",
+      "trapValue": "4.7",
+      "verify": {
+        "source": "1",
+        "trapValue": "4.7"
+      },
+      "checkpointHint": "Compare the quantities themselves before selecting an order",
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "0.00081 = 8.1\\times10^{-4}",
+          "explain": "Rewrite the decimal using the comparison exponent",
+          "eq": [
+            "0.00081",
+            "8.1*10**(-4)"
+          ]
+        },
+        {
+          "latex": "2.1\\times10^{-3} = 21\\times10^{-4}",
+          "explain": "Rewrite the third quantity with the same exponent",
+          "eq": [
+            "2.1*10**(-3)",
+            "21*10**(-4)"
+          ]
+        },
+        {
+          "latex": "8.1 - 6.8 = 1.3 > 0\\text{ at }10^{-4}",
+          "explain": "Compare the first two quantities at the common power",
+          "eq": [
+            "8.1 - 6.8",
+            "1.3"
+          ]
+        },
+        {
+          "latex": "6.8\\times10^{-4},\\;0.00081,\\;2.1\\times10^{-3}",
+          "explain": "Select the least-to-greatest order in the original forms (Option $\\mathrm{C}$)",
+          "eq": [
+            "6.8*10**(-4)",
+            "0.00068"
+          ]
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The common-power comparison determines one ordering and every provided distractor fails the required sequence."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-order-by-coefficient-only-trap|choose|Order $#$, $# \\times #^{-#}$, and $# \\times #^{-#}$ from least to greatest while keeping the given forms",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-order-by-coefficient-only-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 3
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 16
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 1
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "answerDisplay": "\\text{Option C}"
+    },
+    {
+      "id": "Q10",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "choose",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-normalise-and-order",
+      "context": "",
+      "prompt": "Match both equal pairs among $0.00096$, $9.6 \\times 10^{-5}$, $96 \\times 10^{-5}$, and $0.96 \\times 10^{-4}$",
+      "display": "0.00096,\\;9.6\\times10^{-5},\\;96\\times10^{-5},\\;0.96\\times10^{-4}",
+      "givens": {
+        "first": 0.00096,
+        "secondCoefficient": 9.6,
+        "secondExponent": -5,
+        "thirdCoefficient": 96,
+        "thirdExponent": -5,
+        "fourthCoefficient": 0.96,
+        "fourthExponent": -4
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        9.6,
+        10
+      ],
+      "answerSpec": {
+        "type": "choice",
+        "correct": "B",
+        "options": [
+          {
+            "id": "A",
+            "label": "$0.00096 = 9.6 \\times 10^{-5}$ and $96 \\times 10^{-5} = 0.96 \\times 10^{-4}$",
+            "trapTag": "c13-normalise-shift-wrong-way-trap",
+            "provenance": "Shifts the decimal in the wrong direction when normalizing the first equality."
+          },
+          {
+            "id": "B",
+            "label": "$0.00096 = 96 \\times 10^{-5}$ and $9.6 \\times 10^{-5} = 0.96 \\times 10^{-4}$"
+          },
+          {
+            "id": "C",
+            "label": "$0.00096 = 0.96 \\times 10^{-4}$ and $9.6 \\times 10^{-5} = 96 \\times 10^{-5}$",
+            "trapTag": "c13-normalise-shift-wrong-way-trap",
+            "provenance": "Shifts the decimal in the wrong direction when matching coefficients and exponents."
+          },
+          {
+            "id": "D",
+            "label": "$0.00096 = 96 \\times 10^{-5}$ and $9.6 \\times 10^{-5} = 96 \\times 10^{-5}$",
+            "trapTag": "c13-order-by-coefficient-only-trap",
+            "provenance": "Copies the coefficient-only match into the second equality without adjusting the exponent."
+          }
+        ]
+      },
+      "commonTrapTag": "c13-normalise-shift-wrong-way-trap",
+      "trapDerivation": "9.6*10*10**(-5+1)",
+      "trapValue": "0.0096",
+      "verify": {
+        "source": "1",
+        "trapValue": "0.0096"
+      },
+      "checkpointHint": "Check both equalities by evaluating each expression",
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "0.00096 = 9.6 \\times 10^{-4}",
+          "explain": "Rewrite the decimal in normalized scientific notation",
+          "eq": [
+            "0.00096",
+            "9.6*10**(-4)"
+          ]
+        },
+        {
+          "latex": "96\\times10^{-5} = 9.6\\times10^{-4}",
+          "explain": "Normalize the coefficient while preserving the value",
+          "eq": [
+            "96*10**(-5)",
+            "9.6*10**(-4)"
+          ]
+        },
+        {
+          "latex": "0.96\\times10^{-4} = 9.6\\times10^{-5}",
+          "explain": "Normalize the coefficient in the second proposed pair",
+          "eq": [
+            "0.96*10**(-4)",
+            "9.6*10**(-5)"
+          ]
+        },
+        {
+          "latex": "0.00096 = 96\\times10^{-5}",
+          "explain": "Match both equal pairs, $0.00096 = 96 \\times 10^{-5}$ and $9.6 \\times 10^{-5} = 0.96 \\times 10^{-4}$, to select Option $\\mathrm{B}$",
+          "eq": [
+            "0.00096",
+            "96*10**(-5)"
+          ]
+        }
+      ],
+      "answerPlain": "B",
+      "review": {
+        "verdict": "pass",
+        "note": "The intended choice has both required equivalences while each distractor fails at least one comparison."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-normalise-shift-wrong-way-trap|choose|Match both equal pairs among $#$, $# \\times #^{-#}$, $# \\times #^{-#}$, and $# \\times #^{-#}$",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-normalise-shift-wrong-way-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 3
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 16
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 1
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "levelLabel": "Level 2 - Standard Exam",
+      "answerDisplay": "\\text{Option B}"
+    },
+    {
+      "id": "Q11",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-multiply",
+      "context": "",
+      "prompt": "Use scientific notation to evaluate $35(4.8 \\times 10^{-8})$, writing the result as $a \\times 10^{n}$ with $1 \\le a < 10$ and integer $n$",
+      "display": "35(4.8\\times10^{-8})",
+      "plainText": "35(4.8*10^(-8))",
+      "givens": {
+        "factor": 35,
+        "coefficient": 4.8,
+        "exponent": -8
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        35,
+        4.8,
+        -8
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "1.68*10**-6",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "1.68*10**-6",
+      "answerDisplay": "1.68\\times 10^{-6}",
+      "inputHint": "Enter normalized scientific notation, e.g. 3.4*10^-2",
+      "checkpointHint": "Check the coefficient multiplication and the exponent adjustment separately",
+      "commonTrapTag": "c13-renormalise-shift-lost-trap",
+      "trapDerivation": "((35*4.8)/100)*10**(-8)",
+      "trapValue": "1.68*10**-8",
+      "verify": {
+        "source": "35*4.8*10**-8",
+        "trapValue": "1.68*10**-8",
+        "trapDerivation": "((35*4.8)/100)*10**(-8)",
+        "trapGivens": [
+          35,
+          4.8,
+          100,
+          -8
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "35\\cdot4.8=168",
+          "explain": "Multiply the outside factor by the coefficient",
+          "eq": [
+            "35*4.8",
+            "168"
+          ]
+        },
+        {
+          "latex": "35(4.8\\times10^{-8})=168\\times10^{-8}",
+          "explain": "Combine the numerical factor with the power of ten",
+          "eq": [
+            "35*(4.8*10**(-8))",
+            "168*10**(-8)"
+          ]
+        },
+        {
+          "latex": "1.68\\times10^2\\times10^{-8}",
+          "explain": "Rewrite the coefficient within the required range",
+          "eq": [
+            "168",
+            "1.68*10**2"
+          ]
+        },
+        {
+          "latex": "1.68\\times10^{-6}",
+          "explain": "Combine the powers of ten",
+          "val": "1.68*10**-6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "Coefficient multiplication and power handling are traceable before final normalization, with a faithful omitted-shift trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-renormalise-shift-lost-trap|direct|#(#*#^(-#))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-renormalise-shift-lost-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q12",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-multiply",
+      "context": "",
+      "prompt": "Evaluate the product $(3.2 \\times 10^{4})(2.75 \\times 10^{-6})$ and report its decimal form",
+      "display": "(3.2\\times10^4)(2.75\\times10^{-6})",
+      "plainText": "(3.2*10^4)(2.75*10^(-6))",
+      "givens": {
+        "a": 3.2,
+        "b": 2.75,
+        "p": 4,
+        "q": -6
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        3.2,
+        2.75,
+        4,
+        -6
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": 0.088,
+        "tolerance": 0
+      },
+      "answerPlain": "0.088",
+      "answerDisplay": "0.088",
+      "inputHint": "Enter a decimal, e.g. 0.0064",
+      "checkpointHint": "Check the coefficient product and the total power before converting",
+      "commonTrapTag": "c13-exponents-multiplied-sci-trap",
+      "trapDerivation": "(3.2*2.75)*10**(4*(-6))",
+      "trapValue": "8.8*10**-24",
+      "verify": {
+        "source": "3.2*2.75*10**(4+(-6))",
+        "trapValue": "8.8*10**-24",
+        "trapDerivation": "(3.2*2.75)*10**(4*(-6))",
+        "trapGivens": [
+          3.2,
+          2.75,
+          4,
+          -6
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "3.2\\cdot2.75=8.8",
+          "explain": "Multiply the decimal coefficients separately",
+          "eq": [
+            "3.2*2.75",
+            "8.8"
+          ]
+        },
+        {
+          "latex": "10^4\\cdot10^{-6}=10^{-2}",
+          "explain": "Combine the powers of ten by adding exponents $4+(-6)=-2$",
+          "eq": [
+            "10**4*10**(-6)",
+            "10**(-2)"
+          ]
+        },
+        {
+          "latex": "8.8\\times10^{-2}",
+          "explain": "Multiply the coefficient product by the combined power of ten",
+          "eq": [
+            "8.8*10**(-2)",
+            "0.088"
+          ]
+        },
+        {
+          "latex": "0.088",
+          "explain": "Move the decimal point two places left to write the decimal form",
+          "val": "0.088"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The product route separately handles coefficients and exponents before converting to the required representation."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponents-multiplied-sci-trap|direct|(#*#^#)(#*#^(-#))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponents-multiplied-sci-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q13",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-divide",
+      "context": "",
+      "prompt": "Find $x$ such that $(2.5 \\times 10^{-4})x = 1.75 \\times 10^{3}$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "(2.5\\times10^{-4})x=1.75\\times10^3",
+      "plainText": "(2.5*10^(-4))x = 1.75*10^3",
+      "givens": {
+        "a": 2.5,
+        "p": -4,
+        "b": 1.75,
+        "q": 3
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        2.5,
+        -4,
+        1.75,
+        3
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "7*10**6",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "7*10**6",
+      "answerDisplay": "7\\times 10^{6}",
+      "inputHint": "Enter normalized scientific notation, e.g. 8.1*10^2",
+      "checkpointHint": "Check the quotient of coefficients and the difference of exponents",
+      "commonTrapTag": "c13-exponent-order-flipped-trap",
+      "trapDerivation": "(1.75/2.5)*10**((-4)-3)",
+      "trapValue": "0.7*10**-7",
+      "verify": {
+        "source": "(1.75/2.5)*10**(3-(-4))",
+        "trapValue": "0.7*10**-7"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "x=\\frac{1.75\\times10^3}{2.5\\times10^{-4}}",
+          "explain": "Divide both sides by the known factor",
+          "op": "÷(2.5*10**(-4))"
+        },
+        {
+          "latex": "x=0.7\\times\\frac{10^3}{10^{-4}}",
+          "explain": "Divide the coefficients while keeping the power-of-ten ratio",
+          "eq": [
+            "1.75/2.5",
+            "0.7"
+          ]
+        },
+        {
+          "latex": "x=0.7\\times10^7",
+          "explain": "Subtract the denominator exponent from the numerator exponent",
+          "eq": [
+            "10**3/10**(-4)",
+            "10**7"
+          ]
+        },
+        {
+          "latex": "7\\times10^6",
+          "explain": "Normalize the coefficient and decrease the exponent by one",
+          "val": "7*10**6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The variable is isolated through explicit coefficient and exponent operations, and the reversed-order trap is valid."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-order-flipped-trap|reverse|(#*#^(-#))x = #*#^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-order-flipped-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q14",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-divide",
+      "context": "",
+      "prompt": "Compute $\\frac{2.16 \\times 10^{7}}{7.2 \\times 10^{-4}}$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "\\frac{2.16\\times10^7}{7.2\\times10^{-4}}",
+      "plainText": "(2.16*10^7)/(7.2*10^(-4))",
+      "givens": {
+        "a": 2.16,
+        "b": 7.2,
+        "p": 7,
+        "q": -4
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        2.16,
+        7.2,
+        7,
+        -4
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "3*10**10",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "3*10**10",
+      "answerDisplay": "3\\times 10^{10}",
+      "inputHint": "Enter normalized scientific notation, e.g. 4.2*10^5",
+      "checkpointHint": "Check the coefficient quotient and the exponent subtraction",
+      "commonTrapTag": "c13-subtract-negative-wrong-trap",
+      "trapDerivation": "(2.16/7.2)*10**(7+(-4))",
+      "trapValue": "0.3*10**3",
+      "verify": {
+        "source": "(2.16/7.2)*10**(7-(-4))",
+        "trapValue": "0.3*10**3"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "\\frac{2.16}{7.2}\\times\\frac{10^7}{10^{-4}}",
+          "explain": "Separate the coefficient quotient from the powers of ten",
+          "eq": [
+            "(2.16*10**7)/(7.2*10**(-4))",
+            "(2.16/7.2)*(10**7/10**(-4))"
+          ]
+        },
+        {
+          "latex": "\\frac{2.16}{7.2}\\times10^{7-(-4)}",
+          "explain": "Subtract the denominator exponent from the numerator exponent",
+          "eq": [
+            "10**7/10**(-4)",
+            "10**(7-(-4))"
+          ]
+        },
+        {
+          "latex": "0.3\\times10^{7-(-4)}",
+          "explain": "Divide the coefficients: $2.16 \\div 7.2 = 0.3$",
+          "eq": [
+            "2.16/7.2",
+            "0.3"
+          ]
+        },
+        {
+          "latex": "0.3\\times10^{11}",
+          "explain": "Evaluate the exponent difference $7 - (-4) = 11$",
+          "eq": [
+            "7-(-4)",
+            "11"
+          ]
+        },
+        {
+          "latex": "3\\times10^{10}",
+          "explain": "Normalize the coefficient and decrease the exponent by one",
+          "val": "3*10**10"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The repair separates coefficient division from exponent subtraction, leaving five real and traceable L2 transformations."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-subtract-negative-wrong-trap|direct|(#*#^#)/(#*#^(-#))",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-subtract-negative-wrong-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q15",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-divide",
+      "context": "The first roll is $1.44 \\times 10^{5}\\text{ mm}$ long, and the second roll is $3.2 \\times 10^{3}\\text{ mm}$ long",
+      "prompt": "Given $1.44 \\times 10^{5}$ and $3.2 \\times 10^{3}$, how many times as long as the second roll is the first roll? Write the answer as an integer.",
+      "display": "\\frac{1.44\\times10^5}{3.2\\times10^3}",
+      "plainText": "(1.44*10^5)/(3.2*10^3)",
+      "givens": {
+        "first_coeff": 1.44,
+        "first_exp": 5,
+        "second_coeff": 3.2,
+        "second_exp": 3
+      },
+      "constants": {
+        "one": 1,
+        "ten": 10
+      },
+      "trapGivens": [
+        1.44,
+        3.2,
+        5,
+        3
+      ],
+      "answerSpec": {
+        "type": "number",
+        "value": 45,
+        "tolerance": 0
+      },
+      "answerPlain": "45",
+      "answerDisplay": "45",
+      "inputHint": "Enter an integer ratio, e.g. 12",
+      "checkpointHint": "Check that the ratio is dimensionless and compares first length to second length",
+      "commonTrapTag": "c13-exponent-order-flipped-trap",
+      "trapDerivation": "(1.44/3.2)*10**(3-5)",
+      "trapValue": "0.0045",
+      "verify": {
+        "source": "(1.44/3.2)*10**(5-3)",
+        "trapValue": "0.0045",
+        "trapDerivation": "(1.44/3.2)*10**(3-5)",
+        "trapGivens": [
+          1.44,
+          3.2,
+          5,
+          3
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "\\frac{1.44\\times10^5}{3.2\\times10^3}=\\frac{1.44}{3.2}\\times10^{5-3}",
+          "explain": "Separate the coefficient ratio from the powers of ten",
+          "eq": [
+            "(1.44*10**5)/(3.2*10**3)",
+            "(1.44/3.2)*10**(5-3)"
+          ]
+        },
+        {
+          "latex": "0.45\\times10^{5-3}",
+          "explain": "Evaluate the coefficient ratio $1.44 \\div 3.2 = 0.45$",
+          "eq": [
+            "1.44/3.2",
+            "0.45"
+          ]
+        },
+        {
+          "latex": "0.45\\times10^2",
+          "explain": "Evaluate the exponent difference $5 - 3 = 2$",
+          "eq": [
+            "5-3",
+            "2"
+          ]
+        },
+        {
+          "latex": "4.5\\times10",
+          "explain": "Normalize the coefficient while preserving the ratio",
+          "eq": [
+            "0.45*10**2",
+            "4.5*10**1"
+          ]
+        },
+        {
+          "latex": "45",
+          "explain": "Convert the power-of-ten expression to an integer",
+          "val": "45"
+        }
+      ],
+      "contextCheck": {
+        "verdict": "ok",
+        "note": "Both quantities are lengths in the same unit; the comparison is a positive dimensionless integer ratio, and the roll context supplies the relevant comparison."
+      },
+      "review": {
+        "verdict": "pass",
+        "note": "The approved context is coherent, and the repaired ratio derivation now separates its independent coefficient and exponent work."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-order-flipped-trap|direct|(#*#^#)/(#*#^#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-order-flipped-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q16",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-divide",
+      "context": "",
+      "prompt": "Compute $0.000378 \\div 0.0000084$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "0.000378\\div0.0000084",
+      "plainText": "0.000378 / 0.0000084",
+      "givens": {
+        "dividend": 0.000378,
+        "divisor": 8.4e-06
+      },
+      "constants": {
+        "one": 1,
+        "ten": 10
+      },
+      "trapGivens": [
+        0.000378,
+        8.4e-06
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "4.5*10**1",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "4.5*10**1",
+      "answerDisplay": "4.5\\times 10^{1}",
+      "inputHint": "Enter normalized scientific notation, e.g. 2.6*10^3",
+      "checkpointHint": "Check the quotient by estimating the relative sizes of the two decimals",
+      "commonTrapTag": "c13-subtract-negative-wrong-trap",
+      "trapDerivation": "(0.000378/0.0000084)*0.000000000001",
+      "trapValue": "4.5*10**-11",
+      "verify": {
+        "source": "(3.78/8.4)*10**(-4-(-6))",
+        "trapValue": "4.5*10**-11",
+        "trapDerivation": "(0.000378/0.0000084)*0.000000000001",
+        "trapGivens": [
+          0.000378,
+          8.4e-06
+        ]
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "\\frac{3.78\\times10^{-4}}{8.4\\times10^{-6}}",
+          "explain": "Rewrite both decimals in scientific notation",
+          "eq": [
+            "0.000378/0.0000084",
+            "(3.78*10**(-4))/(8.4*10**(-6))"
+          ]
+        },
+        {
+          "latex": "\\frac{3.78}{8.4}\\times10^{-4-(-6)}",
+          "explain": "Separate the coefficient quotient from the powers of ten",
+          "eq": [
+            "(3.78*10**(-4))/(8.4*10**(-6))",
+            "(3.78/8.4)*10**(-4-(-6))"
+          ]
+        },
+        {
+          "latex": "0.45\\times10^{-4-(-6)}",
+          "explain": "Divide the coefficients: $3.78 \\div 8.4 = 0.45$",
+          "eq": [
+            "3.78/8.4",
+            "0.45"
+          ]
+        },
+        {
+          "latex": "0.45\\times10^2",
+          "explain": "Evaluate the exponent difference $-4 - (-6) = 2$",
+          "eq": [
+            "-4-(-6)",
+            "2"
+          ]
+        },
+        {
+          "latex": "4.5\\times10^1",
+          "explain": "Normalize the coefficient and adjust the exponent",
+          "val": "4.5*10**1"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The exponent-one expression remains accepted under G6, and the repaired quotient route gives five discrete L2 steps."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-subtract-negative-wrong-trap|direct|# / #",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 5,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-subtract-negative-wrong-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 17
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q17",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-add-subtract",
+      "context": "",
+      "prompt": "Compute $6.38 \\times 10^{-7}+7.49 \\times 10^{-7}$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "6.38\\times10^{-7}+7.49\\times10^{-7}",
+      "plainText": "6.38*10^(-7)+7.49*10^(-7)",
+      "givens": {
+        "a": 6.38,
+        "b": 7.49,
+        "p": -7
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        6.38,
+        7.49,
+        -7
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "1.387*10**-6",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "1.387*10**-6",
+      "answerDisplay": "1.387\\times 10^{-6}",
+      "inputHint": "Enter normalized scientific notation, e.g. 2.3*10^-4",
+      "checkpointHint": "Check that like powers are aligned before combining coefficients",
+      "commonTrapTag": "c13-renormalise-forgotten-sum-trap",
+      "trapDerivation": "(6.38+7.49)/10*10**(-7)",
+      "trapValue": "1.387*10**-7",
+      "verify": {
+        "source": "(6.38+7.49)*10**-7",
+        "trapValue": "1.387*10**-7"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "(6.38+7.49)\\times10^{-7}",
+          "explain": "Factor out the shared power of ten",
+          "eq": [
+            "6.38*10**(-7)+7.49*10**(-7)",
+            "(6.38+7.49)*10**(-7)"
+          ]
+        },
+        {
+          "latex": "13.87\\times10^{-7}",
+          "explain": "Add the aligned coefficients",
+          "eq": [
+            "6.38+7.49",
+            "13.87"
+          ]
+        },
+        {
+          "latex": "1.387\\times10\\times10^{-7}",
+          "explain": "Rewrite the coefficient within the required range",
+          "eq": [
+            "13.87",
+            "1.387*10"
+          ]
+        },
+        {
+          "latex": "1.387\\times10^{-6}",
+          "explain": "Combine the powers of ten",
+          "val": "1.387*10**-6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The shared power is handled before addition and the later renormalization is shown without a shortcut."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-renormalise-forgotten-sum-trap|direct|#*#^(-#)+#*#^(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-renormalise-forgotten-sum-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q18",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-add-subtract",
+      "context": "",
+      "prompt": "Add $0.00038$ to $5.72 \\times 10^{-3}$, then express the result as $a \\times 10^{n}$ with $1 \\le a < 10$ and integer $n$",
+      "display": "0.00038+5.72\\times10^{-3}",
+      "plainText": "0.00038+5.72*10^(-3)",
+      "givens": {
+        "decimal": 0.00038,
+        "coefficient": 5.72,
+        "exponent": -3
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        0.00038,
+        5.72,
+        -3
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "6.1*10**-3",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "6.1*10**-3",
+      "answerDisplay": "6.1\\times 10^{-3}",
+      "inputHint": "Enter normalized scientific notation, e.g. 8.4*10^-2",
+      "checkpointHint": "Check that both addends use the same power before combining",
+      "commonTrapTag": "c13-exponent-not-aligned-trap",
+      "trapDerivation": "(0.00038+5.72)*10**(-3)",
+      "trapValue": "5.72038*10**-3",
+      "verify": {
+        "source": "0.00038+5.72*10**-3",
+        "trapValue": "5.72038*10**-3"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "0.00038=0.38\\times10^{-3}",
+          "explain": "Rewrite the decimal with the power used by the other addend",
+          "eq": [
+            "0.00038",
+            "0.38*10**(-3)"
+          ]
+        },
+        {
+          "latex": "(0.38+5.72)\\times10^{-3}",
+          "explain": "Factor out the shared power of ten",
+          "eq": [
+            "0.38*10**(-3)+5.72*10**(-3)",
+            "(0.38+5.72)*10**(-3)"
+          ]
+        },
+        {
+          "latex": "0.38+5.72=6.1",
+          "explain": "Add the aligned coefficients",
+          "eq": [
+            "0.38+5.72",
+            "6.1"
+          ]
+        },
+        {
+          "latex": "6.1\\times10^{-3}",
+          "explain": "Write the normalized scientific-notation result",
+          "val": "6.1*10**-3"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The unlike forms are aligned before combination, producing a correct normalized result and a distinct alignment trap."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-not-aligned-trap|direct|#+#*#^(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-not-aligned-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q19",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "direct",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-add-subtract",
+      "context": "",
+      "prompt": "Compute $5.03 \\times 10^{8}-4.98 \\times 10^{8}$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "5.03\\times10^8-4.98\\times10^8",
+      "plainText": "5.03*10^8-4.98*10^8",
+      "givens": {
+        "a": 5.03,
+        "b": 4.98,
+        "p": 8
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        5.03,
+        4.98,
+        8
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "5*10**6",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "5*10**6",
+      "answerDisplay": "5\\times 10^{6}",
+      "inputHint": "Enter normalized scientific notation, e.g. 7.8*10^3",
+      "checkpointHint": "Check the coefficient difference before restoring the common power",
+      "commonTrapTag": "c13-exponents-added-sci-sum-trap",
+      "trapDerivation": "(5.03-4.98)*10**(8+8)",
+      "trapValue": "5*10**14",
+      "verify": {
+        "source": "(5.03-4.98)*10**8",
+        "trapValue": "5*10**14"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "(5.03-4.98)\\times10^8",
+          "explain": "Factor out the shared power of ten",
+          "eq": [
+            "5.03*10**8-4.98*10**8",
+            "(5.03-4.98)*10**8"
+          ]
+        },
+        {
+          "latex": "0.05\\times10^8",
+          "explain": "Subtract the aligned coefficients",
+          "eq": [
+            "5.03-4.98",
+            "0.05"
+          ]
+        },
+        {
+          "latex": "5\\times10^{-2}\\times10^8",
+          "explain": "Rewrite the coefficient as a normalized power-of-ten factor",
+          "eq": [
+            "0.05",
+            "5*10**(-2)"
+          ]
+        },
+        {
+          "latex": "5\\times10^6",
+          "explain": "Combine the powers of ten",
+          "val": "5*10**6"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The subtraction and renormalization are fully displayed, and the added-exponents trap represents a plausible error."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponents-added-sci-sum-trap|direct|#*#^#-#*#^#",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 4,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponents-added-sci-sum-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 15
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    },
+    {
+      "id": "Q20",
+      "level": 2,
+      "category": "Scientific notation",
+      "form": "reverse",
+      "archetype": "problem-solving",
+      "archetypeKey": "c13-scientific-notation-add-subtract",
+      "context": "",
+      "prompt": "Find $x$ such that $7.46 \\times 10^{-5}-x=2.3 \\times 10^{-6}$ and write the answer in scientific notation $a \\times 10^{n}$ where $1 \\le a < 10$ and $n$ is an integer",
+      "display": "7.46\\times10^{-5}-x=2.3\\times10^{-6}",
+      "plainText": "7.46*10^(-5)-x=2.3*10^(-6)",
+      "givens": {
+        "a": 7.46,
+        "p": -5,
+        "b": 2.3,
+        "q": -6
+      },
+      "constants": {
+        "ten": 10,
+        "one": 1
+      },
+      "trapGivens": [
+        7.46,
+        -5,
+        2.3,
+        -6
+      ],
+      "answerSpec": {
+        "type": "expression",
+        "value": "7.23*10**-5",
+        "variables": [
+          "x"
+        ],
+        "forms": [
+          "expanded"
+        ]
+      },
+      "answerPlain": "7.23*10**-5",
+      "answerDisplay": "7.23\\times 10^{-5}",
+      "inputHint": "Enter normalized scientific notation, e.g. 1.9*10^-3",
+      "checkpointHint": "Check the subtraction by replacing the unknown in the original equation",
+      "commonTrapTag": "c13-exponent-not-aligned-trap",
+      "trapDerivation": "(7.46-2.3)*10**-5",
+      "trapValue": "5.16*10**-5",
+      "verify": {
+        "source": "7.46*10**-5-2.3*10**-6",
+        "trapValue": "5.16*10**-5"
+      },
+      "references": [
+        "MTH-T01-C13-U05"
+      ],
+      "verificationLevel": "partial",
+      "steps": [
+        {
+          "latex": "2.3\\times10^{-6}=0.23\\times10^{-5}",
+          "explain": "Rewrite $2.3\\times10^{-6}$ with exponent $-5$ to match $7.46\\times10^{-5}$",
+          "eq": [
+            "2.3*10**(-6)",
+            "0.23*10**(-5)"
+          ]
+        },
+        {
+          "latex": "7.46\\times10^{-5}-x=0.23\\times10^{-5}",
+          "explain": "Substitute the aligned form $0.23\\times10^{-5}$ into the original equation",
+          "eq": [
+            "7.46*10**(-5)-2.3*10**(-6)",
+            "7.46*10**(-5)-0.23*10**(-5)"
+          ]
+        },
+        {
+          "latex": "7.46\\times10^{-5}=0.23\\times10^{-5}+x",
+          "explain": "Add $x$ to both sides to move the unknown term to the right",
+          "op": "+x"
+        },
+        {
+          "latex": "7.46\\times10^{-5}-0.23\\times10^{-5}=x",
+          "explain": "Subtract $0.23\\times10^{-5}$ from both sides to isolate $x$",
+          "op": "-(0.23*10**(-5))"
+        },
+        {
+          "latex": "x=(7.46-0.23)\\times10^{-5}",
+          "explain": "Factor out the shared power of ten"
+        },
+        {
+          "latex": "7.23\\times10^{-5}",
+          "explain": "Subtract the aligned coefficients and keep the shared power of ten",
+          "val": "7.23*10**-5"
+        }
+      ],
+      "review": {
+        "verdict": "pass",
+        "note": "The aligned rewrite is now visible before substitution, so the six-step equation route has no hidden transformation."
+      },
+      "unitCode": "MTH-T01-C13-U05",
+      "referenceBadges": [
+        {
+          "code": "MTH-T01-C13-U05",
+          "title": "Integer Exponents and Scientific Notation",
+          "notionUrl": "https://www.notion.so/4003818f8ba080deb7d3e44aac2cce5a"
+        }
+      ],
+      "fingerprint": "c13-exponent-not-aligned-trap|reverse|#*#^(-#)-x=#*#^(-#)",
+      "qualityGates": {
+        "G1": {
+          "passed": true,
+          "archetype": "problem-solving"
+        },
+        "G2": {
+          "passed": true,
+          "level": 2,
+          "stepCount": 6,
+          "hasTrapOrFlaw": true,
+          "skill": null,
+          "stepRange": [
+            2,
+            15
+          ]
+        },
+        "G4": {
+          "passed": true,
+          "trapTag": "c13-exponent-not-aligned-trap",
+          "trapValueVerified": true,
+          "weakDistractors": 0,
+          "provenanceDistractors": 0
+        },
+        "G6": {
+          "passed": true,
+          "fieldsChecked": 19
+        },
+        "antiLeak": {
+          "passed": true,
+          "hintsChecked": 2
+        },
+        "verificationLevel": "partial",
+        "weakDistractors": 0
+      },
+      "readingPractice": "v1",
+      "levelLabel": "Level 2 - Standard Exam"
+    }
+  ],
+  "drillId": "DRL-MTH-T01-C13-U05-01",
+  "title": "Integer Exponents and Scientific Notation — Verified Math Drill (20 Qs)",
+  "topicCode": "MTH-T01",
+  "chapterCode": "MTH-T01-C13",
+  "schemaVersion": "2.0-math",
+  "createdAt": "2026-12-16 17:57:00",
+  "config": {
+    "questionCount": 20,
+    "difficulty": "ALL",
+    "difficultyMode": "AI Synthesized Reasoning Mode"
+  },
+  "localFilePath": "drills/data/MTH-T01-C13-U05/DRL-MTH-T01-C13-U05-01.json"
+}

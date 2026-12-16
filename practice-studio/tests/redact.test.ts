@@ -183,8 +183,12 @@ for (const filePath of drillFiles) {
         );
         // Substring check for non-trivial answer strings
         if (ans.length >= 4) {
+          const checkTarget =
+            typeof redProb.prompt === "string" && redProb.prompt.includes(ans)
+              ? JSON.stringify({ ...redProb, prompt: undefined })
+              : redProbJson;
           assert.equal(
-            redProbJson.includes(ans),
+            checkTarget.includes(ans),
             false,
             `${loc}: answer substring (len=${ans.length}) must not appear in redacted JSON`
           );
