@@ -5,6 +5,8 @@ import { Equal, Loader2 } from "lucide-react";
 import { IconButton } from "@/components/ui/shadcn/Button";
 import { cn } from "@/lib/cn";
 import { Input } from "@/components/ui/shadcn/Input";
+import { MathPlaceholderContent } from "@/components/math/MathPlaceholderContent";
+import { parseMathPlaceholder } from "@/lib/mathPlaceholder";
 
 export const ANSWER_FIELD_CONTAINER_CLASS =
   "relative flex items-center min-h-control-answer sm:min-h-touch rounded-xl border border-border-control bg-surface-raised transition-colors focus-within:border-accent-field focus-within:ring-2 focus-within:ring-accent-field/20 dark:focus-within:ring-accent-field/25";
@@ -54,6 +56,7 @@ export interface PlainAnswerFieldProps {
   isChecking: boolean;
   locked?: boolean;
   code?: boolean;
+  renderMathPlaceholder?: boolean;
 }
 
 /** Shared plain-text answer input with embedded `=` check button. */
@@ -67,9 +70,18 @@ export const PlainAnswerField: React.FC<PlainAnswerFieldProps> = ({
   isChecking,
   locked = false,
   code = false,
+  renderMathPlaceholder = false,
 }) => {
+  const parsedPlaceholder = parseMathPlaceholder(placeholder, { mode: "plain", code });
+  const showMathPlaceholder = renderMathPlaceholder && !code && !value && parsedPlaceholder.hasMath;
   return (
     <div className={ANSWER_FIELD_CONTAINER_CLASS}>
+      {showMathPlaceholder && (
+        <MathPlaceholderContent
+          parsed={parsedPlaceholder}
+          className="absolute left-space-3_5 right-space-12 z-10 font-sans tabular-nums text-sm forced-colors:hidden"
+        />
+      )}
       <Input
         ref={inputRef}
         type="text"
@@ -88,7 +100,11 @@ export const PlainAnswerField: React.FC<PlainAnswerFieldProps> = ({
         }}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className={cn(code && "font-mono normal-nums placeholder:font-sans", locked && "opacity-muted cursor-default")}
+        className={cn(
+          code && "font-mono normal-nums placeholder:font-sans",
+          showMathPlaceholder && "placeholder:text-transparent forced-colors:placeholder:text-[GrayText]",
+          locked && "opacity-muted cursor-default"
+        )}
       />
       <InlineCheckButton
         onClick={onCheck}

@@ -441,6 +441,11 @@ body {
 }
 
 /* KaTeX color inheritance */
+.math-placeholder-katex .katex {
+  font-size: 1em;
+  line-height: 1;
+}
+
 .katex,
 .katex-display,
 .katex-html {

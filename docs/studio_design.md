@@ -4,6 +4,10 @@ Typed answer hints and placeholders are a zero-leak contract: ingest rules and s
 
 For the learner's cross-screen taste and visual examples, read [design principles](design/principles.md) and the [reference gallery](design/references/README.md) before changing Studio UI. Use the [design tokens](design/system.md) and [component catalog](design/components.md) to extend shared components.
 
+## Math placeholder rendering
+
+`practice-studio/src/lib/mathPlaceholder.ts` is a client-only, fail-closed parser for already-redacted placeholder text. It validates explicit delimiters and marked examples with KaTeX, blocks unsafe commands, and returns plain text whenever syntax is uncertain or malformed. `PlainAnswerField` opts in explicitly for Math/Physics answer areas; plain mode remains conservative and does not convert bare ASCII examples. The visual renderer is `aria-hidden`, uses `text-foreground-faint`, and stays clipped inside the fixed 44 px answer control without moving the embedded check button. Native placeholder text and an accessible description remain in place for assistive technology and forced-colors mode. `redact.ts` remains the server trust boundary; the client parser never receives or references answer-bearing fields.
+
 The learner's brief: clean, few tags, easy to work a problem, no confusing buttons, no visual noise or text that does not help, a clear hierarchy, and colour and type chosen for ease of use. Every Studio PR follows this file.
 
 ## Principles
