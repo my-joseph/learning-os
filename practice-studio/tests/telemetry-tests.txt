@@ -15,7 +15,7 @@ tests/progress.test.ts
 --test tests/progressWriters.test.ts
 tests/mathText.test.ts
 tests/mathPlaceholder.test.ts
-tests/mathPlaceholderField.test.tsx
+NODE_OPTIONS=--require=./tests/register-css.cjs tests/mathPlaceholderField.test.tsx
 tests/mathPlaceholderCorpus.test.ts
 tests/rendererTokenParity.test.ts
 tests/mathInput.test.tsx

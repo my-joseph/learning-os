@@ -19,5 +19,5 @@ export function MathPlaceholderContent({ parsed, className = "" }: MathPlacehold
   } catch {
     content = parsed.fallbackText;
   }
-  return <span aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap text-foreground-faint ${className}`}>{content}</span>;
+  return <span aria-hidden="true" className={`pointer-events-none select-none overflow-hidden whitespace-nowrap leading-none text-foreground-faint ${className}`}>{content}</span>;
 }

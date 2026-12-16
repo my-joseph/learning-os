@@ -87,8 +87,8 @@ export const MathLiveInput = forwardRef<MathLiveInputHandle, MathLiveInputProps>
     const placeholderDescriptionId = useId();
     const visualPlaceholder = placeholder || "Enter your answer…";
     const parsedPlaceholder = useMemo(
-      () => parseMathPlaceholder(visualPlaceholder, { mode: "mathlive", disabled }),
-      [visualPlaceholder, disabled]
+      () => parseMathPlaceholder(visualPlaceholder, { mode: "mathlive" }),
+      [visualPlaceholder]
     );
 
     const handleObj = useMemo<MathLiveInputHandle>(

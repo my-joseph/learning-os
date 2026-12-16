@@ -72,7 +72,7 @@ export const PlainAnswerField: React.FC<PlainAnswerFieldProps> = ({
   code = false,
   renderMathPlaceholder = false,
 }) => {
-  const parsedPlaceholder = parseMathPlaceholder(placeholder, { mode: "plain", code, disabled: locked });
+  const parsedPlaceholder = parseMathPlaceholder(placeholder, { mode: "plain", code });
   const showMathPlaceholder = renderMathPlaceholder && !code && !value && parsedPlaceholder.hasMath;
   return (
     <div className={ANSWER_FIELD_CONTAINER_CLASS}>

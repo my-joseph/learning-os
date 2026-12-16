@@ -81,28 +81,60 @@ function hasUnescapedDollar(text: string): boolean {
 }
 
 function convertAscii(payload: string): string | null {
-  const value = payload.trim().replace(/[.!?]$/, "").trim();
-  if (!value || /\.\.\.|\bor\b/i.test(value) || /^(?:km|m|s|in)\s*\/\s*(?:h|s|RPM|km|m)$/i.test(value) || /\bin\s+RPM\b/i.test(value) || /[A-Za-z]{2,}\s*\/|\/\s*[A-Za-z]{2,}/.test(value)) return null;
+  const value = payload.trim();
+  if (!value || /\.\.\.|\bor\b/i.test(value)) return null;
+
+  const unitSlash = /\b(?:km|m|cm|mm|mi|ft)\s*\/\s*(?:h|hr|s|sec|min)\b/i;
+  const unitWord = /\b(?:km|cm|mm|kg|ms|min|mL|Pa|rad|RPM|ohms?|meters?|hours?|seconds?|dollars?|in)\b/i;
+  const numberUnit = /\d\s+[msLhNJW]\b/;
+  if (unitSlash.test(value) || unitWord.test(value) || numberUnit.test(value)) return null;
 
   const sci = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:\*|x|×)\s*10\s*\^\s*\{?([+-]?\d+)\}?$/i.exec(value);
   if (sci) return `${sci[1]}\\times 10^{${sci[2]}}`;
 
-  const pureFraction = /^([+-]?(?:\d+(?:\.\d+)?|[A-Za-z]))\s*\/\s*([+-]?(?:\d+(?:\.\d+)?|[A-Za-z]))$/.exec(value);
-  if (pureFraction) return `\\frac{${pureFraction[1]}}{${pureFraction[2]}}`;
+  const monomial = "[+-]?(?:(?:\\d+(?:\\.\\d+)?|[A-Za-z])(?:\\^\\{?[+-]?\\d+\\}?)?)+";
+  const fraction = new RegExp(`^(${monomial})\\s*/\\s*(${monomial})$`).exec(value);
+  if (fraction) {
+    const braceExponents = (term: string) => term.replace(/\^\s*\{?([+-]?\d+)\}?/g, "^{$1}");
+    return `\\tfrac{${braceExponents(fraction[1])}}{${braceExponents(fraction[2])}}`;
+  }
 
   if (!/^[0-9A-Za-z+\-*/^_().,\[\]{}<>\s×iU]+$/.test(value)) return null;
   const intervalish = /^[([<{].*[)\]>}]$/.test(value) || /,/.test(value);
   const hasMathOperator = /[+\-*×^]/.test(value) || /\d\s*[A-Za-z]|[A-Za-z]\s*\d/.test(value);
   if (!intervalish && !hasMathOperator) return null;
-  if (/\b(?:km|m|s|in|RPM)\b/i.test(value) || /\b(?:inf|oo)\b.*\//i.test(value)) return null;
+  if (/\b(?:inf|oo)\b.*\//i.test(value)) return null;
 
-  return value
+  const braceExponents = (text: string) => text
+    .replace(/\^\s*\{([^{}]+)\}/g, "^{$1}")
+    .replace(/\^\s*([+-]?\d+)/g, "^{$1}");
+  const vector = /^<([^<>]+)>$/.exec(value);
+  if (vector && vector[1].includes(",")) {
+    return `\\langle ${braceExponents(vector[1])} \\rangle`;
+  }
+
+  return braceExponents(value)
+    .replace(/\*/g, "\\cdot")
     .replace(/×/g, "\\times")
-    .replace(/\^\s*\{([^{}]+)\}/g, "^{ $1 }")
-    .replace(/\^\s*([+-]?\d+)/g, "^{ $1 }")
     .replace(/\b-inf\b/g, "-\\infty")
     .replace(/\binf\b|\boo\b/g, "\\infty")
     .replace(/\bU\b/g, "\\cup");
+}
+
+function splitExamplePayload(payload: string, parenthesized: boolean): { expression: string; suffix: string } {
+  let expression = payload.trim();
+  let punctuation = "";
+  if (!expression.endsWith("...") && /[.!?]$/.test(expression)) {
+    punctuation = expression.slice(-1);
+    expression = expression.slice(0, -1).trimEnd();
+  }
+  if (parenthesized && expression.endsWith(")")) {
+    const withoutOuterClose = expression.slice(0, -1).trimEnd();
+    if (balanced(withoutOuterClose)) {
+      return { expression: withoutOuterClose, suffix: `)${punctuation}` };
+    }
+  }
+  return { expression, suffix: punctuation };
 }
 
 function exampleResult(placeholder: string, options: Options): ParsedMathPlaceholder {
@@ -110,15 +142,18 @@ function exampleResult(placeholder: string, options: Options): ParsedMathPlaceho
   if (!marker) return plainResult(placeholder);
   const payload = placeholder.slice(marker.index + marker[0].length);
   const prefix = placeholder.slice(0, marker.index + marker[0].length);
+  const parenthesized = /\(\s*$/.test(placeholder.slice(0, marker.index));
+  const { expression, suffix } = splitExamplePayload(payload, parenthesized);
+  const textSuffix = suffix ? [{ kind: "text" as const, text: suffix }] : [];
   if (LATEX_COMMAND.test(payload)) {
-    const tex = normaliseLatex(payload.trim());
+    const tex = normaliseLatex(expression);
     if (!validTex(tex)) return plainResult(placeholder, "fallback-malformed");
-    return { hasMath: true, segments: [{ kind: "text", text: prefix }, { kind: "math", tex, raw: payload }], fallbackText: placeholder, classification: "latex-example" };
+    return { hasMath: true, segments: [{ kind: "text", text: prefix }, { kind: "math", tex, raw: expression }, ...textSuffix], fallbackText: placeholder, classification: "latex-example" };
   }
   if (options.mode !== "mathlive") return plainResult(placeholder);
-  const tex = convertAscii(payload);
+  const tex = convertAscii(expression);
   if (!tex || !validTex(tex)) return plainResult(placeholder);
-  return { hasMath: true, segments: [{ kind: "text", text: prefix }, { kind: "math", tex, raw: payload }], fallbackText: placeholder, classification: "ascii-math-example" };
+  return { hasMath: true, segments: [{ kind: "text", text: prefix }, { kind: "math", tex, raw: expression }, ...textSuffix], fallbackText: placeholder, classification: "ascii-math-example" };
 }
 
 export function parseMathPlaceholder(placeholder: string, options: Options): ParsedMathPlaceholder {
