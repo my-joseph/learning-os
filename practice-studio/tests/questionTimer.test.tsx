@@ -54,6 +54,8 @@ assert.match(questionTimerSource, /const inputRef = useRef<HTMLInputElement>\(nu
 assert.match(questionTimerSource, /ref=\{inputRef\}/);
 assert.match(questionTimerSource, /inputRef\.current\?\.focus\(\);\s*inputRef\.current\?\.select\(\);/);
 assert.match(questionTimerSource, /editOpenRef\.current\) onEditOpenChangeRef\.current\?\.\(false\)/);
+assert.match(questionTimerSource, /mountedRef\.current = true;\s*return \(\) => \{\s*mountedRef\.current = false;/);
+assert.match(questionTimerSource, /finally \{\s*if \(mountedRef\.current\) setIsSaving\(false\);/);
 assert.match(questionTimerSource, /if \(editOpen && !isSaving && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
 assert.doesNotMatch(questionTimerSource, /Legacy wording retained|Legacy source compatibility|if \(editOpen && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
 assert.match(questionTimerSource, /parsedEdit\.ms < Math\.floor\(minimumMs \/ 1000\) \* 1000/);

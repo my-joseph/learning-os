@@ -82,6 +82,11 @@ runCase("server duration reconciliation resets display state and preserves lock/
   assert(active.problems.Q01.displayOffsetMs === undefined && active.problems.Q01.hintsRevealed === 3, "display offset clears and hints remain");
   const stopped = reconcileServerDurationMs({ ...state, problems: { Q01: { ...state.problems.Q01, stopped: true } } }, "Q01", 45_000, 300);
   assert(stopped.problems.Q01.stopped === true && stopped.problems.Q01.lastActiveStart === null, "locked timer stays stopped");
+
+  const pausedStopped = pauseTimer({ ...state, problems: { Q01: { ...state.problems.Q01, stopped: true, lastActiveStart: null } } }, 350);
+  const resumedStopped = resumeTimer(pausedStopped, 400);
+  assert(resumedStopped.paused === false, "closing a locked problem edit popover unpauses the session");
+  assert(resumedStopped.problems.Q01.stopped === true && resumedStopped.problems.Q01.lastActiveStart === null, "unpausing keeps locked problem stopped");
 });
 
 runCase("editable timer parser rejects malformed and oversized input", () => {

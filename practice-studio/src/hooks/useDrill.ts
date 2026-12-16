@@ -750,7 +750,7 @@ export function useDrill({
       const wasPaused = pausedBeforeTimerEditRef.current;
       pausedBeforeTimerEditRef.current = null;
       const nextProb = currentDrill.problems.find((p) => p.id === activeProbId);
-      if (!wasPaused && nextProb && !isLockedAfterCorrect(nextProb.state)) {
+      if (!wasPaused && nextProb) {
         nextTimerState = resumeTimer(nextTimerState, now);
       }
     }
@@ -854,9 +854,7 @@ export function useDrill({
     if (pausedBeforeTimerEditRef.current !== null) {
       const wasPaused = pausedBeforeTimerEditRef.current;
       pausedBeforeTimerEditRef.current = null;
-      const activeId = timerStateRef.current.activeProblemId;
-      const activeProblem = drillRef.current?.problems.find((p) => p.id === activeId);
-      if (!wasPaused && timerStateRef.current.paused && activeProblem && !isLockedAfterCorrect(activeProblem.state)) {
+      if (!wasPaused && timerStateRef.current.paused) {
         commitTimerState(resumeTimer(timerStateRef.current, now), now);
       }
     }

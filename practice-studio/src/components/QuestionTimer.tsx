@@ -88,9 +88,12 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   useEffect(() => {
     onEditOpenChangeRef.current = onEditOpenChange;
   }, [onEditOpenChange]);
-  useEffect(() => () => {
-    mountedRef.current = false;
-    if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
+    };
   }, []);
   useEffect(() => {
     if (editOpen && !isSaving && (!onEditTimer || editDisabled)) setOpen(false);
@@ -111,7 +114,7 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
       }
       if (mountedRef.current && editOpenRef.current) setOpen(false);
     } finally {
-      if (mountedRef.current && editOpenRef.current) setIsSaving(false);
+      if (mountedRef.current) setIsSaving(false);
     }
   };
   const questionClock = formatTimerClock(questionMs);
