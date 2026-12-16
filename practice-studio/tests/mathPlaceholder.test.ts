@@ -41,6 +41,45 @@ assert.equal(math("For example: 3/4", "plain").hasMath, false);
 assert.equal(math("For example: \\frac{3}{4}", "plain").classification, "latex-example");
 assert.equal(math("$x + 1").classification, "fallback-malformed");
 assert.equal(math("$\\frac{a}{b}$ and $\\sqrt{x}$").segments.filter((s) => s.kind === "math").length, 2);
+for (const mode of ["mathlive", "plain"] as const) {
+  for (const value of [
+    "Use $x$ and $y",
+    "$x + 1$ and $2",
+    "Use $x$ $",
+    "$x$ and $$",
+    "$$x$$",
+    "$a + $b$",
+    "$x$ + $y$ + $",
+    "$a\\$",
+    "$a$ and $b\\$",
+    "\\\\$x$",
+    "$x$ and \\frac{1}{2}",
+    "Use \\frac{1}{2}, e.g. 2x + 1",
+  ]) {
+    const parsed = math(value, mode);
+    assert.equal(parsed.classification, "fallback-malformed", `${mode}: ${value}`);
+    assert.equal(parsed.hasMath, false, `${mode}: ${value}`);
+    assert.equal(parsed.fallbackText, value, `${mode}: ${value}`);
+    assert.deepEqual(parsed.segments, [{ kind: "text", text: value }], `${mode}: ${value}`);
+  }
+}
+const costExample = math("Cost is \\$5, e.g. $x + 1$");
+assert.equal(costExample.classification, "explicit-delimited");
+assert.equal(costExample.hasMath, true);
+assert.deepEqual(costExample.segments, [
+  { kind: "text", text: "Cost is $5, e.g. " },
+  { kind: "math", tex: "x + 1", raw: "$x + 1$" },
+]);
+const escapedDollar = math("$\\$5$");
+assert.equal(escapedDollar.classification, "explicit-delimited");
+assert.equal(escapedDollar.hasMath, true);
+assert.equal(escapedDollar.segments.find((segment) => segment.kind === "math")?.tex, "\\$5");
+for (const mode of ["mathlive", "plain"] as const) {
+  const parsed = math("Use $\\frac{a}{b}$ and $x^2$", mode);
+  assert.equal(parsed.classification, "explicit-delimited");
+  assert.equal(parsed.hasMath, true);
+  assert.equal(parsed.segments.filter((segment) => segment.kind === "math").length, 2);
+}
 assert.equal(math("For example: 3/4", "mathlive").hasMath, true);
 assert.deepEqual(math("For example: 3/4.").segments.at(-1), { kind: "text", text: "." });
 assert.equal(parseMathPlaceholder("For example: 3x^2", { mode: "mathlive", code: true }).hasMath, false);

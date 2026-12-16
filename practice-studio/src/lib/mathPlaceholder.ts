@@ -57,27 +57,41 @@ function normaliseLatex(tex: string): string {
   return tex.replace(/\\dfrac\b/g, "\\tfrac");
 }
 
-function explicitResult(placeholder: string, parts: string[]): ParsedMathPlaceholder {
-  const segments: MathPlaceholderSegment[] = [];
-  for (const part of parts) {
-    if (isMathSegment(part)) {
-      const tex = normaliseLatex(part.slice(1, -1));
-      if (!validTex(tex)) return plainResult(placeholder, "fallback-malformed");
-      segments.push({ kind: "math", tex, raw: part });
-    } else {
-      segments.push({ kind: "text", text: unescapeDollar(part) });
-    }
-  }
-  return { hasMath: true, segments, fallbackText: placeholder, classification: "explicit-delimited" };
+function isEscapedAt(text: string, index: number): boolean {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && text[i] === "\\"; i -= 1) backslashes += 1;
+  return backslashes % 2 === 1;
 }
 
 function hasUnescapedDollar(text: string): boolean {
-  let count = 0;
   for (let i = 0; i < text.length; i += 1) {
-    if (text[i] !== "$" || (i > 0 && text[i - 1] === "\\")) continue;
-    count += 1;
+    if (text[i] === "$" && !isEscapedAt(text, i)) return true;
   }
-  return count > 0;
+  return false;
+}
+
+function isValidExplicitMathSegment(part: string): boolean {
+  if (!isMathSegment(part)) return false;
+  if (isEscapedAt(part, part.length - 1)) return false;
+  return !hasUnescapedDollar(part.slice(1, -1));
+}
+
+function explicitResult(placeholder: string, parts: string[]): ParsedMathPlaceholder {
+  const segments: MathPlaceholderSegment[] = [];
+  let mathCount = 0;
+  for (const part of parts) {
+    if (isValidExplicitMathSegment(part)) {
+      const tex = normaliseLatex(part.slice(1, -1));
+      if (!validTex(tex)) return plainResult(placeholder, "fallback-malformed");
+      segments.push({ kind: "math", tex, raw: part });
+      mathCount += 1;
+    } else {
+      if (hasUnescapedDollar(part) || LATEX_COMMAND.test(part)) return plainResult(placeholder, "fallback-malformed");
+      segments.push({ kind: "text", text: unescapeDollar(part) });
+    }
+  }
+  if (mathCount === 0) return plainResult(placeholder, "fallback-malformed");
+  return { hasMath: true, segments, fallbackText: placeholder, classification: "explicit-delimited" };
 }
 
 function convertAscii(payload: string): string | null {
@@ -142,6 +156,7 @@ function exampleResult(placeholder: string, options: Options): ParsedMathPlaceho
   if (!marker) return plainResult(placeholder);
   const payload = placeholder.slice(marker.index + marker[0].length);
   const prefix = placeholder.slice(0, marker.index + marker[0].length);
+  if (LATEX_COMMAND.test(prefix)) return plainResult(placeholder, "fallback-malformed");
   const parenthesized = /\(\s*$/.test(placeholder.slice(0, marker.index));
   const { expression, suffix } = splitExamplePayload(payload, parenthesized);
   const textSuffix = suffix ? [{ kind: "text" as const, text: suffix }] : [];
@@ -161,7 +176,7 @@ export function parseMathPlaceholder(placeholder: string, options: Options): Par
     if (options.code || options.disabled || !placeholder.trim()) return plainResult(placeholder);
     const parts = splitMath(placeholder);
     if (hasUnescapedDollar(placeholder)) {
-      if (!parts.some(isMathSegment) || parts.join("") !== placeholder) return plainResult(placeholder, "fallback-malformed");
+      if (parts.join("") !== placeholder) return plainResult(placeholder, "fallback-malformed");
       return explicitResult(placeholder, parts);
     }
     if (LATEX_COMMAND.test(placeholder) && !EXAMPLE_MARKER.test(placeholder)) return plainResult(placeholder, "fallback-malformed");
