@@ -82,6 +82,10 @@ export interface MathWorkspaceProps {
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
   onResetTimer?: () => void;
+  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  minEditableMs?: number;
+  editDisabled?: boolean;
+  onEditOpenChange?: (open: boolean) => void;
   reviewSupplement?: React.ReactNode;
   isReviewSession?: boolean;
   isCorrectOnRetry?: boolean;
@@ -138,6 +142,10 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   isTimerPaused = false,
   onToggleTimerPause,
   onResetTimer,
+  onEditTimer,
+  minEditableMs,
+  editDisabled,
+  onEditOpenChange,
   reviewSupplement,
   isReviewSession = false,
   isCorrectOnRetry = false,
@@ -394,6 +402,10 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
         isPaused={isTimerPaused}
         onTogglePause={onToggleTimerPause}
         onResetTimer={isLockedAfterCorrect(problem.state) ? undefined : onResetTimer}
+        onEditTimer={isLockedAfterCorrect(problem.state) ? undefined : onEditTimer}
+        minEditableMs={minEditableMs}
+        editDisabled={editDisabled}
+        onEditOpenChange={onEditOpenChange}
       />
     </div>
   );

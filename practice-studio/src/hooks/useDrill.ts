@@ -34,6 +34,7 @@ import {
   consumeAttempt,
   resetProblemTimer,
   resetQuestionTimer,
+  setQuestionDisplayMs,
   setProblemLocked,
   stopProblemTimer,
   getAttemptElapsedMs,
@@ -673,6 +674,7 @@ export function useDrill({
   // a refresh in that window must not also restore it (it would count twice). Dropped from the stored
   // snapshot while in flight; if the request fails the in-memory time is written back.
   const timerInFlightRef = useRef<Set<string>>(new Set());
+  const [inFlightTimerIds, setInFlightTimerIds] = useState<Set<string>>(new Set());
   const inFlightAttemptRef = useRef<Map<string, { sentDurationMs: number; resetDuringFlight: boolean }>>(new Map());
   const getInFlightResetOffsets = useCallback((): Record<string, number> => {
     const offsets: Record<string, number> = {};
@@ -701,6 +703,7 @@ export function useDrill({
     (probId: string, inFlight: boolean) => {
       if (inFlight) timerInFlightRef.current.add(probId);
       else timerInFlightRef.current.delete(probId);
+      setInFlightTimerIds(new Set(timerInFlightRef.current));
       persistTimerSnapshot(timerStateRef.current, Date.now());
     },
     [persistTimerSnapshot]
@@ -787,6 +790,7 @@ export function useDrill({
   }, [isTimerRunning, activeProbId, persistTimerSnapshot]);
 
   const pausedBeforeVariantRef = useRef<boolean | null>(null);
+  const pausedBeforeTimerEditRef = useRef<boolean | null>(null);
   const handleToggleTimerPause = useCallback(() => {
     const now = Date.now();
     const next = timerStateRef.current.paused
@@ -809,6 +813,41 @@ export function useDrill({
         resetQuestionTimer(timerStateRef.current, probId, prob.state.durationMs, now),
         now
       );
+    },
+    [commitTimerState]
+  );
+
+  const handleTimerEditOpenChange = useCallback((open: boolean) => {
+    const now = Date.now();
+    if (open) {
+      if (pausedBeforeTimerEditRef.current === null) {
+        pausedBeforeTimerEditRef.current = timerStateRef.current.paused;
+      }
+      if (!timerStateRef.current.paused) commitTimerState(pauseTimer(timerStateRef.current, now), now);
+      return;
+    }
+    if (pausedBeforeTimerEditRef.current !== null) {
+      const wasPaused = pausedBeforeTimerEditRef.current;
+      pausedBeforeTimerEditRef.current = null;
+      const activeId = timerStateRef.current.activeProblemId;
+      const activeProblem = drillRef.current?.problems.find((p) => p.id === activeId);
+      if (!wasPaused && timerStateRef.current.paused && activeProblem && !isLockedAfterCorrect(activeProblem.state)) {
+        commitTimerState(resumeTimer(timerStateRef.current, now), now);
+      }
+    }
+  }, [commitTimerState]);
+
+  const handleEditQuestionTimer = useCallback(
+    (probId: string, targetMs: number): { ok: true } | { ok: false; error: string } => {
+      const doc = drillRef.current;
+      const prob = doc?.problems.find((p) => p.id === probId);
+      if (!doc || !prob || isLockedAfterCorrect(prob.state) || inFlightAttemptRef.current.has(probId)) {
+        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+      }
+      const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
+      if (!result.ok) return result;
+      commitTimerState(result.state);
+      return { ok: true };
     },
     [commitTimerState]
   );
@@ -1004,6 +1043,9 @@ export function useDrill({
         const isVisible = typeof document !== "undefined" ? !document.hidden : true;
         timerDrillIdRef.current = normalizedDoc.drillId;
         inFlightAttemptRef.current.clear();
+        timerInFlightRef.current.clear();
+        setInFlightTimerIds(new Set());
+        pausedBeforeTimerEditRef.current = null;
         const lockedIds = normalizedDoc.problems
           .filter((p) => isLockedAfterCorrect(p.state))
           .map((p) => p.id);
@@ -1622,6 +1664,9 @@ export function useDrill({
     timerNow,
     handleToggleTimerPause,
     handleResetQuestionTimer,
+    handleEditQuestionTimer,
+    handleTimerEditOpenChange,
+    inFlightTimerIds,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,
