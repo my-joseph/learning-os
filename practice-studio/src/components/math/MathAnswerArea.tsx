@@ -324,6 +324,7 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
                 aria-label={ariaLabel}
                 isChecking={isChecking}
                 locked={locked}
+                renderMathPlaceholder
               />
             )}
 
@@ -357,6 +358,7 @@ export const MathAnswerArea = forwardRef<MathAnswerAreaHandle, MathAnswerAreaPro
             aria-label={ariaLabel}
             isChecking={isChecking}
             locked={locked}
+            renderMathPlaceholder
           />
         )}
       </>

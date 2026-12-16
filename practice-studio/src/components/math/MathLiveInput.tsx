@@ -7,10 +7,13 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useId,
 } from "react";
 import type { MathfieldElement } from "mathlive";
 import { normalizeMathLiveAsciiMath, plainTextToLatex } from "@/lib/mathInput";
 import { insertLatexIntoMathField } from "@/lib/mathPalette";
+import { MathPlaceholderContent } from "@/components/math/MathPlaceholderContent";
+import { parseMathPlaceholder } from "@/lib/mathPlaceholder";
 import "mathlive/static.css";
 import "./mathlive-studio.css";
 
@@ -81,6 +84,12 @@ export const MathLiveInput = forwardRef<MathLiveInputHandle, MathLiveInputProps>
 
     const [ready, setReady] = useState(false);
     const [isEmpty, setIsEmpty] = useState(() => !value.trim());
+    const placeholderDescriptionId = useId();
+    const visualPlaceholder = placeholder || "Enter your answer…";
+    const parsedPlaceholder = useMemo(
+      () => parseMathPlaceholder(visualPlaceholder, { mode: "mathlive", disabled }),
+      [visualPlaceholder, disabled]
+    );
 
     const handleObj = useMemo<MathLiveInputHandle>(
       () => ({
@@ -255,28 +264,23 @@ export const MathLiveInput = forwardRef<MathLiveInputHandle, MathLiveInputProps>
       >
         {/* Placeholder and loading fallback share one position (14px inset, sans) with the
             plain-text input's placeholder, so switching modes never moves the text. */}
-        {!ready && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 right-12 font-sans tabular-nums text-sm text-zinc-400 dark:text-zinc-500 truncate select-none"
-          >
-            {value || placeholder || "Enter your answer…"}
-          </span>
+        {!ready && !value && (
+          <MathPlaceholderContent parsed={parsedPlaceholder} className="absolute left-3.5 right-12 font-sans tabular-nums text-sm truncate" />
+        )}
+        {!ready && value && (
+          <span aria-hidden="true" className="pointer-events-none absolute left-3.5 right-12 font-sans tabular-nums text-sm text-foreground-faint truncate select-none">{value}</span>
         )}
         {isEmpty && ready && placeholder && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 right-12 font-sans text-sm text-zinc-400 dark:text-zinc-500 truncate select-none"
-          >
-            {placeholder}
-          </span>
+          <MathPlaceholderContent parsed={parsedPlaceholder} className="absolute left-3.5 right-12 font-sans text-sm truncate" />
         )}
         {React.createElement("math-field", {
           ref: mfRef,
           "aria-label": ariaLabel,
+          "aria-describedby": placeholder ? placeholderDescriptionId : undefined,
           "math-virtual-keyboard-policy": "manual",
           class: `studio-math-field flex-1 min-w-0 ${ready ? "" : "sr-only"}`,
         })}
+        {placeholder && <span id={placeholderDescriptionId} className="sr-only">{placeholder}</span>}
       </div>
     );
   }

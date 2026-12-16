@@ -1,0 +1,3149 @@
+{
+  "version": 1,
+  "items": {
+    "DRL-MTH-T01-C04-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-02:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-03:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-03:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-03:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C04-03:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C07-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C12-05:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C12-05:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C12-05:Q03": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q19": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-01:Q20": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q19": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-02:Q20": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-03:Q14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q01": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "DRL-MTH-T01-C13-04:Q02": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "DRL-MTH-T01-C13-04:Q03": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q04": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "DRL-MTH-T01-C13-04:Q05": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q06": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q07": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q08": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q09": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q10": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q19": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-04:Q20": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T01-C13-U06-01:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-02:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-03:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-03:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-03:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-03:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-04:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-05:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-06:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-06:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-06:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-06:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-07:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-08:Q18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-09:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U01-10:Q10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U02-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C01-U03-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U01-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U02-01:Q08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U03-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U03-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U03-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U04-02:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U04-02:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U04-02:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U04-02:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U06-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U06-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U06-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U06-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U07-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U07-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C02-U07-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U01-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U01-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U01-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U01-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U02-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U02-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U02-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C03-U02-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U01-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U01-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U01-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U02-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U02-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U02-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U03-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U03-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U03-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U03-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U03-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U04-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U04-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U04-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U06-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U06-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U06-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U06-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U07-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U07-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U07-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U07-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U08-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U08-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U08-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C04-U08-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C05-U01-01:Q01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C05-U01-01:Q02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C05-U01-01:Q03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C05-U01-01:Q04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "DRL-MTH-T02-C05-U01-01:Q05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-simplification-gcf-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-simplification-gcf-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-simplification-gcf-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-multiplication-product-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-multiplication-product-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-multiplication-product-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-division-reciprocal-inversion-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-division-reciprocal-inversion-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-division-reciprocal-inversion-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-like-denominators-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-like-denominators-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-like-denominators-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-unlike-denominators-lcd-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-unlike-denominators-lcd-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-addition-unlike-denominators-lcd-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-mixed-number-regrouping-subtraction-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-complex-fraction-simplification-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-complex-fraction-simplification-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-complex-fraction-simplification-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-fraction-one-step-linear-equation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-multi-stage-fractional-remainder-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C04:VAR-MTH-T01-C04-c04-constrained-fractional-tank-drain-rate-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-ratio-simplification-part-to-part-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-unit-rate-comparison-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-unit-rate-comparison-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-unit-rate-comparison-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-proportion-cross-product-isolation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-part-to-whole-ratio-partition-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-currency-exchange-rate-conversion-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-inverse-proportion-rate-time-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-constrained-three-way-mixture-proportion-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C07:VAR-MTH-T01-C07-c07-gear-train-transmission-ratio-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-geometric-area-modeling-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-applied-cylindrical-surface-coating-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C12:VAR-MTH-T01-C12-c12-composite-silo-volume-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-gcf-monomial-extraction-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-monic-trinomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-difference-of-squares-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-perfect-square-trinomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-gcf-then-trinomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-by-grouping-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-nonmonic-trinomial-ac-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-reverse-missing-factor-coefficient-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13-U06:VAR-MTH-T01-C13-U06-c13-factoring-quadratic-trinomials-modeling-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-monomial-degree-and-coefficient-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-polynomial-degree-classification-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-combine-like-terms-powers-and-products-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-evaluate-at-negative-input-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-multivariable-polynomial-degree-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-exponent-expand-and-evaluate-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-power-property-power-of-a-power-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-multiply-monomials-coefficients-and-exponents-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-several-exponent-properties-in-order-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-area-model-binomial-product-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-expand-three-linear-factors-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-zero-exponent-rule-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-divide-by-a-fraction-then-simplify-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-divide-monomials-coefficients-and-variables-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-decimal-to-scientific-notation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-integer-exponents-several-properties-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-multiply-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-divide-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-gcf-multivariable-trinomials-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-gcf-of-monomial-set-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-subtract-with-degree-gaps-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-solve-unknown-exponent-by-common-base-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scalar-times-binomial-product-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-square-binomial-pattern-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-vertical-stacked-multiplication-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-find-missing-exponent-in-quotient-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-quotient-to-a-power-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-clear-negative-exponents-in-a-sum-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-prime-base-rewrite-and-combine-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-compare-and-translate-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-in-formulas-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-normalise-and-order-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-check-factoring-by-expanding-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factor-common-binomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-negative-exponents-relocate-factors-01": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-integer-exponents-several-properties-02": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-clear-negative-exponents-in-a-sum-02": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-clear-negative-exponents-in-a-sum-03": {
+      "mathlive": "latex-example",
+      "plain": "latex-example"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-prime-base-rewrite-and-combine-02": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-prime-base-rewrite-and-combine-03": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-multiply-02": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-divide-02": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-add-subtract-01": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-scientific-notation-in-formulas-02": {
+      "mathlive": "ascii-math-example",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-gcf-multivariable-trinomials-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factor-common-binomial-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factoring-difference-of-squares-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factor-gcf-then-special-pattern-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factoring-gcf-then-trinomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factor-gcf-then-nonmonic-split-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-grouping-after-gcf-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factoring-by-grouping-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factoring-quadratic-trinomials-modeling-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T01-C13:VAR-MTH-T01-C13-c13-factoring-quadratic-trinomials-modeling-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-adding-complex-numbers-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-adding-complex-numbers-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-adding-complex-numbers-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-pure-imaginary-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-imaginary-unit-definition-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-square-root-negative-numbers-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-powers-of-i-cycle-09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-08": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-09": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-10": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-11": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-12": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-13": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-14": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-15": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-19": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-20": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-21": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-22": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-conjugate-equation-equate-parts-23": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-mixed-operations-chain-18": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-06": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-power-periodicity-07": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-multiplying-complex-binomials-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-dividing-complex-numbers-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-subtracting-complex-numbers-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-real-or-pure-imaginary-condition-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-complex-conjugates-modulus-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-16": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-quadratic-formula-complex-roots-17": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-04": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U01:VAR-MTH-T02-C01-U01-t02-c01-u01-rlc-impedance-synthesis-05": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-monic-zero-product-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-square-root-property-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-factoring-nonmonic-rearrange-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-classification-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-flaw-diagnosis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-formula-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-quadratic-modeling-constraints-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U02:VAR-MTH-T02-C01-U02-t02-c01-u02-discriminant-vieta-parameter-synthesis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-exponent-equations-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-factoring-higher-degree-grouping-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-absolute-value-equations-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-quadratic-form-substitution-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-rational-equations-extraneous-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C01-U03:VAR-MTH-T02-C01-U03-t02-c01-u03-radical-equations-extraneous-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-vertical-line-test-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-vertical-line-test-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-vertical-line-test-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-toolkit-functions-identification-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-one-to-one-horizontal-line-test-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-evaluate-function-notation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-function-notation-flaw-diagnosis-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-solve-input-from-function-value-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-constrained-function-modeling-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U01:VAR-MTH-T02-C02-U01-t02-c02-u01-piecewise-threshold-modeling-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-algebraic-constraints-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-domain-range-from-graph-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-piecewise-function-domain-range-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-combined-domain-restrictions-diagnose-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U02:VAR-MTH-T02-C02-U02-t02-c02-u02-constrained-domain-range-model-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U03:VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U03:VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U03:VAR-MTH-T02-C02-U03-t02-c02-u03-average-rate-change-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-evaluate-composition-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-domain-of-composite-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U04:VAR-MTH-T02-C02-U04-t02-c02-u04-build-composite-rule-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-read-and-apply-transformation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-read-and-apply-transformation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-read-and-apply-transformation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-combine-transformations-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-combine-transformations-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U05:VAR-MTH-T02-C02-U05-t02-c02-u05-combine-transformations-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-graph-absolute-value-transform-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-equation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-check-variable-right-side-branch-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U06:VAR-MTH-T02-C02-U06-t02-c02-u06-solve-absolute-value-inequality-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-verify-inverse-pair-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-find-inverse-formula-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C02-U07:VAR-MTH-T02-C02-U07-t02-c02-u07-restrict-domain-and-swap-sets-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-read-linear-function-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-write-line-from-point-slope-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U01:VAR-MTH-T02-C03-U01-t02-c03-u01-classify-line-relations-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-build-model-from-rate-and-start-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-build-model-from-rate-and-start-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-build-model-from-rate-and-start-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-predict-from-model-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-predict-from-model-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-predict-from-model-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-model-from-two-observations-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U02:VAR-MTH-T02-C03-U02-t02-c03-u02-interpret-intercepts-and-target-input-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-interpret-scatter-pattern-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-interpret-scatter-pattern-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-interpret-scatter-pattern-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-read-regression-model-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-read-regression-model-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-read-regression-model-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-classify-prediction-range-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-classify-prediction-range-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-classify-prediction-range-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-check-model-breakdown-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-check-model-breakdown-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C03-U03:VAR-MTH-T02-C03-U03-t02-c03-u03-check-model-breakdown-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-read-quadratic-form-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-find-quadratic-vertex-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U01:VAR-MTH-T02-C04-U01-t02-c04-u01-optimize-quadratic-model-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-classify-power-function-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-power-end-behavior-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U02:VAR-MTH-T02-C04-U02-t02-c04-u02-read-degree-leading-term-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-bound-turning-points-by-degree-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-factor-to-find-zeros-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-sketch-polynomial-from-features-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-apply-intermediate-value-theorem-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U03:VAR-MTH-T02-C04-U03-t02-c04-u03-read-zero-multiplicity-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-long-divide-polynomial-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-synthetic-divide-linear-factor-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U04:VAR-MTH-T02-C04-U04-t02-c04-u04-reconstruct-dividend-from-division-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-evaluate-by-remainder-theorem-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-evaluate-by-remainder-theorem-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-evaluate-by-remainder-theorem-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-factor-theorem-test-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-factor-theorem-test-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-factor-theorem-test-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-rational-zero-candidates-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-rational-zero-candidates-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-rational-zero-candidates-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-find-polynomial-zeros-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-find-polynomial-zeros-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-find-polynomial-zeros-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-reconstruct-from-zeros-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-reconstruct-from-zeros-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U05:VAR-MTH-T02-C04-U05-t02-c04-u05-reconstruct-from-zeros-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-domain-rational-function-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-separate-hole-from-asymptote-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-horizontal-asymptote-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U06:VAR-MTH-T02-C04-U06-t02-c04-u06-arrow-notation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-invertible-polynomial-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-restrict-domain-for-polynomial-inverse-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-radical-function-domain-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U07:VAR-MTH-T02-C04-U07-t02-c04-u07-inverse-of-radical-function-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-direct-variation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-evaluate-inverse-variation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-calibrate-direct-variation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C04-U08:VAR-MTH-T02-C04-U08-t02-c04-u08-solve-joint-variation-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-exponential-functions-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-evaluate-natural-exponential-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-write-exponential-rule-from-data-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-continuous-compound-interest-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-01": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-02": {
+      "mathlive": "plain",
+      "plain": "plain"
+    },
+    "MTH-T02-C05-U01:VAR-MTH-T02-C05-U01-t02-c05-u01-compound-interest-model-03": {
+      "mathlive": "plain",
+      "plain": "plain"
+    }
+  }
+}
