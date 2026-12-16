@@ -668,6 +668,7 @@ export function useDrill({
   const timerStateRef = useRef<TelemetryTimerState>(createTelemetryTimerState());
   const [timerState, setTimerState] = useState<TelemetryTimerState>(() => timerStateRef.current);
   const [timerNow, setTimerNow] = useState<number>(() => Date.now());
+  const pausedBeforeTimerEditRef = useRef<boolean | null>(null);
   // Drill whose in-progress attempt time is mirrored to sessionStorage so a refresh can resume it.
   const timerDrillIdRef = useRef<string | null>(null);
   // Problems whose check or skip is on its way to the server. The server records the attempt time, so
@@ -728,7 +729,16 @@ export function useDrill({
     if (!currentDrill || !currentDrill.problems.length) return;
     if (timerStateRef.current.activeProblemId === activeProbId) return;
     const now = Date.now();
-    commitTimerState(setActiveProblem(timerStateRef.current, activeProbId, now), now);
+    let nextTimerState = setActiveProblem(timerStateRef.current, activeProbId, now);
+    if (pausedBeforeTimerEditRef.current !== null) {
+      const wasPaused = pausedBeforeTimerEditRef.current;
+      pausedBeforeTimerEditRef.current = null;
+      const nextProb = currentDrill.problems.find((p) => p.id === activeProbId);
+      if (!wasPaused && nextProb && !isLockedAfterCorrect(nextProb.state)) {
+        nextTimerState = resumeTimer(nextTimerState, now);
+      }
+    }
+    commitTimerState(nextTimerState, now);
   }, [currentDrill, activeProbId, commitTimerState]);
 
   // Keep the clock in step with the lock: a problem locked after a correct answer never counts again
@@ -790,7 +800,6 @@ export function useDrill({
   }, [isTimerRunning, activeProbId, persistTimerSnapshot]);
 
   const pausedBeforeVariantRef = useRef<boolean | null>(null);
-  const pausedBeforeTimerEditRef = useRef<boolean | null>(null);
   const handleToggleTimerPause = useCallback(() => {
     const now = Date.now();
     const next = timerStateRef.current.paused

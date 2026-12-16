@@ -601,6 +601,11 @@ async function main() {
     const similarBlock = similarStart >= 0 ? mathSrc.slice(Math.max(0, similarStart - 500), similarStart + 500) : "";
     assert.ok(similarStart >= 0 && !similarBlock.includes("onEditTimer"), "Similar timer does not enable editing");
     assert.doesNotMatch(englishSrc, /onEditTimer/);
+    const useDrillSrc = readFileSync("src/hooks/useDrill.ts", "utf8");
+    const timerSwitchBlock = useDrillSrc.slice(useDrillSrc.indexOf("if (pausedBeforeTimerEditRef.current !== null)"));
+    assert.match(timerSwitchBlock, /const wasPaused = pausedBeforeTimerEditRef\.current;\s*pausedBeforeTimerEditRef\.current = null;/);
+    assert.match(timerSwitchBlock, /const nextProb = currentDrill\.problems\.find\(\(p\) => p\.id === activeProbId\)/);
+    assert.match(timerSwitchBlock, /nextTimerState = resumeTimer\(nextTimerState, now\)/);
   }
 
   console.log("useDrill reveal, timer, and reset logic tests passed");

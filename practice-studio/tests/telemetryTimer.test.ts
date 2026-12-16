@@ -76,6 +76,17 @@ runCase("editable timer changes display without discarding recorded time", () =>
   assert(!setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000).ok, "Stopped problems reject edits");
 });
 
+runCase("editable timer floors sub-second recorded time for validation", () => {
+  const state = createTelemetryTimerState("Q01", true, false, 1_000);
+  const atDisplayedSecond = setQuestionDisplayMs(state, "Q01", 60_000, 60_500, 1_000);
+  assert(atDisplayedSecond.ok && atDisplayedSecond.state.problems.Q01.accumulatedMs === 0, "01:00 is accepted for 60.5 seconds recorded");
+  const belowDisplayedSecond = setQuestionDisplayMs(state, "Q01", 59_000, 60_500, 1_000);
+  assert(!belowDisplayedSecond.ok, "00:59 is rejected for 60.5 seconds recorded");
+  const extended = setQuestionDisplayMs(state, "Q01", 120_000, 60_500, 1_000);
+  assert(extended.ok && extended.state.problems.Q01.accumulatedMs === 59_500, "02:00 keeps the 59.5 second attempt delta");
+  assert(extended.ok && getProblemDisplayMs(60_500, extended.state, "Q01", 1_000) === 120_000, "02:00 displays exactly 120 seconds");
+});
+
 runCase("editable timer preserves pause and hidden state and keeps attempt cap", () => {
   const t0 = 1_000_000;
   const paused = pauseTimer(createTelemetryTimerState("Q01", true, false, t0), t0);

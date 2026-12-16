@@ -49,6 +49,20 @@ const editableHtml = renderToStaticMarkup(
 );
 assert.match(editableHtml, /aria-label="Edit question timer"/);
 assert.doesNotMatch(runningHtml, /Edit question timer/, "Locked/unsupported timer has no edit markup");
+const questionTimerSource = readFileSync("src/components/QuestionTimer.tsx", "utf8");
+assert.match(questionTimerSource, /const inputRef = useRef<HTMLInputElement>\(null\)/);
+assert.match(questionTimerSource, /ref=\{inputRef\}/);
+assert.match(questionTimerSource, /inputRef\.current\?\.focus\(\);\s*inputRef\.current\?\.select\(\);/);
+assert.match(questionTimerSource, /editOpenRef\.current\) onEditOpenChangeRef\.current\?\.\(false\)/);
+assert.match(questionTimerSource, /if \(editOpen && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
+assert.match(questionTimerSource, /parsedEdit\.ms < Math\.floor\(minimumMs \/ 1000\) \* 1000/);
+assert.match(questionTimerSource, /Math\.max\(0, parsedEdit\.ms - minimumMs\) > MAX_ATTEMPT_DURATION_MS/);
+assert.match(
+  renderToStaticMarkup(
+    <QuestionTimer questionMs={60_500} totalMs={60_500} onEditTimer={() => ({ ok: true })} minEditableMs={60_500} />
+  ),
+  /aria-label="Edit question timer"/
+);
 
 const withResetHtml = renderToStaticMarkup(
   <QuestionTimer

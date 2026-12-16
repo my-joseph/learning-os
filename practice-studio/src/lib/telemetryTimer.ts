@@ -349,7 +349,8 @@ export function setQuestionDisplayMs(
   const prev = state.problems[problemId];
   if (prev?.stopped) return { ok: false, error: "Locked question timers cannot be edited." };
   const recorded = normalizePositiveMs(recordedDurationMs);
-  if (targetTotalMs < recorded) {
+  const recordedFloorSecMs = Math.floor(recorded / 1000) * 1000;
+  if (targetTotalMs < recordedFloorSecMs) {
     return { ok: false, error: `Cannot edit below recorded time (${formatTimerClock(recorded)}).` };
   }
   const isRunning = state.activeProblemId === problemId && state.isDocumentVisible && !state.paused && !prev?.stopped;
@@ -360,7 +361,7 @@ export function setQuestionDisplayMs(
       problems: {
         ...state.problems,
         [problemId]: {
-          accumulatedMs: targetTotalMs - recorded,
+          accumulatedMs: Math.max(0, targetTotalMs - recorded),
           lastActiveStart: isRunning ? now : null,
           hintsRevealed: prev?.hintsRevealed ?? 0,
           ...(prev?.stopped ? { stopped: true } : {}),

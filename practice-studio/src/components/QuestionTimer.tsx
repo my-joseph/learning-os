@@ -1,7 +1,7 @@
 "use client";
 
 import { Numeral } from "@/components/ui/Numeral";
-import React, { useId, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { AlarmClock, Clock, Pause, Pencil, Play, TimerReset } from "lucide-react";
 import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS, parseTimerInput } from "@/lib/telemetryTimer";
@@ -48,19 +48,25 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   const [editOpen, setEditOpen] = useState(false);
   const [editValue, setEditValue] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const editOpenRef = useRef(editOpen);
+  const onEditOpenChangeRef = useRef(onEditOpenChange);
   const editInputId = useId();
   const editErrorId = useId();
   const editNoticeId = useId();
   const minimumMs = Math.max(0, minEditableMs);
   const parsedEdit = parseTimerInput(editValue);
   const editValidationError = parsedEdit.ok
-    ? parsedEdit.ms < minimumMs
+    ? parsedEdit.ms < Math.floor(minimumMs / 1000) * 1000
       ? `Cannot edit below recorded time (${formatTimerClock(minimumMs)}).`
       : null
     : parsedEdit.error;
   const effectiveEditError = editError || editValidationError;
-  const showCapNotice = parsedEdit.ok && !editValidationError && parsedEdit.ms - minimumMs > MAX_ATTEMPT_DURATION_MS;
-  const setOpen = (nextOpen: boolean) => {
+  const showCapNotice =
+    parsedEdit.ok &&
+    !editValidationError &&
+    Math.max(0, parsedEdit.ms - minimumMs) > MAX_ATTEMPT_DURATION_MS;
+  const setOpen = useCallback((nextOpen: boolean) => {
     setEditOpen(nextOpen);
     onEditOpenChange?.(nextOpen);
     if (nextOpen) {
@@ -69,7 +75,19 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
     } else {
       setEditError(null);
     }
-  };
+  }, [onEditOpenChange, questionMs]);
+  useEffect(() => {
+    editOpenRef.current = editOpen;
+  }, [editOpen]);
+  useEffect(() => {
+    onEditOpenChangeRef.current = onEditOpenChange;
+  }, [onEditOpenChange]);
+  useEffect(() => () => {
+    if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
+  }, []);
+  useEffect(() => {
+    if (editOpen && (!onEditTimer || editDisabled)) setOpen(false);
+  }, [editDisabled, editOpen, onEditTimer, setOpen]);
   const submitEdit = (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!parsedEdit.ok || editValidationError || editDisabled) {
@@ -188,10 +206,19 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
               </TooltipTrigger>
               <TooltipContent side="bottom">Edit this question&apos;s timer</TooltipContent>
             </Tooltip>
-            <PopoverContent align="end" className="w-72" onOpenAutoFocus={(event) => event.preventDefault()}>
+            <PopoverContent
+              align="end"
+              className="w-72"
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                inputRef.current?.focus();
+                inputRef.current?.select();
+              }}
+            >
               <form onSubmit={submitEdit} className="space-y-space-3">
                 <label htmlFor={editInputId} className="text-sm font-medium">Set question time (mm:ss or h:mm:ss)</label>
                 <Input
+                  ref={inputRef}
                   id={editInputId}
                   value={editValue}
                   onChange={(event) => { setEditValue(event.target.value); setEditError(null); }}
