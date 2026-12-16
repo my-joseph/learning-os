@@ -10,6 +10,7 @@ import {
   computeSolutionRevealTransition,
   computeTestRunTransition,
   executeSaveAndReveal,
+  isQuestionTimerEditBlocked,
   mergeRevealedPatchIntoDrill,
   normalizeLoadedDrillDoc,
 } from "../src/hooks/useDrill";
@@ -606,6 +607,48 @@ async function main() {
     assert.match(timerSwitchBlock, /const wasPaused = pausedBeforeTimerEditRef\.current;\s*pausedBeforeTimerEditRef\.current = null;/);
     assert.match(timerSwitchBlock, /const nextProb = currentDrill\.problems\.find\(\(p\) => p\.id === activeProbId\)/);
     assert.match(timerSwitchBlock, /nextTimerState = resumeTimer\(nextTimerState, now\)/);
+  }
+
+  // 11. Timer edits are blocked for the complete saving window, including the queue gap.
+  {
+    const unlocked = makeProblem("Q01");
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(["Q01"]), new Map()),
+      true,
+      "queue-gap timer save must block edits"
+    );
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(), new Map([["Q01", {}]])),
+      true,
+      "active in-flight attempt must block edits"
+    );
+
+    const locked = makeProblem("Q01", {
+      state: {
+        userInput: "4",
+        score: 1,
+        divergedStep: null,
+        mistakes: [],
+        attempts: [{ input: "4", ts: "2026-11-20T00:00:00Z", verdict: "correct" }],
+      },
+    });
+    assert.equal(
+      isQuestionTimerEditBlocked(locked, "Q01", new Set(), new Map()),
+      true,
+      "correctly answered problem must block edits"
+    );
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(["Q02"]), new Map([["Q02", {}]])),
+      false,
+      "unrelated in-flight problem must allow edits"
+    );
+
+    const useDrillSrc = readFileSync("src/hooks/useDrill.ts", "utf8");
+    assert.match(
+      useDrillSrc,
+      /isQuestionTimerEditBlocked\(prob, probId, timerInFlightRef\.current, inFlightAttemptRef\.current\)/,
+      "timer edit handler must delegate to the shared guard"
+    );
   }
 
   console.log("useDrill reveal, timer, and reset logic tests passed");

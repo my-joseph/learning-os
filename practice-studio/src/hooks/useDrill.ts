@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
+import { DrillDocument, Problem, CheckResult, ProblemState, TestRunReport, VariantSessionRecord } from "@/types/drill";
 import { getProblemCycles, readSavedPracticeDrill, sendPracticeActionDetailed, waitForPracticeAction, type PracticeAction } from "@/lib/practiceActions";
 import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS, getRevealTotalTimeoutMs, withDeadline } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
@@ -49,6 +49,20 @@ import { SkipOptions, StatusMessage, ViewMode } from "./types";
 import { useScreenWakeLock } from "./useScreenWakeLock";
 
 export type RevealPart = "steps" | "display" | "solution";
+
+export function isQuestionTimerEditBlocked(
+  prob: { state: ProblemState } | undefined,
+  probId: string,
+  timerInFlight: ReadonlySet<string>,
+  inFlightAttempts: ReadonlyMap<string, unknown>
+): boolean {
+  return (
+    !prob ||
+    isLockedAfterCorrect(prob.state) ||
+    timerInFlight.has(probId) ||
+    inFlightAttempts.has(probId)
+  );
+}
 
 /** Normalize a freshly loaded drill document with default problem state fields while preserving saved telemetry. */
 export function normalizeLoadedDrillDoc(doc: DrillDocument): DrillDocument {
@@ -850,7 +864,10 @@ export function useDrill({
     (probId: string, targetMs: number): { ok: true } | { ok: false; error: string } => {
       const doc = drillRef.current;
       const prob = doc?.problems.find((p) => p.id === probId);
-      if (!doc || !prob || isLockedAfterCorrect(prob.state) || inFlightAttemptRef.current.has(probId)) {
+      if (!doc || isQuestionTimerEditBlocked(prob, probId, timerInFlightRef.current, inFlightAttemptRef.current)) {
+        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+      }
+      if (!prob) {
         return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
       }
       const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
