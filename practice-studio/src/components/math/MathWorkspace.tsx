@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { AnimatePresence, m } from "motion/react";
 import { tabPanel } from "@/lib/motion";
 import { Problem, MistakeTag } from "@/types/drill";
-import { QuestionTimer } from "@/components/QuestionTimer";
+import { QuestionTimer, type EditTimerResult } from "@/components/QuestionTimer";
 import { ResultCardSecondaryAction } from "@/components/AnswerResultCard";
 import { ProblemNavFooter } from "@/components/workspace/ProblemNavFooter";
 import { ProblemSelfEval } from "@/components/workspace/ProblemSelfEval";
@@ -82,9 +82,10 @@ export interface MathWorkspaceProps {
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
   onResetTimer?: () => void;
-  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  onEditTimer?: (targetMs: number) => EditTimerResult | Promise<EditTimerResult>;
   minEditableMs?: number;
   editDisabled?: boolean;
+  isPersistedCorrection?: boolean;
   onEditOpenChange?: (open: boolean) => void;
   reviewSupplement?: React.ReactNode;
   isReviewSession?: boolean;
@@ -145,6 +146,7 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
   onEditTimer,
   minEditableMs,
   editDisabled,
+  isPersistedCorrection,
   onEditOpenChange,
   reviewSupplement,
   isReviewSession = false,
@@ -402,9 +404,10 @@ export const MathWorkspace: React.FC<MathWorkspaceProps> = ({
         isPaused={isTimerPaused}
         onTogglePause={onToggleTimerPause}
         onResetTimer={isLockedAfterCorrect(problem.state) ? undefined : onResetTimer}
-        onEditTimer={isLockedAfterCorrect(problem.state) ? undefined : onEditTimer}
+        onEditTimer={onEditTimer}
         minEditableMs={minEditableMs}
         editDisabled={editDisabled}
+        isPersistedCorrection={isPersistedCorrection}
         onEditOpenChange={onEditOpenChange}
       />
     </div>

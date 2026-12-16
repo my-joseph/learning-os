@@ -13,6 +13,7 @@ import { openedSimilarTokens } from "@/lib/similarTabs";
 import { generateVariantToken } from "@/lib/variants";
 import { AttemptRecord, ProblemState, VariantSessionRecord } from "@/types/drill";
 import type { NotionSyncRetry } from "@/lib/notionSyncRunner";
+import { hasPersistedTimerCycle } from "@/lib/telemetryTimer";
 
 /**
  * Learner progress is stored apart from drill content (mirrors progress_store.py):
@@ -25,6 +26,9 @@ export interface ProgressFile {
   updatedAt?: string;
   sessionSummary?: Record<string, unknown>;
   problems?: Record<string, unknown>;
+  syncedToNotionAt?: string;
+  notionPageId?: string | null;
+  syncedFingerprint?: string;
 }
 
 type DocLike = {
@@ -104,6 +108,67 @@ function withProgressWrite<T>(
   return withProgressWriteLock(progressFile(drillId), (tempDir) => {
     const file = progressFile(drillId);
     return update(readProgress(drillId), (data) => writeJsonAtomic(file, data, "", tempDir));
+  });
+}
+
+export type DurationMutationResult =
+  | { kind: "committed"; durationMs: number; cycleStartedAt: string | null; replayed?: boolean }
+  | { kind: "excluded" }
+  | { kind: "conflict" };
+
+/** Replace the current cycle's aggregate duration under the per-drill writer lock. */
+export function setProblemDuration(
+  drillId: string,
+  qid: string,
+  cycleStartedAt: string | null | undefined,
+  durationMs: number,
+  operationId: string,
+  unitCode?: string,
+): DurationMutationResult {
+  return withProgressWrite(drillId, (existing, write) => {
+    const previous = existing?.problems?.[qid] as ProblemState | undefined;
+    if (previous?.reviewBaseLevel !== undefined) return { kind: "excluded" };
+    if (!hasPersistedTimerCycle(previous)) return { kind: "conflict" };
+    if (cycleStartedAt === undefined || (previous?.cycleStartedAt ?? null) !== cycleStartedAt) return { kind: "conflict" };
+
+    const receipts = Array.isArray(previous?.durationEditReceipts)
+      ? previous.durationEditReceipts
+      : [];
+    const replay = receipts.find((entry) =>
+      entry && entry.cycleStartedAt === (cycleStartedAt ?? null) && entry.operationId === operationId
+    );
+    if (replay) {
+      return {
+        kind: "committed",
+        durationMs: replay.nextMs,
+        cycleStartedAt: replay.cycleStartedAt,
+        replayed: true,
+      };
+    }
+
+    const next = {
+      ...(previous ?? {}),
+      durationMs,
+      durationEditReceipts: [
+        ...receipts,
+        {
+          operationId,
+          cycleStartedAt: cycleStartedAt ?? null,
+          previousMs: typeof previous?.durationMs === "number" ? previous.durationMs : 0,
+          nextMs: durationMs,
+          editedAt: new Date().toISOString(),
+        },
+      ].slice(-16),
+    };
+    write({
+      ...(existing ?? {}),
+      drillId,
+      unitCode: existing?.unitCode ?? unitCode,
+      updatedAt: new Date().toISOString(),
+      sessionSummary: existing?.sessionSummary,
+      problems: { ...(existing?.problems ?? {}), [qid]: next },
+    });
+    return { kind: "committed", durationMs, cycleStartedAt: cycleStartedAt ?? null };
   });
 }
 
@@ -755,6 +820,7 @@ function mergedProgress(
     }
   }
   return {
+    ...(existing ?? {}),
     drillId,
     unitCode: doc.unitCode || existing?.unitCode,
     updatedAt: nowIso,
@@ -819,6 +885,7 @@ function mergedLearnerProgress(
     sessions.statusOverride = override;
   }
   return {
+    ...(existing ?? {}),
     drillId,
     unitCode: canonical.unitCode,
     updatedAt: new Date().toISOString(),

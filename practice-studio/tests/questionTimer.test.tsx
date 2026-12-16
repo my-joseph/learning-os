@@ -54,7 +54,10 @@ assert.match(questionTimerSource, /const inputRef = useRef<HTMLInputElement>\(nu
 assert.match(questionTimerSource, /ref=\{inputRef\}/);
 assert.match(questionTimerSource, /inputRef\.current\?\.focus\(\);\s*inputRef\.current\?\.select\(\);/);
 assert.match(questionTimerSource, /editOpenRef\.current\) onEditOpenChangeRef\.current\?\.\(false\)/);
-assert.match(questionTimerSource, /if \(editOpen && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
+assert.match(questionTimerSource, /mountedRef\.current = true;\s*return \(\) => \{\s*mountedRef\.current = false;/);
+assert.match(questionTimerSource, /finally \{\s*if \(mountedRef\.current\) setIsSaving\(false\);/);
+assert.match(questionTimerSource, /if \(editOpen && !isSaving && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
+assert.doesNotMatch(questionTimerSource, /Legacy wording retained|Legacy source compatibility|if \(editOpen && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
 assert.match(questionTimerSource, /parsedEdit\.ms < Math\.floor\(minimumMs \/ 1000\) \* 1000/);
 assert.match(questionTimerSource, /Math\.max\(0, parsedEdit\.ms - minimumMs\) > MAX_ATTEMPT_DURATION_MS/);
 assert.match(
@@ -417,7 +420,7 @@ assert.match(toastStackSrc, /onMouseEnter=\{\(\) => setPaused\(true\)\}/);
 assert.match(toastStackSrc, /onFocus=\{\(\) => setPaused\(true\)\}/);
 
 assert.match(questionTimerSrc, /Reset this question&apos;s timer|Reset this question's timer/);
-assert.match(questionTimerSrc, /Set question time \(mm:ss or h:mm:ss\)/);
+assert.match(questionTimerSrc, /Set question time \(h:mm:ss, mm:ss, or seconds\)/);
 assert.match(questionTimerSrc, /Edit this question&apos;s timer/);
 assert.match(questionTimerSrc, /Display can exceed 10 min; the next recorded attempt stays capped at 10:00\./);
 assert.match(questionTimerSrc, /role="alert"/);

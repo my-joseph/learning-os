@@ -595,8 +595,8 @@ async function main() {
     const reviewSrc = readFileSync("src/components/review/DailyReviewPage.tsx", "utf8");
     const mathSrc = readFileSync("src/components/math/MathWorkspace.tsx", "utf8");
     const englishSrc = readFileSync("src/components/english/PracticeQuestionTimer.tsx", "utf8");
-    assert.match(studioClientSrc, /editDisabled=\{inFlightTimerIds\.has\(prob\.id\)\}/);
-    assert.match(studioClientSrc, /isLockedAfterCorrect\(prob\.state\) \? undefined : \(targetMs\) => handleEditQuestionTimer/);
+    assert.match(studioClientSrc, /editDisabled=\{inFlightTimerIds\.has\(prob\.id\) \|\| inFlightAttemptProbIds\.has\(prob\.id\)\}/);
+    assert.match(studioClientSrc, /onEditTimer=\{\(targetMs\) => handleEditQuestionTimer\(prob\.id, targetMs\)\}/);
     assert.doesNotMatch(reviewSrc, /onEditTimer/);
     const similarStart = mathSrc.indexOf("isPaused={similarIsDone ? false : isSimilarPaused}");
     const similarBlock = similarStart >= 0 ? mathSrc.slice(Math.max(0, similarStart - 500), similarStart + 500) : "";
@@ -634,8 +634,8 @@ async function main() {
     });
     assert.equal(
       isQuestionTimerEditBlocked(locked, "Q01", new Set(), new Map()),
-      true,
-      "correctly answered problem must block edits"
+      false,
+      "correctly answered problem allows persisted manual correction"
     );
     assert.equal(
       isQuestionTimerEditBlocked(unlocked, "Q01", new Set(["Q02"]), new Map([["Q02", {}]])),

@@ -27,6 +27,8 @@ import {
   MAX_RESTORED_OFFSET_MS,
   MAX_EDIT_TIMER_MS,
   parseTimerInput,
+  reconcileServerDurationMs,
+  hasPersistedTimerCycle,
   setQuestionDisplayMs,
 } from "../src/lib/telemetryTimer";
 
@@ -57,6 +59,36 @@ runCase("editable timer parser accepts bounded ASCII clock formats", () => {
   }
 });
 
+runCase("editable timer parser accepts whole seconds and rejects unsafe values", () => {
+  for (const [raw, ms] of [["0", 0], ["45", 45_000], ["120", 120_000], ["86400", 86_400_000]] as const) {
+    const result = parseTimerInput(raw);
+    assert(result.ok && result.ms === ms, `Expected ${raw} to parse as ${ms}`);
+  }
+  for (const raw of ["-5", "1.5", "86401"]) assert(!parseTimerInput(raw).ok, `${raw} must reject`);
+});
+
+runCase("persisted timer cycle detection accepts cycle, zero duration, and attempts", () => {
+  assert(hasPersistedTimerCycle({ cycleStartedAt: "2026-01-01T00:00:00Z" }), "cycle is persisted evidence");
+  assert(hasPersistedTimerCycle({ durationMs: 0 }), "zero duration is persisted evidence");
+  assert(hasPersistedTimerCycle({ attempts: [{ verdict: "correct" }] }), "attempts are persisted evidence");
+  assert(!hasPersistedTimerCycle({}), "empty state has no persisted timer cycle");
+});
+
+runCase("server duration reconciliation resets display state and preserves lock/hints", () => {
+  const state = createTelemetryTimerState("Q01", true, false, 100);
+  state.problems.Q01 = { accumulatedMs: 4_000, lastActiveStart: 50, displayOffsetMs: 99, hintsRevealed: 3 };
+  const active = reconcileServerDurationMs(state, "Q01", 1_800_000, 200);
+  assert(active.problems.Q01.accumulatedMs === 0 && active.problems.Q01.lastActiveStart === 200, "active timer restarts");
+  assert(active.problems.Q01.displayOffsetMs === undefined && active.problems.Q01.hintsRevealed === 3, "display offset clears and hints remain");
+  const stopped = reconcileServerDurationMs({ ...state, problems: { Q01: { ...state.problems.Q01, stopped: true } } }, "Q01", 45_000, 300);
+  assert(stopped.problems.Q01.stopped === true && stopped.problems.Q01.lastActiveStart === null, "locked timer stays stopped");
+
+  const pausedStopped = pauseTimer({ ...state, problems: { Q01: { ...state.problems.Q01, stopped: true, lastActiveStart: null } } }, 350);
+  const resumedStopped = resumeTimer(pausedStopped, 400);
+  assert(resumedStopped.paused === false, "closing a locked problem edit popover unpauses the session");
+  assert(resumedStopped.problems.Q01.stopped === true && resumedStopped.problems.Q01.lastActiveStart === null, "unpausing keeps locked problem stopped");
+});
+
 runCase("editable timer parser rejects malformed and oversized input", () => {
   for (const raw of ["", "-1:00", "+1:00", "1.5:00", "5:60", "1:60:00", "24:00:01", "1:2:3:4", "05:3", "١:٠٠", "NaN", "Infinity"]) {
     assert(!parseTimerInput(raw).ok, `Expected ${JSON.stringify(raw)} to reject`);
@@ -73,7 +105,8 @@ runCase("editable timer changes display without discarding recorded time", () =>
   assert(edited.ok && edited.state.problems.Q01.accumulatedMs === 10_000, "Target total becomes recorded baseline plus attempt time");
   assert(edited.ok && edited.state.problems.Q01.displayOffsetMs === undefined, "Editing clears display offset");
   assert(edited.ok && edited.state.problems.Q01.hintsRevealed === 2, "Editing preserves hints");
-  assert(!setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000).ok, "Stopped problems reject edits");
+  const stoppedEdit = setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000);
+  assert(stoppedEdit.ok && stoppedEdit.state.problems.Q01.stopped === true, "Locked problems allow manual edits while staying stopped");
 });
 
 runCase("editable timer floors sub-second recorded time for validation", () => {

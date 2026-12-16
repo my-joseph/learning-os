@@ -79,6 +79,35 @@ def test_flags_quality_patterns_and_reports_level_metrics(tmp_path, monkeypatch)
     assert format_report(report).count("powers@L1 — 2 expected trap(s)") == 1
 
 
+def test_quality_accepts_bounded_manual_durations_and_excludes_invalid_values(tmp_path, monkeypatch):
+    monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "progress"))
+    unit = "MTH-T02-C01-U01"
+    _write(
+        tmp_path / f"math_engine/reasoning_vault/{unit}.json",
+        {"unitCode": unit, "archetypes": [{"archetypeKey": "powers", "unitCode": unit, "level": 1}]},
+    )
+    _write(
+        tmp_path / f"drills/data/{unit}/DRL-MTH-T02-C01-U01-01.json",
+        {
+            "drillId": "DRL-MTH-T02-C01-U01-01",
+            "unitCode": unit,
+            "problems": [{"id": f"Q{i}", "level": 1, "archetypeKey": "powers"} for i in range(1, 9)],
+        },
+    )
+    values = [1_800_000, 86_400_000, -1, True, "120", float("nan"), float("inf"), 0]
+    _write(
+        tmp_path / "progress/DRL-MTH-T02-C01-U01-01.json",
+        {
+            "drillId": "DRL-MTH-T02-C01-U01-01",
+            "problems": {
+                f"Q{i}": {"attempts": [{"verdict": "correct"}], "durationMs": v} for i, v in enumerate(values, 1)
+            },
+        },
+    )
+    report = build_report(unit, repo_root=str(tmp_path))
+    assert report["archetypes"]["powers"]["timeMsMean"] == (1_800_000 + 86_400_000) / 3
+
+
 def test_quarantined_variants_do_not_raise_similar_never_opened(tmp_path, monkeypatch):
     monkeypatch.setenv("PROGRESS_DIR", str(tmp_path / "empty-progress"))
     unit = "MTH-T02-C01-U01"
