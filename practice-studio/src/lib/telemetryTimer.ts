@@ -307,13 +307,68 @@ export interface TimerSnapshot {
 export const TIMER_SNAPSHOT_MAX_AGE_MS = 3_600_000;
 
 /** Longest elapsed time a snapshot may restore, so a corrupt value cannot show an absurd clock. */
-const MAX_RESTORED_MS = 24 * 3_600_000;
+export const MAX_RESTORED_MS = 24 * 3_600_000;
+export const MAX_EDIT_TIMER_MS = MAX_RESTORED_MS;
 
 /** Longest display offset a snapshot may restore: 1 year in ms. */
 export const MAX_RESTORED_OFFSET_MS = 31_536_000_000;
 
 function normalizePositiveMs(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export function parseTimerInput(raw: string): { ok: true; ms: number } | { ok: false; error: string } {
+  const value = raw.replace(/^ +| +$/g, "");
+  if (!value) return { ok: false, error: "Enter a time as mm:ss or h:mm:ss." };
+  const parts = value.split(":");
+  const isMinutes = parts.length === 2 && /^\d+$/.test(parts[0]) && /^\d{2}$/.test(parts[1]);
+  const isHours = parts.length === 3 && /^\d+$/.test(parts[0]) && /^\d{2}$/.test(parts[1]) && /^\d{2}$/.test(parts[2]);
+  if (!isMinutes && !isHours) return { ok: false, error: "Use mm:ss or h:mm:ss with two-digit seconds." };
+  const seconds = Number(parts[parts.length - 1]);
+  const minutes = Number(parts[parts.length - 2]);
+  const hours = isHours ? Number(parts[0]) : 0;
+  if (seconds >= 60) return { ok: false, error: "Seconds must be between 00 and 59." };
+  if (minutes >= 60 && isHours) return { ok: false, error: "Minutes must be between 00 and 59." };
+  const ms = ((hours * 60 + (isHours ? minutes : Number(parts[0]))) * 60 + seconds) * 1000;
+  if (!Number.isSafeInteger(ms) || ms > MAX_EDIT_TIMER_MS) {
+    return { ok: false, error: "Time must be no more than 24:00:00." };
+  }
+  return { ok: true, ms };
+}
+
+export function setQuestionDisplayMs(
+  state: TelemetryTimerState,
+  problemId: string,
+  targetTotalMs: number,
+  recordedDurationMs?: number | null,
+  now: number = Date.now()
+): { ok: true; state: TelemetryTimerState } | { ok: false; error: string } {
+  if (!Number.isFinite(targetTotalMs) || !Number.isInteger(targetTotalMs) || targetTotalMs < 0 || targetTotalMs > MAX_EDIT_TIMER_MS) {
+    return { ok: false, error: "Time must be a non-negative whole number no more than 24:00:00." };
+  }
+  const prev = state.problems[problemId];
+  if (prev?.stopped) return { ok: false, error: "Locked question timers cannot be edited." };
+  const recorded = normalizePositiveMs(recordedDurationMs);
+  const recordedFloorSecMs = Math.floor(recorded / 1000) * 1000;
+  if (targetTotalMs < recordedFloorSecMs) {
+    return { ok: false, error: `Cannot edit below recorded time (${formatTimerClock(recorded)}).` };
+  }
+  const isRunning = state.activeProblemId === problemId && state.isDocumentVisible && !state.paused && !prev?.stopped;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      problems: {
+        ...state.problems,
+        [problemId]: {
+          accumulatedMs: Math.max(0, targetTotalMs - recorded),
+          lastActiveStart: isRunning ? now : null,
+          hintsRevealed: prev?.hintsRevealed ?? 0,
+          ...(prev?.stopped ? { stopped: true } : {}),
+        },
+      },
+    },
+  };
 }
 
 function normalizeRestoredOffsetMs(value: unknown): number {

@@ -10,6 +10,7 @@ import {
   computeSolutionRevealTransition,
   computeTestRunTransition,
   executeSaveAndReveal,
+  isQuestionTimerEditBlocked,
   mergeRevealedPatchIntoDrill,
   normalizeLoadedDrillDoc,
 } from "../src/hooks/useDrill";
@@ -20,6 +21,7 @@ import {
   pauseTimer,
   recordHint,
   setActiveProblem,
+  setQuestionDisplayMs,
 } from "../src/lib/telemetryTimer";
 import type { DrillDocument, Problem } from "../src/types/drill";
 
@@ -568,6 +570,85 @@ async function main() {
         "triggerAutoSave must never be called inside a setState updater"
       );
     }
+  }
+
+  // 10. Editing the active timer is telemetry-only and is unavailable outside main questions.
+  {
+    const doc = makeDrillDoc([makeProblem("Q01", {
+      state: {
+        userInput: "4",
+        score: 0.5,
+        divergedStep: null,
+        mistakes: ["sign-error"],
+        hintsRevealed: 2,
+        durationMs: 30_000,
+        attempts: [{ input: "4", ts: "2026-11-20T00:00:00Z", verdict: "correct" }],
+        reviews: [{ at: "2026-11-20T00:00:00Z", attempt: 1, verdict: "pass" }],
+      },
+    })]);
+    const before = structuredClone(doc);
+    const edited = setQuestionDisplayMs(createTelemetryTimerState("Q01", true, false, 1_000), "Q01", 90_000, 30_000, 1_000);
+    assert.ok(edited.ok);
+    assert.deepEqual(doc, before, "Timer editing does not mutate score, attempts, hints, or review data");
+
+    const studioClientSrc = readFileSync("src/components/shell/StudioClient.tsx", "utf8");
+    const reviewSrc = readFileSync("src/components/review/DailyReviewPage.tsx", "utf8");
+    const mathSrc = readFileSync("src/components/math/MathWorkspace.tsx", "utf8");
+    const englishSrc = readFileSync("src/components/english/PracticeQuestionTimer.tsx", "utf8");
+    assert.match(studioClientSrc, /editDisabled=\{inFlightTimerIds\.has\(prob\.id\)\}/);
+    assert.match(studioClientSrc, /isLockedAfterCorrect\(prob\.state\) \? undefined : \(targetMs\) => handleEditQuestionTimer/);
+    assert.doesNotMatch(reviewSrc, /onEditTimer/);
+    const similarStart = mathSrc.indexOf("isPaused={similarIsDone ? false : isSimilarPaused}");
+    const similarBlock = similarStart >= 0 ? mathSrc.slice(Math.max(0, similarStart - 500), similarStart + 500) : "";
+    assert.ok(similarStart >= 0 && !similarBlock.includes("onEditTimer"), "Similar timer does not enable editing");
+    assert.doesNotMatch(englishSrc, /onEditTimer/);
+    const useDrillSrc = readFileSync("src/hooks/useDrill.ts", "utf8");
+    const timerSwitchBlock = useDrillSrc.slice(useDrillSrc.indexOf("if (pausedBeforeTimerEditRef.current !== null)"));
+    assert.match(timerSwitchBlock, /const wasPaused = pausedBeforeTimerEditRef\.current;\s*pausedBeforeTimerEditRef\.current = null;/);
+    assert.match(timerSwitchBlock, /const nextProb = currentDrill\.problems\.find\(\(p\) => p\.id === activeProbId\)/);
+    assert.match(timerSwitchBlock, /nextTimerState = resumeTimer\(nextTimerState, now\)/);
+  }
+
+  // 11. Timer edits are blocked for the complete saving window, including the queue gap.
+  {
+    const unlocked = makeProblem("Q01");
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(["Q01"]), new Map()),
+      true,
+      "queue-gap timer save must block edits"
+    );
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(), new Map([["Q01", {}]])),
+      true,
+      "active in-flight attempt must block edits"
+    );
+
+    const locked = makeProblem("Q01", {
+      state: {
+        userInput: "4",
+        score: 1,
+        divergedStep: null,
+        mistakes: [],
+        attempts: [{ input: "4", ts: "2026-11-20T00:00:00Z", verdict: "correct" }],
+      },
+    });
+    assert.equal(
+      isQuestionTimerEditBlocked(locked, "Q01", new Set(), new Map()),
+      true,
+      "correctly answered problem must block edits"
+    );
+    assert.equal(
+      isQuestionTimerEditBlocked(unlocked, "Q01", new Set(["Q02"]), new Map([["Q02", {}]])),
+      false,
+      "unrelated in-flight problem must allow edits"
+    );
+
+    const useDrillSrc = readFileSync("src/hooks/useDrill.ts", "utf8");
+    assert.match(
+      useDrillSrc,
+      /isQuestionTimerEditBlocked\(prob, probId, timerInFlightRef\.current, inFlightAttemptRef\.current\)/,
+      "timer edit handler must delegate to the shared guard"
+    );
   }
 
   console.log("useDrill reveal, timer, and reset logic tests passed");

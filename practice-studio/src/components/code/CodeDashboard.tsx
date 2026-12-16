@@ -108,6 +108,10 @@ export interface CodeDashboardProps {
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
   onResetTimer?: () => void;
+  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  minEditableMs?: number;
+  editDisabled?: boolean;
+  onEditOpenChange?: (open: boolean) => void;
   openInDrillHref?: string;
   reviewSupplement?: React.ReactNode;
   isReviewSession?: boolean;
@@ -175,6 +179,10 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   isTimerPaused = false,
   onToggleTimerPause,
   onResetTimer,
+  onEditTimer,
+  minEditableMs,
+  editDisabled,
+  onEditOpenChange,
   openInDrillHref,
   reviewSupplement,
   isReviewSession = false,
@@ -624,6 +632,10 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
               isPaused={isTimerPaused}
               onTogglePause={onToggleTimerPause}
               onResetTimer={isLockedAfterCorrect(problem.state) ? undefined : onResetTimer}
+              onEditTimer={isLockedAfterCorrect(problem.state) ? undefined : onEditTimer}
+              minEditableMs={minEditableMs}
+              editDisabled={editDisabled}
+              onEditOpenChange={onEditOpenChange}
             />
           </div>
 

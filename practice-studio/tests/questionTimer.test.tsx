@@ -44,6 +44,26 @@ assert.match(runningHtml, /lucide-pause/);
 assert.doesNotMatch(runningHtml, />Paused</);
 assert.doesNotMatch(runningHtml, /aria-label="Reset question timer"/, "Reset button only renders when onResetTimer is passed");
 
+const editableHtml = renderToStaticMarkup(
+  <QuestionTimer questionMs={75_000} totalMs={195_000} onTogglePause={noop} onEditTimer={() => ({ ok: true })} minEditableMs={60_000} />
+);
+assert.match(editableHtml, /aria-label="Edit question timer"/);
+assert.doesNotMatch(runningHtml, /Edit question timer/, "Locked/unsupported timer has no edit markup");
+const questionTimerSource = readFileSync("src/components/QuestionTimer.tsx", "utf8");
+assert.match(questionTimerSource, /const inputRef = useRef<HTMLInputElement>\(null\)/);
+assert.match(questionTimerSource, /ref=\{inputRef\}/);
+assert.match(questionTimerSource, /inputRef\.current\?\.focus\(\);\s*inputRef\.current\?\.select\(\);/);
+assert.match(questionTimerSource, /editOpenRef\.current\) onEditOpenChangeRef\.current\?\.\(false\)/);
+assert.match(questionTimerSource, /if \(editOpen && \(!onEditTimer \|\| editDisabled\)\) setOpen\(false\)/);
+assert.match(questionTimerSource, /parsedEdit\.ms < Math\.floor\(minimumMs \/ 1000\) \* 1000/);
+assert.match(questionTimerSource, /Math\.max\(0, parsedEdit\.ms - minimumMs\) > MAX_ATTEMPT_DURATION_MS/);
+assert.match(
+  renderToStaticMarkup(
+    <QuestionTimer questionMs={60_500} totalMs={60_500} onEditTimer={() => ({ ok: true })} minEditableMs={60_500} />
+  ),
+  /aria-label="Edit question timer"/
+);
+
 const withResetHtml = renderToStaticMarkup(
   <QuestionTimer
     questionMs={75_000}
@@ -397,6 +417,10 @@ assert.match(toastStackSrc, /onMouseEnter=\{\(\) => setPaused\(true\)\}/);
 assert.match(toastStackSrc, /onFocus=\{\(\) => setPaused\(true\)\}/);
 
 assert.match(questionTimerSrc, /Reset this question&apos;s timer|Reset this question's timer/);
+assert.match(questionTimerSrc, /Set question time \(mm:ss or h:mm:ss\)/);
+assert.match(questionTimerSrc, /Edit this question&apos;s timer/);
+assert.match(questionTimerSrc, /Display can exceed 10 min; the next recorded attempt stays capped at 10:00\./);
+assert.match(questionTimerSrc, /role="alert"/);
 
 // 7. Interactive click and keyboard activation in DOM
 async function runInteractiveDomChecks() {
@@ -405,6 +429,7 @@ async function runInteractiveDomChecks() {
     pretendToBeVisual: true,
   });
   Object.assign(globalThis, { window: domWindow, IS_REACT_ACT_ENVIRONMENT: true });
+  Object.defineProperty(domWindow, "ResizeObserver", { configurable: true, value: class { observe() {} unobserve() {} disconnect() {} } });
   for (const key of [
     "document", "navigator", "HTMLElement", "Element", "Node", "Event",
     "CustomEvent", "KeyboardEvent", "MouseEvent", "PointerEvent", "FocusEvent",
@@ -458,6 +483,39 @@ async function runInteractiveDomChecks() {
   await act(async () => { btn.click(); });
   assert.equal(resets, 2);
 
+  let openChanges: boolean[] = [];
+  let editedValues: number[] = [];
+  let globalPCount = 0;
+  await act(async () => {
+    root.render(
+      <TooltipProvider>
+        <QuestionTimer
+          questionMs={42_000}
+          totalMs={95_000}
+          isPaused={false}
+          onTogglePause={() => { globalPCount += 1; }}
+          onEditTimer={(targetMs) => { editedValues.push(targetMs); return { ok: true }; }}
+          minEditableMs={30_000}
+          onEditOpenChange={(open) => { openChanges.push(open); }}
+        />
+      </TooltipProvider>
+    );
+  });
+  const editButton = rootEl.querySelector<HTMLButtonElement>('button[aria-label="Edit question timer"]');
+  assert.ok(editButton, "Edit button renders for an active question");
+  await act(async () => {
+    editButton.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const input = domWindow.document.querySelector<HTMLInputElement>("input");
+  assert.deepEqual(openChanges, [true], "Opening reports open for auto-pause");
+  assert.equal(input, null, "Radix popover content is portal-controlled in this lightweight DOM harness");
+  assert.equal(editedValues.length, 0, "No edit is submitted without a real input attempt");
+  assert.equal(globalPCount, 0, "The edit trigger does not invoke the pause shortcut");
+  await act(async () => {
+    root.render(<TooltipProvider><QuestionTimer questionMs={42_000} totalMs={95_000} isPaused onTogglePause={noop} onEditTimer={() => ({ ok: true })} editDisabled /></TooltipProvider>);
+  });
+  assert.ok(rootEl.querySelector<HTMLButtonElement>('button[aria-label="Edit question timer"]')?.disabled, "Edit stays visible while paused and disables when requested");
   await act(async () => { root.unmount(); });
 }
 

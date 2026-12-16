@@ -25,6 +25,9 @@ import {
   formatTimerClock,
   MAX_ATTEMPT_DURATION_MS,
   MAX_RESTORED_OFFSET_MS,
+  MAX_EDIT_TIMER_MS,
+  parseTimerInput,
+  setQuestionDisplayMs,
 } from "../src/lib/telemetryTimer";
 
 function assert(condition: boolean, msg: string) {
@@ -46,6 +49,55 @@ function runCase(name: string, fn: () => void) {
     process.exit(1);
   }
 }
+
+runCase("editable timer parser accepts bounded ASCII clock formats", () => {
+  for (const [raw, ms] of [["00:00", 0], ["05:30", 330_000], ["1:05:09", 3_909_000], ["24:00:00", MAX_EDIT_TIMER_MS], [" 05:30 ", 330_000]] as const) {
+    const result = parseTimerInput(raw);
+    assert(result.ok && result.ms === ms, `Expected ${raw} to parse`);
+  }
+});
+
+runCase("editable timer parser rejects malformed and oversized input", () => {
+  for (const raw of ["", "-1:00", "+1:00", "1.5:00", "5:60", "1:60:00", "24:00:01", "1:2:3:4", "05:3", "١:٠٠", "NaN", "Infinity"]) {
+    assert(!parseTimerInput(raw).ok, `Expected ${JSON.stringify(raw)} to reject`);
+  }
+});
+
+runCase("editable timer changes display without discarding recorded time", () => {
+  const t0 = 1_000_000;
+  let state = createTelemetryTimerState("Q01", true, false, t0);
+  state = { ...state, problems: { Q01: { accumulatedMs: 2_000, lastActiveStart: null, hintsRevealed: 2 } } };
+  const rejected = setQuestionDisplayMs(state, "Q01", 1_000, 2_000, t0);
+  assert(!rejected.ok && rejected.error === "Cannot edit below recorded time (00:02).", "T<R has a clear error");
+  const edited = setQuestionDisplayMs(state, "Q01", 12_000, 2_000, t0);
+  assert(edited.ok && edited.state.problems.Q01.accumulatedMs === 10_000, "Target total becomes recorded baseline plus attempt time");
+  assert(edited.ok && edited.state.problems.Q01.displayOffsetMs === undefined, "Editing clears display offset");
+  assert(edited.ok && edited.state.problems.Q01.hintsRevealed === 2, "Editing preserves hints");
+  assert(!setQuestionDisplayMs(stopProblemTimer(state, "Q01"), "Q01", 12_000, 2_000).ok, "Stopped problems reject edits");
+});
+
+runCase("editable timer floors sub-second recorded time for validation", () => {
+  const state = createTelemetryTimerState("Q01", true, false, 1_000);
+  const atDisplayedSecond = setQuestionDisplayMs(state, "Q01", 60_000, 60_500, 1_000);
+  assert(atDisplayedSecond.ok && atDisplayedSecond.state.problems.Q01.accumulatedMs === 0, "01:00 is accepted for 60.5 seconds recorded");
+  const belowDisplayedSecond = setQuestionDisplayMs(state, "Q01", 59_000, 60_500, 1_000);
+  assert(!belowDisplayedSecond.ok, "00:59 is rejected for 60.5 seconds recorded");
+  const extended = setQuestionDisplayMs(state, "Q01", 120_000, 60_500, 1_000);
+  assert(extended.ok && extended.state.problems.Q01.accumulatedMs === 59_500, "02:00 keeps the 59.5 second attempt delta");
+  assert(extended.ok && getProblemDisplayMs(60_500, extended.state, "Q01", 1_000) === 120_000, "02:00 displays exactly 120 seconds");
+});
+
+runCase("editable timer preserves pause and hidden state and keeps attempt cap", () => {
+  const t0 = 1_000_000;
+  const paused = pauseTimer(createTelemetryTimerState("Q01", true, false, t0), t0);
+  const edited = setQuestionDisplayMs(paused, "Q01", 900_000, 0, t0);
+  assert(edited.ok && edited.state.problems.Q01.lastActiveStart === null, "Paused edit stays paused");
+  const hidden = setVisibility(createTelemetryTimerState("Q01", true, false, t0), false, t0);
+  const hiddenEdit = setQuestionDisplayMs(hidden, "Q01", 900_000, 0, t0);
+  assert(hiddenEdit.ok && hiddenEdit.state.problems.Q01.lastActiveStart === null, "Hidden edit stays stopped");
+  assert(edited.ok && getAttemptElapsedMs(edited.state, "Q01", t0 + 2_000) === MAX_ATTEMPT_DURATION_MS, "Attempt remains capped");
+  assert(edited.ok && consumeAttempt(edited.state, "Q01", t0 + 2_000).durationMs === MAX_ATTEMPT_DURATION_MS, "Consumed attempt remains capped");
+});
 
 // Case 1: Normal — Card active and visible for 2000 ms
 runCase("Normal: counts active visible elapsed time accurately", () => {

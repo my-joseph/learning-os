@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { DrillDocument, Problem, CheckResult, TestRunReport, VariantSessionRecord } from "@/types/drill";
+import { DrillDocument, Problem, CheckResult, ProblemState, TestRunReport, VariantSessionRecord } from "@/types/drill";
 import { getProblemCycles, readSavedPracticeDrill, sendPracticeActionDetailed, waitForPracticeAction, type PracticeAction } from "@/lib/practiceActions";
 import { fetchRevealJson, needsPracticeRecovery, REVEAL_TIMEOUT_MS, getRevealTotalTimeoutMs, withDeadline } from "@/lib/revealClient";
 import { plainTitle } from "@/lib/titleText";
@@ -34,6 +34,7 @@ import {
   consumeAttempt,
   resetProblemTimer,
   resetQuestionTimer,
+  setQuestionDisplayMs,
   setProblemLocked,
   stopProblemTimer,
   getAttemptElapsedMs,
@@ -48,6 +49,20 @@ import { SkipOptions, StatusMessage, ViewMode } from "./types";
 import { useScreenWakeLock } from "./useScreenWakeLock";
 
 export type RevealPart = "steps" | "display" | "solution";
+
+export function isQuestionTimerEditBlocked(
+  prob: { state: ProblemState } | undefined,
+  probId: string,
+  timerInFlight: ReadonlySet<string>,
+  inFlightAttempts: ReadonlyMap<string, unknown>
+): boolean {
+  return (
+    !prob ||
+    isLockedAfterCorrect(prob.state) ||
+    timerInFlight.has(probId) ||
+    inFlightAttempts.has(probId)
+  );
+}
 
 /** Normalize a freshly loaded drill document with default problem state fields while preserving saved telemetry. */
 export function normalizeLoadedDrillDoc(doc: DrillDocument): DrillDocument {
@@ -667,12 +682,14 @@ export function useDrill({
   const timerStateRef = useRef<TelemetryTimerState>(createTelemetryTimerState());
   const [timerState, setTimerState] = useState<TelemetryTimerState>(() => timerStateRef.current);
   const [timerNow, setTimerNow] = useState<number>(() => Date.now());
+  const pausedBeforeTimerEditRef = useRef<boolean | null>(null);
   // Drill whose in-progress attempt time is mirrored to sessionStorage so a refresh can resume it.
   const timerDrillIdRef = useRef<string | null>(null);
   // Problems whose check or skip is on its way to the server. The server records the attempt time, so
   // a refresh in that window must not also restore it (it would count twice). Dropped from the stored
   // snapshot while in flight; if the request fails the in-memory time is written back.
   const timerInFlightRef = useRef<Set<string>>(new Set());
+  const [inFlightTimerIds, setInFlightTimerIds] = useState<Set<string>>(new Set());
   const inFlightAttemptRef = useRef<Map<string, { sentDurationMs: number; resetDuringFlight: boolean }>>(new Map());
   const getInFlightResetOffsets = useCallback((): Record<string, number> => {
     const offsets: Record<string, number> = {};
@@ -701,6 +718,7 @@ export function useDrill({
     (probId: string, inFlight: boolean) => {
       if (inFlight) timerInFlightRef.current.add(probId);
       else timerInFlightRef.current.delete(probId);
+      setInFlightTimerIds(new Set(timerInFlightRef.current));
       persistTimerSnapshot(timerStateRef.current, Date.now());
     },
     [persistTimerSnapshot]
@@ -725,7 +743,16 @@ export function useDrill({
     if (!currentDrill || !currentDrill.problems.length) return;
     if (timerStateRef.current.activeProblemId === activeProbId) return;
     const now = Date.now();
-    commitTimerState(setActiveProblem(timerStateRef.current, activeProbId, now), now);
+    let nextTimerState = setActiveProblem(timerStateRef.current, activeProbId, now);
+    if (pausedBeforeTimerEditRef.current !== null) {
+      const wasPaused = pausedBeforeTimerEditRef.current;
+      pausedBeforeTimerEditRef.current = null;
+      const nextProb = currentDrill.problems.find((p) => p.id === activeProbId);
+      if (!wasPaused && nextProb && !isLockedAfterCorrect(nextProb.state)) {
+        nextTimerState = resumeTimer(nextTimerState, now);
+      }
+    }
+    commitTimerState(nextTimerState, now);
   }, [currentDrill, activeProbId, commitTimerState]);
 
   // Keep the clock in step with the lock: a problem locked after a correct answer never counts again
@@ -809,6 +836,44 @@ export function useDrill({
         resetQuestionTimer(timerStateRef.current, probId, prob.state.durationMs, now),
         now
       );
+    },
+    [commitTimerState]
+  );
+
+  const handleTimerEditOpenChange = useCallback((open: boolean) => {
+    const now = Date.now();
+    if (open) {
+      if (pausedBeforeTimerEditRef.current === null) {
+        pausedBeforeTimerEditRef.current = timerStateRef.current.paused;
+      }
+      if (!timerStateRef.current.paused) commitTimerState(pauseTimer(timerStateRef.current, now), now);
+      return;
+    }
+    if (pausedBeforeTimerEditRef.current !== null) {
+      const wasPaused = pausedBeforeTimerEditRef.current;
+      pausedBeforeTimerEditRef.current = null;
+      const activeId = timerStateRef.current.activeProblemId;
+      const activeProblem = drillRef.current?.problems.find((p) => p.id === activeId);
+      if (!wasPaused && timerStateRef.current.paused && activeProblem && !isLockedAfterCorrect(activeProblem.state)) {
+        commitTimerState(resumeTimer(timerStateRef.current, now), now);
+      }
+    }
+  }, [commitTimerState]);
+
+  const handleEditQuestionTimer = useCallback(
+    (probId: string, targetMs: number): { ok: true } | { ok: false; error: string } => {
+      const doc = drillRef.current;
+      const prob = doc?.problems.find((p) => p.id === probId);
+      if (!doc || isQuestionTimerEditBlocked(prob, probId, timerInFlightRef.current, inFlightAttemptRef.current)) {
+        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+      }
+      if (!prob) {
+        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+      }
+      const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
+      if (!result.ok) return result;
+      commitTimerState(result.state);
+      return { ok: true };
     },
     [commitTimerState]
   );
@@ -1004,6 +1069,9 @@ export function useDrill({
         const isVisible = typeof document !== "undefined" ? !document.hidden : true;
         timerDrillIdRef.current = normalizedDoc.drillId;
         inFlightAttemptRef.current.clear();
+        timerInFlightRef.current.clear();
+        setInFlightTimerIds(new Set());
+        pausedBeforeTimerEditRef.current = null;
         const lockedIds = normalizedDoc.problems
           .filter((p) => isLockedAfterCorrect(p.state))
           .map((p) => p.id);
@@ -1622,6 +1690,9 @@ export function useDrill({
     timerNow,
     handleToggleTimerPause,
     handleResetQuestionTimer,
+    handleEditQuestionTimer,
+    handleTimerEditOpenChange,
+    inFlightTimerIds,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,

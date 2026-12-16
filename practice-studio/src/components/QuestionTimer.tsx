@@ -1,11 +1,13 @@
 "use client";
 
 import { Numeral } from "@/components/ui/Numeral";
-import React from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { AlarmClock, Clock, Pause, Play, TimerReset } from "lucide-react";
-import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS } from "@/lib/telemetryTimer";
-import { IconButton } from "@/components/ui/shadcn/Button";
+import { AlarmClock, Clock, Pause, Pencil, Play, TimerReset } from "lucide-react";
+import { formatTimerClock, isOverTimerCap, MAX_ATTEMPT_DURATION_MS, parseTimerInput } from "@/lib/telemetryTimer";
+import { Button, IconButton } from "@/components/ui/shadcn/Button";
+import { Input } from "@/components/ui/shadcn/Input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/shadcn/Popover";
 import { timerTone, warningTone } from "@/lib/statusTone";
 import { fade, presence } from "@/lib/motion";
 import {
@@ -25,6 +27,10 @@ export interface QuestionTimerProps {
   onTogglePause?: () => void;
   /** Reset this question's visible timer back to 00:00 (omitted when locked or unsupported). */
   onResetTimer?: () => void;
+  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  minEditableMs?: number;
+  editDisabled?: boolean;
+  onEditOpenChange?: (open: boolean) => void;
 }
 
 /** Quiet meta-line timer: this question's time + pause toggle + optional reset; the drill/lab total floats on hover/focus of the clock. */
@@ -34,7 +40,67 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   isPaused = false,
   onTogglePause,
   onResetTimer,
+  onEditTimer,
+  minEditableMs = 0,
+  editDisabled = false,
+  onEditOpenChange,
 }) => {
+  const [editOpen, setEditOpen] = useState(false);
+  const [editValue, setEditValue] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const editOpenRef = useRef(editOpen);
+  const onEditOpenChangeRef = useRef(onEditOpenChange);
+  const editInputId = useId();
+  const editErrorId = useId();
+  const editNoticeId = useId();
+  const minimumMs = Math.max(0, minEditableMs);
+  const parsedEdit = parseTimerInput(editValue);
+  const editValidationError = parsedEdit.ok
+    ? parsedEdit.ms < Math.floor(minimumMs / 1000) * 1000
+      ? `Cannot edit below recorded time (${formatTimerClock(minimumMs)}).`
+      : null
+    : parsedEdit.error;
+  const effectiveEditError = editError || editValidationError;
+  const showCapNotice =
+    parsedEdit.ok &&
+    !editValidationError &&
+    Math.max(0, parsedEdit.ms - minimumMs) > MAX_ATTEMPT_DURATION_MS;
+  const setOpen = useCallback((nextOpen: boolean) => {
+    setEditOpen(nextOpen);
+    onEditOpenChange?.(nextOpen);
+    if (nextOpen) {
+      setEditValue(formatTimerClock(questionMs));
+      setEditError(null);
+    } else {
+      setEditError(null);
+    }
+  }, [onEditOpenChange, questionMs]);
+  useEffect(() => {
+    editOpenRef.current = editOpen;
+  }, [editOpen]);
+  useEffect(() => {
+    onEditOpenChangeRef.current = onEditOpenChange;
+  }, [onEditOpenChange]);
+  useEffect(() => () => {
+    if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
+  }, []);
+  useEffect(() => {
+    if (editOpen && (!onEditTimer || editDisabled)) setOpen(false);
+  }, [editDisabled, editOpen, onEditTimer, setOpen]);
+  const submitEdit = (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (!parsedEdit.ok || editValidationError || editDisabled) {
+      setEditError(editValidationError);
+      return;
+    }
+    const result = onEditTimer?.(parsedEdit.ms);
+    if (result && !result.ok) {
+      setEditError(result.error);
+      return;
+    }
+    setOpen(false);
+  };
   const questionClock = formatTimerClock(questionMs);
   const totalClock = formatTimerClock(totalMs);
   // Over the 10-minute attempt cap the clock keeps counting real time; it turns red
@@ -121,6 +187,55 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
             </TooltipTrigger>
             <TooltipContent side="bottom">Reset this question&apos;s timer</TooltipContent>
           </Tooltip>
+        )}
+        {onEditTimer && (
+          <Popover open={editOpen} onOpenChange={setOpen}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <PopoverTrigger asChild>
+                  <IconButton
+                    hitArea="timer"
+                    size="timer"
+                    tone="timerQuiet"
+                    disabled={editDisabled}
+                    aria-label="Edit question timer"
+                  >
+                    <Pencil className="size-space-3" aria-hidden="true" />
+                  </IconButton>
+                </PopoverTrigger>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Edit this question&apos;s timer</TooltipContent>
+            </Tooltip>
+            <PopoverContent
+              align="end"
+              className="w-72"
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                inputRef.current?.focus();
+                inputRef.current?.select();
+              }}
+            >
+              <form onSubmit={submitEdit} className="space-y-space-3">
+                <label htmlFor={editInputId} className="text-sm font-medium">Set question time (mm:ss or h:mm:ss)</label>
+                <Input
+                  ref={inputRef}
+                  id={editInputId}
+                  value={editValue}
+                  onChange={(event) => { setEditValue(event.target.value); setEditError(null); }}
+                  inputMode="text"
+                  aria-invalid={Boolean(effectiveEditError)}
+                  aria-describedby={[effectiveEditError ? editErrorId : "", showCapNotice ? editNoticeId : ""].filter(Boolean).join(" ") || undefined}
+                  autoComplete="off"
+                />
+                {effectiveEditError && <p id={editErrorId} role="alert" className="text-xs text-status-wrong">{effectiveEditError}</p>}
+                {showCapNotice && <p id={editNoticeId} className="text-xs text-muted">Display can exceed 10 min; the next recorded attempt stays capped at 10:00.</p>}
+                <div className="flex justify-end gap-space-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
+                  <Button type="submit" size="sm" disabled={editDisabled || Boolean(editValidationError)}>Save</Button>
+                </div>
+              </form>
+            </PopoverContent>
+          </Popover>
         )}
       </span>
     </div>

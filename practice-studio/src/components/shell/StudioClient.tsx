@@ -136,6 +136,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
     timerNow,
     handleToggleTimerPause,
     handleResetQuestionTimer,
+    handleEditQuestionTimer,
+    handleTimerEditOpenChange,
+    inFlightTimerIds,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,
@@ -507,6 +510,10 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                   isTimerPaused={timerState.paused}
                   onToggleTimerPause={handleToggleTimerPause}
                   onResetTimer={onResetQuestionTimer}
+                  onEditTimer={isLockedAfterCorrect(prob.state) ? undefined : (targetMs) => handleEditQuestionTimer(prob.id, targetMs)}
+                  minEditableMs={prob.state.durationMs}
+                  editDisabled={inFlightTimerIds.has(prob.id)}
+                  onEditOpenChange={handleTimerEditOpenChange}
                   />
                 </>
               );
@@ -550,6 +557,10 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 isTimerPaused={timerState.paused}
                 onToggleTimerPause={handleToggleTimerPause}
                 onResetTimer={onResetQuestionTimer}
+                onEditTimer={isLockedAfterCorrect(prob.state) ? undefined : (targetMs) => handleEditQuestionTimer(prob.id, targetMs)}
+                minEditableMs={prob.state.durationMs}
+                editDisabled={inFlightTimerIds.has(prob.id)}
+                onEditOpenChange={handleTimerEditOpenChange}
                 />
               </>
             );
