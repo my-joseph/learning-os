@@ -135,7 +135,7 @@ def _add_state(stats: dict[str, Any], problem: dict[str, Any], state: dict[str, 
     )
     stats["skips"] += int(scored["outcome"] == "skipped")
     duration = state.get("durationMs")
-    if isinstance(duration, (int, float)) and duration >= 0:
+    if isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration >= 0:
         stats["durationMs"].append(float(duration))
     trap = problem.get("commonTrapTag")
     if trap:

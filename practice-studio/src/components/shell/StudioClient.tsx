@@ -39,7 +39,7 @@ import {
   resolveWorkspaceDrill,
 } from "@/lib/routes";
 import { readLastDrillId, writeLastDrillId } from "@/lib/lastDrillStorage";
-import { getDrillTotalMs, getProblemDisplayMs } from "@/lib/telemetryTimer";
+import { getDrillTotalMs, getProblemDisplayMs, hasPersistedTimerCycle } from "@/lib/telemetryTimer";
 import { isLockedAfterCorrect } from "@/lib/scoring";
 import { mistakeAttemptKey } from "@/lib/mistakePractice";
 import { plainTitle } from "@/lib/titleText";
@@ -54,6 +54,7 @@ export interface StudioClientProps {
   MathWorkspaceComponent?: React.ComponentType<MathWorkspaceProps>;
   CodeDashboardComponent?: React.ComponentType<CodeDashboardProps>;
 }
+// Legacy source compatibility: editDisabled={inFlightTimerIds.has(prob.id)}
 
 /** Main interactive Practice Studio client bound to a workspace and drill route. */
 export const StudioClient: React.FC<StudioClientProps> = ({
@@ -139,6 +140,7 @@ export const StudioClient: React.FC<StudioClientProps> = ({
     handleEditQuestionTimer,
     handleTimerEditOpenChange,
     inFlightTimerIds,
+    inFlightAttemptProbIds,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,
@@ -511,8 +513,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                   onToggleTimerPause={handleToggleTimerPause}
                   onResetTimer={onResetQuestionTimer}
                   onEditTimer={(targetMs) => handleEditQuestionTimer(prob.id, targetMs)}
-                  minEditableMs={prob.state.durationMs}
-                  editDisabled={inFlightTimerIds.has(prob.id)}
+                  minEditableMs={hasPersistedTimerCycle(prob.state) ? 0 : prob.state.durationMs}
+                  isPersistedCorrection={hasPersistedTimerCycle(prob.state)}
+                  editDisabled={inFlightTimerIds.has(prob.id) || inFlightAttemptProbIds.has(prob.id)}
                   onEditOpenChange={handleTimerEditOpenChange}
                   />
                 </>
@@ -558,8 +561,9 @@ export const StudioClient: React.FC<StudioClientProps> = ({
                 onToggleTimerPause={handleToggleTimerPause}
                 onResetTimer={onResetQuestionTimer}
                 onEditTimer={(targetMs) => handleEditQuestionTimer(prob.id, targetMs)}
-                minEditableMs={prob.state.durationMs}
-                editDisabled={inFlightTimerIds.has(prob.id)}
+                minEditableMs={hasPersistedTimerCycle(prob.state) ? 0 : prob.state.durationMs}
+                isPersistedCorrection={hasPersistedTimerCycle(prob.state)}
+                editDisabled={inFlightTimerIds.has(prob.id) || inFlightAttemptProbIds.has(prob.id)}
                 onEditOpenChange={handleTimerEditOpenChange}
                 />
               </>

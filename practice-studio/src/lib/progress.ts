@@ -13,6 +13,7 @@ import { openedSimilarTokens } from "@/lib/similarTabs";
 import { generateVariantToken } from "@/lib/variants";
 import { AttemptRecord, ProblemState, VariantSessionRecord } from "@/types/drill";
 import type { NotionSyncRetry } from "@/lib/notionSyncRunner";
+import { hasPersistedTimerCycle } from "@/lib/telemetryTimer";
 
 /**
  * Learner progress is stored apart from drill content (mirrors progress_store.py):
@@ -25,6 +26,9 @@ export interface ProgressFile {
   updatedAt?: string;
   sessionSummary?: Record<string, unknown>;
   problems?: Record<string, unknown>;
+  syncedToNotionAt?: string;
+  notionPageId?: string | null;
+  syncedFingerprint?: string;
 }
 
 type DocLike = {
@@ -119,12 +123,13 @@ export function setProblemDuration(
   cycleStartedAt: string | null | undefined,
   durationMs: number,
   operationId: string,
+  unitCode?: string,
 ): DurationMutationResult {
   return withProgressWrite(drillId, (existing, write) => {
     const previous = existing?.problems?.[qid] as ProblemState | undefined;
     if (previous?.reviewBaseLevel !== undefined) return { kind: "excluded" };
-    const currentCycle = previous?.cycleStartedAt ?? null;
-    if (currentCycle !== (cycleStartedAt ?? null)) return { kind: "conflict" };
+    if (!hasPersistedTimerCycle(previous)) return { kind: "conflict" };
+    if (cycleStartedAt === undefined || (previous?.cycleStartedAt ?? null) !== cycleStartedAt) return { kind: "conflict" };
 
     const receipts = Array.isArray(previous?.durationEditReceipts)
       ? previous.durationEditReceipts
@@ -156,8 +161,9 @@ export function setProblemDuration(
       ].slice(-16),
     };
     write({
+      ...(existing ?? {}),
       drillId,
-      unitCode: existing?.unitCode,
+      unitCode: existing?.unitCode ?? unitCode,
       updatedAt: new Date().toISOString(),
       sessionSummary: existing?.sessionSummary,
       problems: { ...(existing?.problems ?? {}), [qid]: next },
@@ -814,6 +820,7 @@ function mergedProgress(
     }
   }
   return {
+    ...(existing ?? {}),
     drillId,
     unitCode: doc.unitCode || existing?.unitCode,
     updatedAt: nowIso,
@@ -878,6 +885,7 @@ function mergedLearnerProgress(
     sessions.statusOverride = override;
   }
   return {
+    ...(existing ?? {}),
     drillId,
     unitCode: canonical.unitCode,
     updatedAt: new Date().toISOString(),

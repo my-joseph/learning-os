@@ -253,7 +253,12 @@ def load_progress(drill_id: str, repo_root: str | None = None) -> dict[str, Any]
         return None
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            payload = json.load(f)
+        for state in _iter_problem_states(payload if isinstance(payload, dict) else {}):
+            duration = state.get("durationMs")
+            if duration is not None and (not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration < 0):
+                state["durationMs"] = None
+        return payload
     except FileNotFoundError:
         return None
 

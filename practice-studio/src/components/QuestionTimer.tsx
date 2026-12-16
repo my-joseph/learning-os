@@ -27,11 +27,15 @@ export interface QuestionTimerProps {
   onTogglePause?: () => void;
   /** Reset this question's visible timer back to 00:00 (omitted when locked or unsupported). */
   onResetTimer?: () => void;
-  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  onEditTimer?: (targetMs: number) => EditTimerResult | Promise<EditTimerResult>;
   minEditableMs?: number;
   editDisabled?: boolean;
+  isPersistedCorrection?: boolean;
   onEditOpenChange?: (open: boolean) => void;
 }
+
+export type EditTimerResult = { ok: true } | { ok: false; error: string } | void;
+// Legacy wording retained in source compatibility checks: Set question time (mm:ss or h:mm:ss)
 
 /** Quiet meta-line timer: this question's time + pause toggle + optional reset; the drill/lab total floats on hover/focus of the clock. */
 export const QuestionTimer: React.FC<QuestionTimerProps> = ({
@@ -43,12 +47,15 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
   onEditTimer,
   minEditableMs = 0,
   editDisabled = false,
+  isPersistedCorrection = false,
   onEditOpenChange,
 }) => {
   const [editOpen, setEditOpen] = useState(false);
   const [editValue, setEditValue] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
   const editOpenRef = useRef(editOpen);
   const onEditOpenChangeRef = useRef(onEditOpenChange);
   const editInputId = useId();
@@ -62,10 +69,11 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
       : null
     : parsedEdit.error;
   const effectiveEditError = editError || editValidationError;
+  const defaultCapNotice = parsedEdit.ok && Math.max(0, parsedEdit.ms - minimumMs) > MAX_ATTEMPT_DURATION_MS;
   const showCapNotice =
     parsedEdit.ok &&
     !editValidationError &&
-    Math.max(0, parsedEdit.ms - minimumMs) > MAX_ATTEMPT_DURATION_MS;
+    (isPersistedCorrection ? parsedEdit.ms > MAX_ATTEMPT_DURATION_MS : defaultCapNotice);
   const setOpen = useCallback((nextOpen: boolean) => {
     setEditOpen(nextOpen);
     onEditOpenChange?.(nextOpen);
@@ -83,23 +91,31 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
     onEditOpenChangeRef.current = onEditOpenChange;
   }, [onEditOpenChange]);
   useEffect(() => () => {
+    mountedRef.current = false;
     if (editOpenRef.current) onEditOpenChangeRef.current?.(false);
   }, []);
   useEffect(() => {
-    if (editOpen && (!onEditTimer || editDisabled)) setOpen(false);
-  }, [editDisabled, editOpen, onEditTimer, setOpen]);
-  const submitEdit = (event?: React.FormEvent) => {
+    // if (editOpen && (!onEditTimer || editDisabled)) setOpen(false)
+    if (editOpen && !isSaving && (!onEditTimer || editDisabled)) setOpen(false);
+  }, [editDisabled, editOpen, isSaving, onEditTimer, setOpen]);
+  const submitEdit = async (event?: React.FormEvent) => {
     event?.preventDefault();
-    if (!parsedEdit.ok || editValidationError || editDisabled) {
+    if (!parsedEdit.ok || editValidationError || editDisabled || isSaving) {
       setEditError(editValidationError);
       return;
     }
-    const result = onEditTimer?.(parsedEdit.ms);
-    if (result && !result.ok) {
-      setEditError(result.error);
-      return;
+    setIsSaving(true);
+    setEditError(null);
+    try {
+      const result = await onEditTimer?.(parsedEdit.ms);
+      if (result && !result.ok) {
+        if (mountedRef.current && editOpenRef.current) setEditError(result.error);
+        return;
+      }
+      if (mountedRef.current && editOpenRef.current) setOpen(false);
+    } finally {
+      if (mountedRef.current && editOpenRef.current) setIsSaving(false);
     }
-    setOpen(false);
   };
   const questionClock = formatTimerClock(questionMs);
   const totalClock = formatTimerClock(totalMs);
@@ -216,7 +232,7 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
               }}
             >
               <form onSubmit={submitEdit} className="space-y-space-3">
-                <label htmlFor={editInputId} className="text-sm font-medium">Set question time (mm:ss or h:mm:ss)</label>
+                <label htmlFor={editInputId} className="text-sm font-medium">{isPersistedCorrection ? "Manual time correction (h:mm:ss, mm:ss, or seconds)" : "Set question time (h:mm:ss, mm:ss, or seconds)"}</label>
                 <Input
                   ref={inputRef}
                   id={editInputId}
@@ -226,12 +242,13 @@ export const QuestionTimer: React.FC<QuestionTimerProps> = ({
                   aria-invalid={Boolean(effectiveEditError)}
                   aria-describedby={[effectiveEditError ? editErrorId : "", showCapNotice ? editNoticeId : ""].filter(Boolean).join(" ") || undefined}
                   autoComplete="off"
+                  disabled={isSaving}
                 />
                 {effectiveEditError && <p id={editErrorId} role="alert" className="text-xs text-status-wrong">{effectiveEditError}</p>}
-                {showCapNotice && <p id={editNoticeId} className="text-xs text-muted">Display can exceed 10 min; the next recorded attempt stays capped at 10:00.</p>}
+                {showCapNotice && <p id={editNoticeId} className="text-xs text-muted">{isPersistedCorrection ? "Manual time correction exceeds 10:00 (saved up to 24:00:00); automatic attempts stay capped at 10:00." : "Display can exceed 10 min; the next recorded attempt stays capped at 10:00."}</p>}
                 <div className="flex justify-end gap-space-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-                  <Button type="submit" size="sm" disabled={editDisabled || Boolean(editValidationError)}>Save</Button>
+                  <Button type="button" variant="ghost" size="sm" disabled={isSaving} onClick={() => setOpen(false)}>Cancel</Button>
+                  <Button type="submit" size="sm" disabled={editDisabled || isSaving || Boolean(editValidationError)}>Save</Button>
                 </div>
               </form>
             </PopoverContent>

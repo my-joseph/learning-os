@@ -14,6 +14,17 @@
 
 export const MAX_ATTEMPT_DURATION_MS = 600_000; // 10 minutes max cap per attempt
 
+export function hasPersistedTimerCycle(
+  state?: Partial<import("@/types/drill").ProblemState> | null,
+): boolean {
+  return Boolean(
+    state?.cycleStartedAt ||
+      typeof state?.durationMs === "number" ||
+      (Array.isArray(state?.attempts) && state.attempts.length > 0),
+  );
+}
+export const isPersistedTimerEdit = hasPersistedTimerCycle;
+
 export interface ProblemTimerState {
   accumulatedMs: number;
   lastActiveStart: number | null; // non-null if this problem is currently active and document is visible
@@ -321,11 +332,18 @@ function normalizePositiveMs(value: unknown): number {
 
 export function parseTimerInput(raw: string): { ok: true; ms: number } | { ok: false; error: string } {
   const value = raw.replace(/^ +| +$/g, "");
-  if (!value) return { ok: false, error: "Enter a time as mm:ss or h:mm:ss." };
+  if (!value) return { ok: false, error: "Enter a time as h:mm:ss, mm:ss, or whole seconds." };
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    if (!Number.isSafeInteger(seconds) || seconds * 1000 > MAX_EDIT_TIMER_MS) {
+      return { ok: false, error: "Time must be no more than 24:00:00." };
+    }
+    return { ok: true, ms: seconds * 1000 };
+  }
   const parts = value.split(":");
   const isMinutes = parts.length === 2 && /^\d+$/.test(parts[0]) && /^\d{2}$/.test(parts[1]);
   const isHours = parts.length === 3 && /^\d+$/.test(parts[0]) && /^\d{2}$/.test(parts[1]) && /^\d{2}$/.test(parts[2]);
-  if (!isMinutes && !isHours) return { ok: false, error: "Use mm:ss or h:mm:ss with two-digit seconds." };
+  if (!isMinutes && !isHours) return { ok: false, error: "Enter a time as h:mm:ss, mm:ss, or whole seconds." };
   const seconds = Number(parts[parts.length - 1]);
   const minutes = Number(parts[parts.length - 2]);
   const hours = isHours ? Number(parts[0]) : 0;
@@ -336,6 +354,31 @@ export function parseTimerInput(raw: string): { ok: true; ms: number } | { ok: f
     return { ok: false, error: "Time must be no more than 24:00:00." };
   }
   return { ok: true, ms };
+}
+
+export function reconcileServerDurationMs(
+  state: TelemetryTimerState,
+  problemId: string,
+  committedMs: number,
+  now: number = Date.now(),
+): TelemetryTimerState {
+  if (!Number.isInteger(committedMs) || committedMs < 0 || committedMs > MAX_MANUAL_DURATION_MS) {
+    return state;
+  }
+  const prev = state.problems[problemId];
+  const isRunning = state.activeProblemId === problemId && state.isDocumentVisible && !state.paused && !prev?.stopped;
+  return {
+    ...state,
+    problems: {
+      ...state.problems,
+      [problemId]: {
+        accumulatedMs: 0,
+        lastActiveStart: isRunning ? now : null,
+        hintsRevealed: prev?.hintsRevealed ?? 0,
+        ...(prev?.stopped ? { stopped: true } : {}),
+      },
+    },
+  };
 }
 
 export function setQuestionDisplayMs(

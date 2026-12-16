@@ -12,6 +12,7 @@ tests/dailyReview.test.tsx
 tests/telemetryTimer.test.ts
 tests/questionTimer.test.tsx
 tests/progress.test.ts
+--test tests/manualDurationRoute.test.ts
 --test tests/progressWriters.test.ts
 tests/mathText.test.ts
 tests/mathPlaceholder.test.ts

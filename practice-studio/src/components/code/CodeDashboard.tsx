@@ -26,7 +26,7 @@ import {
 } from "@/lib/shiki";
 import { AnswerResultCard } from "@/components/AnswerResultCard";
 import { ChoiceOptionGroup } from "@/components/ChoiceOptionGroup";
-import { QuestionTimer } from "@/components/QuestionTimer";
+import { QuestionTimer, type EditTimerResult } from "@/components/QuestionTimer";
 import {
   InlineCheckButton,
   PlainAnswerField,
@@ -108,9 +108,10 @@ export interface CodeDashboardProps {
   isTimerPaused?: boolean;
   onToggleTimerPause?: () => void;
   onResetTimer?: () => void;
-  onEditTimer?: (targetMs: number) => { ok: true } | { ok: false; error: string } | void;
+  onEditTimer?: (targetMs: number) => EditTimerResult | Promise<EditTimerResult>;
   minEditableMs?: number;
   editDisabled?: boolean;
+  isPersistedCorrection?: boolean;
   onEditOpenChange?: (open: boolean) => void;
   openInDrillHref?: string;
   reviewSupplement?: React.ReactNode;
@@ -182,6 +183,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
   onEditTimer,
   minEditableMs,
   editDisabled,
+  isPersistedCorrection,
   onEditOpenChange,
   openInDrillHref,
   reviewSupplement,
@@ -635,6 +637,7 @@ export const CodeDashboard: React.FC<CodeDashboardProps> = ({
               onEditTimer={onEditTimer}
               minEditableMs={minEditableMs}
               editDisabled={editDisabled}
+              isPersistedCorrection={isPersistedCorrection}
               onEditOpenChange={onEditOpenChange}
             />
           </div>

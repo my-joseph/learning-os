@@ -207,10 +207,12 @@ export async function POST(req: NextRequest) {
       const operationId = body.operationId;
       const durationMs = body.durationMs;
       const isMainSurface = typeof doc.unitCode === "string" && /^(MTH|PHY|PRG)-/.test(doc.unitCode);
+      if (!("cycleStartedAt" in body) || body.cycleStartedAt === undefined) {
+        return NextResponse.json({ error: "The practice cycle has changed" }, { status: 409 });
+      }
       if (
         !problem ||
         !isMainSurface ||
-        problem.state?.reviewBaseLevel !== undefined ||
         body.variantToken !== undefined ||
         body.version !== 1 ||
         !isSafeId(operationId) || operationId.length > 100 ||
@@ -226,6 +228,7 @@ export async function POST(req: NextRequest) {
         cycleStartedAt,
         durationMs,
         operationId,
+        doc.unitCode,
       );
       if (result.kind === "excluded") {
         return NextResponse.json({ error: "Manual duration is unavailable for Daily Review" }, { status: 400 });

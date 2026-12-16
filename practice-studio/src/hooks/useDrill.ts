@@ -37,6 +37,8 @@ import {
   setQuestionDisplayMs,
   setProblemLocked,
   stopProblemTimer,
+  hasPersistedTimerCycle,
+  reconcileServerDurationMs,
   getAttemptElapsedMs,
   getAttemptRawElapsedMs,
   TelemetryTimerState,
@@ -690,6 +692,7 @@ export function useDrill({
   const timerInFlightRef = useRef<Set<string>>(new Set());
   const [inFlightTimerIds, setInFlightTimerIds] = useState<Set<string>>(new Set());
   const inFlightAttemptRef = useRef<Map<string, { sentDurationMs: number; resetDuringFlight: boolean }>>(new Map());
+  const [inFlightAttemptProbIds, setInFlightAttemptProbIds] = useState<Set<string>>(new Set());
   const getInFlightResetOffsets = useCallback((): Record<string, number> => {
     const offsets: Record<string, number> = {};
     inFlightAttemptRef.current.forEach((entry, probId) => {
@@ -860,60 +863,62 @@ export function useDrill({
   }, [commitTimerState]);
 
   const handleEditQuestionTimer = useCallback(
-    (probId: string, targetMs: number): { ok: true } | { ok: false; error: string } => {
+    async (probId: string, targetMs: number): Promise<{ ok: true } | { ok: false; error: string }> => {
       const doc = drillRef.current;
       const prob = doc?.problems.find((p) => p.id === probId);
       if (!doc || isQuestionTimerEditBlocked(prob, probId, timerInFlightRef.current, inFlightAttemptRef.current)) {
-        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+        return { ok: false, error: "Timer editing is unavailable while this question is saving or checking." };
       }
       if (!prob) {
-        return { ok: false, error: "Timer editing is unavailable while this question is locked or saving." };
+        return { ok: false, error: "Timer editing is unavailable while this question is saving or checking." };
       }
-      const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
-      if (!result.ok) return result;
-      commitTimerState(result.state);
-      const hasServerCycle = Boolean(
-        prob.state.cycleStartedAt || typeof prob.state.durationMs === "number" ||
-        (Array.isArray(prob.state.attempts) && prob.state.attempts.length > 0)
-      );
-      if (hasServerCycle) {
-        const cycle = prob.state.cycleStartedAt ?? null;
-        const operationId = crypto.randomUUID();
-        setTimerInFlight(probId, true);
-        void sendPracticeActionDetailed(doc.drillId, probId, {
+      if (!hasPersistedTimerCycle(prob.state)) {
+        const result = setQuestionDisplayMs(timerStateRef.current, probId, targetMs, prob.state.durationMs, Date.now());
+        if (!result.ok) return result;
+        commitTimerState(result.state);
+        return { ok: true };
+      }
+      const cycle = prob.state.cycleStartedAt ?? null;
+      const operationId = crypto.randomUUID();
+      setTimerInFlight(probId, true);
+      setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
+      try {
+        const outcome = await sendPracticeActionDetailed(doc.drillId, probId, {
           action: "set-duration", durationMs: targetMs, version: 1, operationId,
-        }, cycle).then(async (outcome) => {
-          const latest = drillRef.current?.problems.find((item) => item.id === probId);
-          if (!latest || (latest.state.cycleStartedAt ?? null) !== cycle) return;
-          if (outcome.ok && outcome.data?.cycleStartedAt === cycle && typeof outcome.data.durationMs === "number") {
+        }, cycle);
+        const latest = drillRef.current?.problems.find((item) => item.id === probId);
+        if (!latest || (latest.state.cycleStartedAt ?? null) !== cycle) return { ok: false, error: "The practice cycle has changed." };
+        if (outcome.ok && outcome.data?.cycleStartedAt === cycle && typeof outcome.data.durationMs === "number") {
             const committedMs = outcome.data.durationMs;
             commitDrillUpdate(doc.drillId, (current) => ({
               ...current,
               problems: current.problems.map((item) => item.id === probId
                 ? { ...item, state: { ...item.state, durationMs: committedMs } } : item),
             }), "none");
-            const aligned = setQuestionDisplayMs(timerStateRef.current, probId, committedMs, committedMs, Date.now());
-            if (aligned.ok) commitTimerState(aligned.state);
+            commitTimerState(reconcileServerDurationMs(timerStateRef.current, probId, committedMs, Date.now()));
+            return { ok: true };
           } else if (outcome.status === 409 || outcome.timedOut) {
             const saved = await readSavedPracticeDrill(doc.drillId);
             const fresh = saved?.doc.problems.find((item) => item.id === probId);
             const current = drillRef.current?.problems.find((item) => item.id === probId);
-            if (fresh && current && (current.state.cycleStartedAt ?? null) === cycle) {
+            if (fresh && current) {
               commitDrillUpdate(doc.drillId, (latest) => ({
                 ...latest,
                 problems: latest.problems.map((item) => item.id === probId
                   ? { ...fresh, state: { ...fresh.state, userInput: item.state.userInput, userCode: item.state.userCode } }
                   : item),
               }), "none");
-              const aligned = setQuestionDisplayMs(
-                timerStateRef.current, probId, fresh.state.durationMs ?? 0, fresh.state.durationMs, Date.now()
-              );
-              if (aligned.ok) commitTimerState(aligned.state);
+              commitTimerState(reconcileServerDurationMs(timerStateRef.current, probId, fresh.state.durationMs ?? 0, Date.now()));
             }
+            return { ok: false, error: outcome.status === 409 ? "The practice cycle has changed; restored saved time." : "Saving manual time correction timed out." };
           }
-        }).finally(() => setTimerInFlight(probId, false));
+        return { ok: false, error: outcome.error || "Could not save manual time correction." };
+      } catch {
+        return { ok: false, error: "Could not save manual time correction." };
+      } finally {
+        setTimerInFlight(probId, false);
+        setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
       }
-      return { ok: true };
     },
     [commitDrillUpdate, commitTimerState, setTimerInFlight]
   );
@@ -1109,6 +1114,7 @@ export function useDrill({
         const isVisible = typeof document !== "undefined" ? !document.hidden : true;
         timerDrillIdRef.current = normalizedDoc.drillId;
         inFlightAttemptRef.current.clear();
+        setInFlightAttemptProbIds(new Set());
         timerInFlightRef.current.clear();
         setInFlightTimerIds(new Set());
         pausedBeforeTimerEditRef.current = null;
@@ -1232,6 +1238,7 @@ export function useDrill({
         const sentDurationMs = getAttemptElapsedMs(timerStateRef.current, probId, Date.now());
         inFlightEntry = { sentDurationMs, resetDuringFlight: false };
         inFlightAttemptRef.current.set(probId, inFlightEntry);
+        setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
         const res = await fetchRevealJson<CheckResult>("/api/check-answer", { init: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1281,6 +1288,7 @@ export function useDrill({
 
         if (inFlightEntry && inFlightAttemptRef.current.get(probId) === inFlightEntry) {
           inFlightAttemptRef.current.delete(probId);
+          setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
         }
         timerInFlightRef.current.delete(probId);
         commitTimerState(applied.nextTimerState, now);
@@ -1295,6 +1303,7 @@ export function useDrill({
       } finally {
         if (inFlightEntry && inFlightAttemptRef.current.get(probId) === inFlightEntry) {
           inFlightAttemptRef.current.delete(probId);
+          setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
         }
         setTimerInFlight(probId, false);
       }
@@ -1447,6 +1456,7 @@ export function useDrill({
       const sentDurationMs = getAttemptElapsedMs(timerStateRef.current, probId, now);
       const inFlightEntry = { sentDurationMs, resetDuringFlight: false };
       inFlightAttemptRef.current.set(probId, inFlightEntry);
+      setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
       let event: Awaited<ReturnType<typeof runPracticeAction>>["data"];
       try {
         ({ data: event } = await runPracticeAction(doc.drillId, probId, {
@@ -1458,6 +1468,7 @@ export function useDrill({
       } finally {
         if (inFlightAttemptRef.current.get(probId) === inFlightEntry) {
           inFlightAttemptRef.current.delete(probId);
+          setInFlightAttemptProbIds(new Set(inFlightAttemptRef.current.keys()));
         }
         setTimerInFlight(probId, false);
       }
@@ -1733,6 +1744,7 @@ export function useDrill({
     handleEditQuestionTimer,
     handleTimerEditOpenChange,
     inFlightTimerIds,
+    inFlightAttemptProbIds,
     handleVariantModeChange,
     handleExampleViewed,
     handleSimilarProgressSync,
